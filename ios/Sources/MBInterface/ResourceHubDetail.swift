@@ -48,7 +48,10 @@ struct ResourceHubDetail: View {
                     }.padding(.vertical, 4)
                 }
             }
-        }.navigationTitle("资源详情").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle("资源详情")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .task(id: track.id) {
                 await update("inspect")
                 while !Task.isCancelled {

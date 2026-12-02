@@ -41,7 +41,10 @@ struct ResourceHubView: View {
                 Section {
                     HStack {
                         if tab == 0 {
-                            TextField("关键词、磁力或 HTTPS 媒体地址", text: $query).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search).onSubmit { search() }
+                            TextField("关键词、磁力或 HTTPS 媒体地址", text: $query).autocorrectionDisabled().submitLabel(.search).onSubmit { search() }
+                                #if os(iOS)
+                                .textInputAutocapitalization(.never)
+                                #endif
                             Button { search() } label: { Image(systemName: "magnifyingglass") }.disabled(busy).accessibilityLabel("搜索资源")
                         } else { TextField("在\(tabs[tab])中搜索", text: $filter).autocorrectionDisabled() }
                     }
@@ -78,7 +81,12 @@ struct ResourceHubView: View {
             NavigationStack {
                 Form {
                     TextField("目录名称", text: $folderName)
-                    if folder == nil && folderResource == nil { TextField("可选：磁力或媒体链接", text: $folderURL).textInputAutocapitalization(.never).autocorrectionDisabled() }
+                    if folder == nil && folderResource == nil {
+                        TextField("可选：磁力或媒体链接", text: $folderURL).autocorrectionDisabled()
+                            #if os(iOS)
+                            .textInputAutocapitalization(.never)
+                            #endif
+                    }
                     Button(folder == nil ? "新建目录" : "保存名称") {
                         var values: [String: PluginJSON] = ["name": .string(folderName)]
                         if let folder { values["id"] = .string(folder) }
