@@ -71,6 +71,7 @@ internal class PlaybackModel(application: Application) : AndroidViewModel(applic
     private var captionJob: Job? = null
     private var captionTrackId: String? = null
     private var contentSelection: Pair<String, PlaybackMode>? = null
+    private val resourceRouting = ResourcePlaybackRouting()
     private val universalPreferences = app.getSharedPreferences("universal-session", android.content.Context.MODE_PRIVATE)
     private var universalSession = universalPreferences.getBoolean("active", false)
     private var videoSource: VideoSource? = null
@@ -459,7 +460,7 @@ internal class PlaybackModel(application: Application) : AndroidViewModel(applic
         val capability = resolveVideoCapability(current)
         val chosen = contentSelection?.takeIf { capability != null && it.first == current?.id }
         if (chosen != null || player.playerError != null) contentSelection = null
-        val resourceMode = current?.takeIf { it.resourceParentId != null && it.id != state.value.current?.id }?.let { if (it.resourceType == "video") PlaybackMode.Video else PlaybackMode.Music }
+        val resourceMode = resourceRouting.update(current, player.playWhenReady)
         val presentation = state.value.presentation.update(capability == true, chosen?.second ?: resourceMode)
         if (captionTrackId != current?.id) {
             captionJob?.cancel()
