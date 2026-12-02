@@ -35,8 +35,10 @@ struct ResourceHubView: View {
                 HStack(spacing: 8) { ForEach(tabs.indices, id: \.self) { index in
                     Button(tabs[index]) { tab = index; filter = ""; mediaType = ""; change(index == 3 ? "downloads" : "snapshot") }
                         .buttonStyle(.bordered).tint(tab == index ? .red : .secondary)
+                        .accessibilityIdentifier("resource-tab-\(index)")
+                        .accessibilityAddTraits(tab == index ? .isSelected : [])
                 } }.padding(.horizontal, 16).padding(.vertical, 8)
-            }.scrollIndicators(.hidden)
+            }.scrollIndicators(.hidden).accessibilityIdentifier("resource-hub-tabs")
             List {
                 Section {
                     HStack {
@@ -66,6 +68,7 @@ struct ResourceHubView: View {
                 .listStyle(.inset)
                 #endif
                 .refreshable { await perform(tab == 3 ? "downloads" : "snapshot") }
+                .accessibilityIdentifier("resource-hub-list")
         }
         .task { await perform() }
         .task(id: tab) {

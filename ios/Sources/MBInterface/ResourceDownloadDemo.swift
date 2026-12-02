@@ -20,4 +20,32 @@ func resourceDownloadFixture(in folder: URL) throws -> URL {
     try script.write(to: folder.appendingPathComponent("index.js"), atomically: true, encoding: .utf8)
     return folder
 }
+
+/// 资源库交互回归的合成合同，不访问网络或创建真实下载。
+func resourceLibraryFixture(in folder: URL) throws -> URL {
+    let manifest = #"{"id":"fixture","name":"资源库验收插件","version":"1.0.0","minAppVersion":"0.1.30"}"#
+    let script = #"""
+    const track={id:'resource',name:'混合资源验收',duration:0,resourceType:'mixed'};
+    const watched={id:'file',name:'已观看视频',resourceParentId:'resource',resourceFileIndex:0,resourceType:'video'};
+    let history=[{id:'file',resourceId:'resource',fileIndex:0,track:watched,position:42000,duration:90000,updatedAt:1796200000000}];
+    let removed=[],undo=false;
+    let folders=[{id:'folder',name:'示例资源目录',resources:[track]}];
+    function snapshot(){return {searchHistory:[{id:'query',query:'历史关键词',label:'历史关键词'}],favorites:[track],folders,playbackHistory:history,undoAvailable:undo};}
+    export function home(){return {sections:[]};}
+    export function search(){return {tracks:[track],more:false};}
+    export function resourceLibrary(input){
+      if(input.action==='clearPlaybackHistory'){removed=history;history=[];undo=true;}
+      if(input.action==='undo'){history=removed;undo=false;}
+      if(input.action==='createFolder')folders.push({id:'new',name:input.name,resources:[]});
+      const result=snapshot();
+      if(input.action==='search')result.searchResult={tracks:[track],total:1,more:false,resourceSources:[]};
+      if(input.action==='downloads')result.downloads=[];
+      return result;
+    }
+    export function resourceAction(){return {id:'resource',state:'ready',transport:'torrent',files:[{index:0,name:'未完成视频.mkv',size:100,downloaded:50,mediaType:'video'}]};}
+    """#
+    try manifest.write(to: folder.appendingPathComponent("plugin.json"), atomically: true, encoding: .utf8)
+    try script.write(to: folder.appendingPathComponent("index.js"), atomically: true, encoding: .utf8)
+    return folder
+}
 #endif

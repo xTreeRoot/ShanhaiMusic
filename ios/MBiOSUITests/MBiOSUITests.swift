@@ -2,6 +2,43 @@ import XCTest
 import UIKit
 
 final class MBiOSUITests: XCTestCase {
+    @MainActor func testResourceLibrarySearchFoldersAndHistoryUndo() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--plugin-demo", "--resource-library-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        selectTab("设置", app: app); app.buttons["settings-plugins"].tap()
+        XCTAssertTrue(app.buttons["安装"].waitForExistence(timeout: 10)); app.buttons["安装"].tap()
+        selectTab("发现", app: app)
+        let source = app.buttons["source-tab-fixture"]
+        XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
+        let list = app.collectionViews["resource-hub-list"]
+        let previous = app.buttons["历史关键词"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 10))
+        if !previous.isHittable { list.swipeUp() }
+        previous.tap()
+        let resource = app.buttons["混合资源验收"].firstMatch
+        XCTAssertTrue(resource.waitForExistence(timeout: 10)); resource.tap()
+        XCTAssertTrue(app.staticTexts["未完成视频.mkv"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["下载完成后可播放"].isEnabled)
+        capture("资源库-文件详情-合成数据", app: app)
+        app.buttons["完成"].tap()
+        XCTAssertTrue(app.buttons["返回发现"].waitForExistence(timeout: 5))
+        app.buttons["resource-tab-1"].tap()
+        XCTAssertTrue(app.buttons["示例资源目录 · 1"].waitForExistence(timeout: 5))
+        let tabs = app.scrollViews["resource-hub-tabs"]
+        let history = app.buttons["resource-tab-4"]
+        if !history.isHittable { tabs.swipeLeft() }
+        history.tap()
+        XCTAssertTrue(app.staticTexts["已观看视频"].waitForExistence(timeout: 5))
+        app.buttons["清空观看历史"].tap()
+        XCTAssertTrue(app.staticTexts["暂无观看记录"].waitForExistence(timeout: 5))
+        app.buttons["撤销删除"].tap()
+        XCTAssertTrue(app.staticTexts["已观看视频"].waitForExistence(timeout: 5))
+        capture("资源库-观看历史撤销-合成数据", app: app)
+    }
+
     @MainActor func testResourceDownloadsExposeFilesAndPauseResume() {
         continueAfterFailure = false
         let app = XCUIApplication()
