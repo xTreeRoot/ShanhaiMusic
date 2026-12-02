@@ -67,11 +67,7 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 						index = i
 					}
 				}
-				mode := playbackMusic
-				if result.Playable.ResourceType == "video" {
-					mode = playbackVideo
-				}
-				a.choosePlaybackMode(mode)
+
 				a.pl.PlayTrack(queue, index)
 				if resume > 0 {
 					a.pl.Seek(time.Duration(resume) * time.Millisecond)
@@ -125,4 +121,42 @@ func (a *app) recordResourcePlayback() {
 			})
 		}
 	}()
+}
+
+// Route each resource file again when the queue advances, while ordinary sources
+// retain their original playback preference. Paused session restoration stays quiet.
+func (a *app) syncResourcePlaybackMode() {
+	if a.pl == nil {
+		return
+	}
+	track := a.pl.Current()
+	if track == nil || track.ResourceParentID == "" {
+		if a.resourceModeKey != "" {
+			a.resourceModeKey = ""
+			if a.universalVideo != nil && a.universalVideo.win != nil {
+				a.universalVideo.win.Close()
+			}
+			a.choosePlaybackMode(a.resourcePreviousMode)
+		}
+		return
+	}
+	if !a.pl.Playing() {
+		return
+	}
+	key := track.Source + "\x00" + track.ID
+	if a.resourceModeKey == key {
+		return
+	}
+	if a.resourceModeKey == "" {
+		a.resourcePreviousMode = a.settings.PlaybackMode
+	}
+	a.resourceModeKey = key
+	mode := playbackMusic
+	if track.ResourceType == "video" {
+		mode = playbackVideo
+	}
+	if mode == playbackMusic && a.universalVideo != nil && a.universalVideo.win != nil {
+		a.universalVideo.win.Close()
+	}
+	a.choosePlaybackMode(mode)
 }
