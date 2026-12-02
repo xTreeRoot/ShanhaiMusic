@@ -86,6 +86,20 @@ private func withPlugin(_ source: String, extra: [String: String] = [:], isolati
     }
 }
 
+@Test func cancelledCapabilityProbesCannotPoisonTheNextPage() async throws {
+    try await withPlugin("export function resourceLibrary(){return {searchHistory:[{id:'q',query:'history'}]};} export function home(){return {sections:[]};}") { runtime, _, _ in
+        for _ in 0..<30 {
+            let probe = Task.detached { try await runtime.supports("resourceLibrary") }
+            await Task.yield()
+            probe.cancel()
+            _ = try? await probe.value
+            #expect(try await runtime.supports("resourceLibrary"))
+            let snapshot = try await runtime.invoke("resourceLibrary")
+            #expect(snapshot["searchHistory"].array.first?["query"] == .string("history"))
+        }
+    }
+}
+
 @Test func pluginFetchKeepsBodyHeadersAndRejectsUnpermittedHost() async throws {
     try await withPlugin("""
     export async function search() {

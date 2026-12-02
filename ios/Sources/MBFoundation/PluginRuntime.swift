@@ -174,8 +174,16 @@ public actor PluginRuntime {
         await acquire(lane); defer { release(lane) }
         try Task.checkCancellation()
         guard !retiredForDataRestore else { throw CancellationError() }
-        try await load(lane)
-        return name.withCString { mbjs_has_export(lane.context!.pointer, $0) != 0 }
+        do {
+            try await load(lane)
+            try Task.checkCancellation()
+            let found = name.withCString { mbjs_has_export(lane.context!.pointer, $0) != 0 }
+            try Task.checkCancellation()
+            return found
+        } catch {
+            reset(lane)
+            throw error
+        }
     }
     public func invoke(_ name: String, arguments: PluginJSON = .object([:]), timeout: Duration = .seconds(30),
                        verifiedNodeDigest: String? = nil) async throws -> PluginJSON {
@@ -250,8 +258,10 @@ public actor PluginRuntime {
                 let status = entry.withCString { name in module.withCString { mbjs_evaluate(pointer, $0, name, 1, 500) } }
                 _ = try await finish(status, context: context, lane: lane, timeout: .seconds(10))
             } onCancel: { context.cancel() }
+            try Task.checkCancellation()
             if let digest, "validateSession".withCString({ mbjs_has_export(pointer, $0) != 0 }),
                digest == (try? NodePluginContent.digest(host.root)) { lane.contentDigest = digest }
+            try Task.checkCancellation()
             lane.loaded = true
         } catch { reset(lane); throw error }
     }

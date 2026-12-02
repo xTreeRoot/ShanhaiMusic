@@ -85,7 +85,7 @@ struct PluginCatalogPage: View {
             }
             if request.isHome {
                 PluginDiscoveryHome(source: source, capabilities: capabilities, content: content, loading: loading, error: error,
-                                    retry: { Task { await load(refresh: true) } }, select: select, menu: menu, previews: navigationPreviews, refresh: { await load(refresh: true) },
+                                    retry: { startLoading(refresh: true) }, select: select, menu: menu, previews: navigationPreviews, refresh: { await load(refresh: true) },
                                     showNavigation: false, nextOffset: more ? offset : nil, loadMore: { await load(append: true) })
             } else {
                 catalogList
@@ -213,15 +213,24 @@ struct PluginCatalogPage: View {
         if section.tracks.isEmpty && section.entities.isEmpty && section.links.isEmpty && !section.empty.isEmpty { Text(section.empty).foregroundStyle(.secondary) }
     }
 
-    private func startLoading() {
+    private func startLoading(refresh: Bool = false) {
         initialLoad?.cancel()
         initialLoad = Task {
-            var found: Set<String> = []
-            for method in ["resourceLibrary", "liked", "savedAlbums", "stations", "shows", "search", "createPlaylist", "renamePlaylist", "deletePlaylist", "addToPlaylist", "removeFromPlaylist", "movePlaylistTrack", "savePlaylist", "saveAlbum", "followArtist", "subscribeShow"] where (try? await source.supports(method)) == true { found.insert(method) }
-            guard !Task.isCancelled else { return }
-            capabilities = found
-            if case .entity(let item) = request { enabled = item.value["saved"] == .bool(true) || item.value["following"] == .bool(true) || item.value["subscribed"] == .bool(true) }
-            await load()
+            loading = true; error = nil
+            do {
+                var found: Set<String> = []
+                for method in ["resourceLibrary", "liked", "savedAlbums", "stations", "shows", "search", "createPlaylist", "renamePlaylist", "deletePlaylist", "addToPlaylist", "removeFromPlaylist", "movePlaylistTrack", "savePlaylist", "saveAlbum", "followArtist", "subscribeShow"] {
+                    if try await source.supports(method) { found.insert(method) }
+                }
+                guard !Task.isCancelled else { return }
+                capabilities = found
+                if case .entity(let item) = request { enabled = item.value["saved"] == .bool(true) || item.value["following"] == .bool(true) || item.value["subscribed"] == .bool(true) }
+                await load(refresh: refresh)
+            } catch is CancellationError {
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.error = error.localizedDescription; loading = false
+            }
         }
     }
     private func artwork(_ link: PluginBrowse.Link) -> Track {
