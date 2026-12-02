@@ -40,6 +40,7 @@ enum PluginPageRequest {
 }
 
 struct PluginCatalogPage: View {
+    @Environment(\.resourceSelection) private var resourceSelection
     @Environment(\.discoveryPreferencesModel) private var discoveryModel
     @Environment(\.skinAccent) private var skinAccent
     let source: PluginSource
@@ -261,6 +262,7 @@ struct PluginCatalogPage: View {
     }
 
     private func play(_ tracks: [Track], index: Int, startingAt position: Int64 = 0) {
+        if tracks.indices.contains(index), tracks[index].resourceURL != nil { resourceSelection(tracks[index]); return }
         let queue: [Track]
         let selected: Int
         let paged = more || visitedBrowse.count > 1 || (content?.sections.count ?? 0) > 1 && !request.isHome

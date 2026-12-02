@@ -1,0 +1,56 @@
+import Foundation
+
+/// 独立信息源返回的通用下载快照，供原生界面展示。
+public struct ResourceDownload: Decodable, Sendable {
+    public struct File: Decodable, Identifiable, Sendable {
+        public let index: Int
+        public let name: String
+        public let size: Int64
+        public let downloaded: Int64
+        public let path: String?
+        public var id: Int { index }
+    }
+    public let id: String
+    public let state: String
+    public let size: Int64?
+    public let downloaded: Int64?
+    public let progress: Double?
+    public let downloadRate: Int64?
+    public let savePath: String?
+    public let error: String?
+    public let files: [File]
+}
+
+extension PluginSource {
+    public func resourceFavorite(id: String, on: Bool) async throws {
+        _ = try await runtime.invoke("like", arguments: .object(["id": .string(id), "on": .bool(on)]))
+    }
+    public func resourceIsFavorite(id: String) async throws -> Bool {
+        let value = try await runtime.invoke("isLiked", arguments: .object(["ids": .array([.string(id)])]))
+        return value[id] == .bool(true)
+    }
+
+    public func resourceAction(id: String, action: String) async throws -> ResourceDownload {
+        let result = try await runtime.invoke("resourceAction", arguments: .object(["id": .string(id), "action": .string(action)]))
+        let snapshot = try JSONDecoder().decode(ResourceDownload.self, from: Data(result.encoded().utf8))
+        for file in snapshot.files {
+            if let path = file.path, await runtime.localTorrentFile(path) == nil { throw PluginFailure.invalid("Resource file outside plugin download directory") }
+        }
+        return snapshot
+    }
+}
+
+/// 允许资源搜索插件交付标准磁力链接；文件读写仍由通用引擎负责。
+enum ResourceLink {
+    static func url(_ text: String) -> URL? {
+        guard let url = URL(string: text), url.user == nil else { return nil }
+        if url.scheme == "https", url.host != nil { return url }
+        guard url.scheme?.lowercased() == "magnet", let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        let valid = parts.queryItems?.contains { item in
+            guard item.name == "xt", let value = item.value else { return false }
+            return value.range(of: #"\Aurn:btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32})\z"#, options: .regularExpression) != nil ||
+                value.range(of: #"\Aurn:btmh:1220[0-9a-fA-F]{64}\z"#, options: .regularExpression) != nil
+        } == true
+        return valid ? url : nil
+    }
+}

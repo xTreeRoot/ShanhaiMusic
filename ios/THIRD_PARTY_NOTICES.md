@@ -54,3 +54,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## BitTorrent 传输
+
+本地 BT 引擎使用 arvidn/libtorrent 2.1.3（BSD-3-Clause）、nlohmann/json 3.12.0（MIT），许可全文见 Native/BT/。TLS 使用 krzyzanowskim/OpenSSL 3.6.5000 发布的 OpenSSL 3.6.5 框架（Apache-2.0）。引擎封装为山海自有通用代码，参考 iTorrent 的组件分工，没有复制许可未明确的 LibTorrent-Swift 代码。

@@ -115,6 +115,9 @@ enum DemoCatalog {
     func pluginFixture(includeTrackProblems: Bool = false, refreshFixture: Bool = false, filterFixture: Bool = false) throws -> URL {
         let folder = directory.appendingPathComponent("plugin")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--resource-download-fixture") { return try resourceDownloadFixture(in: folder) }
+        #endif
         var manifest = #"{"id":"fixture","name":"示例插件","version":"1.0.0","minAppVersion":"0.1.0","settings":[{"key":"server","label":"服务地址","type":"text"},{"key":"enabled","label":"启用示例","type":"boolean"}],"permissions":{"network":["media.example.test"]},"navigation":[{"title":"示例曲目","page":"duplicate"},{"title":"示例分页","page":"more"}]}"#
         if refreshFixture { manifest = #"{"id":"fixture","name":"示例插件","version":"1.0.0","navigation":[{"title":"独立栏目","page":"extra"}]}"# }
         if filterFixture { manifest = #"{"id":"fixture","name":"示例插件","version":"1.0.0","navigation":[{"title":"订阅","page":"subscriptions","placement":"personal"},{"title":"我的频道","page":"channel","placement":"personal"},{"title":"点赞","builtin":"liked","placement":"personal"},{"title":"音乐专区","page":"music","placement":"personal"}]}"# }

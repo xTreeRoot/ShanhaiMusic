@@ -529,6 +529,8 @@ public struct MBRootView: View {
     public var body: some View {
         AnyView(playbackSurface)
             .environment(\.sourceNames, sourceDisplayNames)
+            .environment(\.resourcePluginSources, plugins.sources)
+            .environment(\.resourceSelection, { resourceDetail = $0 })
             .environment(\.pluginUI, plugins.ui)
             .modifier(PluginLinkPresentation(service: plugins.ui))
             .environment(\.offlineLibrary, localLibrary)

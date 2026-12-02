@@ -42,6 +42,7 @@ public actor PluginRuntime {
     public typealias Transport = @Sendable (URLRequest, PluginManifest.Permissions) async throws -> (Data, HTTPURLResponse)
     public nonisolated let catalogCache: ResponseCache
     private let host: PluginHostState
+    private let torrent: TorrentEngine
     private var retiredForDataRestore = false
     /// 两个 VM 均只在本 actor 执行，共享宿主存储；目录 IO 不再挡住播放解析。
     private final class Lane {
@@ -77,7 +78,15 @@ public actor PluginRuntime {
         try manifest.validate()
         catalogCache = ResponseCache(directory: dataDirectory.appendingPathComponent("catalog-cache", isDirectory: true))
         host = try PluginHostState(root: directory, data: dataDirectory, manifest: manifest, settings: settings)
+        torrent = TorrentEngine(directory: dataDirectory.appendingPathComponent("torrent", isDirectory: true))
         self.transport = transport; self.webSignIn = webSignIn; self.oauthSignIn = oauthSignIn; self.openURL = openURL
+    }
+    func localTorrentFile(_ path: String) -> URL? {
+        guard host.manifest.permissions?.torrent == true else { return nil }
+        let root = host.data.appendingPathComponent("torrent/downloads", isDirectory: true).resolvingSymlinksInPath()
+        let url = URL(fileURLWithPath: path).resolvingSymlinksInPath()
+        guard url.path.hasPrefix(root.path + "/"), FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return url
     }
     public func headers(for url: URL, kind: String) throws -> [String: String] { try host.headers(for: url, kind: kind) }
     func nodeContentDigest() throws -> String {
@@ -131,6 +140,7 @@ public actor PluginRuntime {
         await acquire(catalog); await acquire(playback)
         release(playback); release(catalog)
         await catalogCache.invalidate()
+        await torrent.close()
     }
     public func updateSettings(_ settings: [String: String]) async {
         reset(playback)
@@ -273,11 +283,12 @@ public actor PluginRuntime {
             if event["kind"].string == "cancel", let id = event["request"].integer { lane.events.removeValue(forKey: Int32(id))?.cancel(); continue }
             guard let id = event["id"].integer, lane.events.count < 512 else { throw PluginFailure.execution("Host request limit exceeded") }
             let permissions = host.manifest.permissions, transport = transport, webSignIn = webSignIn, oauthSignIn = oauthSignIn, openURL = openURL, name = host.manifest.displayName, diagnostics = lane.diagnostics
+            let torrent = self.torrent
             lane.events[Int32(id)] = Task { [weak self] in
                 let completed: Completed
                 let started = diagnostics == nil ? nil : Date()
                 do {
-                    let value = try await Self.process(event, permissions: permissions, name: name, webSignIn: webSignIn, oauthSignIn: oauthSignIn, openURL: openURL, transport: transport)
+                    let value = try await Self.process(event, permissions: permissions, name: name, torrent: torrent, webSignIn: webSignIn, oauthSignIn: oauthSignIn, openURL: openURL, transport: transport)
                     if let started { await diagnostics?.record(event, started: started, result: value, error: nil) }
                     completed = Completed(id: Int32(id), success: true, value: value)
                 } catch {
@@ -329,7 +340,11 @@ public actor PluginRuntime {
         }
         result.append(header[start...].trimmingCharacters(in: .whitespaces)); return result
     }
-    private nonisolated static func process(_ event: PluginJSON, permissions: PluginManifest.Permissions?, name: String, webSignIn: @Sendable (PluginWebSignIn) async throws -> PluginJSON, oauthSignIn: @Sendable (PluginOAuthRequest) async throws -> PluginJSON, openURL: @Sendable (URL, String) async throws -> Void, transport: Transport) async throws -> PluginJSON {
+    private nonisolated static func process(_ event: PluginJSON, permissions: PluginManifest.Permissions?, name: String, torrent: TorrentEngine, webSignIn: @Sendable (PluginWebSignIn) async throws -> PluginJSON, oauthSignIn: @Sendable (PluginOAuthRequest) async throws -> PluginJSON, openURL: @Sendable (URL, String) async throws -> Void, transport: Transport) async throws -> PluginJSON {
+        if event["kind"].string == "torrent" {
+            guard permissions?.torrent == true else { throw PluginFailure.invalid("插件未声明 BT 下载权限") }
+            return try await torrent.request(event["options"])
+        }
         if event["kind"].string == "oauthSignIn" {
             return try await oauthSignIn(PluginOAuthRequest(event["options"], permissions: permissions))
         }

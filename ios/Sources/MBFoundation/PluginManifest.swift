@@ -16,6 +16,7 @@ public struct PluginManifest: Codable, Sendable {
     public struct Permissions: Codable, Sendable {
         public var network: [String]?
         public var process: [String]?
+        public var torrent: Bool? = nil
         public func reaches(_ host: String) -> Bool {
             let host = host.lowercased()
             return (network ?? []).contains { pattern in
@@ -64,7 +65,7 @@ public struct PluginManifest: Codable, Sendable {
     public var entry: String { main ?? "index.js" }
     public var displayName: String { name ?? id }
     public var requiredHostVersion: String? { minAppVersionByPlatform?["ios"] ?? minAppVersion }
-    public func validate(hostVersion: String = "0.1.28") throws {
+    public func validate(hostVersion: String = "0.1.29") throws {
         guard id.range(of: "^[A-Za-z0-9][A-Za-z0-9_.-]*$", options: .regularExpression) != nil, !id.contains("..") else { throw PluginFailure.invalid("Invalid plugin ID") }
         guard !entry.hasPrefix("/"), !entry.split(separator: "/").contains(".."), entry.hasSuffix(".js") else { throw PluginFailure.invalid("Invalid entry path") }
         if let minAppVersion, Self.version(minAppVersion) == nil { throw PluginFailure.invalid("Invalid compatibility version") }

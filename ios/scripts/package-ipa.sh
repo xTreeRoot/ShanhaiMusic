@@ -3,6 +3,7 @@
 set -euo pipefail
 task_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$task_root"
+python3 scripts/build-torrent.py
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 task_artifacts="$task_root/.build/artifacts"
 mkdir -p "$task_artifacts" "$task_root/.build/logs"

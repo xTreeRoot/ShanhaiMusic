@@ -11,3 +11,7 @@ mygo_windows_*.syso
 /android/app/build/
 /android/app/.cxx/
 /android/local.properties
+
+/ios/Native/MBBTNative.xcframework/
+
+/ios/Native/OpenSSL.xcframework/

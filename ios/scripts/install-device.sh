@@ -10,6 +10,7 @@ task_device="$2"
 task_root="$(cd "$(dirname "$0")/.." && pwd)"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 cd "$task_root"
+python3 scripts/build-torrent.py
 mkdir -p .build/logs .build/artifacts
 if ! xcrun xcodebuild -project MBiOS.xcodeproj -scheme MBiOS -configuration Release \
     -destination "platform=iOS,id=$task_device" -destination-timeout 30 \

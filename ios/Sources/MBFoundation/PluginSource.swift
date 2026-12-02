@@ -337,7 +337,7 @@ public actor PluginSource: PlaybackSource, VideoSource, AccountSource, AccountCa
             track.videoHeight = value["video"]["height"].integer
             track.shortVideo = value["video"]["short"] == .bool(true)
             track.resourceType = value["resourceType"].string
-            track.resourceURL = value["resourceUrl"].string.flatMap(URL.init(string:)).flatMap { $0.scheme == "https" && $0.host != nil ? $0 : nil }
+            track.resourceURL = value["resourceUrl"].string.flatMap(ResourceLink.url)
             track.artistID = artists.first?["id"].string
             if let url = track.artworkURL { track.artworkHeaders = try await runtime.headers(for: url, kind: "image") }
             result.append(track)

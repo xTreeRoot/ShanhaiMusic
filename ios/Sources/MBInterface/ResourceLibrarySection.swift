@@ -44,12 +44,16 @@ struct ResourceLibrarySection: View {
 }
 
 struct ResourceDetailView: View {
+    @Environment(\.resourcePluginSources) private var sources
     let track: Track
     let library: LocalLibraryModel
     @Environment(\.openURL) private var openURL
     @State private var openError = false
     var body: some View {
         List {
+            if track.resourceURL?.scheme == "magnet", let source = sources[track.sourceID], source.manifest.permissions?.torrent == true {
+                ResourceDownloadView(track: track, source: source)
+            }
             Group {
                 TrackRow(track: track)
                 LabeledContent("平台", value: track.artist)

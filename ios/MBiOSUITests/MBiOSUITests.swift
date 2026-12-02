@@ -2,6 +2,31 @@ import XCTest
 import UIKit
 
 final class MBiOSUITests: XCTestCase {
+    @MainActor func testResourceDownloadsExposeFilesAndPauseResume() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--plugin-demo", "--resource-download-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        selectTab("设置", app: app)
+        app.buttons["settings-plugins"].tap()
+        XCTAssertTrue(app.buttons["安装"].waitForExistence(timeout: 10)); app.buttons["安装"].tap()
+        selectTab("搜索", app: app)
+        let field = app.textFields["搜索视频、音乐、UP 主"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("资源验收\n")
+        let resource = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "BT 界面验收资源")).firstMatch
+        XCTAssertTrue(resource.waitForExistence(timeout: 10)); resource.tap()
+        XCTAssertTrue(app.staticTexts["fixture.bin"].waitForExistence(timeout: 10))
+        app.buttons["下载到本机"].tap()
+        XCTAssertTrue(app.staticTexts["正在下载"].waitForExistence(timeout: 5))
+        app.buttons["暂停"].tap()
+        XCTAssertTrue(app.buttons["继续下载"].waitForExistence(timeout: 5))
+        app.buttons["继续下载"].tap()
+        XCTAssertTrue(app.staticTexts["正在下载"].waitForExistence(timeout: 5))
+        capture("BT资源-文件列表与暂停继续-合成数据", app: app)
+        app.buttons["保存到资料库"].tap()
+        XCTAssertTrue(app.buttons["已保存到资料库"].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testLocalPlaylistRevealsPausedCurrentTrack() {
         continueAfterFailure = false
         let app = XCUIApplication()

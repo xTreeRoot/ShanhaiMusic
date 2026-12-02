@@ -260,7 +260,7 @@ public enum PluginPreparation: Equatable {
 
     static func needsReview(from installed: PluginManifest, to update: PluginManifest) -> Bool {
         let granted = Set(installed.permissions?.network ?? [])
-        return !granted.contains("*") && !Set(update.permissions?.network ?? []).isSubset(of: granted)
+        return (update.permissions?.torrent == true && installed.permissions?.torrent != true) || (!granted.contains("*") && !Set(update.permissions?.network ?? []).isSubset(of: granted))
     }
 
     private func apply(_ pending: PendingPlugin, requireSameRepository: Bool = false) async throws {

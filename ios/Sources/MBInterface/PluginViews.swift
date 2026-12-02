@@ -104,6 +104,7 @@ struct PluginsView: View {
                         Section("新版说明") { Text(pending.releaseNotes ?? "此版本未提供更新说明").font(.callout).textSelection(.enabled) }
                         Section {
                             DisclosureGroup("网络权限") {
+                                if pending.manifest.permissions?.torrent == true { Text("允许解析磁力链接并下载文件到本机") }
                                 ForEach(pending.manifest.permissions?.network ?? [], id: \.self) { Text($0).font(.body.monospaced()) }
                             }.accessibilityIdentifier("plugin-review-network-permissions")
                         }
