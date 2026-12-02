@@ -13,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
+        id: native-cache
         with:
           path: |
             ~/Library/Caches/ShanhaiBT
@@ -22,8 +23,27 @@ jobs:
             ios/Native/MBBTNative.xcframework
             ios/Native/MobileVLCKit.xcframework
           key: ios-native-${{ runner.arch }}-${{ hashFiles('ios/scripts/build-torrent.py', 'ios/scripts/bt_dependencies.py', 'ios/scripts/build-vlc.py', 'ios/Native/BT/**') }}
+      - name: Build native SDKs
+        run: |
+          python3 ios/scripts/build-torrent.py
+          python3 ios/scripts/build-vlc.py
+      - uses: actions/cache/save@v4
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/Library/Caches/ShanhaiBT
+            ios/.build/bt-sdk
+            ios/.build/vlc-sdk
+            ios/Native/OpenSSL.xcframework
+            ios/Native/MBBTNative.xcframework
+            ios/Native/MobileVLCKit.xcframework
+          key: ios-native-${{ runner.arch }}-${{ hashFiles('ios/scripts/build-torrent.py', 'ios/scripts/bt_dependencies.py', 'ios/scripts/build-vlc.py', 'ios/Native/BT/**') }}
+      - name: Build core regression
+        run: xcrun swift build --package-path ios --build-tests
+      - name: Cross-thread capability regression
+        run: python3 ios/scripts/run-core-tests.py --filter pluginCapabilitiesRemainCallableAcrossActorHops
       - name: Core regression
-        run: bash ios/scripts/verify-core.sh
+        run: python3 ios/scripts/run-core-tests.py
       - name: Build unsigned iPhone package
         run: bash ios/scripts/package-ipa.sh
       - name: iPhone and iPad resource UI
