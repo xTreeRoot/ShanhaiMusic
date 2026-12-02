@@ -2,6 +2,8 @@ package i18n
 
 // zhCN is the app's text in Simplified Chinese, by its English.
 var zhCN = map[string]string{
+	"Load more":             "加载更多",
+	"Rename":                "重命名",
 	"Choose subtitle file":  "选择字幕文件",
 	"Use software decoding": "切换软件解码",
 	"Use hardware decoding": "切换硬件解码",

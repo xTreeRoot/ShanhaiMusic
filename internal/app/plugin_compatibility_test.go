@@ -122,7 +122,7 @@ func TestQishuiCommunityInstallLink(t *testing.T) {
 func TestCommunityPluginVersionGate(t *testing.T) {
 	plugin.SetAppVersion(pluginCompatibilityVersion)
 	t.Cleanup(func() { plugin.SetAppVersion("") })
-	for _, version := range []string{"0.1.8", "0.1.21", "0.1.25", "0.1.26", "0.1.30"} {
+	for _, version := range []string{"0.1.8", "0.1.21", "0.1.25", "0.1.26", "0.1.30", "0.1.31"} {
 		t.Run(version, func(t *testing.T) {
 			dir := t.TempDir()
 			manifest := map[string]string{"id": "community", "name": "Community", "minAppVersion": version}
@@ -140,7 +140,7 @@ func TestCommunityPluginVersionGate(t *testing.T) {
 			}
 			installed := t.TempDir()
 			pending, err := plugin.Open(dir, installed)
-			if version == "0.1.30" {
+			if version == "0.1.31" {
 				var needs *plugin.NeedsNewerApp
 				if !errors.As(err, &needs) || needs.Version != version {
 					t.Fatalf("newer host requirement was not enforced: %v", err)
