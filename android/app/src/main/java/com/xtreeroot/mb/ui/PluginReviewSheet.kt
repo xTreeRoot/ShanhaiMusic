@@ -31,6 +31,7 @@ internal fun PluginReviewDialog(candidate: PendingPlugin, busy: Boolean, batch: 
             item { MBGroupedSection(mb("新版说明", "What's New")) {
                 Text(candidate.releaseNotes ?: mb("此版本未提供更新说明", "No update notes were provided"), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
             } }
+            if (candidate.manifest.torrent) item { Text("允许解析磁力链接并下载文件到本机", Modifier.padding(16.dp)) }
             item { MBGroupedSection { PluginNetworkPermissions(candidate.token.toString(), candidate.manifest.network) } }
             error?.let { message -> item { Text(message, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) } }
         }

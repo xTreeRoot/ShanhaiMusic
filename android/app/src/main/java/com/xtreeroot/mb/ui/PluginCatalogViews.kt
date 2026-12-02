@@ -227,7 +227,8 @@ private fun PluginCatalogContent(source: PluginSource, destination: CatalogDesti
                 section.tracks.forEachIndexed { position, track ->
                     val index = trackIndex++
                     val playSection = { select(if (entity != null) tracks else section.tracks, track) }
-                    if (section.videos || videoMode && entity?.editable != true) item { VideoCoverCard(track, playSection) }
+                    if (track.resourceUrl != null) item(span = { GridItemSpan(maxLineSpan) }) { ResourceRow(track, null, play = playSection) }
+                    else if (section.videos || videoMode && entity?.editable != true) item { VideoCoverCard(track, playSection) }
                     else item(span = { GridItemSpan(maxLineSpan) }) {
                         TrackRow(track, rank = position + 1, actions = {
                             if (entity?.canRemoveTracks == true && ("removeFromPlaylist" in capabilities || "movePlaylistTrack" in capabilities && index > 0)) {

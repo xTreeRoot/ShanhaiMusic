@@ -24,12 +24,13 @@
   };
   globalThis.host = Object.freeze({
     platform: "ios", arch: "arm64", dir: ".", dataDir: ".",
-    capabilities: Object.freeze({ webSignInHTML: true, cencAudio: true }),
+    capabilities: Object.freeze({ webSignInHTML: true, cencAudio: true, torrent: true }),
     storage: Object.freeze({ get: key => call("storage.get", String(key)), set: (key, value) => call("storage.set", String(key), value), remove: key => call("storage.remove", String(key)) }),
     language: () => call("language"), t: text => call("t", String(text)),
     setting: key => call("setting", String(key)),
     crypto: Object.freeze({ md5: text => call("md5", String(text)), aesEcbEncrypt: (key, text) => call("aes", String(key), String(text)) }),
     signInPrompt: prompt => call("prompt", prompt),
+    torrent: options => request({ kind: "torrent", options }),
     openURL: url => request({ kind: "openURL", url: String(url) }),
     spawn: () => { throw new Error("iOS does not provide external processes"); },
     waitForRedirect: () => { throw new Error("This sign-in callback needs a desktop host"); },

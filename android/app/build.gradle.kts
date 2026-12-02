@@ -32,8 +32,8 @@ android {
         applicationId = "com.xtreeroot.mb"
         minSdk = 26
         targetSdk = 36
-        versionCode = 64
-        versionName = "0.1.63"
+        versionCode = 65
+        versionName = "0.1.64"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -57,10 +57,18 @@ android {
     testOptions { unitTests.isReturnDefaultValues = false }
 }
 
-tasks.named("preBuild") { dependsOn(copyQuickJsLicense, copyVideoFixture, copyCencFixture) }
+val fetchTorrentEngine by tasks.registering(Exec::class) {
+    commandLine("python3", rootProject.file("fetch-torrent.py"))
+    inputs.file(rootProject.file("fetch-torrent.py"))
+    outputs.dir(rootProject.file(".build/torrent-libs"))
+}
+tasks.named("preBuild") { dependsOn(copyQuickJsLicense, copyVideoFixture, copyCencFixture, fetchTorrentEngine) }
 kotlin { jvmToolchain(17) }
 
 dependencies {
+    listOf("libtorrent4j", "libtorrent4j-android-arm64", "libtorrent4j-android-arm", "libtorrent4j-android-x86", "libtorrent4j-android-x86_64").forEach {
+        implementation(files(rootProject.file(".build/torrent-libs/$it-2.1.0-39.jar")))
+    }
     implementation(platform("androidx.compose:compose-bom:2025.09.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core:1.7.8")

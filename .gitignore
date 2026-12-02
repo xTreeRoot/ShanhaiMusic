@@ -11,3 +11,6 @@ mygo_windows_*.syso
 /android/app/build/
 /android/app/.cxx/
 /android/local.properties
+
+/android/.build/
+/android/.bt-*.log

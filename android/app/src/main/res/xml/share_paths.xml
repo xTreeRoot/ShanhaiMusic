@@ -2,4 +2,5 @@
     <cache-path name="sign_in" path="sign-in/" />
     <cache-path name="audio_share" path="audio-share/" />
     <cache-path name="app_updates" path="updates/" />
+    <files-path name="plugin_downloads" path="plugins/data/" />
 </paths>

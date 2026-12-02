@@ -42,6 +42,7 @@ internal class PluginRuntime(
     private val oauthSignIn: suspend (PluginOAuthRequest) -> PluginFetchRequest = { throw PluginException("OAuth is unavailable") },
     audioCacheDirectory: File? = null,
 ) {
+    private val torrent by lazy { com.xtreeroot.mb.torrent.TorrentEngines.forDirectory(File(dataDirectory, "torrent")) }
     private val preparedAudio = audioCacheDirectory?.let(::PreparedCencAudio)
     val catalogCache = DiskResponseCache(File(dataDirectory, "catalog-cache"))
     private val dispatcher = Dispatchers.IO.limitedParallelism(1)
@@ -191,8 +192,16 @@ internal class PluginRuntime(
         }
     }
 
+    internal fun localTorrentFile(path: String): File? {
+        if (!manifest.torrent) return null
+        val root = File(dataDirectory, "torrent/downloads").canonicalFile
+        val file = File(path).canonicalFile
+        return file.takeIf { it.isFile && it.toPath().startsWith(root.toPath()) }
+    }
+
     suspend fun close() = withContext(NonCancellable + dispatcher) {
         closed = true
+        if (manifest.torrent) torrent.pauseAll()
         reset(catalog); reset(playback)
         host = null
         scope.cancel()
@@ -318,6 +327,10 @@ internal class PluginRuntime(
                         "timer" -> {
                             delay(event.optLong("delay").coerceIn(0, 300_000))
                             "null"
+                        }
+                        "torrent" -> {
+                            if (!manifest.torrent) throw PluginException("插件未声明 BT 下载权限")
+                            torrent.request(event.getJSONObject("options")).toString()
                         }
                         "fetch" -> {
                             val input = PluginFetchRequest.parse(event, manifest).also { request = it }

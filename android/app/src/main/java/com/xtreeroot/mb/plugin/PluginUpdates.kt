@@ -69,7 +69,7 @@ internal class PluginUpdates(private val installer: PluginInstaller,
 
 internal fun PendingPlugin.addsNetworkPermissions(): Boolean {
     val previous = replaces?.manifest ?: return true
-    return manifest.network.any { host -> previous.network.none { it == "*" || it.equals(host, ignoreCase = true) } }
+    return (manifest.torrent && !previous.torrent) || manifest.network.any { host -> previous.network.none { it == "*" || it.equals(host, ignoreCase = true) } }
 }
 
 private val pluginVersion = Regex("[vV]?([0-9]+(?:\\.[0-9]+)*)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?")

@@ -112,6 +112,7 @@ internal class MBApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        com.xtreeroot.mb.torrent.TorrentEngines.configure(this)
         if (isPluginBrowserProcess(this)) return
         portableLibrary = PortableLibrary(this, local, offline.store, playlists, settings, plugins, appearanceBackground)
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {

@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlinx.coroutines.withContext
 
 internal class PluginSource(
     val manifest: PluginManifest,
@@ -65,6 +66,24 @@ internal class PluginSource(
         val key = account?.let { "user:${it.id}" } ?: "guest"
         if (force || cacheAccount != key) accountGeneration++
         cacheAccount = key
+    }
+
+    suspend fun resourceFavorite(id: String, on: Boolean) { runtime.invoke("like", JSONObject().put("id", id).put("on", on)) }
+    suspend fun resourceIsFavorite(id: String): Boolean =
+        (runtime.invoke("isLiked", JSONObject().put("ids", JSONArray(listOf(id)))) as? JSONObject)?.optBoolean(id) == true
+
+    suspend fun resourceAction(id: String, action: String): JSONObject {
+        val snapshot = runtime.invoke("resourceAction", JSONObject().put("id", id).put("action", action)) as? JSONObject
+            ?: throw PluginException("资源下载返回格式错误")
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            snapshot.optJSONArray("files")?.let { files ->
+                for (index in 0 until files.length()) {
+                    val file = files.getJSONObject(index)
+                    if (file.has("path") && runtime.localTorrentFile(file.getString("path")) == null) file.remove("path")
+                }
+            }
+        }
+        return snapshot
     }
 
     private suspend fun catalogInvoke(method: String, arguments: JSONObject): Any {
@@ -424,7 +443,7 @@ internal class PluginSource(
             artworkUrl = image?.url, durationMs = value.optLong("duration").coerceAtLeast(0), pageUrl = page,
             artistId = artistId, artworkHeaders = image?.headers.orEmpty(),
             resourceType = value.optString("resourceType").takeIf { it.isNotBlank() },
-            resourceUrl = value.optString("resourceUrl").takeIf { link -> runCatching { val uri = java.net.URI(link); uri.scheme == "https" && uri.host != null }.getOrDefault(false) },
+            resourceUrl = com.xtreeroot.mb.torrent.resourceLink(value.optString("resourceUrl")),
             videoWidth = value.optJSONObject("video")?.optInt("width")?.coerceAtLeast(0) ?: 0,
             videoHeight = value.optJSONObject("video")?.optInt("height")?.coerceAtLeast(0) ?: 0,
             shortVideo = value.optJSONObject("video")?.optBoolean("short") == true,

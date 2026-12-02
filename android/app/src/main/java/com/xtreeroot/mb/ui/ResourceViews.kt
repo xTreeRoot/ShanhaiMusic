@@ -3,6 +3,8 @@ package com.xtreeroot.mb.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
@@ -70,9 +72,11 @@ internal val LocalSourceNames = staticCompositionLocalOf<Map<String, String>> { 
         catch (_: android.content.ActivityNotFoundException) { error = "未找到可打开此链接的应用，请分享资源链接" }
     }
     AlertDialog(onDismissRequest = close, title = { Text(track.title) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("${LocalSourceNames.current[track.sourceId] ?: track.sourceId} · ${resourceTypeName(track.resourceType)}")
             Text(track.artist, style = MaterialTheme.typography.bodySmall)
+            val source = (context.applicationContext as? com.xtreeroot.mb.MBApplication)?.musicSource(track.sourceId) as? com.xtreeroot.mb.plugin.PluginSource
+            if (track.resourceUrl?.startsWith("magnet:") == true && source?.manifest?.torrent == true) ResourceDownloadPanel(track, source)
             track.resourceUrl?.let { url -> TextButton(onClick = { open(url) }) { Text(mb("打开资源链接", "Open Resource Link")) } }
             track.pageUrl?.let { url -> TextButton(onClick = { open(url) }) { Text(mb("查看来源", "View Source")) } }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

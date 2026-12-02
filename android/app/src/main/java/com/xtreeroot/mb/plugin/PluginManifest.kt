@@ -18,13 +18,14 @@ internal data class PluginManifest(
     val discovery: List<PluginDiscoverySection> = emptyList(),
     val icon: String? = null,
     val playlistKind: String? = null,
+    val torrent: Boolean = false,
 ) {
     fun reaches(host: String): Boolean = host.isNotEmpty() && network.any { it == "*" || hostMatches(it, host) }
 
     companion object {
         private val idPattern = Regex("[A-Za-z0-9][A-Za-z0-9_.-]*")
         private val versionPattern = Regex("[0-9]+\\.[0-9]+\\.[0-9]+")
-        private val hostVersion = listOf(0, 1, 28)
+        private val hostVersion = listOf(0, 1, 29)
 
         fun parse(json: JSONObject): PluginManifest {
             val id = json.requiredText("id")
@@ -47,6 +48,7 @@ internal data class PluginManifest(
                 if (difference != null && difference.first > difference.second) throw PluginException("Requires host $version")
             }
             val permissions = if (json.isNull("permissions")) null else json.getJSONObject("permissions")
+            if (permissions != null && permissions.has("torrent") && permissions.opt("torrent") !is Boolean) throw PluginException("Invalid torrent permission")
             val playback = json.optionalText("playback")
             if ((playback != null && playback != "stream") || !permissions.textList("process").isEmpty()) {
                 throw PluginException("Plugin requires unsupported desktop host capabilities")
@@ -82,7 +84,7 @@ internal data class PluginManifest(
             val manifest = PluginManifest(id, json.optionalText("name") ?: id, entry, permissions.textList("network"), emptyList(),
                 json.optionalText("version"), minAppVersion, values, destinations, signInMethods, parseDiscovery(json))
             val rules = if (json.isNull("requestHeaders")) null else json.getJSONArray("requestHeaders")
-            return manifest.copy(icon = json.optionalText("icon"), playlistKind = playlistKind, requestHeaders = List(rules?.length() ?: 0) { index ->
+            return manifest.copy(torrent = permissions?.optBoolean("torrent", false) == true, icon = json.optionalText("icon"), playlistKind = playlistKind, requestHeaders = List(rules?.length() ?: 0) { index ->
                 val rule = checkNotNull(rules).getJSONObject(index)
                 val hosts = rule.textList("hosts")
                 val kinds = rule.textList("kinds")

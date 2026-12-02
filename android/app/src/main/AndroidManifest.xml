@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
@@ -48,6 +49,7 @@
         </activity>
         <activity android:name=".plugin.CompatPluginBrowserActivity" android:exported="false"
             android:process=":plugin_browser" />
+        <service android:name=".torrent.TorrentDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".playback.PlaybackService"
             android:exported="true" android:foregroundServiceType="mediaPlayback">
             <intent-filter>

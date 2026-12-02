@@ -94,3 +94,15 @@ go tool mygo vet .
 可选清单字段 `icon` 指向插件包内的相对图片路径，推荐至少 120 × 120 的 PNG、JPEG 或 WebP。三端插件管理显示该图标；未声明时使用 GitHub 仓库作者头像或默认图标。绝对路径和包外相对路径不作为图标读取。图标仅用于宿主界面，不新增插件网络或文件权限。
 
 插件中心提供已安装列表、社区搜索和分页安装；社区只展示[山海维护的 GitHub Stars 列表](https://github.com/stars/xTreeRoot/lists/fork-mygo-%E5%B1%B1%E6%B5%B7-%E8%87%AA%E8%A1%8C%E7%BB%B4%E6%8A%A4%E4%BB%93%E5%BA%93-%E5%A4%9A%E5%B9%B3%E5%8F%B0)中的插件，搜索和分页均在该列表内进行。目录项不代表运行兼容性或审核结果，安装继续经过当前端的清单、最低版本、能力和权限检查。安装成功返回已安装并定位高亮，原名称、排序、栏目选择、私有存储与账号数据沿用原机制。一键导入/覆盖入口已移除；节点签名目录继续独立使用，无新增服务端接口。
+
+### 本地 BT 资源（可选，宿主兼容版本 0.1.29）
+
+清单 `permissions.torrent: true` 申请本机 BT 网络和下载能力，独立于 `network`；安装与新增权限升级须展示这项权限。宿主声明 `host.capabilities.torrent === true` 时，插件可调用异步 `host.torrent({action, magnet?, id?})`。信息源搜索、网站域名、结果转换与收藏仍在独立插件，不编译进 App。
+
+- `inspect` + `magnet`：添加元数据任务，不下载文件内容；立刻返回状态，插件用 `status` + `id` 轮询。
+- `start` + `magnet`（或已有 `id`）、`pause` / `resume` + `id`：控制本机下载。
+- `list`：仅列出本插件任务。`remove` + `id` 仅移除任务，保留文件。API 不接受任意保存路径。
+- 快照：`{id,name,state,size?,downloaded,progress?,downloadRate,uploadRate,peers,savePath,files:[{index,name,size,downloaded,path?}],error?}`。状态为 `metadata`、`ready`、`downloading`、`paused`、`complete` 或 `error`。只有完整文件提供 `path`，导出前宿主再次核对它位于本插件下载目录。
+- 资源插件搜索仍返回标准 `tracks`，每条附带 `resourceUrl: magnet` 与 `resourceType`，资源不伪装为可播放音频。可导出 `resourceAction({id,action})`，把来源自己的稳定资源 ID 映射为引擎任务 ID，返回快照；宿主资源详情根据该可选能力提供下载操作。收藏沿用 `like` / `isLiked` / `liked` 与隔离 `host.storage`，资料库保存资源链接仍是独立的书签操作。
+
+桌面使用随 App 打包的 libtorrent helper；iOS 使用同一 C++ 引擎库，Android 使用 libtorrent4j。三端按插件隔离数据，移除代码不删除下载文件。iOS 前台可以传输，后台执行时间由系统决定，不使用静音音频或定位保活。Android 使用 `dataSync` 前台服务，在系统超时时暂停任务。此能力不代表原始 BT 协议跨端后台行为完全相同。
