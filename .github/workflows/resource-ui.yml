@@ -1,0 +1,39 @@
+name: iOS resource UI
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resource-ui:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/ShanhaiBT
+            ios/.build/bt-sdk
+            ios/.build/vlc-sdk
+            ios/Native/OpenSSL.xcframework
+            ios/Native/MBBTNative.xcframework
+            ios/Native/MobileVLCKit.xcframework
+          key: ios-native-${{ runner.arch }}-${{ hashFiles('ios/scripts/build-torrent.py', 'ios/scripts/bt_dependencies.py', 'ios/scripts/build-vlc.py', 'ios/Native/BT/**') }}
+      - name: Native SDKs
+        run: |
+          python3 ios/scripts/build-torrent.py
+          python3 ios/scripts/build-vlc.py
+      - name: iPhone and iPad resource UI
+        run: bash ios/scripts/verify-resource-ui.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-diagnostics
+          path: |
+            ios/.build/logs/resource-ui/*.log
+            ios/.build/logs/resource-ui/*.trace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-ui-results
+          path: ios/.build/logs/resource-ui/*.xcresult
