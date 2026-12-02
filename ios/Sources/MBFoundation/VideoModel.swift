@@ -66,6 +66,7 @@ public extension VideoEngine {
     @ObservationIgnored private var playing = false
     @ObservationIgnored private var refreshUsed = false
     @ObservationIgnored private var warmAttempted = false
+    @ObservationIgnored private var resourceVideoPending = false
 
     public init(source: (any VideoSource)?, engine: any VideoEngine = NativeVideoEngine(), store: (any PlaybackModeStore)? = nil) {
         self.source = source
@@ -92,6 +93,7 @@ public extension VideoEngine {
         let revision = preferenceRevision
         self.mode = mode
         if mode == .music {
+            resourceVideoPending = false
             presentationMode = .music
             isVisible = false; isFloating = false
             release()
@@ -119,6 +121,10 @@ public extension VideoEngine {
         release()
         self.track = track
         position = 0
+        resourceVideoPending = !isAudioOnly && track?.resourceParentID != nil && track?.resourceType == "video"
+        if track?.resourceParentID != nil {
+            isVisible = false; isFloating = false; presentationMode = .music
+        }
         if track == nil || track?.localFileID != nil { isVisible = false; isFloating = false; presentationMode = .music }
         if isVisible || isFloating { load() }
     }
@@ -126,6 +132,7 @@ public extension VideoEngine {
     public func handleSelection(_ track: Track?, intent: PlaybackSelectionIntent, positionMilliseconds: Int64, playing: Bool) {
         defer { updatePlaybackHold() }
         if intent == .content {
+            resourceVideoPending = false
             refreshUsed = false
             warmAttempted = false
             release()
@@ -153,14 +160,16 @@ public extension VideoEngine {
     /// 音频已播放后后台准备同一条静音视频，打开时复用已加载的播放器。
     public func preloadCurrent() {
         guard !isAudioOnly, !isVisible, playing, !isReady, task == nil, !warmAttempted,
-              let track, track.localFileID == nil else { return }
+              let track, track.localFileID == nil,
+              track.resourceParentID == nil || track.resourceType == "video" else { return }
         warmAttempted = true
         load(warming: true)
     }
 
     /// 当前画面稳定且临近结尾才准备下一条，缓冲或队列变更立即取消。
     public func preloadNext(_ next: Track?, enabled: Bool) {
-        nextPreloader.update(next: next, quality: qualityID, enabled: !isAudioOnly && enabled && engine is NativeVideoEngine && !isLoading && !isBuffering)
+        let videoFile = next?.resourceParentID == nil || next?.resourceType == "video"
+        nextPreloader.update(next: next, quality: qualityID, enabled: !isAudioOnly && videoFile && enabled && engine is NativeVideoEngine && !isLoading && !isBuffering)
     }
 
     public func invalidatePreload() { nextPreloader.cancel() }
@@ -183,12 +192,14 @@ public extension VideoEngine {
     }
 
     public func watchCurrent() {
-        guard !isAudioOnly, let track, track.localFileID == nil else { return }
+        guard !isAudioOnly, let track, track.localFileID == nil,
+              track.resourceParentID == nil || track.resourceType == "video" else { return }
+        resourceVideoPending = false
         presentationMode = .video
         open()
     }
 
-    public func browse() { nextPreloader.cancel(); isVisible = false; isFloating = false; release(); updatePlaybackHold() }
+    public func browse() { resourceVideoPending = false; nextPreloader.cancel(); isVisible = false; isFloating = false; release(); updatePlaybackHold() }
     public func minimize() {
         guard isVisible, presentationMode == .video, track != nil else { return }
         isFloating = true; isVisible = false
@@ -211,6 +222,11 @@ public extension VideoEngine {
         defer { updatePlaybackHold() }
         position = positionMilliseconds
         self.playing = playing
+        if playing, resourceVideoPending, !isAudioOnly {
+            resourceVideoPending = false
+            presentationMode = .video
+            open()
+        }
         guard (isVisible || isFloating), isReady else { return }
         refreshEngineStatus()
         guard isReady else { return }

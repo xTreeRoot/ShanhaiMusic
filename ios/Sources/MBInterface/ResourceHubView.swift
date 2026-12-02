@@ -59,7 +59,12 @@ struct ResourceHubView: View {
                 case 3: downloadRows
                 default: history
                 }
-            }.listStyle(.insetGrouped)
+            }
+                #if os(iOS)
+                .listStyle(.insetGrouped)
+                #else
+                .listStyle(.inset)
+                #endif
                 .refreshable { await perform(tab == 3 ? "downloads" : "snapshot") }
         }
         .task { await perform() }

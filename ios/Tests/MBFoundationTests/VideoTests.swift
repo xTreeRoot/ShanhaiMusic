@@ -51,6 +51,35 @@ private actor VideoFixture: VideoSource, PlaybackModeStore, PlaybackSource {
 
 private let videoTracks = ["one", "two"].map { Track(sourceID: "test", sourceTrackID: $0, title: $0, artist: "UP", durationMilliseconds: 90_000) }
 
+@Test @MainActor func mixedResourceQueueRoutesEveryFileWithoutOpeningPausedRestoration() async {
+    let source = VideoFixture(), engine = TestVideo()
+    let model = VideoModel(source: source, engine: engine, store: source)
+    var video = videoTracks[0], audio = videoTracks[1]
+    video.resourceParentID = "mixed"; video.resourceType = "video"
+    audio.resourceParentID = "mixed"; audio.resourceType = "music"
+    model.updateTrack(video)
+    model.sync(positionMilliseconds: 42_000, playing: false)
+    #expect(!model.isVisible && engine.loads.isEmpty)
+    model.sync(positionMilliseconds: 42_000, playing: true)
+    await model.waitUntilLoaded()
+    #expect(model.isVisible && model.presentationMode == .video)
+    #expect(engine.positions.first == 42_000)
+    model.handleSelection(audio, intent: .automatic, positionMilliseconds: 0, playing: true)
+    model.preloadCurrent()
+    model.watchCurrent()
+    #expect(!model.isVisible && !model.isLoading && model.presentationMode == .music)
+    #expect(await source.calls() == ["one"])
+    model.handleSelection(video, intent: .automatic, positionMilliseconds: 0, playing: true)
+    await model.waitUntilLoaded()
+    #expect(model.isVisible && model.presentationMode == .video)
+    model.browse()
+    model.sync(positionMilliseconds: 10_000, playing: true)
+    #expect(!model.isVisible)
+    #expect(await source.calls() == ["one", "one"])
+    #expect(model.mode == .music)
+    #expect(await source.mode == nil)
+}
+
 @Test @MainActor func pausedVideoRefreshesBufferingAndErrorsWithoutAnAudioTick() async {
     let source = VideoFixture(), engine = TestVideo()
     let model = VideoModel(source: source, engine: engine)

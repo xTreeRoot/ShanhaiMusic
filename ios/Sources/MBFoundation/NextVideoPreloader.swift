@@ -37,6 +37,7 @@ import Foundation
                 guard await source.supportsVideo(track: next) else { return }
                 let resource = try await source.video(track: next, qualityID: quality)
                 try Task.checkCancellation()
+                guard !resource.universal, resource.fileExtension != "m3u8", !resource.url.isFileURL else { return }
                 let loader = try await prepare(resource)
                 guard !Task.isCancelled, current == revision else { loader.cancel(); return }
                 payload = PreparedVideo(resource: resource, loader: loader); preparedAt = now()
