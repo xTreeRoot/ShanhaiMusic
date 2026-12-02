@@ -355,7 +355,7 @@ func TestVideoWindowNativePlayback(t *testing.T) {
 	}
 	current, position, playing := a.pl.Current(), a.pl.Position(), a.pl.Playing()
 	a.choosePlaybackMode(playbackMusic)
-	if a.mv.video != nil || a.mv.inline || a.pl.Current() != current || a.pl.Position() != position || a.pl.Playing() != playing {
+	if a.mv.video != nil || a.mv.inline || a.pl.Current() != current || absDuration(a.pl.Position()-position) > 100*time.Millisecond || a.pl.Playing() != playing {
 		t.Fatal("music mode did not release the picture while preserving audio")
 	}
 

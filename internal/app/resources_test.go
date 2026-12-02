@@ -38,7 +38,7 @@ func TestResourceDownloadActions(t *testing.T) {
 	if got := wait(t, source.actions, "inspection"); got != "inspect" {
 		t.Fatal(got)
 	}
-	runPost(t, ch)
+	until(t, ch, func() bool { return !a.library.resources[track.ID].busy })
 	tt := ui.NewTester(a.view, 1200, 800)
 	tt.Frame()
 	for _, step := range []struct{ label, action string }{{"Download locally", "start"}, {"Pause download", "pause"}, {"Resume download", "resume"}} {
@@ -48,7 +48,7 @@ func TestResourceDownloadActions(t *testing.T) {
 		if got := wait(t, source.actions, step.action); got != step.action {
 			t.Fatal(got)
 		}
-		runPost(t, ch)
+		until(t, ch, func() bool { return !a.library.resources[track.ID].busy })
 		tt.Frame()
 	}
 	if dir := os.Getenv("MM_FRAMES"); dir != "" {

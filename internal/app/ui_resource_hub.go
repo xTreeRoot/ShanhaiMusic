@@ -76,7 +76,8 @@ func (a *app) resourceHubPage(c *ui.Context) {
 			})
 		})
 		if h.selected != "" && width >= 1180 {
-			ui.Scroll(c.Key("resource-detail")).Width(350).Shrink(0).Padding(24, 16, 100, 16).Children(func() { a.resourceHubDetails(c, lib) })
+			top, bottom := a.insets(c)
+			ui.Scroll(c.Key("resource-detail")).Width(350).Shrink(0).Padding(top+pageGap, 16, bottom+32, 16).ScrollbarInsets(top, 0, bottom, 0).Children(func() { a.resourceHubDetails(c, lib) })
 		}
 	})
 }
@@ -169,7 +170,7 @@ func (a *app) resourceHubRow(c *ui.Context, lib *library, track music.Track) {
 		}
 		parts = append(parts, track.ResourceSources...)
 		ui.Text(c, strings.Join(parts, " · ")).FontSize(12).TextColor(a.pal.muted).MaxLines(2)
-		ui.Row(c).Gap(8).Children(func() {
+		ui.Row(c).Gap(8).Wrap().Children(func() {
 			liked := false
 			for _, saved := range h.snapshot.Favorites {
 				if saved.ID == track.ID {

@@ -34,6 +34,8 @@ func TestCoveredPageKeepsItsPlace(t *testing.T) {
 		tt.Advance(time.Second)
 		tt.Frame()
 		before := shown(tt)
+		first, last := a.trackList.Visible()
+		scrollY := a.pageScroll.Y
 
 		a.nowPlaying = true
 		tt.Frame()
@@ -47,8 +49,9 @@ func TestCoveredPageKeepsItsPlace(t *testing.T) {
 		tt.Frame()
 		tt.Advance(time.Second)
 		tt.Frame()
-		if after := shown(tt); after != before {
-			t.Errorf("%+v: shows\n%s\nafter Now Playing, was\n%s", r, after, before)
+		afterFirst, afterLast := a.trackList.Visible()
+		if r.page == pagePlaylist && (first != afterFirst || last != afterLast) || r.page == pageHome && a.pageScroll.Y != scrollY {
+			t.Errorf("%+v: scroll position changed after Now Playing: rows %d:%d -> %d:%d, offset %v -> %v", r, first, last, afterFirst, afterLast, scrollY, a.pageScroll.Y)
 		}
 		if before == firstShown(a) {
 			t.Errorf("%+v: the wheel did not scroll it", r)

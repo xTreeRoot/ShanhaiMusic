@@ -108,7 +108,7 @@ func (a *app) universalVideoView(c *ui.Context) {
 		}
 		ui.Column(c).Padding(16).Gap(10).Children(func() {
 			a.scrubber(c.Key("universal-seek"), &s.scrub, white.Alpha(0.2), white, 24, ui.Color{})
-			ui.Row(c).Gap(8).Children(func() {
+			ui.Row(c).Gap(8).Wrap().Children(func() {
 				ui.Button(c, T("Previous")).OnClick(a.pl.Prev)
 				label := T("Play")
 				if a.pl.Playing() {

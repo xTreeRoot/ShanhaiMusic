@@ -24,7 +24,7 @@ func (a *app) resourceHubDetails(c *ui.Context, lib *library) {
 		ui.Text(c, d.track.Name).FontSize(18).FontWeight(600).Grow(1).MinWidth(0).MaxLines(3)
 		ui.Button(c, T("Close")).OnClick(func() { h.selected = "" })
 	})
-	ui.Row(c).Gap(8).Margin(12, 0).Children(func() {
+	ui.Row(c).Gap(8).Wrap().Margin(12, 0).Children(func() {
 		if d.track.ResourceTransport != "stream" {
 			action, label := "start", "Download locally"
 			if d.state != nil {

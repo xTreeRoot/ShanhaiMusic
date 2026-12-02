@@ -89,6 +89,12 @@ func TestResourceLibrarySearchRetainsContextInFileDetails(t *testing.T) {
 	if a.pl.Current() != nil {
 		t.Fatal("inspecting incomplete files started playback")
 	}
+	for _, name := range []string{"Close", "Copy magnet link", "Refresh progress"} {
+		bounds, ok := tt.Find(name)
+		if !ok || bounds.X < 0 || bounds.X+bounds.W > 1400 || bounds.Y < 46 {
+			t.Fatalf("detail action %q is clipped or covered by the window toolbar: %+v", name, bounds)
+		}
+	}
 	if dir := os.Getenv("MM_FRAMES"); dir != "" {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
