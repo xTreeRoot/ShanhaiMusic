@@ -1,5 +1,8 @@
 name: iOS resource UI
 on:
+  push:
+    branches: [ios]
+    paths: [.github/workflows/resource-ui.yml]
   workflow_dispatch:
 permissions:
   contents: read
