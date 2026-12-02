@@ -51,7 +51,19 @@ jobs:
           restore-keys: test-go-${{ matrix.name }}-
       - name: Build
         run: go build -o /dev/null .
+      - name: MyGo static checks
+        run: go tool mygo vet .
+      - name: Native BT transfer regression
+        if: runner.os == 'macOS'
+        run: |
+          python3 scripts/build-torrent.py --test
+          .build/bt-tests/transfer-test
+      - name: Prepare official VLC SDK
+        if: runner.os == 'macOS'
+        run: python3 scripts/build-vlc.py
       - name: Test
+        env:
+          SHANHAI_VLC_INTEGRATION: ${{ runner.os == 'macOS' && '1' || '0' }}
         run: CGO_ENABLED=0 go test ./...
       - name: Test local build artifact cleanup
         if: runner.os == 'macOS'

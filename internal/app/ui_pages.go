@@ -57,6 +57,10 @@ func (a *app) homeHello(c *ui.Context, now time.Time) {
 // homePage is what the source makes up itself, if it does; else what it played
 // lately and its playlists; else, with nothing yet, a way to get started.
 func (a *app) homePage(c *ui.Context) {
+	if a.can("resourceLibrary") {
+		a.resourceHubPage(c)
+		return
+	}
 	now := c.Now()
 	lib := a.library
 	if len(lib.src.Info().Discovery) > 0 || len(discoveryDefinitions(lib.src)) > 1 {

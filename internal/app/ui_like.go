@@ -192,6 +192,18 @@ func (a *app) likedChanged(lib *library, tr music.Track, like bool) {
 		}
 	}
 	lib.likedList = list
+	if lib.can("resourceLibrary") && lib.resourceHub != nil {
+		items := []music.Track{}
+		if like {
+			items = append(items, tr)
+		}
+		for _, item := range lib.resourceHub.snapshot.Favorites {
+			if item.ID != tr.ID {
+				items = append(items, item)
+			}
+		}
+		lib.resourceHub.snapshot.Favorites = items
+	}
 }
 
 // likeCurrent likes the song playing, or unlikes it, from the keyboard (⌘D),

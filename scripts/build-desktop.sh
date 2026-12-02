@@ -8,6 +8,7 @@ for arg in "$@"; do
 done
 exec python3 scripts/artifacts.py run desktop -- bash -seu -o pipefail -- "$@" <<'WORKER'
 python3 scripts/build-torrent.py
+python3 scripts/build-vlc.py
 go tool mygo build -o "$MB_TASK_TMP/desktop" "$@"
 mv "$MB_TASK_TMP/desktop" "$MB_EVIDENCE/output"
 WORKER

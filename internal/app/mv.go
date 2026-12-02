@@ -50,6 +50,9 @@ func (m *mvState) release() {
 }
 
 func (a *app) canMV() bool {
+	if track := a.pl.Current(); track != nil && track.ResourceParentID != "" {
+		return false
+	}
 	track := a.pl.Current()
 	if track == nil {
 		return false
@@ -72,6 +75,10 @@ func (a *app) openMV() {
 }
 
 func (a *app) openMVWindow(large bool) {
+	if track := a.pl.Current(); track != nil && track.ResourceParentID != "" {
+		a.openUniversalVideo()
+		return
+	}
 	m := &a.mv
 	if m.win != nil && m.large == large {
 		m.win.Show()

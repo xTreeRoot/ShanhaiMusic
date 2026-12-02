@@ -5,6 +5,7 @@ type ResourceState struct {
 	ID           string         `json:"id"`
 	Name         string         `json:"name"`
 	State        string         `json:"state"`
+	Transport    string         `json:"transport,omitempty"`
 	Size         int64          `json:"size"`
 	Downloaded   int64          `json:"downloaded"`
 	Progress     float64        `json:"progress"`
@@ -15,6 +16,8 @@ type ResourceState struct {
 }
 
 type ResourceFile struct {
+	MediaType  string `json:"mediaType,omitempty"`
+	URL        string `json:"url,omitempty"`
 	Index      int    `json:"index"`
 	Name       string `json:"name"`
 	Size       int64  `json:"size"`

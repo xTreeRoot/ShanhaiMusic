@@ -10,10 +10,11 @@ import (
 )
 
 type resourceData struct {
-	track music.Track
-	state *music.ResourceState
-	busy  bool
-	err   string
+	track      music.Track
+	state      *music.ResourceState
+	busy       bool
+	err        string
+	nextAction string
 }
 
 func (a *app) openResource(track music.Track) {
@@ -24,14 +25,27 @@ func (a *app) openResource(track music.Track) {
 	if lib.resources[track.ID] == nil {
 		lib.resources[track.ID] = &resourceData{track: track}
 	}
-	a.open(route{page: pageResource, src: lib.id, id: track.ID})
+	if lib.can("resourceLibrary") {
+		lib.resourceHub.selected = track.ID
+		if a.route.page != pageHome {
+			a.open(route{page: pageHome, src: lib.id})
+		}
+	} else {
+		a.open(route{page: pageResource, src: lib.id, id: track.ID})
+	}
 	a.resourceAction(lib, track.ID, "inspect")
 }
 
 func (a *app) resourceAction(lib *library, id, action string) {
 	d := lib.resources[id]
 	source, ok := lib.src.(music.ResourceSource)
-	if d == nil || d.busy || !ok || !lib.can("resourceAction") {
+	if d != nil && d.busy {
+		if action == "start" || action == "pause" || action == "resume" {
+			d.nextAction = action
+		}
+		return
+	}
+	if d == nil || !ok || !lib.can("resourceAction") {
 		return
 	}
 	d.busy, d.err = true, ""
@@ -47,10 +61,16 @@ func (a *app) resourceAction(lib *library, id, action string) {
 				return
 			}
 			d.state = state
-			if a.route == (route{page: pageResource, src: lib.id, id: id}) && state.State != "complete" && state.State != "error" {
+			if d.nextAction != "" {
+				next := d.nextAction
+				d.nextAction = ""
+				a.resourceAction(lib, id, next)
+				return
+			}
+			if a.resourceVisible(lib, id) && (state.State == "metadata" || state.State == "downloading") {
 				time.AfterFunc(2*time.Second, func() {
 					a.post(func() {
-						if a.route == (route{page: pageResource, src: lib.id, id: id}) {
+						if a.resourceVisible(lib, id) {
 							a.resourceAction(lib, id, "status")
 						}
 					})

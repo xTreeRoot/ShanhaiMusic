@@ -12,6 +12,12 @@ const (
 // playbackPicked opens the preferred video view for an explicit selection.
 // Restoring playback and transport updates alone do not reopen a closed view.
 func (a *app) playbackPicked() {
+	if track := a.pl.Current(); track != nil && track.ResourceParentID != "" {
+		if track.ResourceType == "video" {
+			a.post(a.openUniversalVideo)
+		}
+		return
+	}
 	if !a.quitting && a.pl.Current() != nil && a.settings.PlaybackMode == playbackVideo {
 		a.requestVideoWindow()
 	}
