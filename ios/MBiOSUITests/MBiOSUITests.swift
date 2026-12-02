@@ -24,7 +24,9 @@ final class MBiOSUITests: XCTestCase {
         app.buttons["画面比例"].tap()
         let ratio = app.buttons["16:9"]
         XCTAssertTrue(ratio.waitForExistence(timeout: 5)); ratio.press(forDuration: 0.15)
-        app.buttons["播放"].tap()
+        XCTAssertTrue(ratio.waitForNonExistence(timeout: 5), "选择比例后菜单应关闭")
+        // iPad 原生菜单关闭后会短暂留下旧命中快照，用已观测到的按钮中心点击。
+        app.buttons["播放"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 15), app.debugDescription)
         app.buttons["暂停"].tap()
         app.buttons["全屏播放"].tap()
