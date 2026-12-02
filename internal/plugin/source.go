@@ -383,6 +383,9 @@ func (p *Plugin) Stream(id, quality string) (*music.Stream, error) {
 	if err := p.call("stream", map[string]string{"id": id, "quality": quality}, &s); err != nil {
 		return nil, err
 	}
+	if err := p.authorizeResourceStream(s.URL); err != nil {
+		return nil, err
+	}
 	// The plugin's requestHeaders for audio go with it, under what the
 	// stream says itself.
 	if u, err := url.Parse(s.URL); err == nil {
@@ -402,6 +405,9 @@ func (p *Plugin) Stream(id, quality string) (*music.Stream, error) {
 func (p *Plugin) Video(id, quality string) (*music.VideoStream, error) {
 	var video music.VideoStream
 	if err := p.call("video", map[string]string{"id": id, "quality": quality}, &video); err != nil {
+		return nil, err
+	}
+	if err := p.authorizeResourceStream(video.URL); err != nil {
 		return nil, err
 	}
 	return &video, nil

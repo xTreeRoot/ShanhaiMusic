@@ -15,6 +15,7 @@ import (
 	"mygo-music/internal/i18n"
 	"mygo-music/internal/lyrics"
 	"mygo-music/internal/music"
+	"mygo-music/internal/vlc"
 )
 
 type RepeatMode int
@@ -70,23 +71,26 @@ type Player struct {
 	pageManual bool
 	pageFailed bool
 
-	track         *music.Track
-	out           *audio.Player
-	stream        stream
-	watch         *watched      // stream, as out plays it
-	info          *music.Stream // what the current track streams
-	fade          fader
-	gain          float64 // the current track's normalizing gain
-	normalizer    *normalizer
-	measuring     bool // a fixed gain is being measured, or has been measured
-	loading       bool
-	playing       bool // what the listener wants: false while paused
-	videoHold     bool
-	err           string
-	trackProblems map[problemKey]music.TrackProblem
-	failedTracks  map[problemKey]bool // skipped in this queue; explicit selection permits retry
-	gen           int                 // counts loads, to drop the results of stale ones
-	stopOpening   context.CancelFunc
+	universal         vlc.Engine
+	universalHardware bool
+	TrackLeaving      func()
+	track             *music.Track
+	out               *audio.Player
+	stream            stream
+	watch             *watched      // stream, as out plays it
+	info              *music.Stream // what the current track streams
+	fade              fader
+	gain              float64 // the current track's normalizing gain
+	normalizer        *normalizer
+	measuring         bool // a fixed gain is being measured, or has been measured
+	loading           bool
+	playing           bool // what the listener wants: false while paused
+	videoHold         bool
+	err               string
+	trackProblems     map[problemKey]music.TrackProblem
+	failedTracks      map[problemKey]bool // skipped in this queue; explicit selection permits retry
+	gen               int                 // counts loads, to drop the results of stale ones
+	stopOpening       context.CancelFunc
 
 	lyrics       []lyrics.Line
 	lyricsLoaded bool
@@ -460,7 +464,9 @@ func (p *Player) Loading() bool {
 }
 
 // Ready reports whether the current track has loaded, to play.
-func (p *Player) Ready() bool { return p.out != nil || p.remote != nil && p.remote.started }
+func (p *Player) Ready() bool {
+	return p.universal != nil || p.out != nil || p.remote != nil && p.remote.started
+}
 
 // Err returns why the current track did not play, or "".
 func (p *Player) Err() string { return p.err }
@@ -537,6 +543,12 @@ func (p *Player) Jump(i int) {
 
 // TogglePlay pauses, fading out, or plays, fading in.
 func (p *Player) TogglePlay() {
+	if p.universal != nil {
+		p.playing = !p.playing
+		p.universal.Play(p.playing)
+		p.sync()
+		return
+	}
 	if p.awaiting && p.pageFeed != nil {
 		p.awaiting, p.pageManual, p.playing = false, false, false
 		p.sync()
@@ -594,6 +606,11 @@ const seekGap = 30 * time.Millisecond
 // which the audio player fades over a few milliseconds, rather than
 // cutting from one sound to the other with a click.
 func (p *Player) Seek(t time.Duration) {
+	if p.universal != nil {
+		p.universal.Seek(t)
+		p.sync()
+		return
+	}
 	if p.remote != nil && p.remote.started {
 		p.remoteSeek(t)
 		return
@@ -650,6 +667,9 @@ func (p *Player) HoldForVideo(hold bool) {
 
 func (p *Player) SetVolume(v float64) {
 	p.volume = v
+	if p.universal != nil {
+		p.universal.Volume(v)
+	}
 	p.applyGain()
 	if p.remote != nil {
 		p.remoteVolume(v)
@@ -696,6 +716,9 @@ func normGain(st *music.Stream) float64 {
 }
 
 func (p *Player) Position() time.Duration {
+	if p.universal != nil {
+		return p.universal.Position()
+	}
 	switch {
 	case p.remote != nil && p.remote.started:
 		return p.remotePosition()
@@ -708,6 +731,9 @@ func (p *Player) Position() time.Duration {
 }
 
 func (p *Player) Duration() time.Duration {
+	if p.universal != nil {
+		return p.universal.Duration()
+	}
 	switch {
 	case p.track == nil:
 		return 0
@@ -730,6 +756,10 @@ func (p *Player) Levels() ([Bands]float32, bool) {
 }
 
 func (p *Player) stop() {
+	if p.universal != nil {
+		p.universal.Close()
+		p.universal = nil
+	}
 	if p.stopOpening != nil {
 		p.stopOpening()
 		p.stopOpening = nil
@@ -801,6 +831,9 @@ func (p *Player) prepare(at int, play bool, from time.Duration) (music.Track, mu
 		// Whatever plays next isn't its to play.
 		p.command(was.src, was.src.RemotePause)
 	}
+	if p.TrackLeaving != nil {
+		p.TrackLeaving()
+	}
 	p.stop()
 	p.gen++
 	gen := p.gen
@@ -830,6 +863,10 @@ func (p *Player) loadAudio(at, skipped, dir int, play bool, from time.Duration, 
 	t, src := p.prepare(at, play, from)
 	gen := p.gen
 	p.loading = true
+	if src != nil && t.ResourceParentID != "" {
+		p.loadUniversal(gen, t, src, at, skipped, dir, from)
+		return
+	}
 	if src != nil && src.Info().Playback == music.PlaybackRemote {
 		p.loadRemote(gen, src, at, skipped, dir, play, from)
 		return

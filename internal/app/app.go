@@ -61,18 +61,19 @@ type route struct {
 // app is the state both windows show. Everything in it is read and changed
 // on the main thread: by the views, and by goroutines through post.
 type app struct {
-	win        *mygo.Window
-	notch      *notch
-	tray       *mygo.Tray // the icon in the menu bar or notification area, while it shows
-	art        *artCache
-	pl         *player.Player
-	pal        palette
-	mv         mvState
-	extrasTick bool
-	trayLyrics menuBarRenderer
-	menuBar    menuBarStatus
-	trayVideo  menuBarVideoState
-	trayTip    string
+	universalVideo *universalVideoState
+	win            *mygo.Window
+	notch          *notch
+	tray           *mygo.Tray // the icon in the menu bar or notification area, while it shows
+	art            *artCache
+	pl             *player.Player
+	pal            palette
+	mv             mvState
+	extrasTick     bool
+	trayLyrics     menuBarRenderer
+	menuBar        menuBarStatus
+	trayVideo      menuBarVideoState
+	trayTip        string
 
 	playlistResume playlistResumeState
 
@@ -413,8 +414,10 @@ func Run() error {
 		// made, and the view asks the player what plays.
 		a.art = newArtCache(a.post)
 		a.pl = player.New(a.post)
+		a.pl.SetUniversalHardware(true)
 		a.loadPlaylistResumes()
 		a.pl.QueueReplacing = func() {
+			a.recordResourcePlayback()
 			a.recordPlaylistResume()
 			a.playlistResume.active = ""
 		}
@@ -424,6 +427,7 @@ func Run() error {
 		a.pl.Quality = func() string { return a.settings.Quality }
 		a.pl.Normalize = func() player.NormalizationMode { return a.settings.Normalize }
 		a.pl.Cache = newSongCache(a.settings.CacheMB)
+		a.pl.TrackLeaving = a.recordResourcePlayback
 		a.pl.Picked = a.playbackPicked
 		a.pl.Changed = func() {
 			a.recordPlaylistResume()

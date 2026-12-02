@@ -33,6 +33,12 @@ type searchData struct {
 // search searches for q, of the kind last searched for.
 func (a *app) search(q string) {
 	q = strings.TrimSpace(q)
+	if a.can("resourceLibrary") && q != "" {
+		a.library.resourceHub.query = q
+		a.open(route{page: pageHome, src: a.id})
+		a.searchResources(a.library, false)
+		return
+	}
 	if q == "" {
 		return
 	}

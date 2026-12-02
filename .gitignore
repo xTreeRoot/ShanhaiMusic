@@ -12,3 +12,8 @@ mygo_windows_*.syso
 # 本机覆盖安装与源码核对记录，不随公开源码分发。
 /Review/BitTorrent/installation.json
 /Review/BitTorrent/desktop-sources.sha256
+
+/resources/darwin-arm64/vlc/
+/resources/darwin-amd64/vlc/
+
+__pycache__/

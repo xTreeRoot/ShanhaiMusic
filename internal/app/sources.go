@@ -28,7 +28,7 @@ func N(text string) string { return i18n.N(text) }
 // compiling it, so the first frame shows the source as it stays.
 var capabilities = []string{
 	"signIn", "signOut", "account",
-	"search", "suggest", "resourceAction",
+	"search", "suggest", "resourceAction", "resourceLibrary",
 	"playlists", "playlist", "album", "artist", "liked", "recent",
 	"home", "browse",
 	"isLiked", "like", "likeEpisode",
@@ -97,18 +97,19 @@ type library struct {
 	homeLoading  bool
 	homeAt       time.Time // when what the home page shows was asked for
 
-	playlists map[string]*music.Playlist
-	loadingPl map[string]bool
-	plAt      map[string]time.Time // when each playlist loaded was asked for
-	freshPl   map[string]bool      // the loaded playlists being asked for anew
-	plErr     map[string]string
-	artists   map[string]*artistData
-	albums    map[string]*albumData
-	shows     map[string]*showData
-	browses   map[string]*browseData
-	resources map[string]*resourceData
-	searches  map[route]*searchData
-	searched  route // the search last shown, which the sidebar goes back to
+	playlists   map[string]*music.Playlist
+	loadingPl   map[string]bool
+	plAt        map[string]time.Time // when each playlist loaded was asked for
+	freshPl     map[string]bool      // the loaded playlists being asked for anew
+	plErr       map[string]string
+	artists     map[string]*artistData
+	albums      map[string]*albumData
+	shows       map[string]*showData
+	browses     map[string]*browseData
+	resourceHub *resourceHubData
+	resources   map[string]*resourceData
+	searches    map[route]*searchData
+	searched    route // the search last shown, which the sidebar goes back to
 
 	subscribed     []music.Show
 	subscribedOnce bool // what the listener subscribes to was asked
@@ -143,6 +144,7 @@ func (l *library) forget() {
 	l.browses = map[string]*browseData{}
 	l.searches = map[route]*searchData{}
 	l.resources = map[string]*resourceData{}
+	l.resourceHub = &resourceHubData{}
 	l.liked, l.likedPending, l.likedChecked = nil, nil, nil
 	l.likedList, l.likedPaged, l.likedAt = nil, paged{}, time.Time{}
 	l.savedAlbums, l.savedAlbumsPaged = nil, paged{}
@@ -206,6 +208,9 @@ func (a *app) boot() {
 
 // startLibrary loads what the sidebar and Home show of a source, once.
 func (a *app) startLibrary(lib *library) {
+	if lib.can("resourceLibrary") && !lib.resourceHub.loaded && !lib.resourceHub.busy {
+		a.resourceLibraryAction(lib, music.ResourceLibraryRequest{}, 0)
+	}
 	if lib.started {
 		return
 	}

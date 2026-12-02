@@ -1,0 +1,9 @@
+Shanhai uses the official VideoLAN libVLC 3.0.24 macOS distribution.
+libVLC is dynamically loaded. The distribution includes separately licensed VLC modules; retain COPYING, COPYING.LIB and the upstream notices when redistributing these files.
+
+Upstream: https://www.videolan.org/vlc/
+Exact source: https://download.videolan.org/pub/videolan/vlc/3.0.24/vlc-3.0.24.tar.xz
+Build information: https://code.videolan.org/videolan/vlc/-/tree/3.0.24
+The preparation script records the binary URL and SHA-256 in the packaged sdk.json. It changes only Mach-O loader paths and the local code signature.
+
+The VLC interface and trademarks are not included as Shanhai's interface or branding. Search providers and resource management remain independently installed plugins.

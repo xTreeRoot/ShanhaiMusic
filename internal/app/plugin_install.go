@@ -29,7 +29,7 @@ import (
 
 // pluginCompatibilityVersion is the MyGo Music host contract implemented by MB.
 // It follows the adopted upstream baseline, independently of MB's release version.
-const pluginCompatibilityVersion = "0.1.29"
+const pluginCompatibilityVersion = "0.1.30"
 
 // pluginLinkSchemes matches mygo.config.ts. Development links stay separate
 // from the installed app, including those from the MyGo Music community.

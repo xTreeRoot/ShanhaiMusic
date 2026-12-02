@@ -36,6 +36,7 @@ func (a *app) syncPlaybackExtras() {
 	if a.quitting || a.pl == nil {
 		return
 	}
+	a.syncUniversalVideo()
 	a.syncInlineMV()
 	a.updateTrayLyric()
 	a.syncMV()

@@ -30,9 +30,15 @@ type Album struct {
 }
 
 type Track struct {
-	ResourceType string `json:"resourceType,omitempty"`
-	ResourceURL  string `json:"resourceUrl,omitempty"`
-	ID           string `json:"id"`
+	ResourceParentID  string   `json:"resourceParentId,omitempty"`
+	ResourceFileIndex int      `json:"resourceFileIndex,omitempty"`
+	ResourceSize      *int64   `json:"resourceSize,omitempty"`
+	ResourceSeeders   *int64   `json:"resourceSeeders,omitempty"`
+	ResourceSources   []string `json:"resourceSources,omitempty"`
+	ResourceTransport string   `json:"resourceTransport,omitempty"`
+	ResourceType      string   `json:"resourceType,omitempty"`
+	ResourceURL       string   `json:"resourceUrl,omitempty"`
+	ID                string   `json:"id"`
 	// Source is the ID of the source the track came from, which it plays
 	// through. The source's own answers leave it out; it's filled in for them.
 	Source   string   `json:"source,omitempty"`
@@ -141,13 +147,16 @@ const (
 // SearchResult is a page of what a search found; only the kind searched for
 // is filled in.
 type SearchResult struct {
-	Tracks     []Track    `json:"tracks,omitempty"`
-	Albums     []Album    `json:"albums,omitempty"`
-	Artists    []Artist   `json:"artists,omitempty"`
-	Playlists  []Playlist `json:"playlists,omitempty"`
-	Shows      []Show     `json:"shows,omitempty"`
-	More       bool       `json:"more,omitempty"` // there is a next page
-	NextOffset int        `json:"nextOffset,omitempty"`
+	Total           int                    `json:"total,omitempty"`
+	Warnings        []string               `json:"warnings,omitempty"`
+	ResourceSources []ResourceSearchSource `json:"resourceSources,omitempty"`
+	Tracks          []Track                `json:"tracks,omitempty"`
+	Albums          []Album                `json:"albums,omitempty"`
+	Artists         []Artist               `json:"artists,omitempty"`
+	Playlists       []Playlist             `json:"playlists,omitempty"`
+	Shows           []Show                 `json:"shows,omitempty"`
+	More            bool                   `json:"more,omitempty"` // there is a next page
+	NextOffset      int                    `json:"nextOffset,omitempty"`
 }
 
 // Len is how many things the page holds.
