@@ -86,10 +86,12 @@ func (p *Plugin) installHost(v *vm) error {
 		return err
 	}
 	return rt.SetGlobal("host", map[string]any{
-		"platform": runtime.GOOS,
-		"arch":     runtime.GOARCH,
-		"dir":      p.dir,
-		"dataDir":  p.data,
+		"platform":     runtime.GOOS,
+		"arch":         runtime.GOARCH,
+		"capabilities": map[string]any{"torrent": true},
+		"torrent":      moejs.NativeFunc(p.torrentRequest(v)),
+		"dir":          p.dir,
+		"dataDir":      p.data,
 		"storage": map[string]any{
 			"get":    moejs.NativeFunc(p.storageGet(v)),
 			"set":    moejs.NativeFunc(p.storageSet(v)),

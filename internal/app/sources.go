@@ -28,7 +28,7 @@ func N(text string) string { return i18n.N(text) }
 // compiling it, so the first frame shows the source as it stays.
 var capabilities = []string{
 	"signIn", "signOut", "account",
-	"search", "suggest",
+	"search", "suggest", "resourceAction",
 	"playlists", "playlist", "album", "artist", "liked", "recent",
 	"home", "browse",
 	"isLiked", "like", "likeEpisode",
@@ -43,6 +43,11 @@ var capabilities = []string{
 func probeCaps(src music.Source) map[string]bool {
 	caps := make(map[string]bool, len(capabilities))
 	for _, name := range capabilities {
+		if name == "resourceAction" {
+			if _, ok := src.(music.ResourceSource); !ok {
+				continue
+			}
+		}
 		if src.Can(name) {
 			caps[name] = true
 		}
@@ -101,6 +106,7 @@ type library struct {
 	albums    map[string]*albumData
 	shows     map[string]*showData
 	browses   map[string]*browseData
+	resources map[string]*resourceData
 	searches  map[route]*searchData
 	searched  route // the search last shown, which the sidebar goes back to
 
@@ -136,6 +142,7 @@ func (l *library) forget() {
 	l.shows = map[string]*showData{}
 	l.browses = map[string]*browseData{}
 	l.searches = map[route]*searchData{}
+	l.resources = map[string]*resourceData{}
 	l.liked, l.likedPending, l.likedChecked = nil, nil, nil
 	l.likedList, l.likedPaged, l.likedAt = nil, paged{}, time.Time{}
 	l.savedAlbums, l.savedAlbumsPaged = nil, paged{}

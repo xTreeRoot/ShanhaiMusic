@@ -35,6 +35,9 @@ var saveSongAs = func(a *app, name string) string {
 // or one that plays elsewhere.
 func (a *app) canDownload(tr *music.Track) bool {
 	lib := a.trackLib(tr)
+	if tr.ResourceURL != "" {
+		return false
+	}
 	return lib != nil && lib.id != local.ID && lib.can("stream") &&
 		lib.src.Info().Playback == music.PlaybackStream && !tr.Unavailable
 }

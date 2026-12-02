@@ -41,6 +41,7 @@ const (
 	pageSection
 	pageDiscoveryCollection
 	pagePlugins
+	pageResource
 )
 
 type route struct {

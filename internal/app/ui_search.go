@@ -17,6 +17,7 @@ var searchKinds = []struct {
 	needs string
 }{
 	{music.SearchTracks, N("Songs"), ""},
+	{music.SearchResources, N("Resources"), "resourceAction"},
 	{music.SearchArtists, N("Artists"), "artist"},
 	{music.SearchAlbums, N("Albums"), "album"},
 	{music.SearchPlaylists, N("Playlists"), "playlist"},
@@ -38,6 +39,9 @@ func (a *app) search(q string) {
 	kind := a.searched.kind
 	if kind == "" {
 		kind = music.SearchTracks
+		if a.can("resourceAction") {
+			kind = music.SearchResources
+		}
 	}
 	a.searchFor(route{page: pageSearch, src: a.id, query: q, kind: kind})
 }
@@ -133,6 +137,17 @@ func (a *app) searchPage(c *ui.Context) {
 	}
 	header := func(c *ui.Context) { a.searchHeader(c, d) }
 	more := func() { a.moreResults(lib, r, d) }
+	if r.kind == music.SearchResources {
+		a.scrollPage(c, func() {
+			header(c)
+			for _, track := range d.res.Tracks {
+				a.resourceRow(c.Key(track.ID), track)
+			}
+			a.pageFoot(c, &d.page, more)
+			a.searchEmpty(c, d)
+		})
+		return
+	}
 	if r.kind == music.SearchTracks {
 		if !d.page.loaded && d.page.loading {
 			a.trackSkeleton(c, a.pageShimmer(c), true, header)

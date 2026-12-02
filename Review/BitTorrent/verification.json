@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-02",
+  "desktopVersion": "0.1.44",
+  "iosBuild": 74,
+  "androidVersion": "0.1.64",
+  "pluginVersion": "0.1.0",
+  "hostContract": "0.1.29",
+  "completedBeforeUserStoppedLocalTests": {
+    "pluginNodeTests": 6,
+    "iosCoreTests": 276,
+    "androidUnitTests": 206,
+    "androidLint": "passed",
+    "androidNativePluginIntegration": "passed on headless emulator",
+    "desktopResourceUI": "5 consecutive passes",
+    "nativeLocalTransfer": "metadata-only, P2P transfer, exact bytes, restart, pause, non-destructive task removal"
+  },
+  "limitations": [
+    "iOS UI repetition was interrupted at user request; no successful full phone/iPad UI run claimed",
+    "No physical-device BT transfer or background endurance test performed",
+    "Desktop full Go run first found translation gaps; translation-specific regressions passed after corrections; full suite was not rerun after local testing was stopped"
+  ],
+  "sourceChanges": {
+    "desktopBranch": "main",
+    "iosBranch": "ios",
+    "androidBranch": "android",
+    "pluginRepository": "https://github.com/xTreeRoot/mygo-resource-bittorrent"
+  },
+  "installationRecord": "Local-only, excluded from Git",
+  "installedDesktop": "0.1.44",
+  "installedIOSBuild": 74,
+  "installedPluginVersion": "0.1.0",
+  "androidFinalBuild": "0.1.64 debug assembled, not installed",
+  "verificationAfterUserStoppedLocalTests": "Compilation, signing, installation and file integrity checks only; no tests, app launch or simulator runs were started."
+}
