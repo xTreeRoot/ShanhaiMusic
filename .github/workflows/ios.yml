@@ -31,6 +31,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          name: ios-diagnostics
+          path: ios/.build/logs/resource-ui/*.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
           name: ios-verification
           path: |
             ios/.build/artifacts/*-unsigned.ipa

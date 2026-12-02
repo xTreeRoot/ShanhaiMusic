@@ -21,5 +21,8 @@ while IFS=$'\t' read -r kind device; do
         -derivedDataPath .build/SimulatorData -parallel-testing-enabled NO \
         -resultBundlePath ".build/logs/resource-ui/$kind.xcresult" \
         -only-testing:MBiOSUITests/MBiOSUITests/testResourceLibrarySearchFoldersAndHistoryUndo \
-        CODE_SIGNING_ALLOWED=NO test > ".build/logs/resource-ui/$kind.log" 2>&1
+        CODE_SIGNING_ALLOWED=NO test > ".build/logs/resource-ui/$kind.log" 2>&1 || {
+            tail -100 ".build/logs/resource-ui/$kind.log"
+            exit 1
+        }
 done < .build/logs/resource-ui/targets.tsv

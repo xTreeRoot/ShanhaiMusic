@@ -73,6 +73,19 @@ private func withPlugin(_ source: String, extra: [String: String] = [:], isolati
     }
 }
 
+@Test func pluginCapabilitiesRemainCallableAcrossActorHops() async throws {
+    try await withPlugin("export function resourceLibrary(){return {searchHistory:[{id:'q',query:'history'}]};} export function home(){return {sections:[]};}") { runtime, _, _ in
+        for _ in 0..<30 {
+            let found = try await Task.detached { try await runtime.supports("resourceLibrary") }.value
+            #expect(found)
+            let missing = try await Task.detached { try await runtime.supports("missing") }.value
+            #expect(!missing)
+            let snapshot = try await Task.detached { try await runtime.invoke("resourceLibrary") }.value
+            #expect(snapshot["searchHistory"].array.first?["query"] == .string("history"))
+        }
+    }
+}
+
 @Test func pluginFetchKeepsBodyHeadersAndRejectsUnpermittedHost() async throws {
     try await withPlugin("""
     export async function search() {
