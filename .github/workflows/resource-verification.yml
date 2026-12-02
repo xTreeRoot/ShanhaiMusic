@@ -20,6 +20,15 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: actions/cache@v4
+        if: runner.os == 'macOS'
+        with:
+          path: |
+            ~/Library/Caches/ShanhaiBT
+            .build/bt-source-sdk
+            .build/vlc-sdk
+            resources/darwin-arm64/vlc
+          key: desktop-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-torrent.py', 'scripts/bt_dependencies.py', 'scripts/build-vlc.py', 'third_party/bt-engine/**') }}
       - name: Linux media dependencies
         if: runner.os == 'Linux'
         run: |
