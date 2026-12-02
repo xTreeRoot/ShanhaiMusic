@@ -12,7 +12,8 @@ import sys
 from bt_dependencies import fetch, prepare
 
 root = Path(__file__).resolve().parents[1]
-architecture = {'arm64':'arm64','x86_64':'amd64'}.get(platform.machine())
+architecture = os.environ.get('SHANHAI_TARGET_ARCH') or {'arm64':'arm64','x86_64':'amd64'}.get(platform.machine())
+if architecture not in ['arm64','amd64']: raise SystemExit('Unsupported desktop architecture')
 if platform.system() != 'Darwin' or architecture is None: raise SystemExit('macOS is required')
 work = root/'.build/bt-source-sdk'
 source, boost = prepare(work)
@@ -41,7 +42,7 @@ target_link_libraries({name} PRIVATE torrent-rasterbar)
 ''')
 build = work/('build-test' if testing else 'build')
 command = ['cmake','-S',str(project),'-B',str(build),'-DCMAKE_BUILD_TYPE=Release',
- '-DCMAKE_OSX_ARCHITECTURES='+platform.machine(),'-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0',
+ '-DCMAKE_OSX_ARCHITECTURES='+('arm64' if architecture=='arm64' else 'x86_64'),'-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0',
  '-DBUILD_SHARED_LIBS=OFF','-Dbuild_tests=OFF','-Dbuild_examples=OFF','-Dbuild_tools=OFF','-Dwebtorrent=OFF',
  '-DCMAKE_POLICY_DEFAULT_CMP0167=OLD','-DBoost_NO_BOOST_CMAKE=ON','-DBOOST_ROOT='+str(boost),'-DBoost_INCLUDE_DIR='+str(boost),'-DBoost_NO_SYSTEM_PATHS=ON',
  '-DOPENSSL_INCLUDE_DIR='+str(headers),'-DOPENSSL_SSL_LIBRARY='+str(crypto),'-DOPENSSL_CRYPTO_LIBRARY='+str(crypto)]

@@ -1,0 +1,36 @@
+name: Resource verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Static checks
+        run: go tool mygo vet .
+      - name: Native BT transfer
+        if: runner.os == 'macOS'
+        run: |
+          python3 scripts/build-torrent.py --test
+          .build/bt-tests/transfer-test
+      - name: Official libVLC SDK
+        if: runner.os == 'macOS'
+        run: python3 scripts/build-vlc.py
+      - name: Go and native playback regression
+        env:
+          SHANHAI_VLC_INTEGRATION: ${{ runner.os == 'macOS' && '1' || '0' }}
+        run: CGO_ENABLED=0 go test ./...
