@@ -48,6 +48,11 @@ func probeCaps(src music.Source) map[string]bool {
 				continue
 			}
 		}
+		if name == "resourceLibrary" {
+			if _, ok := src.(music.ResourceLibrarySource); !ok {
+				continue
+			}
+		}
 		if src.Can(name) {
 			caps[name] = true
 		}

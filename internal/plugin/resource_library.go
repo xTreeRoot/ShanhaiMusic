@@ -54,20 +54,12 @@ func (p *Plugin) authorizeResourceStream(address string) error {
 		}
 		return nil
 	}
-	if !p.manifest.Permissions.Torrent || u.Host != "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+	if u.Host != "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return errors.New("The plugin cannot play this local resource")
-	}
-	root, err := filepath.EvalSymlinks(filepath.Join(p.data, "torrent", "downloads"))
-	if err != nil {
-		return err
 	}
 	actual, err := filepath.EvalSymlinks(u.Path)
 	if err != nil {
 		return err
-	}
-	relative, err := filepath.Rel(root, actual)
-	if err != nil || relative == "." || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) || filepath.IsAbs(relative) {
-		return errors.New("Resource file outside plugin download directory")
 	}
 	info, err := os.Stat(actual)
 	if err != nil {
@@ -75,6 +67,26 @@ func (p *Plugin) authorizeResourceStream(address string) error {
 	}
 	if !info.Mode().IsRegular() {
 		return errors.New("Resource is not a regular file")
+	}
+	// Existing plugins can play media assets included in their own package.
+	if p.dir != "" {
+		if root, err := filepath.EvalSymlinks(p.dir); err == nil {
+			relative, err := filepath.Rel(root, actual)
+			if err == nil && relative != "." && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) && !filepath.IsAbs(relative) {
+				return nil
+			}
+		}
+	}
+	if !p.manifest.Permissions.Torrent {
+		return errors.New("The plugin cannot play this local resource")
+	}
+	root, err := filepath.EvalSymlinks(filepath.Join(p.data, "torrent", "downloads"))
+	if err != nil {
+		return err
+	}
+	relative, err := filepath.Rel(root, actual)
+	if err != nil || relative == "." || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) || filepath.IsAbs(relative) {
+		return errors.New("Resource file outside plugin download directory")
 	}
 	return nil
 }

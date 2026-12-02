@@ -205,6 +205,15 @@ func (p *Plugin) OnSignInPrompt(show func(music.SignInPrompt)) {
 // Load reads and compiles the plugin in dir, keeping its data in dataDir,
 // without running it.
 func Load(dir, dataDir string) (*Plugin, error) {
+	var err error
+	dir, err = filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	dataDir, err = filepath.Abs(dataDir)
+	if err != nil {
+		return nil, err
+	}
 	b, err := os.ReadFile(filepath.Join(dir, "plugin.json"))
 	if err != nil {
 		return nil, err

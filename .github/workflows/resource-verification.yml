@@ -20,6 +20,11 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Linux media dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav libgl1-mesa-dri libegl1
       - name: Static checks
         run: go tool mygo vet .
       - name: Native BT transfer
@@ -30,6 +35,15 @@ jobs:
       - name: Official libVLC SDK
         if: runner.os == 'macOS'
         run: python3 scripts/build-vlc.py
+      - name: Resource UI regression
+        env:
+          MM_FRAMES: ${{ runner.temp }}/resource-frames
+        run: CGO_ENABLED=0 go test ./internal/app -run TestResourceLibrary -count=5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resource-ui-${{ runner.os }}
+          path: ${{ runner.temp }}/resource-frames/
       - name: Go and native playback regression
         env:
           SHANHAI_VLC_INTEGRATION: ${{ runner.os == 'macOS' && '1' || '0' }}

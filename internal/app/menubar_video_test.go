@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -268,6 +269,9 @@ func TestMenuBarVideoWidthAndAppearance(t *testing.T) {
 
 // Settings expose the preview switch independently of the lyric viewport width.
 func TestMenuBarVideoToggle(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("This settings control is only available on macOS")
+	}
 	a := newTestApp()
 	a.settingsQuery = "Menu Bar Video"
 	a.settings.path = filepath.Join(t.TempDir(), "settings.json")

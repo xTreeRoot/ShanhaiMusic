@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -117,6 +118,9 @@ func TestMenuBarWidthSettings(t *testing.T) {
 
 // The actual settings input applies once and persists through a rebuild.
 func TestMenuBarWidthInput(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("This settings control is only available on macOS")
+	}
 	a := newTestApp()
 	a.settingsQuery = "Menu Bar Lyrics Width"
 	a.settings.path = filepath.Join(t.TempDir(), "settings.json")
