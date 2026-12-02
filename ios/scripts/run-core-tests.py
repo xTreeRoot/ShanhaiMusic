@@ -7,7 +7,9 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[1]
-process = subprocess.Popen(['xcrun', 'swift', 'test', '--skip-build', *sys.argv[1:]], cwd=root, start_new_session=True)
+# Native audio and preference fixtures share process-wide state. Each test still
+# exercises its own async races; unrelated fixtures must not alter it concurrently.
+process = subprocess.Popen(['xcrun', 'swift', 'test', '--skip-build', '--no-parallel', *sys.argv[1:]], cwd=root, start_new_session=True)
 try:
     raise SystemExit(process.wait(timeout=120))
 except subprocess.TimeoutExpired:
