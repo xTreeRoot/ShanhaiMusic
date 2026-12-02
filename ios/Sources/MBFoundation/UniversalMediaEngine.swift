@@ -52,7 +52,9 @@ public struct MediaTrackOption: Identifiable, Sendable {
             for _ in 0..<300 {
                 try Task.checkCancellation()
                 if player.state == .error { throw MediaStreamingFailure.unplayable }
-                if player.state == .playing || player.state == .paused {
+                // VLCKit 的 state 是最近事件；静音视频可能持续报告 buffering，
+                // 即使 hasVideoOut 和时间线已确认真实输出。按输出能力完成准备。
+                if player.isPlaying || player.state == .playing || player.state == .paused || (muted && player.hasVideoOut && player.videoSize.width > 0) {
                     loaded = true
                     if milliseconds > 0 { seek(to: milliseconds) }
                     if !muted { player.pause() }
@@ -110,7 +112,7 @@ public struct MediaTrackOption: Identifiable, Sendable {
         #if canImport(MobileVLCKit)
         return AudioEngineSnapshot(positionMilliseconds: Int64(player.time.intValue ?? 0), durationMilliseconds: Int64(player.media?.length.intValue ?? 0),
             finished: player.state == .ended, errorMessage: player.state == .error ? "libVLC 无法播放此资源" : nil,
-            buffering: player.state == .opening || player.state == .buffering)
+            buffering: player.state == .opening || (player.state == .buffering && !player.isPlaying && !(muted && player.hasVideoOut)))
         #else
         return AudioEngineSnapshot(positionMilliseconds: 0, durationMilliseconds: 0, errorMessage: "当前系统不支持此解码器")
         #endif

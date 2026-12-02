@@ -5,9 +5,17 @@ import UniformTypeIdentifiers
 #if os(iOS)
 struct UniversalVideoSurface: UIViewRepresentable {
     let engine: UniversalMediaEngine
-    func makeUIView(context: Context) -> UIView { let view = UIView(); view.backgroundColor = .black; engine.player.drawable = view; return view }
-    func updateUIView(_ view: UIView, context: Context) { if engine.player.drawable as? UIView !== view { engine.player.drawable = view } }
-    static func dismantleUIView(_ view: UIView, coordinator: ()) { view.removeFromSuperview() }
+    func makeUIView(context: Context) -> UIView { let view = UIView(); view.backgroundColor = .black; attach(to: view); return view }
+    func updateUIView(_ view: UIView, context: Context) { attach(to: view) }
+    private func attach(to container: UIView) {
+        // 展开全屏只搬动同一块 VLC 画面，暂停时也保留最后一帧。
+        let drawable = engine.player.drawable as? UIView ?? UIView()
+        if drawable.superview !== container {
+            drawable.removeFromSuperview(); drawable.frame = container.bounds
+            drawable.autoresizingMask = [.flexibleWidth, .flexibleHeight]; container.addSubview(drawable)
+        }
+        if engine.player.drawable == nil { engine.player.drawable = drawable }
+    }
 }
 #endif
 

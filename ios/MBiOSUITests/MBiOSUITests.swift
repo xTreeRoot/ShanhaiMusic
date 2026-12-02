@@ -2,6 +2,42 @@ import XCTest
 import UIKit
 
 final class MBiOSUITests: XCTestCase {
+    @MainActor func testUniversalVideoPlaybackKeepsSettingsAndReturnsFromFullscreen() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchEnvironment["MB_VIDEO_UI_UNIVERSAL"] = "1"
+        app.launchEnvironment["MB_VIDEO_UI_FIXTURE"] = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Tests/MBFoundationTests/Fixtures/video-vlc.mp4").path
+        XCUIDevice.shared.orientation = .portrait; app.launch()
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            XCTAssertTrue(app.buttons["查看更多为你推荐"].waitForExistence(timeout: 15)); app.buttons["查看更多为你推荐"].tap()
+        }
+        chooseMode("视频模式", app: app)
+        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "播放 晚风里的片刻")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10)); first.tap()
+        XCTAssertTrue(app.otherElements["native-vlc-surface"].waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "视频画面已显示"), object: app.otherElements["native-vlc-surface"])], timeout: 30), .completed, app.debugDescription)
+        let settings = app.buttons["播放设置"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 20), app.debugDescription)
+        settings.tap(); XCTAssertTrue(app.buttons["画面比例"].waitForExistence(timeout: 5))
+        app.buttons["画面比例"].tap()
+        let ratio = app.buttons["16:9"]
+        XCTAssertTrue(ratio.waitForExistence(timeout: 5)); ratio.press(forDuration: 0.15)
+        app.buttons["播放"].tap()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["暂停"].tap()
+        app.buttons["全屏播放"].tap()
+        XCTAssertTrue(app.buttons["退出全屏"].waitForExistence(timeout: 10))
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "全屏仍须保留 VLC 播放设置")
+        XCTAssertTrue(app.otherElements["native-vlc-surface"].waitForExistence(timeout: 5))
+        capture("VLC视频-全屏与设置", app: app)
+        app.buttons["退出全屏"].tap()
+        XCTAssertTrue(app.buttons["全屏播放"].waitForExistence(timeout: 10))
+        XCTAssertTrue(settings.exists)
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     @MainActor func testResourceLibrarySearchFoldersAndHistoryUndo() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -2028,11 +2064,16 @@ final class MBiOSUITests: XCTestCase {
         XCTAssertTrue(app.buttons["选择 晚风里的片刻"].isHittable)
         XCTAssertFalse(app.buttons["返回浏览"].exists)
         app.buttons["选择 晚风里的片刻"].tap()
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad 点击搜索结果保留浏览页，当前视频通过顶栏入口展开。
+            let currentVideo = app.buttons["观看当前视频"]
+            XCTAssertTrue(currentVideo.waitForExistence(timeout: 5)); currentVideo.tap()
+        }
         XCTAssertTrue(app.staticTexts["此音源不支持视频播放"].waitForExistence(timeout: 5))
     }
 
     @MainActor private func chooseMode(_ label: String, app: XCUIApplication) {
-        let toggle = app.buttons["切换播放模式"]
+        let toggle = app.buttons.matching(identifier: "切换播放模式").allElementsBoundByIndex.first(where: \.isHittable) ?? app.buttons["切换播放模式"].firstMatch
         if toggle.exists {
             if toggle.value as? String != label { toggle.press(forDuration: 0.15) }
             XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", label), object: toggle)], timeout: 3), .completed)

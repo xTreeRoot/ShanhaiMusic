@@ -246,8 +246,8 @@ private struct VideoTransport: View {
                 Text("/\(TimeLabel.string(milliseconds: playback.durationMilliseconds))")
             }.font(.caption.monospacedDigit()).fixedSize()
             VideoQualityMenu(video: video)
+            if video.universal != nil { UniversalVideoMenu(video: video, playback: playback) }
             if let fullscreen {
-                if video.universal != nil { UniversalVideoMenu(video: video, playback: playback) }
                 Button(action: fullscreen) {
                     Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 44, height: 44).contentShape(Rectangle())
                 }.accessibilityLabel("全屏播放")
@@ -271,12 +271,12 @@ struct VideoScreen: View {
                 VStack(spacing: 12) { message(error); Button("重试视频") { video.retry() } }
             } else {
                 ZStack {
-                    if video.isReady, pictureVisible {
+                    if pictureVisible {
                         #if os(iOS)
-                        if let universal = video.universal { UniversalVideoSurface(engine: universal).accessibilityLabel("视频画面") }
-                        else if let player = video.player { NativeVideoSurface(player: player, fillsBounds: fillsBounds).accessibilityLabel("视频画面") }
+                        if let universal = video.universal { UniversalVideoSurface(engine: universal).accessibilityLabel("视频画面").accessibilityIdentifier("native-vlc-surface").accessibilityValue(video.isReady ? "视频画面已显示" : "正在准备画面") }
+                        else if video.isReady, let player = video.player { NativeVideoSurface(player: player, fillsBounds: fillsBounds).accessibilityLabel("视频画面") }
                         #else
-                        if let player = video.player { NativeVideoSurface(player: player, fillsBounds: fillsBounds).accessibilityLabel("视频画面") }
+                        if video.isReady, let player = video.player { NativeVideoSurface(player: player, fillsBounds: fillsBounds).accessibilityLabel("视频画面") }
                         #endif
                     }
                     if video.isLoading || video.isBuffering {

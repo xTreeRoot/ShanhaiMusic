@@ -47,7 +47,7 @@ public extension VideoEngine {
         return Double(width) / Double(height)
     } ?? 16.0 / 9 }
     public private(set) var isSupported: Bool
-    public var universal: UniversalMediaEngine? { (engine as? NativeVideoEngine)?.universal }
+    public private(set) var universal: UniversalMediaEngine?
     public var player: AVPlayer? { guard let native = engine as? NativeVideoEngine, native.universal == nil else { return nil }; return native.player }
     /// 可见画面缓冲时直接通知音频模型，不依赖页面渲染或下次时钟回调。
     @ObservationIgnored public var onPlaybackHoldChanged: ((Bool) -> Void)? {
@@ -244,6 +244,7 @@ public extension VideoEngine {
 
     private func refreshEngineStatus() {
         defer { updatePlaybackHold() }
+        universal = (engine as? NativeVideoEngine)?.universal
         guard isReady else { return }
         if let message = engine.errorMessage {
             let shouldRetry = engine.recoverable && !refreshUsed
@@ -308,6 +309,7 @@ public extension VideoEngine {
     }
 
     private func release() {
+        universal = nil
         generation += 1
         task?.cancel()
         task = nil
@@ -353,6 +355,8 @@ public extension VideoEngine {
     public func load(resource: MediaResource, at milliseconds: Int64) async throws {
         if resource.universal || resource.fileExtension == "m3u8" {
             stop(); let engine = UniversalMediaEngine(muted: true); universal = engine; engine.onUpdate = { [weak self] in self?.onUpdate?() }
+            // VLC 需要先挂接 drawable 才能完成视频输出准备，让页面在 load 等待期间创建画面。
+            onUpdate?()
             try await engine.load(resource: resource, at: milliseconds); aspectRatio = engine.aspectRatio; return
         }
         if resource.url.isFileURL { try await load(url: resource.url, at: milliseconds); return }
