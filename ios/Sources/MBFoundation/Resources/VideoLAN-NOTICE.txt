@@ -1,0 +1,4 @@
+山海使用官方 MobileVLCKit 3.7.5。
+上游源码：https://github.com/videolan/vlckit/tree/3.7.5
+官方构件、完整性校验和构建方法见 ios/scripts/build-vlc.py。
+原生库遵循随附 LGPL 许可证；宿主界面、资源搜索与插件不属于 VLC 应用界面。

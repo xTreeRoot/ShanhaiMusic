@@ -15,3 +15,8 @@ mygo_windows_*.syso
 /ios/Native/MBBTNative.xcframework/
 
 /ios/Native/OpenSSL.xcframework/
+
+/ios/Native/MobileVLCKit.xcframework/
+/ios/Native/MobileVLCKit-COPYING.txt
+
+__pycache__/

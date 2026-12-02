@@ -13,6 +13,7 @@ public final class PlaybackModel {
         init(_ track: Track) { sourceID = track.sourceID; trackID = track.sourceTrackID }
     }
 
+    public var universal: UniversalMediaEngine? { (engine as? NativeAudioEngine)?.universal }
     public let queue = PlaybackQueue()
     private static let playlistHistoryKey = "playlist-resume"
     private var activePlaylist: String?
@@ -70,6 +71,7 @@ public final class PlaybackModel {
     @ObservationIgnored private var refreshUsed = false
     @ObservationIgnored private var localFile: URL?
     @ObservationIgnored private var savedPosition: Int64 = -1
+    @ObservationIgnored private var resourceRecord: (String, Int64)?
     @ObservationIgnored private var saveRevision = 0
     @ObservationIgnored private var restored = false
     @ObservationIgnored private var stationTask: Task<Void, Never>?
@@ -474,7 +476,7 @@ public final class PlaybackModel {
         defer { stateDidChange?() }
         controlRevision += 1
         cacheTask?.cancel()
-        positionMilliseconds = max(0, min(milliseconds, max(0, durationMilliseconds - 1)))
+        positionMilliseconds = durationMilliseconds > 0 ? max(0, min(milliseconds, max(0, durationMilliseconds - 1))) : max(0, milliseconds)
         if durationMilliseconds == 0 || Double(positionMilliseconds) / Double(durationMilliseconds) < 0.7 { preloader.cancel() }
         if ready { engine.seek(to: positionMilliseconds) }
         persistSoon()
@@ -646,6 +648,12 @@ public final class PlaybackModel {
     }
 
     private func savePlaylistResume(force: Bool) {
+        if let track = queue.current, track.resourceParentID != nil,
+           force || resourceRecord?.0 != track.id || abs((resourceRecord?.1 ?? -10_000) - positionMilliseconds) >= 5_000 {
+            let position = positionMilliseconds, duration = durationMilliseconds
+            resourceRecord = (track.id, position)
+            Task { try? await source?.recordResourcePlayback(track: track, position: position, duration: duration) }
+        }
         guard let activePlaylist, let track = queue.current else { return }
         let record = PlaylistResume(trackID: track.id, title: track.title, position: positionMilliseconds)
         if let previous = playlistHistory[activePlaylist], previous == record ||

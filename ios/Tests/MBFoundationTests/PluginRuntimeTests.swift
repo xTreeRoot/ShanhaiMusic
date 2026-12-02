@@ -162,7 +162,7 @@ private func withPlugin(_ source: String, extra: [String: String] = [:], isolati
     let override = try manifest(#"{"desktop":"0.1.25","ios":"0.1.27","android":"0.1.29"}"#)
     #expect(override.requiredHostVersion == "0.1.27")
     try override.validate(hostVersion: "0.1.27")
-    #expect(throws: PluginFailure.self) { try manifest(#"{"ios":"0.1.30"}"#).validate() }
+    #expect(throws: PluginFailure.self) { try manifest(#"{"ios":"0.1.31"}"#).validate() }
     #expect(throws: PluginFailure.self) { try manifest(#"{"desktop":"v0.1.25"}"#).validate() }
     #expect(throws: PluginFailure.self) { try manifest(#"{"macos":"0.1.25"}"#).validate() }
 }

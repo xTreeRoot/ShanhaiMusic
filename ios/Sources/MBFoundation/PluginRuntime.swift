@@ -85,7 +85,7 @@ public actor PluginRuntime {
         guard host.manifest.permissions?.torrent == true else { return nil }
         let root = host.data.appendingPathComponent("torrent/downloads", isDirectory: true).resolvingSymlinksInPath()
         let url = URL(fileURLWithPath: path).resolvingSymlinksInPath()
-        guard url.path.hasPrefix(root.path + "/"), FileManager.default.fileExists(atPath: url.path) else { return nil }
+        guard url.path.hasPrefix(root.path + "/"), (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { return nil }
         return url
     }
     public func headers(for url: URL, kind: String) throws -> [String: String] { try host.headers(for: url, kind: kind) }

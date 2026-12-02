@@ -5,6 +5,9 @@ func resourceTypeName(_ type: String?) -> String {
     switch type {
     case "video": AppLocalization.text("视频")
     case "book": AppLocalization.text("图书")
+    case "mixed": AppLocalization.text("混合")
+    case "image": AppLocalization.text("图片")
+    case "subtitle": AppLocalization.text("字幕")
     case "software": AppLocalization.text("软件")
     case "music", nil: AppLocalization.text("音乐")
     default: AppLocalization.text("其他")

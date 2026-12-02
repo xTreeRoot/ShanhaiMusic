@@ -75,6 +75,9 @@ struct PluginCatalogPage: View {
     @Environment(\.sourceNames) private var sourceNames
     var body: some View {
         VStack(spacing: 0) {
+            if request.isHome && capabilities.contains("resourceLibrary") {
+                ResourceHubView(source: source, select: select)
+            } else {
             if !filterTabs.isEmpty {
                 SourceTabs(sources: filterTabs.map { SourceTab(id: $0.page, name: $0.title) },
                            selected: filterPage ?? content?.selectedTab ?? filterTabs[0].page,
@@ -86,6 +89,7 @@ struct PluginCatalogPage: View {
                                     showNavigation: false, nextOffset: more ? offset : nil, loadMore: { await load(append: true) })
             } else {
                 catalogList
+            }
             }
         }
         .modifier(SkinSurface(defaultColor: MBTheme.background))
@@ -213,7 +217,7 @@ struct PluginCatalogPage: View {
         initialLoad?.cancel()
         initialLoad = Task {
             var found: Set<String> = []
-            for method in ["liked", "savedAlbums", "stations", "shows", "search", "createPlaylist", "renamePlaylist", "deletePlaylist", "addToPlaylist", "removeFromPlaylist", "movePlaylistTrack", "savePlaylist", "saveAlbum", "followArtist", "subscribeShow"] where (try? await source.supports(method)) == true { found.insert(method) }
+            for method in ["resourceLibrary", "liked", "savedAlbums", "stations", "shows", "search", "createPlaylist", "renamePlaylist", "deletePlaylist", "addToPlaylist", "removeFromPlaylist", "movePlaylistTrack", "savePlaylist", "saveAlbum", "followArtist", "subscribeShow"] where (try? await source.supports(method)) == true { found.insert(method) }
             guard !Task.isCancelled else { return }
             capabilities = found
             if case .entity(let item) = request { enabled = item.value["saved"] == .bool(true) || item.value["following"] == .bool(true) || item.value["subscribed"] == .bool(true) }

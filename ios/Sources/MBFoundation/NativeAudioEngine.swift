@@ -43,6 +43,7 @@ public struct AudioEngineSnapshot: Sendable {
 @MainActor public final class NativeAudioEngine: NSObject, AudioEngine, AudioEngineEvents, AudioEngineVolume, AudioEnginePreloading, AudioEngineNormalization {
     private let player = AVPlayer()
     private var duration: Int64 = 0
+    public private(set) var universal: UniversalMediaEngine?
     private var ended = false
     private var remote: RemoteMediaAsset?
     private var normalizer: AudioNormalizer?
@@ -76,6 +77,10 @@ public struct AudioEngineSnapshot: Sendable {
     }
 
     public func load(resource: MediaResource, at milliseconds: Int64) async throws {
+        if resource.universal || resource.fileExtension == "m3u8" {
+            stop(); let engine = UniversalMediaEngine(); universal = engine; engine.onUpdate = { [weak self] in self?.onUpdate?() }
+            try await engine.load(resource: resource, at: milliseconds); return
+        }
         if resource.url.isFileURL { try await load(url: resource.url, at: milliseconds); return }
         remote?.cancel()
         let loader = try RemoteMediaAsset(resource: resource)
@@ -85,6 +90,7 @@ public struct AudioEngineSnapshot: Sendable {
     }
 
     public func prepare(resource: MediaResource) async throws -> any PreparedAudio {
+        if resource.universal || resource.fileExtension == "m3u8" { return UniversalPreparedAudio(resource) }
         if resource.url.isFileURL {
             guard try await AVURLAsset(url: resource.url).load(.isPlayable) else { throw MediaStreamingFailure.unplayable }
             try Task.checkCancellation()
@@ -95,6 +101,7 @@ public struct AudioEngineSnapshot: Sendable {
         catch { loader.cancel(); throw error }
     }
     public func load(prepared: any PreparedAudio, at milliseconds: Int64) async throws {
+        if let token = prepared as? UniversalPreparedAudio { try await load(resource: token.resource, at: milliseconds); return }
         if let local = prepared as? NativePreparedLocalAudio, let url = local.take() {
             try await load(url: url, at: milliseconds); return
         }
@@ -147,6 +154,7 @@ public struct AudioEngineSnapshot: Sendable {
     }
 
     public func play() throws {
+        if let universal { try universal.play(); return }
         #if os(iOS)
         try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try AVAudioSession.sharedInstance().setActive(true)
@@ -155,9 +163,10 @@ public struct AudioEngineSnapshot: Sendable {
         player.play()
     }
 
-    public func pause() { player.pause() }
-    public func setVolume(_ volume: Double) { player.volume = Float(volume.isFinite ? min(1, max(0, volume)) : 0.8) }
+    public func pause() { if let universal { universal.pause() } else { player.pause() } }
+    public func setVolume(_ volume: Double) { universal?.setVolume(volume); player.volume = Float(volume.isFinite ? min(1, max(0, volume)) : 0.8) }
     public func stop() {
+        universal?.stop(); universal = nil
         seekRevision += 1
         seekTarget = nil
         loadRevision += 1
@@ -170,6 +179,7 @@ public struct AudioEngineSnapshot: Sendable {
         ended = false
     }
     public func seek(to milliseconds: Int64) {
+        if let universal { universal.seek(to: milliseconds); return }
         ended = false
         seekRevision += 1
         let revision = seekRevision
@@ -184,6 +194,7 @@ public struct AudioEngineSnapshot: Sendable {
         }
     }
     public func snapshot() -> AudioEngineSnapshot {
+        if let universal { return universal.snapshot() }
         let failure = remote?.lastFailure ?? player.currentItem?.error
         return AudioEngineSnapshot(positionMilliseconds: seekTarget ?? Self.milliseconds(player.currentTime()), durationMilliseconds: duration,
                                    finished: ended, bassLevel: player.rate == 0 ? 0 : normalizer?.bassLevel ?? 0,
@@ -217,4 +228,10 @@ public struct AudioEngineSnapshot: Sendable {
     init(_ url: URL) { self.url = url }
     func take() -> URL? { defer { url = nil }; return url }
     func cancel() { url = nil }
+}
+
+@MainActor private final class UniversalPreparedAudio: PreparedAudio {
+ let resource: MediaResource
+ init(_ resource: MediaResource) {self.resource = resource}
+ func cancel() {}
 }

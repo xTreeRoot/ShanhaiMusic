@@ -561,3 +561,14 @@ private actor StationFixture: PlaybackSource, StationPlaybackSource {
     model.select(audioTracks, index: 0, autoplay: false)
     #expect(model.station == nil)
 }
+
+@Test @MainActor func resourceResumeRetainsPositionBeforeDurationIsKnown() {
+    let engine = TestAudio()
+    let model = PlaybackModel(source: AudioSourceFixture(), engine: engine)
+    var track = Track(sourceID: "resource-fixture", sourceTrackID: "file", title: "Video", artist: "", durationMilliseconds: 0)
+    track.resourceParentID = "parent"; track.resourceFileIndex = 0; track.resourceType = "video"
+    model.select([track], index: 0, autoplay: false)
+    model.seek(to: 45_000)
+    #expect(model.positionMilliseconds == 45_000)
+    #expect(engine.loaded.isEmpty)
+}

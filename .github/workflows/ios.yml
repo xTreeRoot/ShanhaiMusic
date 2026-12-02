@@ -1,0 +1,36 @@
+name: iOS resource library
+on:
+  push:
+    branches: [ios]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/ShanhaiBT
+            ios/.build/bt-sdk
+            ios/.build/vlc-sdk
+            ios/Native/OpenSSL.xcframework
+            ios/Native/MBBTNative.xcframework
+            ios/Native/MobileVLCKit.xcframework
+          key: ios-native-${{ runner.arch }}-${{ hashFiles('ios/scripts/build-torrent.py', 'ios/scripts/bt_dependencies.py', 'ios/scripts/build-vlc.py', 'ios/Native/BT/**') }}
+      - name: Core regression
+        run: bash ios/scripts/verify-core.sh
+      - name: Build unsigned iPhone package
+        run: bash ios/scripts/package-ipa.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-verification
+          path: |
+            ios/.build/artifacts/*-unsigned.ipa
+            ios/.build/artifacts/*-sources.sha256
+            ios/.build/logs/

@@ -8,9 +8,12 @@ public struct ResourceDownload: Decodable, Sendable {
         public let size: Int64
         public let downloaded: Int64
         public let path: String?
+        public let url: String?
+        public let mediaType: String?
         public var id: Int { index }
     }
     public let id: String
+    public let transport: String?
     public let state: String
     public let size: Int64?
     public let downloaded: Int64?

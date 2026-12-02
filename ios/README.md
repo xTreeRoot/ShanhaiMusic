@@ -16,6 +16,8 @@ build 20 增加播放到 70% 时预取下一首地址和首个 256 KiB 数据块
 git clone --branch ios https://github.com/xTreeRoot/ShanhaiMusic.git
 cd ShanhaiMusic/ios
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 scripts/build-torrent.py
+python3 scripts/build-vlc.py
 swift package resolve
 open MBiOS.xcodeproj
 ```

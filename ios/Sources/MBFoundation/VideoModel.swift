@@ -47,7 +47,8 @@ public extension VideoEngine {
         return Double(width) / Double(height)
     } ?? 16.0 / 9 }
     public private(set) var isSupported: Bool
-    public var player: AVPlayer? { (engine as? NativeVideoEngine)?.player }
+    public var universal: UniversalMediaEngine? { (engine as? NativeVideoEngine)?.universal }
+    public var player: AVPlayer? { guard let native = engine as? NativeVideoEngine, native.universal == nil else { return nil }; return native.player }
     /// 可见画面缓冲时直接通知音频模型，不依赖页面渲染或下次时钟回调。
     @ObservationIgnored public var onPlaybackHoldChanged: ((Bool) -> Void)? {
         didSet { onPlaybackHoldChanged?(playbackHeld) }
@@ -131,7 +132,7 @@ public extension VideoEngine {
             self.track = track
             position = positionMilliseconds
             self.playing = playing
-            presentationMode = !isAudioOnly && track?.localFileID == nil ? mode : .music
+            presentationMode = !isAudioOnly && track?.localFileID == nil ? (track?.resourceParentID != nil ? (track?.resourceType == "video" ? .video : .music) : mode) : .music
             isFloating = false
             isVisible = presentationMode == .video && track != nil
             if isVisible || isFloating { load() }
@@ -305,6 +306,7 @@ public extension VideoEngine {
 
 /// 一个静音 AVPlayer 供主画面和展开播放器轮流使用，不启动第二条音轨。
 @MainActor public final class NativeVideoEngine: VideoEngine, VideoEngineEvents {
+    public private(set) var universal: UniversalMediaEngine?
     public let player = AVPlayer()
     public private(set) var aspectRatio: Double?
     public var onUpdate: (() -> Void)?
@@ -315,9 +317,9 @@ public extension VideoEngine {
     private var seekTarget: Int64?
     private var remote: RemoteMediaAsset?
     private var temporaryFile: URL?
-    public var errorMessage: String? { player.currentItem?.error == nil ? nil : "视频读取失败，点击重试" }
+    public var errorMessage: String? { if let universal { return universal.snapshot().errorMessage }; return player.currentItem?.error == nil ? nil : "视频读取失败，点击重试" }
     public var recoverable: Bool { remote?.lastFailure.map(MediaStreamingFailure.allowsRefresh) ?? false }
-    public var isBuffering: Bool { seeking || player.currentItem?.status == .unknown || player.currentItem?.isPlaybackBufferEmpty == true || player.timeControlStatus == .waitingToPlayAtSpecifiedRate }
+    public var isBuffering: Bool { if let universal { return universal.snapshot().buffering }; return seeking || player.currentItem?.status == .unknown || player.currentItem?.isPlaybackBufferEmpty == true || player.timeControlStatus == .waitingToPlayAtSpecifiedRate }
     public init() {
         player.isMuted = true
         playerObservation = player.observe(\.timeControlStatus) { @Sendable [weak self] _, _ in
@@ -333,6 +335,10 @@ public extension VideoEngine {
     }
 
     public func load(resource: MediaResource, at milliseconds: Int64) async throws {
+        if resource.universal || resource.fileExtension == "m3u8" {
+            stop(); let engine = UniversalMediaEngine(muted: true); universal = engine; engine.onUpdate = { [weak self] in self?.onUpdate?() }
+            try await engine.load(resource: resource, at: milliseconds); aspectRatio = engine.aspectRatio; return
+        }
         if resource.url.isFileURL { try await load(url: resource.url, at: milliseconds); return }
         remote?.cancel()
         let loader = try RemoteMediaAsset(resource: resource)
@@ -383,6 +389,7 @@ public extension VideoEngine {
     }
 
     public func sync(positionMilliseconds: Int64, playing: Bool) {
+        if let universal { universal.sync(position: positionMilliseconds, playing: playing); return }
         let seconds = player.currentTime().seconds
         let drift = Double(positionMilliseconds) - (seconds.isFinite ? seconds * 1_000 : 0)
         let buffering = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
@@ -406,6 +413,7 @@ public extension VideoEngine {
     }
 
     public func stop() {
+        universal?.stop(); universal = nil
         seekGeneration += 1
         itemObservations = []
         remote?.cancel()

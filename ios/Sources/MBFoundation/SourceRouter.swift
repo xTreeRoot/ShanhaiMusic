@@ -34,6 +34,9 @@ public actor SourceRouter: PlaybackSource, VideoSource {
         guard let source = sources[track.sourceID] as? any VideoSource else { throw PluginFailure.unavailable }
         return try await source.video(track: track, qualityID: qualityID)
     }
+    public func recordResourcePlayback(track: Track, position: Int64, duration: Int64) async throws {
+        try await (sources[track.sourceID] as? any PlaybackSource)?.recordResourcePlayback(track: track, position: position, duration: duration)
+    }
     public func source(for track: Track) -> (any MusicSource)? { sources[track.sourceID] }
     public func source(id: String) -> (any MusicSource)? { sources[id] }
 }

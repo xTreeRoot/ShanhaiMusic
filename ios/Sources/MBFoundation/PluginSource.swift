@@ -337,6 +337,12 @@ public actor PluginSource: PlaybackSource, VideoSource, AccountSource, AccountCa
             track.videoHeight = value["video"]["height"].integer
             track.shortVideo = value["video"]["short"] == .bool(true)
             track.resourceType = value["resourceType"].string
+            track.resourceParentID = value["resourceParentId"].string
+            track.resourceFileIndex = value["resourceFileIndex"].integer
+            track.resourceSize = value["resourceSize"].integer.map(Int64.init)
+            track.resourceSeeders = value["resourceSeeders"].integer.map(Int64.init)
+            track.resourceSources = value["resourceSources"].array.compactMap(\.string)
+            track.resourceTransport = value["resourceTransport"].string
             track.resourceURL = value["resourceUrl"].string.flatMap(ResourceLink.url)
             track.artistID = artists.first?["id"].string
             if let url = track.artworkURL { track.artworkHeaders = try await runtime.headers(for: url, kind: "image") }
@@ -346,7 +352,13 @@ public actor PluginSource: PlaybackSource, VideoSource, AccountSource, AccountCa
     }
     private func resource(_ value: PluginJSON) async throws -> MediaResource {
         guard let address = value["url"].string, !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw TrackProblem.noSource }
-        guard let url = URL(string: address), ["https", "http"].contains(url.scheme ?? ""), url.host != nil, url.user == nil else { throw PluginFailure.execution("Invalid media URL") }
+        guard let url = URL(string: address), url.user == nil else { throw PluginFailure.execution("Invalid media URL") }
+        if url.isFileURL {
+            guard url.host == nil || url.host == "", url.query == nil, url.fragment == nil,
+                  let local = await runtime.localTorrentFile(url.path) else { throw PluginFailure.invalid("Resource file outside plugin download directory") }
+            return MediaResource(url: local, headers: [:], fileExtension: value["type"].string ?? url.pathExtension, universal: value["decoder"] == .string("universal"))
+        }
+        guard ["https", "http"].contains(url.scheme ?? ""), url.host != nil else { throw PluginFailure.execution("Invalid media URL") }
         var headers = try await runtime.headers(for: url, kind: "audio")
         if case .object(let own) = value["headers"] {
             for (name, value) in own { if let text = value.string { headers = headers.filter { $0.key.lowercased() != name.lowercased() }; headers[name] = text } }
@@ -363,7 +375,7 @@ public actor PluginSource: PlaybackSource, VideoSource, AccountSource, AccountCa
             let local = try await runtime.prepareCENCAudio(url: url, headers: headers, encryption: value["encryption"])
             return MediaResource(url: local, headers: [:], fileExtension: "m4a")
         }
-        return MediaResource(url: url, headers: headers, fileExtension: value["type"].string ?? "m4a", videoQuality: actual, videoQualities: qualities)
+        return MediaResource(url: url, headers: headers, fileExtension: value["type"].string ?? "m4a", videoQuality: actual, videoQualities: qualities, universal: value["decoder"] == .string("universal"))
     }
     func browseResult(_ value: PluginJSON) async throws -> PluginBrowse {
         var sections: [PluginBrowse.Section] = []

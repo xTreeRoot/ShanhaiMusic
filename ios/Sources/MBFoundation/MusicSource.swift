@@ -17,6 +17,12 @@ public struct Track: Identifiable, Equatable, Codable, Sendable {
     public var localMetadata: LocalAudioMetadata?
     public var resourceType: String?
     public var resourceURL: URL?
+    public var resourceParentID: String?
+    public var resourceFileIndex: Int?
+    public var resourceSize: Int64?
+    public var resourceSeeders: Int64?
+    public var resourceSources: [String]?
+    public var resourceTransport: String?
     public var videoWidth: Int?
     public var videoHeight: Int?
     public var shortVideo: Bool?
@@ -129,10 +135,12 @@ public protocol DiscoverySource: MusicSource {
 public struct MediaResource: Sendable {
     public let url: URL
     public let headers: [String: String]
+    public let universal: Bool
     public let fileExtension: String
     public let videoQuality: String?
     public let videoQualities: [VideoQualityOption]
-    public init(url: URL, headers: [String: String], fileExtension: String, videoQuality: String? = nil, videoQualities: [VideoQualityOption] = []) {
+    public init(url: URL, headers: [String: String], fileExtension: String, videoQuality: String? = nil, videoQualities: [VideoQualityOption] = [], universal: Bool = false) {
+        self.universal = universal
         self.url = url
         self.headers = headers
         self.fileExtension = fileExtension
@@ -142,6 +150,7 @@ public struct MediaResource: Sendable {
 }
 
 public protocol PlaybackSource: MusicSource {
+    func recordResourcePlayback(track: Track, position: Int64, duration: Int64) async throws
     func audio(track: Track, quality: AudioQuality) async throws -> MediaResource
     func audio(track: Track) async throws -> MediaResource
     func captions(track: Track) async throws -> CaptionTimeline
@@ -173,6 +182,7 @@ public enum TimeLabel {
 
 
 public extension PlaybackSource {
+    func recordResourcePlayback(track: Track, position: Int64, duration: Int64) async throws {}
     func audio(track: Track, quality: AudioQuality) async throws -> MediaResource { try await audio(track: track) }
     func audio(track: Track) async throws -> MediaResource { try await audio(trackID: track.sourceTrackID) }
     func captions(track: Track) async throws -> CaptionTimeline { try await captions(trackID: track.sourceTrackID) }

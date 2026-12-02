@@ -65,7 +65,7 @@ public struct PluginManifest: Codable, Sendable {
     public var entry: String { main ?? "index.js" }
     public var displayName: String { name ?? id }
     public var requiredHostVersion: String? { minAppVersionByPlatform?["ios"] ?? minAppVersion }
-    public func validate(hostVersion: String = "0.1.29") throws {
+    public func validate(hostVersion: String = "0.1.30") throws {
         guard id.range(of: "^[A-Za-z0-9][A-Za-z0-9_.-]*$", options: .regularExpression) != nil, !id.contains("..") else { throw PluginFailure.invalid("Invalid plugin ID") }
         guard !entry.hasPrefix("/"), !entry.split(separator: "/").contains(".."), entry.hasSuffix(".js") else { throw PluginFailure.invalid("Invalid entry path") }
         if let minAppVersion, Self.version(minAppVersion) == nil { throw PluginFailure.invalid("Invalid compatibility version") }
