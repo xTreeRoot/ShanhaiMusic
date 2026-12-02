@@ -23,6 +23,11 @@ while IFS=$'\t' read -r kind device; do
         -only-testing:MBiOSUITests/MBiOSUITests/testResourceLibrarySearchFoldersAndHistoryUndo \
         CODE_SIGNING_ALLOWED=NO test > ".build/logs/resource-ui/$kind.log" 2>&1 || {
             tail -100 ".build/logs/resource-ui/$kind.log"
+            container="$(xcrun simctl get_app_container "$device" com.xtreeroot.mb.ios data 2>/dev/null || true)"
+            if [[ -f "$container/tmp/plugin-runtime.trace" ]]; then
+                cp "$container/tmp/plugin-runtime.trace" ".build/logs/resource-ui/$kind-runtime.trace"
+                cat ".build/logs/resource-ui/$kind-runtime.trace"
+            fi
             exit 1
         }
 done < .build/logs/resource-ui/targets.tsv

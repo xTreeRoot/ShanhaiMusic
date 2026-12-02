@@ -55,7 +55,9 @@ jobs:
         if: always()
         with:
           name: ios-diagnostics
-          path: ios/.build/logs/resource-ui/*.log
+          path: |
+            ios/.build/logs/resource-ui/*.log
+            ios/.build/logs/resource-ui/*.trace
       - uses: actions/upload-artifact@v4
         if: always()
         with:

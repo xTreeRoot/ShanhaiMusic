@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <stdio.h>
 
 struct MBJSRuntime {
     JSRuntime *runtime;
@@ -19,6 +20,9 @@ struct MBJSRuntime {
     char *events[128];
     int event_count;
     int request_id;
+#if DEBUG
+    int interrupt_reported;
+#endif
 };
 
 static double execution_time(void) {
@@ -30,11 +34,36 @@ static double execution_time(void) {
 }
 static int interrupt(JSRuntime *rt, void *opaque) {
     MBJSRuntime *r = opaque;
-    return atomic_load(&r->cancelled) || execution_time() > r->deadline;
+    int cancelled = atomic_load(&r->cancelled);
+    double now = execution_time();
+    int expired = now > r->deadline;
+#if DEBUG
+    if ((cancelled || expired) && !r->interrupt_reported) {
+        const char *trace = getenv("MB_PLUGIN_RUNTIME_TRACE");
+        if (trace && strcmp(trace, "1") == 0) {
+            fprintf(stderr, "MBJS interruption: %s (clock %.6f, deadline %.6f)\n", cancelled ? "cancelled" : "cpu-budget", now, r->deadline);
+            const char *tmp = getenv("TMPDIR");
+            if (tmp) {
+                char path[4096];
+                snprintf(path, sizeof(path), "%s/plugin-runtime.trace", tmp);
+                FILE *file = fopen(path, "a");
+                if (file) {
+                    fprintf(file, "MBJS interruption: %s (clock %.6f, deadline %.6f)\n", cancelled ? "cancelled" : "cpu-budget", now, r->deadline);
+                    fclose(file);
+                }
+            }
+        }
+        r->interrupt_reported = 1;
+    }
+#endif
+    return cancelled || expired;
 }
 static void budget(MBJSRuntime *r, int milliseconds) {
     JS_UpdateStackTop(r->runtime);
     r->deadline = execution_time() + (double)(milliseconds > 0 ? milliseconds : 100) / 1000;
+#if DEBUG
+    r->interrupt_reported = 0;
+#endif
 }
 static void result(MBJSRuntime *r, const char *value) {
     free(r->result); r->result = strdup(value ? value : "null");

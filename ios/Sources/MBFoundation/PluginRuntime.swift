@@ -175,12 +175,15 @@ public actor PluginRuntime {
         try Task.checkCancellation()
         guard !retiredForDataRestore else { throw CancellationError() }
         do {
+            trace("capability begin: " + name)
             try await load(lane)
             try Task.checkCancellation()
             let found = name.withCString { mbjs_has_export(lane.context!.pointer, $0) != 0 }
             try Task.checkCancellation()
+            trace("capability complete: " + name)
             return found
         } catch {
+            trace("capability failed: " + name)
             reset(lane)
             throw error
         }
@@ -207,6 +210,7 @@ public actor PluginRuntime {
         }
         do {
             let value = try await withTaskCancellationHandler {
+                trace("invoke begin: " + name)
                 let status = name.withCString { name in json.withCString { mbjs_start(context.pointer, name, $0, 100) } }
                 return try await finish(status, context: context, lane: lane, timeout: timeout)
             } onCancel: { context.cancel() }
@@ -215,6 +219,7 @@ public actor PluginRuntime {
             }
             return value
         } catch {
+            trace("invoke failed: " + name)
             let outcome: PluginSignInDiagnostics.Outcome = error is CancellationError || Task.isCancelled ? .cancelled : .failed
             await diagnostics?.finish(outcome, storage: context.hostCalls.storage, error: error)
             reset(lane)
@@ -223,6 +228,21 @@ public actor PluginRuntime {
     }
     private func accountDiagnostics(_ operation: PluginSignInDiagnostics.Operation) -> PluginSignInDiagnostics {
         PluginSignInDiagnostics(directory: host.data, operation: operation, pluginVersion: host.manifest.version)
+    }
+    private func trace(_ stage: String) {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MB_PLUGIN_RUNTIME_TRACE"] == "1" {
+            let line = "PluginRuntime " + stage + "\n"
+            print(line, terminator: "")
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("plugin-runtime.trace")
+            if !FileManager.default.fileExists(atPath: url.path) { FileManager.default.createFile(atPath: url.path, contents: nil) }
+            if let file = try? FileHandle(forWritingTo: url) {
+                defer { try? file.close() }
+                _ = try? file.seekToEnd()
+                try? file.write(contentsOf: Data(line.utf8))
+            }
+        }
+        #endif
     }
     private func acquire(_ lane: Lane) async {
         if lane.busy { await withCheckedContinuation { lane.waiters.append($0) } } else { lane.busy = true }
@@ -250,10 +270,12 @@ public actor PluginRuntime {
             guard let bootstrap = Bundle.module.url(forResource: "PluginBootstrap", withExtension: "js") else { throw PluginFailure.execution("Missing host bootstrap") }
             let source = try String(contentsOf: bootstrap, encoding: .utf8)
             try await withTaskCancellationHandler {
+                trace("load bootstrap")
                 let setup = source.withCString { mbjs_evaluate(pointer, $0, "host.js", 0, 100) }
                 _ = try await finish(setup, context: context, lane: lane, timeout: .seconds(5))
                 let entry = host.manifest.entry
                 let module = try host.call("module", [.string(entry)]).string ?? ""
+                trace("load module")
                 // 模块初始化可能建立 AES 查找表，允许最多 500ms；导出动作仍使用 100ms 执行片段。
                 let status = entry.withCString { name in module.withCString { mbjs_evaluate(pointer, $0, name, 1, 500) } }
                 _ = try await finish(status, context: context, lane: lane, timeout: .seconds(10))

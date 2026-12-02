@@ -6,6 +6,7 @@ final class MBiOSUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--demo", "--plugin-demo", "--resource-library-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchEnvironment["MB_PLUGIN_RUNTIME_TRACE"] = "1"
         XCUIDevice.shared.orientation = .portrait
         app.launch()
         selectTab("设置", app: app); app.buttons["settings-plugins"].tap()
