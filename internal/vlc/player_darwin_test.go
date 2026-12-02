@@ -23,7 +23,9 @@ func TestPinnedVLCDecodesAndSeeks(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.Chdir(current)
-	data := make([]byte, 44+48000*2)
+	// Keep the fixture longer than VLC's initial clock/buffer window. A one-second
+	// file can finish before libVLC publishes its first time update on a CI runner.
+	data := make([]byte, 44+48000*2*8)
 	copy(data, "RIFF")
 	binary.LittleEndian.PutUint32(data[4:], uint32(len(data)-8))
 	copy(data[8:], "WAVEfmt ")
@@ -60,7 +62,7 @@ func TestPinnedVLCDecodesAndSeeks(t *testing.T) {
 		t.Fatalf("no decoded progress; state=%d", engine.State())
 	}
 	engine.Play(false)
-	if duration := engine.Duration(); duration < 900*time.Millisecond || duration > 1100*time.Millisecond {
+	if duration := engine.Duration(); duration < 7900*time.Millisecond || duration > 8100*time.Millisecond {
 		t.Fatalf("duration=%s", duration)
 	}
 	tracks := engine.Tracks(false)
@@ -68,16 +70,16 @@ func TestPinnedVLCDecodesAndSeeks(t *testing.T) {
 		t.Fatal("no audio tracks through native track-description ABI")
 	}
 	engine.SelectTrack(false, tracks[len(tracks)-1].ID)
-	engine.Seek(400 * time.Millisecond)
+	engine.Seek(4 * time.Second)
 	if err = engine.Rate(1.5); err != nil {
 		t.Fatal(err)
 	}
 	engine.Play(true)
 	deadline = time.Now().Add(3 * time.Second)
-	for engine.Position() < 450*time.Millisecond && time.Now().Before(deadline) {
+	for engine.Position() < 4050*time.Millisecond && time.Now().Before(deadline) {
 		time.Sleep(20 * time.Millisecond)
 	}
-	if engine.Position() < 450*time.Millisecond {
+	if engine.Position() < 4050*time.Millisecond {
 		t.Fatal("seek did not reach the decoder")
 	}
 }
