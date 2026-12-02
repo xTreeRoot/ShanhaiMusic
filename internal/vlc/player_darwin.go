@@ -208,9 +208,11 @@ func (p *player) AddSubtitle(url string) error {
 	return nil
 }
 func (p *player) Tracks(subtitle bool) []Track {
-	head := p.api.audioTracks(p.handle)
+	var head unsafe.Pointer
 	if subtitle {
 		head = p.api.subtitleTracks(p.handle)
+	} else {
+		head = p.api.audioTracks(p.handle)
 	}
 	if head == nil {
 		return nil
