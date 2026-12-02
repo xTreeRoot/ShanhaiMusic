@@ -90,6 +90,9 @@ func TestResourceLibrarySearchRetainsContextInFileDetails(t *testing.T) {
 		t.Fatal("inspecting incomplete files started playback")
 	}
 	if dir := os.Getenv("MM_FRAMES"); dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
 		saveFrame(t, dir, "resource-search-details.png", tt.Image())
 	}
 }
@@ -126,6 +129,9 @@ func TestResourceLibraryHistoryClearAndUndo(t *testing.T) {
 		t.Fatal("history management started playback")
 	}
 	if dir := os.Getenv("MM_FRAMES"); dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
 		saveFrame(t, dir, "resource-watch-history.png", tt.Image())
 	}
 }
