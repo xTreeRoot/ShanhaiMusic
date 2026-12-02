@@ -7,6 +7,19 @@ for arg in "$@"; do
     esac
 done
 exec python3 scripts/artifacts.py run desktop -- bash -seu -o pipefail -- "$@" <<'WORKER'
+task_target=""
+task_platform_next=false
+for task_arg in "$@"; do
+    if [[ "$task_platform_next" == true ]]; then task_target="$task_arg"; task_platform_next=false; continue; fi
+    case "$task_arg" in
+        -platform|--platform) task_platform_next=true ;;
+        -platform=*|--platform=*) task_target="${task_arg#*=}" ;;
+    esac
+done
+case "$task_target" in
+    darwin/arm64) export SHANHAI_TARGET_ARCH=arm64 ;;
+    darwin/amd64) export SHANHAI_TARGET_ARCH=amd64 ;;
+esac
 python3 scripts/build-torrent.py
 python3 scripts/build-vlc.py
 go tool mygo build -o "$MB_TASK_TMP/desktop" "$@"

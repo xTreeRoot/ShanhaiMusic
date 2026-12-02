@@ -2,6 +2,7 @@
 """Prepare pinned, redistributable libVLC binaries inside the desktop resources."""
 import hashlib
 import json
+import os
 import pathlib
 import platform
 import shutil
@@ -10,7 +11,8 @@ import urllib.request
 
 root = pathlib.Path(__file__).resolve().parents[1]
 version = '3.0.24'
-architecture = {'arm64': 'arm64', 'x86_64': 'intel64'}.get(platform.machine())
+target = os.environ.get('SHANHAI_TARGET_ARCH') or {'arm64':'arm64','x86_64':'amd64'}.get(platform.machine())
+architecture = {'arm64':'arm64','amd64':'intel64'}.get(target)
 if platform.system() != 'Darwin' or architecture is None:
     raise SystemExit('The VLC desktop package currently targets macOS arm64 and x86_64')
 sdk = root / '.build/vlc-sdk'
@@ -30,8 +32,8 @@ if manifest.exists() and (output/'COPYING.LIB').exists() and json.loads(manifest
 archive = sdk / f'vlc-{architecture}.dmg'
 if not archive.exists() or hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
     temporary = archive.with_suffix('.download')
-    with urllib.request.urlopen(url, timeout=60) as response, temporary.open('wb') as output:
-        shutil.copyfileobj(response, output)
+    with urllib.request.urlopen(url, timeout=60) as response, temporary.open('wb') as downloaded:
+        shutil.copyfileobj(response, downloaded)
     if hashlib.sha256(temporary.read_bytes()).hexdigest() != expected:
         temporary.unlink()
         raise SystemExit('VLC SDK checksum mismatch')
