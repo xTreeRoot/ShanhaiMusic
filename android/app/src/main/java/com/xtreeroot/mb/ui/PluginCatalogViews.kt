@@ -115,6 +115,9 @@ private fun PluginCatalogContent(source: PluginSource, destination: CatalogDesti
     val discovery by app.plugins.discoveryPreferences.collectAsStateWithLifecycle()
     var displayedPreferences by remember(source) { mutableStateOf<com.xtreeroot.mb.plugin.DiscoveryPreferences?>(null) }
     val request = destination.currentRequest
+    var resourceHub by remember(source) { mutableStateOf(false) }
+    LaunchedEffect(source) { resourceHub = source.catalog.supports("resourceLibrary") }
+    if (request == PluginCatalogRequest.Home && resourceHub) { ResourceHubView(source, play); return }
     val pager = destination.pager
     val status by pager.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()

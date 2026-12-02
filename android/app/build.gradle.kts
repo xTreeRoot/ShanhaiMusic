@@ -32,8 +32,8 @@ android {
         applicationId = "com.xtreeroot.mb"
         minSdk = 26
         targetSdk = 36
-        versionCode = 65
-        versionName = "0.1.64"
+        versionCode = 66
+        versionName = "0.1.65"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -62,7 +62,12 @@ val fetchTorrentEngine by tasks.registering(Exec::class) {
     inputs.file(rootProject.file("fetch-torrent.py"))
     outputs.dir(rootProject.file(".build/torrent-libs"))
 }
-tasks.named("preBuild") { dependsOn(copyQuickJsLicense, copyVideoFixture, copyCencFixture, fetchTorrentEngine) }
+val fetchVlcEngine by tasks.registering(Exec::class) {
+    commandLine("python3", rootProject.file("fetch-vlc.py"))
+    inputs.file(rootProject.file("fetch-vlc.py"))
+    outputs.file(rootProject.file(".build/libvlc-all-3.6.5.aar"))
+}
+tasks.named("preBuild") { dependsOn(fetchVlcEngine, copyQuickJsLicense, copyVideoFixture, copyCencFixture, fetchTorrentEngine) }
 kotlin { jvmToolchain(17) }
 
 dependencies {
@@ -77,6 +82,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.media3:media3-exoplayer:1.8.0")
+    implementation("androidx.media3:media3-exoplayer-hls:1.8.0")
+    implementation(files(rootProject.file(".build/libvlc-all-3.6.5.aar")))
     implementation("androidx.media3:media3-datasource-okhttp:1.8.0")
     implementation("androidx.media3:media3-session:1.8.0")
     implementation("androidx.media3:media3-ui:1.8.0")

@@ -106,3 +106,16 @@ go tool mygo vet .
 - 资源插件搜索仍返回标准 `tracks`，每条附带 `resourceUrl: magnet` 与 `resourceType`，资源不伪装为可播放音频。可导出 `resourceAction({id,action})`，把来源自己的稳定资源 ID 映射为引擎任务 ID，返回快照；宿主资源详情根据该可选能力提供下载操作。收藏沿用 `like` / `isLiked` / `liked` 与隔离 `host.storage`，资料库保存资源链接仍是独立的书签操作。
 
 桌面使用随 App 打包的 libtorrent helper；iOS 使用同一 C++ 引擎库，Android 使用 libtorrent4j。三端按插件隔离数据，移除代码不删除下载文件。iOS 前台可以传输，后台执行时间由系统决定，不使用静音音频或定位保活。Android 使用 `dataSync` 前台服务，在系统超时时暂停任务。此能力不代表原始 BT 协议跨端后台行为完全相同。
+
+## 0.1.30 资源库合同
+
+实现 `resourceLibrary(input)` 后，原生首页提供发现、目录、收藏、下载和独立观看历史。站点搜索、收藏、目录及历史记录仍由插件负责，App 只解释通用数据与操作。
+
+- 请求：`action` 以及对应的 `query/offset/mediaType/sort/source/hideNoSeeders`、`id/resourceId/fileIndex/name/url`、`track/position/duration`。
+- 操作：`snapshot/search/downloads/createFolder/renameFolder/removeFolder/addToFolder/removeFromFolder/removeSearchHistory/clearSearchHistory/recordPlayback/removePlaybackHistory/clearPlaybackHistory/undo/playFile`。
+- 快照：`searchHistory/folders/favorites/playbackHistory/undoAvailable`，按操作可带 `searchResult/playable/queue/downloads`。位置、时长、更新时间统一为毫秒。
+- 资源 Track 的附加字段：`resourceSize/resourceSeeders/resourceSources/resourceTransport`。可播放文件 Track 使用 `resourceParentId/resourceFileIndex/resourceType`，不设置 `resourceUrl`，因此进入标准播放队列。
+- `resourceAction` 的文件可附带 `mediaType/url`，状态可附带 `transport`。未完成文件不能伪造可播放路径。
+- `stream/video` 可通过 `decoder: "universal"` 请求资源通用解码；三端资源库播放接入 libVLC/VLCKit。`file://` 只允许声明 torrent 权限的插件自己的下载目录，必须是常规文件，不能通过符号链接越界。
+
+播放器采用逐文件类型分流，不依赖用户手动切换全局音乐/视频模式。BT 边下边播和投屏未实现。

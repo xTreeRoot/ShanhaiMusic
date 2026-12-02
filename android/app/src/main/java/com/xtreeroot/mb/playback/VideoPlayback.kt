@@ -39,7 +39,7 @@ import okhttp3.OkHttpClient
 
 internal data class VideoFrameState(val trackId: String, val player: Player? = null, val loading: Boolean = true,
                                     val error: String? = null, val aspectRatio: Float? = null,
-                                    val quality: String? = null, val qualities: List<VideoQualityOption> = emptyList())
+                                    val universal: UniversalSessionPlayer? = null, val quality: String? = null, val qualities: List<VideoQualityOption> = emptyList())
 
 @OptIn(UnstableApi::class)
 internal class VideoPlayback(private val context: Context, private val http: OkHttpClient, private val audio: ExoPlayer,

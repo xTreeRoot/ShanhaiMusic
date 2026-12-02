@@ -1,5 +1,7 @@
 package com.xtreeroot.mb.playback
 
+import com.xtreeroot.mb.plugin.recordResourcePlayback
+
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -707,6 +709,16 @@ internal class PlaybackService : MediaLibraryService() {
     private fun persist(periodic: Boolean = false) {
         val player = player ?: return
         recordPlaylistResume(player)
+        val track = player.currentMediaItem?.track()
+        if (track?.resourceParentId != null) {
+            val source = (application as MBApplication).playbackSource(track.sourceId) as? com.xtreeroot.mb.plugin.PluginSource
+            val position = player.currentPosition.coerceAtLeast(0); val duration = player.duration.coerceAtLeast(0)
+            if (source != null) scope.launch {
+                try { source.recordResourcePlayback(track, position, duration) }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { }
+            }
+        }
         val tracks = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).track() ?: return }
         if (tracks.isEmpty()) storage.edit().remove("queue").apply()
         else storage.edit().putString("queue", QueueSnapshot(tracks, player.currentMediaItemIndex,

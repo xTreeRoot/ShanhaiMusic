@@ -51,6 +51,8 @@ internal fun Track.mediaItem(): MediaItem = MediaItem.Builder()
             putLong("mb.duration", durationMs)
             putString("mb.page", pageUrl)
             putString("mb.author", artistId)
+            putString("mb.resourceType", resourceType); putString("mb.resourceUrl", resourceUrl)
+            putString("mb.resourceParentId", resourceParentId); resourceFileIndex?.let { putInt("mb.resourceFileIndex", it) }
             putInt("mb.videoWidth", videoWidth)
             putInt("mb.videoHeight", videoHeight)
             putBoolean("mb.shortVideo", shortVideo)
@@ -71,5 +73,7 @@ internal fun MediaMetadata.track(): Track? {
     return Track(source, identifier, title?.toString().orEmpty(), artist?.toString().orEmpty(),
         artworkUri?.toString(), extras.getLong("mb.duration"), extras.getString("mb.page"),
         extras.getString("mb.author"), headers?.keySet()?.associateWith { headers.getString(it).orEmpty() }.orEmpty(),
+        resourceType = extras.getString("mb.resourceType"), resourceUrl = extras.getString("mb.resourceUrl"),
+        resourceParentId = extras.getString("mb.resourceParentId"), resourceFileIndex = if (extras.containsKey("mb.resourceFileIndex")) extras.getInt("mb.resourceFileIndex") else null,
         videoWidth = extras.getInt("mb.videoWidth"), videoHeight = extras.getInt("mb.videoHeight"), shortVideo = extras.getBoolean("mb.shortVideo"))
 }

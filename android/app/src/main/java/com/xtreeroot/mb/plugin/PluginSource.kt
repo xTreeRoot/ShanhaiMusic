@@ -40,7 +40,7 @@ import kotlinx.coroutines.withContext
 
 internal class PluginSource(
     val manifest: PluginManifest,
-    private val runtime: PluginRuntime,
+    internal val runtime: PluginRuntime,
 ) : PlaybackSource, VideoSource, com.xtreeroot.mb.music.AccountCacheResetSource, com.xtreeroot.mb.music.SignInMethodSource, InteractionSource, PlaybackRecorder, StationPlaybackSource, SuggestionSource {
     override val id: String get() = manifest.id
     val catalog = PluginCatalog(manifest, runtime, ::tracks, ::image, ::catalogInvoke, ::mutatePlaylist)
@@ -390,6 +390,12 @@ internal class PluginSource(
         val value = result as? JSONObject ?: throw PluginException("Invalid plugin media response")
         val address = value.optString("url")
         val parsed = uri(address)
+        if (parsed.scheme == "file") {
+            if (!parsed.rawAuthority.isNullOrEmpty() || parsed.rawQuery != null || parsed.rawFragment != null) throw PluginException("Invalid local resource URL")
+            val local = withContext(kotlinx.coroutines.Dispatchers.IO) { runtime.localTorrentFile(parsed.path) }
+                ?: throw PluginException("Resource file outside plugin download directory")
+            return MediaResource(local.toURI().toASCIIString(), emptyMap(), value.optString("type", local.extension))
+        }
         if (!parsed.isHttp()) throw PluginException("Invalid plugin media URL")
         val headers = runtime.headersFor(parsed, "audio").toMutableMap()
         val extra = value.optJSONObject("headers")
@@ -419,7 +425,7 @@ internal class PluginSource(
         return MediaResource(parsed.toASCIIString(), headers, extension, videoQuality = actual, videoQualities = qualities)
     }
 
-    private suspend fun tracks(values: JSONArray): List<Track> =
+    internal suspend fun tracks(values: JSONArray): List<Track> =
         (0 until values.length()).mapNotNull { index -> values.optJSONObject(index)?.let { track(it) } }
 
     private suspend fun image(address: String?): PluginImage? {
@@ -429,7 +435,7 @@ internal class PluginSource(
 
     suspend fun artworkHeaders(address: URI): Map<String, String> = runtime.headersFor(address, "image")
 
-    private suspend fun track(value: JSONObject): Track? {
+    internal suspend fun track(value: JSONObject): Track? {
         val id = (value.opt("id") as? String)?.takeIf(String::isNotBlank) ?: return null
         val title = (value.opt("name") as? String)?.takeIf(String::isNotBlank) ?: return null
         val artists = value.optJSONArray("artists") ?: JSONArray()
@@ -443,6 +449,10 @@ internal class PluginSource(
             artworkUrl = image?.url, durationMs = value.optLong("duration").coerceAtLeast(0), pageUrl = page,
             artistId = artistId, artworkHeaders = image?.headers.orEmpty(),
             resourceType = value.optString("resourceType").takeIf { it.isNotBlank() },
+            resourceParentId = (value.opt("resourceParentId") as? String), resourceFileIndex = (value.opt("resourceFileIndex") as? Number)?.toInt(),
+            resourceSize = (value.opt("resourceSize") as? Number)?.toLong(), resourceSeeders = (value.opt("resourceSeeders") as? Number)?.toLong(),
+            resourceSources = value.optJSONArray("resourceSources")?.let { list -> (0 until list.length()).map { list.getString(it) } }.orEmpty(),
+            resourceTransport = value.opt("resourceTransport") as? String,
             resourceUrl = com.xtreeroot.mb.torrent.resourceLink(value.optString("resourceUrl")),
             videoWidth = value.optJSONObject("video")?.optInt("width")?.coerceAtLeast(0) ?: 0,
             videoHeight = value.optJSONObject("video")?.optInt("height")?.coerceAtLeast(0) ?: 0,

@@ -13,6 +13,9 @@ internal fun Track.toMetadataJson(): JSONObject = JSONObject().apply {
     put("author", artistId)
     put("resourceType", resourceType)
     put("resourceUrl", resourceUrl)
+    put("resourceParentId", resourceParentId); put("resourceFileIndex", resourceFileIndex)
+    put("resourceSize", resourceSize); put("resourceSeeders", resourceSeeders)
+    put("resourceSources", org.json.JSONArray(resourceSources)); put("resourceTransport", resourceTransport)
     put("videoWidth", videoWidth)
     put("videoHeight", videoHeight)
     put("shortVideo", shortVideo)
@@ -28,6 +31,9 @@ internal fun JSONObject.toTrackMetadata(): Track {
         optional("artwork"), optLong("duration").coerceAtLeast(0), optional("page"), optional("author"),
         headers?.keys()?.asSequence()?.filter(::publicArtworkHeader)?.associateWith { headers.getString(it) }.orEmpty(),
         resourceType = optional("resourceType"), resourceUrl = optional("resourceUrl"),
+        resourceParentId = optional("resourceParentId"), resourceFileIndex = (opt("resourceFileIndex") as? Number)?.toInt(),
+        resourceSize = (opt("resourceSize") as? Number)?.toLong(), resourceSeeders = (opt("resourceSeeders") as? Number)?.toLong(),
+        resourceSources = optJSONArray("resourceSources")?.let { list -> (0 until list.length()).map { list.getString(it) } }.orEmpty(), resourceTransport = optional("resourceTransport"),
         videoWidth = optInt("videoWidth").coerceAtLeast(0), videoHeight = optInt("videoHeight").coerceAtLeast(0), shortVideo = optBoolean("shortVideo"),
         unavailable = optBoolean("unavailable"), unavailableReason = TrackUnavailableReason.fromCode(optString("unavailableReason")))
 }

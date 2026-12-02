@@ -75,6 +75,10 @@ import kotlinx.coroutines.delay
 internal fun rememberVideoFrame(track: Track, systemWindow: Boolean = false): VideoFrameState? {
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     if (!systemWindow && !lifecycle.isAtLeast(Lifecycle.State.STARTED)) return null
+    if (track.resourceParentId != null) {
+        val frame by com.xtreeroot.mb.playback.UniversalPlaybackService.frames.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.CREATED)
+        return frame?.takeIf { it.trackId == track.id }
+    }
     val application = LocalContext.current.applicationContext as MBApplication
     val coordinator by application.videoPlayback.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.CREATED)
     val video = coordinator ?: return null
@@ -96,6 +100,15 @@ internal fun VideoStage(state: VideoFrameState?, playback: PlaybackState, toggle
         topBar()
     } else if (fullScreen) Dialog(onDismissRequest = { setFullScreen(false) },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val activity = LocalContext.current.videoActivity()
+        var landscape by remember { mutableStateOf(true) }
+        DisposableEffect(activity) {
+            val previous = activity?.requestedOrientation
+            onDispose { if (previous != null) activity.requestedOrientation = previous }
+        }
+        LaunchedEffect(activity, landscape) {
+            activity?.requestedOrientation = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        }
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         LaunchedEffect(window) {
             window?.let { dialog ->
@@ -116,6 +129,7 @@ internal fun VideoStage(state: VideoFrameState?, playback: PlaybackState, toggle
                 }
                 Text(playback.current?.title ?: mb("视频播放", "Video Playback"), Modifier.weight(1f), color = Color.White,
                     style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                TextButton(onClick = { landscape = !landscape }) { Text(if (landscape) mb("竖屏", "Portrait") else mb("横屏", "Landscape"), color = Color.White) }
             }
         }
         if (error != null) Box(modifier, contentAlignment = Alignment.Center) {
@@ -149,7 +163,10 @@ private fun VideoFrame(engine: Player?, loading: Boolean, playback: PlaybackStat
         }
     }
     Box(modifier, contentAlignment = Alignment.Center) {
-        AndroidView(factory = { context -> (if (portrait) {
+        if (qualityState?.universal != null) {
+            val universal = qualityState.universal
+            AndroidView(factory = { org.videolan.libvlc.util.VLCVideoLayout(it) }, update = { universal.attach(it) }, onRelease = { universal.detach(it) }, modifier = Modifier.fillMaxSize())
+        } else AndroidView(factory = { context -> (if (portrait) {
             // 竖屏视频会随评论面板缩放，使用 Media3 支持的 TextureView 与 Compose 一起合成。
             android.view.LayoutInflater.from(context).inflate(com.xtreeroot.mb.R.layout.portrait_video_view, null) as PlayerView
         } else PlayerView(context)).apply {
@@ -189,7 +206,7 @@ private fun VideoFrame(engine: Player?, loading: Boolean, playback: PlaybackStat
                         Column(Modifier.weight(1f).padding(bottom = 6.dp)) {
                             PlayerProgress(playback, smoke = false, seek = { seek(it); revision += 1 }, interactions = interactions)
                         }
-                        VideoQualityMenu(qualityState)
+                        if (qualityState?.universal != null) UniversalVideoMenu(qualityState.universal) else VideoQualityMenu(qualityState)
                         if (enterFullscreen != null) IconButton(onClick = enterFullscreen) {
                             Icon(androidx.compose.ui.res.painterResource(com.xtreeroot.mb.R.drawable.ic_fullscreen), mb("全屏播放", "Fullscreen"), tint = Color.White)
                         }
@@ -198,4 +215,13 @@ private fun VideoFrame(engine: Player?, loading: Boolean, playback: PlaybackStat
             }
         }
     }
+}
+
+private fun android.content.Context.videoActivity(): android.app.Activity? {
+    var current = this
+    while (current is android.content.ContextWrapper) {
+        if (current is android.app.Activity) return current
+        current = current.baseContext
+    }
+    return current as? android.app.Activity
 }

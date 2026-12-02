@@ -71,6 +71,8 @@ internal class PlaybackModel(application: Application) : AndroidViewModel(applic
     private var captionJob: Job? = null
     private var captionTrackId: String? = null
     private var contentSelection: Pair<String, PlaybackMode>? = null
+    private val universalPreferences = app.getSharedPreferences("universal-session", android.content.Context.MODE_PRIVATE)
+    private var universalSession = universalPreferences.getBoolean("active", false)
     private var videoSource: VideoSource? = null
     private var videoCapability: Boolean? = false
     private var videoJob: Job? = null
@@ -104,7 +106,7 @@ internal class PlaybackModel(application: Application) : AndroidViewModel(applic
         if (controllerFuture != null) return
         state.value = state.value.copy(connectionIssue = null)
         val attempt = try {
-            val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
+            val token = SessionToken(app, ComponentName(app, if (universalSession) UniversalPlaybackService::class.java else PlaybackService::class.java))
             MediaController.Builder(app, token).setListener(object : MediaController.Listener {
                 override fun onDisconnected(controller: MediaController) {
                     if (this@PlaybackModel.controller === controller) connectionFailed(PlaybackConnectionIssue.Disconnected)
@@ -172,7 +174,9 @@ internal class PlaybackModel(application: Application) : AndroidViewModel(applic
     fun play(tracks: List<Track>, selected: Track, station: PlaybackStation? = null, enableShuffle: Boolean = false, pages: PlaybackPages? = null,
              playlist: String? = null, startPositionMs: Long = 0) {
         if (selected.isUnavailable) return
-        val selection = Selection(tracks, selected, station, enableShuffle, app.settings.values.value.playbackMode, pages, playlist, startPositionMs)
+        val needsUniversal = selected.resourceParentId != null
+        if (universalSession != needsUniversal) { controller?.pause(); releaseController(); universalSession = needsUniversal; universalPreferences.edit().putBoolean("active", needsUniversal).apply() }
+        val selection = Selection(tracks, selected, station, enableShuffle, if (selected.resourceParentId != null) { if (selected.resourceType == "video") PlaybackMode.Video else PlaybackMode.Music } else app.settings.values.value.playbackMode, pages, playlist, startPositionMs)
         val player = controller
         if (player == null) {
             pendingRequest = selection.copy(tracks = tracks.toList())
@@ -247,6 +251,7 @@ internal class PlaybackModel(application: Application) : AndroidViewModel(applic
     }
 
     private fun resolveVideoCapability(track: Track?): Boolean? {
+        if (track?.resourceParentId != null) return track.resourceType == "video"
         val source = track?.let { app.playbackSource(it.sourceId) } as? VideoSource
         if (videoSource === source) return videoCapability
         videoSource = source
@@ -291,6 +296,7 @@ internal class PlaybackModel(application: Application) : AndroidViewModel(applic
     }
 
     fun retryVideo() {
+        if (universalSession) { controller?.prepare(); return }
         val video = app.videoPlayback.value ?: return
         video.retry()
         controller?.takeIf { it.playerError != null }?.prepare()
@@ -453,7 +459,8 @@ internal class PlaybackModel(application: Application) : AndroidViewModel(applic
         val capability = resolveVideoCapability(current)
         val chosen = contentSelection?.takeIf { capability != null && it.first == current?.id }
         if (chosen != null || player.playerError != null) contentSelection = null
-        val presentation = state.value.presentation.update(capability == true, chosen?.second)
+        val resourceMode = current?.takeIf { it.resourceParentId != null && it.id != state.value.current?.id }?.let { if (it.resourceType == "video") PlaybackMode.Video else PlaybackMode.Music }
+        val presentation = state.value.presentation.update(capability == true, chosen?.second ?: resourceMode)
         if (captionTrackId != current?.id) {
             captionJob?.cancel()
             captionTrackId = null

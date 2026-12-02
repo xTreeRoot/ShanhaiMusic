@@ -14,3 +14,5 @@ mygo_windows_*.syso
 
 /android/.build/
 /android/.bt-*.log
+
+__pycache__/
