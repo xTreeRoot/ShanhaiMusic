@@ -39,6 +39,7 @@ add_subdirectory("{source}" torrent)
 add_executable({name} "{native/'engine.cpp'}" "{native/main}")
 target_include_directories({name} PRIVATE "{work}" "{native}")
 target_link_libraries({name} PRIVATE torrent-rasterbar)
+{('target_compile_options('+name+' PRIVATE -UNDEBUG)') if testing else ''}
 ''')
 build = work/('build-test' if testing else 'build')
 command = ['cmake','-S',str(project),'-B',str(build),'-DCMAKE_BUILD_TYPE=Release',
