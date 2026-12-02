@@ -23,6 +23,18 @@ while IFS=$'\t' read -r kind device; do
         -only-testing:MBiOSUITests/MBiOSUITests/testResourceLibrarySearchFoldersAndHistoryUndo \
         CODE_SIGNING_ALLOWED=NO test > ".build/logs/resource-ui/$kind.log" 2>&1 || {
             tail -100 ".build/logs/resource-ui/$kind.log"
+            xcrun xcresulttool export attachments --path ".build/logs/resource-ui/$kind.xcresult" --output-path ".build/logs/resource-ui/$kind-attachments" || true
+            python3 - "$kind" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path('.build/logs/resource-ui') / (sys.argv[1] + '-attachments')
+manifest = root / 'manifest.json'
+if manifest.exists():
+    for test in json.loads(manifest.read_text()):
+        for item in test.get('attachments', []):
+            if 'App UI hierarchy' in item.get('suggestedHumanReadableName', ''):
+                path = root / item['exportedFileName']
+                print(path.read_text())
+PY
             container="$(xcrun simctl get_app_container "$device" com.xtreeroot.mb.ios data 2>/dev/null || true)"
             if [[ -f "$container/tmp/plugin-runtime.trace" ]]; then
                 cp "$container/tmp/plugin-runtime.trace" ".build/logs/resource-ui/$kind-runtime.trace"

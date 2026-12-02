@@ -16,7 +16,7 @@ final class MBiOSUITests: XCTestCase {
         XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
         let list = app.collectionViews["resource-hub-list"]
         let previous = app.buttons["历史关键词"]
-        XCTAssertTrue(previous.waitForExistence(timeout: 10))
+        XCTAssertTrue(previous.waitForExistence(timeout: 10), app.debugDescription)
         if !previous.isHittable { list.swipeUp() }
         previous.tap()
         let resource = app.buttons["混合资源验收"].firstMatch
