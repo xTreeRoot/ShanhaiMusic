@@ -215,6 +215,9 @@ char *mbjs_error_code(MBJSRuntime *r) { return r->error_code ? strdup(r->error_c
 void mbjs_free_string(char *value) { free(value); }
 
 int mbjs_has_export(MBJSRuntime *r, const char *name) {
+    // Actor calls may resume on another thread. Refresh the thread CPU budget
+    // and QuickJS stack boundary before reading a module namespace property.
+    budget(r, 100);
     JSValue value = JS_GetPropertyStr(r->context, r->exports, name);
     int found = JS_IsFunction(r->context, value);
     JS_FreeValue(r->context, value); return found;
