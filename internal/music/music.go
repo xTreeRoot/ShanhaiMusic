@@ -30,7 +30,9 @@ type Album struct {
 }
 
 type Track struct {
-	ID string `json:"id"`
+	ResourceType string `json:"resourceType,omitempty"`
+	ResourceURL  string `json:"resourceUrl,omitempty"`
+	ID           string `json:"id"`
 	// Source is the ID of the source the track came from, which it plays
 	// through. The source's own answers leave it out; it's filled in for them.
 	Source   string   `json:"source,omitempty"`
@@ -129,6 +131,7 @@ type SearchKind string
 
 const (
 	SearchTracks    SearchKind = "tracks"
+	SearchResources SearchKind = "resources"
 	SearchAlbums    SearchKind = "albums"
 	SearchArtists   SearchKind = "artists"
 	SearchPlaylists SearchKind = "playlists"

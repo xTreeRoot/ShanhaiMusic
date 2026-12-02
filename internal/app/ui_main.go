@@ -447,6 +447,8 @@ func (a *app) content(c *ui.Context) {
 		a.browsePage(c)
 	case pageSection:
 		a.sectionPage(c)
+	case pageResource:
+		a.resourcePage(c)
 	case pagePlugins:
 		a.pluginsPage(c)
 	}

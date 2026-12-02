@@ -6,3 +6,9 @@ mygo_windows_*.syso
 /node_modules/
 /.idea/
 .DS_Store
+
+/resources/darwin-arm64/bt-engine/
+
+# 本机覆盖安装与源码核对记录，不随公开源码分发。
+/Review/BitTorrent/installation.json
+/Review/BitTorrent/desktop-sources.sha256

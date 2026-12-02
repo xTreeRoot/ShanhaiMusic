@@ -1,0 +1,160 @@
+package app
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+	"mygo-music/internal/music"
+)
+
+type resourceData struct {
+	track music.Track
+	state *music.ResourceState
+	busy  bool
+	err   string
+}
+
+func (a *app) openResource(track music.Track) {
+	lib := a.trackLib(&track)
+	if lib == nil {
+		return
+	}
+	if lib.resources[track.ID] == nil {
+		lib.resources[track.ID] = &resourceData{track: track}
+	}
+	a.open(route{page: pageResource, src: lib.id, id: track.ID})
+	a.resourceAction(lib, track.ID, "inspect")
+}
+
+func (a *app) resourceAction(lib *library, id, action string) {
+	d := lib.resources[id]
+	source, ok := lib.src.(music.ResourceSource)
+	if d == nil || d.busy || !ok || !lib.can("resourceAction") {
+		return
+	}
+	d.busy, d.err = true, ""
+	go func() {
+		state, err := source.ResourceAction(id, action)
+		a.post(func() {
+			if lib.resources[id] != d {
+				return
+			}
+			d.busy = false
+			if err != nil {
+				d.err = a.problem(lib, err, T("Could not update this resource"))
+				return
+			}
+			d.state = state
+			if a.route == (route{page: pageResource, src: lib.id, id: id}) && state.State != "complete" && state.State != "error" {
+				time.AfterFunc(2*time.Second, func() {
+					a.post(func() {
+						if a.route == (route{page: pageResource, src: lib.id, id: id}) {
+							a.resourceAction(lib, id, "status")
+						}
+					})
+				})
+			}
+		})
+	}()
+}
+
+func resourceSize(size int64) string {
+	if size >= 1<<30 {
+		return fmt.Sprintf("%.2f GB", float64(size)/(1<<30))
+	}
+	if size >= 1<<20 {
+		return fmt.Sprintf("%.1f MB", float64(size)/(1<<20))
+	}
+	if size >= 1<<10 {
+		return fmt.Sprintf("%.1f KB", float64(size)/(1<<10))
+	}
+	return fmt.Sprintf("%d B", size)
+}
+
+func resourceStatus(state string) string {
+	switch state {
+	case "metadata":
+		return T("Fetching file list")
+	case "ready":
+		return T("Ready to download")
+	case "downloading":
+		return T("Downloading")
+	case "paused":
+		return T("Paused")
+	case "complete":
+		return T("Download complete")
+	case "error":
+		return T("Download failed")
+	default:
+		return state
+	}
+}
+
+func (a *app) resourceRow(c *ui.Context, track music.Track) {
+	ui.Row(c).Gap(12).Padding(10).AlignItems(ui.Center).Children(func() {
+		ui.Button(c.Key("resource"), track.Name).Grow(1).OnClick(func() { a.openResource(track) })
+		if track.Description != "" {
+			ui.Text(c, track.Description).FontSize(12).TextColor(a.pal.muted).MaxLines(2)
+		}
+	})
+}
+
+func (a *app) resourcePage(c *ui.Context) {
+	lib, id := a.library, a.route.id
+	d := lib.resources[id]
+	if d == nil {
+		a.centered(c, T("Reopen this resource"), nil)
+		return
+	}
+	a.scrollPage(c, func() {
+		a.heading(c, d.track.Name, T("Resources"))
+		ui.Row(c).Gap(10).Children(func() {
+			if lib.can("resourceAction") {
+				action, label := "start", "Download locally"
+				if d.state != nil {
+					switch d.state.State {
+					case "downloading":
+						action, label = "pause", "Pause download"
+					case "paused":
+						action, label = "resume", "Resume download"
+					case "complete":
+						label = "Downloaded"
+					}
+				}
+				ui.Button(c, T(label)).Disabled(d.busy || label == "Downloaded").OnClick(func() { a.resourceAction(lib, id, action) })
+				ui.Button(c, T("Refresh progress")).Disabled(d.busy).OnClick(func() { a.resourceAction(lib, id, "status") })
+			}
+			if lib.can("like") {
+				label := "Save to local favorites"
+				lib.wantLikes = append(lib.wantLikes, d.track.ID)
+				liked := a.isLiked(&d.track)
+				if liked {
+					label = "Remove from local favorites"
+				}
+				ui.Button(c, T(label)).OnClick(func() { a.setLikeIn(lib, &d.track, !liked) })
+			}
+			ui.Button(c, T("Copy magnet link")).OnClick(func() { copyText(d.track.ResourceURL) })
+		})
+		if d.err != "" {
+			ui.Text(c, d.err).TextColor(a.pal.accent).MaxLines(4)
+		}
+		if state := d.state; state != nil {
+			ui.Text(c, fmt.Sprintf("%s · %.1f%% · %s / %s · %s/s", resourceStatus(state.State), state.Progress*100, resourceSize(state.Downloaded), resourceSize(state.Size), resourceSize(state.DownloadRate))).Margin(12, 0)
+			if state.SavePath != "" {
+				ui.Text(c, state.SavePath).FontSize(12).TextColor(a.pal.muted).MaxLines(3)
+				ui.Button(c, T("Open download folder")).OnClick(func() { go mygo.Shell.OpenPath(state.SavePath) })
+			}
+			if state.Error != "" {
+				ui.Text(c, state.Error).TextColor(a.pal.accent)
+			}
+			for _, file := range state.Files {
+				ui.Row(c.Key(file.Index)).Padding(8).Gap(12).Children(func() {
+					ui.Text(c, file.Name).Grow(1).MaxLines(2)
+					ui.Text(c, resourceSize(file.Downloaded)+" / "+resourceSize(file.Size)).FontSize(12).TextColor(a.pal.muted)
+				})
+			}
+		}
+	})
+}

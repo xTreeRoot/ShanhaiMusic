@@ -29,7 +29,7 @@ import (
 
 // pluginCompatibilityVersion is the MyGo Music host contract implemented by MB.
 // It follows the adopted upstream baseline, independently of MB's release version.
-const pluginCompatibilityVersion = "0.1.26"
+const pluginCompatibilityVersion = "0.1.29"
 
 // pluginLinkSchemes matches mygo.config.ts. Development links stay separate
 // from the installed app, including those from the MyGo Music community.
@@ -636,7 +636,7 @@ func (a *app) updatePlugin(lib *library) {
 
 // asksForMore reports whether a new version asks for anything the old didn't.
 func asksForMore(had, wants plugin.Permissions) bool {
-	return more(had.Process, wants.Process) || more(had.Network, wants.Network)
+	return wants.Torrent && !had.Torrent || more(had.Process, wants.Process) || more(had.Network, wants.Network)
 }
 
 // more reports whether wants has something had doesn't, which * has all of.
@@ -726,6 +726,9 @@ func (a *app) installDialog(c *ui.Context, p palette) {
 			}
 			ui.Text(c, Tf("From %s", from)).FontSize(13).TextColor(p.muted).LineHeight(1.45)
 			perms := pending.Manifest.Permissions
+			if perms.Torrent {
+				ui.Text(c, T("Can resolve magnets and download files on this device")).FontSize(13).TextColor(p.muted)
+			}
 			switch {
 			case slices.Contains(perms.Network, "*"):
 				ui.Text(c, T("Can reach any website")).FontSize(13).TextColor(p.muted)

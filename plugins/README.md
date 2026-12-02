@@ -100,3 +100,15 @@ go tool mygo vet .
 平台歌单使用现有 `playlists()` 与 `addToPlaylist({id, trackIds})`。宿主只列出 `mine: true` 的普通歌单；固定系统列表只有明确声明 `addable: true` 才能作为添加目标，此字段不开放改名、删除或排序。写入必须由插件核对本人权限、调用真实平台接口并传播错误，不能替换成本地收藏。喜欢状态优先使用 `isLiked({ids})`；缺失、错误或缺少请求键时，宿主可按 `liked({offset})` 标准分页读取完整列表。分页不完整时保持未知，不能返回假阴性。
 
 清单可声明 `playlistKind: "folder"`，三端将歌单相关入口称为“我的收藏 / 收藏夹”；未声明保持“歌单”。固定系统列表可单独声明 `removable: true`，只开放 `removeFromPlaylist` 的曲目移除，不开放改名、删除列表或排序。添加、移除后必须重新核对可能受影响的喜欢状态。
+
+### 本地 BT 资源（可选，宿主兼容版本 0.1.29）
+
+清单 `permissions.torrent: true` 申请本机 BT 网络和下载能力，独立于 `network`；安装与新增权限升级须展示这项权限。宿主声明 `host.capabilities.torrent === true` 时，插件可调用异步 `host.torrent({action, magnet?, id?})`。信息源搜索、网站域名、结果转换与收藏仍在独立插件，不编译进 App。
+
+- `inspect` + `magnet`：添加元数据任务，不下载文件内容；立刻返回状态，插件用 `status` + `id` 轮询。
+- `start` + `magnet`（或已有 `id`）、`pause` / `resume` + `id`：控制本机下载。
+- `list`：仅列出本插件任务。`remove` + `id` 仅移除任务，保留文件。API 不接受任意保存路径。
+- 快照：`{id,name,state,size?,downloaded,progress?,downloadRate,uploadRate,peers,savePath,files:[{index,name,size,downloaded,path?}],error?}`。状态为 `metadata`、`ready`、`downloading`、`paused`、`complete` 或 `error`。只有完整文件提供 `path`，导出前宿主再次核对它位于本插件下载目录。
+- 资源插件搜索仍返回标准 `tracks`，每条附带 `resourceUrl: magnet` 与 `resourceType`，资源不伪装为可播放音频。可导出 `resourceAction({id,action})`，把来源自己的稳定资源 ID 映射为引擎任务 ID，返回快照；宿主资源详情根据该可选能力提供下载操作。收藏沿用 `like` / `isLiked` / `liked` 与隔离 `host.storage`，资料库保存资源链接仍是独立的书签操作。
+
+桌面使用随 App 打包的 libtorrent helper；iOS 使用同一 C++ 引擎库，Android 使用 libtorrent4j。三端按插件隔离数据，移除代码不删除下载文件。iOS 前台可以传输，后台执行时间由系统决定，不使用静音音频或定位保活。Android 使用 `dataSync` 前台服务，在系统超时时暂停任务。此能力不代表原始 BT 协议跨端后台行为完全相同。

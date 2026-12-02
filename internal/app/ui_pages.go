@@ -537,6 +537,10 @@ func sameTrack(x, y *music.Track) bool {
 func (a *app) trackRow(c *ui.Context, tracks []music.Track, i int, covers bool, pid string) {
 	p := a.pal
 	tr := &tracks[i]
+	if tr.ResourceURL != "" {
+		a.resourceRow(c, *tr)
+		return
+	}
 	w, _ := c.Size()
 	// An album's page has no column of the album its songs are on.
 	wide := w-sidebarWidth > 820 && a.route.page != pageAlbum

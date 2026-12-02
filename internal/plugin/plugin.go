@@ -42,6 +42,7 @@ import (
 
 	"mygo-music/internal/i18n"
 	"mygo-music/internal/music"
+	"mygo-music/internal/torrent"
 )
 
 const (
@@ -57,6 +58,8 @@ const (
 
 // Permissions are what a plugin asks for beyond its own sandbox.
 type Permissions struct {
+	// Torrent allows plugin-scoped local BT sessions and downloads.
+	Torrent bool `json:"torrent,omitempty"`
 	// Network lists the hosts fetch can reach, *.example.com for those below
 	// it, and * for any.
 	Network []string `json:"network,omitempty"`
@@ -186,6 +189,7 @@ type Plugin struct {
 	mu       sync.Mutex // guards what follows
 	settings map[string]string
 	storage  map[string]json.RawMessage
+	torrent  *torrent.Client
 	granted  bool // the listener let it start programs
 	vm       *vm
 	prompt   func(music.SignInPrompt)
@@ -398,10 +402,15 @@ func (p *Plugin) Close() {
 	defer p.starting.Unlock()
 	p.mu.Lock()
 	v := p.vm
+	client := p.torrent
+	p.torrent = nil
 	p.vm = nil
 	p.mu.Unlock()
 	if v != nil {
 		v.close()
+	}
+	if client != nil {
+		client.Close()
 	}
 }
 
