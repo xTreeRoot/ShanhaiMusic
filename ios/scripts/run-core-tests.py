@@ -13,10 +13,16 @@ try:
 except subprocess.TimeoutExpired:
     logs = root / '.build/logs'
     logs.mkdir(parents=True, exist_ok=True)
-    rows = subprocess.check_output(['ps', '-axo', 'pid=,pgid=,comm='], text=True)
-    for row in rows.splitlines():
-        values = row.strip().split(None, 2)
-        if len(values) != 3 or values[1] != str(process.pid):
+    rows = subprocess.check_output(['ps', '-axo', 'pid=,ppid=,comm='], text=True)
+    processes = [row.strip().split(None, 2) for row in rows.splitlines()]
+    descendants = {str(process.pid)}
+    for _ in range(10):
+        children = {values[0] for values in processes if len(values) == 3 and values[1] in descendants}
+        if children.issubset(descendants):
+            break
+        descendants.update(children)
+    for values in processes:
+        if len(values) != 3 or values[0] not in descendants:
             continue
         if 'swiftpm-testing' in values[2] or '.xctest' in values[2]:
             target = logs / ('core-timeout-' + values[0] + '.txt')
@@ -24,7 +30,11 @@ except subprocess.TimeoutExpired:
             if target.exists():
                 print(target.read_text(), flush=True)
     print('Core regression exceeded 120 seconds; see thread samples.', flush=True)
-    os.killpg(process.pid, signal.SIGTERM)
+    for pid in descendants:
+        try:
+            os.kill(int(pid), signal.SIGTERM)
+        except ProcessLookupError:
+            pass
     try:
         process.wait(timeout=10)
     except subprocess.TimeoutExpired:
