@@ -22,7 +22,7 @@ class PluginTransportTest {
         """))
         assertEquals("0.1.28", parse("""{"desktop":"0.1.25"}""").minAppVersion)
         assertEquals("0.1.27", parse("""{"android":"0.1.27","ios":"0.1.29"}""").minAppVersion)
-        for (overrides in listOf("""{"android":"0.1.30"}""", """{"ios":"v0.1.25"}""", """{"macos":"0.1.25"}""", """{"android":null}""")) {
+        for (overrides in listOf("""{"android":"0.1.31"}""", """{"ios":"v0.1.25"}""", """{"macos":"0.1.25"}""", """{"android":null}""")) {
             assertThrows(PluginException::class.java) { parse(overrides) }
         }
     }
@@ -42,11 +42,11 @@ class PluginTransportTest {
     }
 
     @Test fun manifestAcceptsTheImplementedLoginContractsButNotFutureRequirements() {
-        for (version in listOf("0.1.26", "0.1.27", "0.1.28")) {
+        for (version in listOf("0.1.26", "0.1.27", "0.1.28", "0.1.29", "0.1.30")) {
             val info = PluginManifest.parse(JSONObject().put("id", "fixture").put("minAppVersion", version))
             assertEquals(version, info.minAppVersion)
         }
-        val future = JSONObject().put("id", "fixture").put("minAppVersion", "0.1.30")
+        val future = JSONObject().put("id", "fixture").put("minAppVersion", "0.1.31")
         assertThrows(PluginException::class.java) { PluginManifest.parse(future) }
     }
 
