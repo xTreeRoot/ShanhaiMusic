@@ -93,6 +93,8 @@ internal class UniversalSessionPlayer(private val app: MBApplication, private va
         }
     }
     override fun getState(): State {
+        // SimpleBasePlayer 在 handleRelease 后仍读取一次状态，不能再碰已释放的 VLC 对象。
+        if (disposed) return State.Builder().build()
         val commands = Player.Commands.Builder().addAll(Player.COMMAND_PLAY_PAUSE, Player.COMMAND_PREPARE, Player.COMMAND_STOP, Player.COMMAND_RELEASE,
             Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, Player.COMMAND_SEEK_TO_MEDIA_ITEM, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
             Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_PREVIOUS,
@@ -103,7 +105,7 @@ internal class UniversalSessionPlayer(private val app: MBApplication, private va
             .setIsSeekable(true).setDurationUs(if (at == index && decoder.length > 0) decoder.length * 1000 else C.TIME_UNSET).build() }
         return State.Builder().setAvailableCommands(commands).setPlaylist(playlist).setCurrentMediaItemIndex(if (items.isEmpty()) C.INDEX_UNSET else index)
             .setPlayWhenReady(wanted, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST).setPlaybackState(if (items.isEmpty()) Player.STATE_IDLE else status)
-            .setIsLoading(status == Player.STATE_BUFFERING).setPlayerError(failure).setRepeatMode(repeat).setShuffleModeEnabled(shuffled)
+            .setIsLoading(items.isNotEmpty() && status == Player.STATE_BUFFERING).setPlayerError(failure).setRepeatMode(repeat).setShuffleModeEnabled(shuffled)
             .setContentPositionMs { if (prepared && pending == 0L) decoder.time.coerceAtLeast(0) else pending }
             .setVolume(volumeValue).setPlaybackParameters(PlaybackParameters(speed)).build()
     }
@@ -189,8 +191,8 @@ internal class UniversalSessionPlayer(private val app: MBApplication, private va
         val position = if (pending > 0) pending else decoder.time.coerceAtLeast(0); val duration = decoder.length.coerceAtLeast(0)
         scope.launch { try { source.recordResourcePlayback(track, position, duration) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) {} }
     }
-    fun attach(layout: VLCVideoLayout) { if (currentLayout === layout) return; decoder.detachViews(); currentLayout = layout; decoder.attachViews(layout, null, true, true) }
-    fun detach(layout: VLCVideoLayout) { if (currentLayout === layout) { decoder.detachViews(); currentLayout = null } }
+    fun attach(layout: VLCVideoLayout) { if (disposed || currentLayout === layout) return; decoder.detachViews(); currentLayout = layout; decoder.attachViews(layout, null, true, true) }
+    fun detach(layout: VLCVideoLayout) { if (!disposed && currentLayout === layout) { decoder.detachViews(); currentLayout = null } }
     fun audioTracks(): Array<MediaPlayer.TrackDescription> = decoder.audioTracks ?: emptyArray()
     fun subtitles(): Array<MediaPlayer.TrackDescription> = decoder.spuTracks ?: emptyArray()
     fun selectAudio(id: Int) { decoder.setAudioTrack(id) }

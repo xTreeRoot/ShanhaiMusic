@@ -1,0 +1,174 @@
+package com.xtreeroot.mb.ui
+
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.test.platform.app.InstrumentationRegistry
+import com.xtreeroot.mb.MBApplication
+import com.xtreeroot.mb.MainActivity
+import com.xtreeroot.mb.music.Track
+import com.xtreeroot.mb.playback.PlaybackState
+import com.xtreeroot.mb.playback.UniversalSessionPlayer
+import com.xtreeroot.mb.playback.VideoFrameState
+import com.xtreeroot.mb.playback.mediaItem
+import com.xtreeroot.mb.plugin.PluginSource
+import java.io.File
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.*
+import org.junit.Assert.*
+import org.junit.Test
+import org.videolan.libvlc.Media
+
+/** 使用独立合成插件验收原生资源页，不创建真实 BT 下载或修改已有资料库。 */
+class ResourceLibraryDeviceTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val app = instrumentation.targetContext.applicationContext as MBApplication
+
+    @Test fun historySearchFileReadinessFoldersAndPlaybackHistoryUndo() = runBlocking {
+        enableWindows()
+        val id = "resource-ui-${UUID.randomUUID()}"
+        val candidate = app.plugins.prepareArchive { archive -> ZipOutputStream(archive.outputStream()).use { zip ->
+            val script = """
+                const track={id:'resource',name:'混合资源验收',resourceType:'mixed'};
+                const watched={id:'file',name:'已观看视频',resourceParentId:'resource',resourceFileIndex:0,resourceType:'video'};
+                let history=[{id:'file',resourceId:'resource',fileIndex:0,track:watched,position:42000,duration:90000,updatedAt:1796200000000}];
+                let removed=[],undo=false;
+                let folders=[{id:'folder',name:'示例资源目录',resources:[track]}];
+                export function resourceLibrary(input){
+                  if(input.action==='clearPlaybackHistory'){removed=history;history=[];undo=true;}
+                  if(input.action==='undo'){history=removed;undo=false;}
+                  const result={searchHistory:[{id:'query',query:'历史关键词',label:'历史关键词'}],favorites:[track],folders,playbackHistory:history,undoAvailable:undo};
+                  if(input.action==='search')result.searchResult={tracks:[track],total:1,more:false};
+                  return result;
+                }
+                export function resourceAction(){return {id:'resource',state:'ready',files:[{index:0,name:'未完成视频.mkv',mediaType:'video',size:100,downloaded:50}]};}
+            """.trimIndent()
+            for ((name, content) in listOf("plugin.json" to """{"id":"$id","name":"资源库验收","version":"1.0.0","main":"index.js"}""", "index.js" to script)) {
+                zip.putNextEntry(ZipEntry(name)); zip.write(content.toByteArray()); zip.closeEntry()
+            }
+        } }
+        app.plugins.install(candidate)
+        var activity: MainActivity? = null
+        try {
+            app.refreshPlugins()
+            val source = app.playbackSource(id) as PluginSource
+            activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+            withContext(Dispatchers.Main) { activity.setContent {
+                com.xtreeroot.mb.ui.components.MBTheme(true) { androidx.compose.material3.Scaffold { padding ->
+                    Surface(Modifier.padding(padding)) { ResourceHubView(source) { _, _ -> fail("未完成文件不得触发播放") } }
+                } }
+            } }
+            tap("历史关键词"); await("搜索结果 1 / 1")
+            tap("混合资源验收"); await("未完成视频.mkv")
+            val unavailable = await("下载完成后可播放")
+            assertFalse(generateSequence(unavailable) { it.parent }.first { it.isClickable }.isEnabled)
+            capture("android-resource-file-readiness.png")
+            instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+            tap("目录"); await("示例资源目录 · 1")
+            tap("收藏"); await("混合资源验收")
+            // 横向标签栏在窄屏上需要滚动，按可访问的滚动操作露出观看历史。
+            repeat(3) {
+                if (nodes("观看历史").isEmpty()) allNodes().firstOrNull { it.isScrollable && it.className?.toString()?.contains("HorizontalScrollView") == true }
+                    ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+                delay(100)
+            }
+            tap("观看历史"); await("已观看视频")
+            tap("清空观看历史"); await("暂无观看记录")
+            tap("撤销删除"); await("已观看视频")
+            capture("android-resource-watch-history.png")
+        } catch (error: Throwable) {
+            capture("android-resource-failure.png")
+            File(app.cacheDir, "android-resource-failure-nodes.txt").writeText(allNodes().joinToString("\n") { "${it.className} | ${it.text} | ${it.contentDescription}" })
+            throw error
+        } finally {
+            withContext(Dispatchers.Main) { activity?.finish() }
+            app.plugins.installed().filter { it.id == id }.forEach { app.plugins.remove(it) }; app.refreshPlugins()
+        }
+    }
+
+    @Test fun nativeVlcDecodesSeeksAndKeepsItsSurfaceAcrossFullscreen() = runBlocking {
+        enableWindows()
+        val activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val storage = app.getSharedPreferences("universal-session", 0)
+        val previous = storage.getString("queue", null)
+        val clip = File(app.cacheDir, "resource-vlc-${UUID.randomUUID()}.mp4")
+        var engine: UniversalSessionPlayer? = null
+        try {
+            instrumentation.context.assets.open("video-vlc.mp4").use { input -> clip.outputStream().use(input::copyTo) }
+            withContext(Dispatchers.Main) {
+                val player = UniversalSessionPlayer(app, scope).also { engine = it }
+                val mediaLibrary = org.videolan.libvlc.LibVLC(app, arrayListOf("--no-video-title-show"))
+                try {
+                    val media = Media(mediaLibrary, Uri.fromFile(clip))
+                    try { player.decoder.media = media } finally { media.release() }
+                } finally { mediaLibrary.release() }
+                val full = mutableStateOf(false)
+                val track = Track("resource-vlc", "file", "VLC 全屏验收", "验收", resourceType = "video", resourceParentId = "resource")
+                player.setMediaItem(track.mediaItem())
+                activity.setContent { com.xtreeroot.mb.ui.components.MBTheme(true) {
+                    CompositionLocalProvider(LocalMBEnglish provides true) { Surface(Modifier.fillMaxSize()) {
+                        VideoStage(VideoFrameState(track.id, player = player, universal = player, loading = false),
+                            PlaybackState(tracks = listOf(track), index = 0), toggle = {}, seek = { player.decoder.time = it }, retry = {},
+                            fullScreen = full.value, setFullScreen = { full.value = it })
+                    } }
+                } }
+            }
+            await("Fullscreen")
+            withContext(Dispatchers.Main) { engine!!.play(); engine!!.decoder.play() }
+            withTimeout(15_000) { while (withContext(Dispatchers.Main) { engine!!.decoder.time } < 100) delay(50) }
+            withContext(Dispatchers.Main) {
+                assertTrue(engine!!.audioTracks().isNotEmpty())
+                engine!!.decoder.time = 500
+                engine!!.decoder.rate = 1.25f
+                assertEquals(1.25f, engine!!.decoder.rate, 0.01f)
+            }
+            withTimeout(5_000) { while (withContext(Dispatchers.Main) { engine!!.decoder.time } < 550) delay(50) }
+            tap("Fullscreen"); await("Exit Fullscreen"); await("VLC 全屏验收")
+            nodes("Got it").firstOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            delay(300)
+            capture("android-resource-vlc-fullscreen.png")
+            tap("Exit Fullscreen"); await("Fullscreen")
+            assertFalse(nodes("Exit Fullscreen").any())
+        } catch (error: Throwable) {
+            capture("android-resource-vlc-failure.png")
+            File(app.cacheDir, "android-resource-vlc-failure-nodes.txt").writeText(allNodes().joinToString("\n") { "${it.className} | ${it.text} | ${it.contentDescription}" })
+            throw error
+        } finally {
+            withContext(Dispatchers.Main) { activity.finish(); engine?.release(); scope.cancel() }
+            storage.edit().apply { if (previous == null) remove("queue") else putString("queue", previous) }.commit()
+            clip.delete()
+        }
+    }
+
+    private fun enableWindows() { instrumentation.uiAutomation.serviceInfo = instrumentation.uiAutomation.serviceInfo.apply {
+        flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+    } }
+    private fun allNodes(): List<AccessibilityNodeInfo> {
+        fun visit(node: AccessibilityNodeInfo): List<AccessibilityNodeInfo> = listOf(node) + (0 until node.childCount).flatMap { node.getChild(it)?.let(::visit).orEmpty() }
+        val automation = instrumentation.uiAutomation
+        return (listOfNotNull(automation.rootInActiveWindow) + automation.windows.mapNotNull { it.root }.filter { it.packageName == app.packageName }).flatMap(::visit)
+    }
+    private fun nodes(text: String) = allNodes().filter { it.isVisibleToUser && (it.text?.toString() == text || it.contentDescription?.toString() == text) }
+    private suspend fun await(text: String): AccessibilityNodeInfo = try { withTimeout(10_000) {
+        while (true) { nodes(text).firstOrNull()?.let { return@withTimeout it }; delay(25) }; error("unreachable")
+    } } catch (error: TimeoutCancellationException) { throw AssertionError("Missing: $text", error) }
+    private suspend fun tap(text: String) { try { withTimeout(10_000) {
+        while (nodes(text).none { node -> generateSequence(node) { it.parent }.firstOrNull { it.isClickable && it.isEnabled }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true }) delay(25)
+    } } catch (error: TimeoutCancellationException) { throw AssertionError("Could not click: $text", error) } }
+    private fun capture(name: String) {
+        val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        try { File(app.cacheDir, name).outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) } } finally { image.recycle() }
+    }
+}

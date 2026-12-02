@@ -498,6 +498,8 @@ class PluginRuntimeTest {
         """.trimIndent(), transport = PluginTransport { request, _ ->
             PluginFetchResponse(200, request.url, emptyMap(), emptyList(), byteArrayOf())
         },
+        // 引擎限制 5 秒线程 CPU 时间，模拟器被调度暂停的时间不计入 CPU 预算。
+        timeoutMs = 30_000,
     ) { runtime, _, _ ->
         rejected { runtime.signIn {} }
         assertEquals(42, runtime.invoke("ok"))
@@ -1016,6 +1018,7 @@ class PluginRuntimeTest {
         webSignIn: suspend (PluginWebSignIn) -> String = { throw PluginException("Unexpected web sign-in") },
         openURL: suspend (PluginWebLink) -> Unit = { throw PluginException("Unexpected web link") },
         oauthSignIn: suspend (PluginOAuthRequest) -> PluginFetchRequest = { throw PluginException("Unexpected OAuth sign-in") },
+        timeoutMs: Long = 10_000,
         run: suspend kotlinx.coroutines.CoroutineScope.(PluginRuntime, File, File) -> Unit,
     ) = runBlocking {
         val parent = File(app.cacheDir, "plugin-test-${UUID.randomUUID()}").apply { mkdirs() }
@@ -1024,7 +1027,7 @@ class PluginRuntimeTest {
         File(root, "index.js").writeText(script)
         val runtime = PluginRuntime(app.assets, root, data, plugin, mapOf("quality" to "high"),
             transport = transport, webSignIn = webSignIn, openURL = openURL, oauthSignIn = oauthSignIn)
-        try { withTimeout(10_000) { run(runtime, root, data) } }
+        try { withTimeout(timeoutMs) { run(runtime, root, data) } }
         finally {
             runtime.close()
             val link = File(root, "link.js")
