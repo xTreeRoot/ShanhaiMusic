@@ -22,6 +22,9 @@ type universalVideoState struct {
 }
 
 func (a *app) openUniversalVideo() {
+	if a.win == nil || a.quitting {
+		return
+	}
 	if a.universalVideo != nil && a.universalVideo.win != nil {
 		a.universalVideo.win.Show()
 		a.universalVideo.win.Focus()

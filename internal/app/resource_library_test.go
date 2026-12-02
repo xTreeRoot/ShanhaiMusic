@@ -2,6 +2,7 @@ package app
 
 import (
 	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 
@@ -126,5 +127,30 @@ func TestResourceLibraryHistoryClearAndUndo(t *testing.T) {
 	}
 	if dir := os.Getenv("MM_FRAMES"); dir != "" {
 		saveFrame(t, dir, "resource-watch-history.png", tt.Image())
+	}
+}
+
+func TestResourceLibraryMixedQueueRoutesEachFile(t *testing.T) {
+	a := newTestApp()
+	posts(a)
+	a.settings.path = filepath.Join(t.TempDir(), "settings.json")
+	a.settings.PlaybackMode = playbackMusic
+	video := music.Track{ID: "video", Name: "Video", Source: "fake", ResourceParentID: "parent", ResourceType: "video"}
+	audio := music.Track{ID: "audio", Name: "Audio", Source: "fake", ResourceParentID: "parent", ResourceType: "music"}
+	a.pl.Cue([]music.Track{video})
+	a.syncResourcePlaybackMode()
+	if a.settings.PlaybackMode != playbackMusic {
+		t.Fatal("paused restoration opened video")
+	}
+	a.pl.Hold(0)
+	a.syncResourcePlaybackMode()
+	if a.settings.PlaybackMode != playbackVideo {
+		t.Fatal("video file did not choose the video presentation")
+	}
+	a.pl.Cue([]music.Track{audio})
+	a.pl.Hold(0)
+	a.syncResourcePlaybackMode()
+	if a.settings.PlaybackMode != playbackMusic {
+		t.Fatal("queue advancement kept a video presentation for audio")
 	}
 }

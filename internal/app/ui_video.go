@@ -35,7 +35,13 @@ func (a *app) requestVideoWindow() {
 		}
 		a.mv.openPending = false
 		if !a.quitting && a.pl.Current() != nil && a.settings.PlaybackMode == playbackVideo {
-			a.openMVWindow(true)
+			if track := a.pl.Current(); track.ResourceParentID != "" {
+				if track.ResourceType == "video" {
+					a.openUniversalVideo()
+				}
+			} else {
+				a.openMVWindow(true)
+			}
 		}
 	})
 }
