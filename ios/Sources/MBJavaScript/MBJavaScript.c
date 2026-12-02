@@ -16,6 +16,8 @@ struct MBJSRuntime {
     atomic_bool cancelled;
     double deadline;
     int interrupt_reason;
+    double budget_started;
+    int budget_ms;
     char *result;
     char *error_code;
     char *events[128];
@@ -62,7 +64,9 @@ static int interrupt(JSRuntime *rt, void *opaque) {
 }
 static void budget(MBJSRuntime *r, int milliseconds) {
     JS_UpdateStackTop(r->runtime);
-    r->deadline = execution_time() + (double)(milliseconds > 0 ? milliseconds : 100) / 1000;
+    r->budget_started = execution_time();
+    r->budget_ms = milliseconds > 0 ? milliseconds : 100;
+    r->deadline = r->budget_started + (double)r->budget_ms / 1000;
     r->interrupt_reason = 0;
 #if DEBUG
     r->interrupt_reported = 0;
@@ -76,7 +80,9 @@ static int failure(MBJSRuntime *r, JSValue value, const char *fallback) {
     const char *message = JS_ToCString(r->context, value);
     result(r, message ? message : fallback);
     if (r->interrupt_reason != 0) {
-        result(r, r->interrupt_reason == 1 ? "JavaScript execution cancelled" : "JavaScript CPU budget exceeded");
+        char detail[160];
+        snprintf(detail, sizeof(detail), "%s (%.3fs / %dms)", r->interrupt_reason == 1 ? "JavaScript execution cancelled" : "JavaScript CPU budget exceeded", execution_time() - r->budget_started, r->budget_ms);
+        result(r, detail);
     }
     JS_FreeCString(r->context, message);
     if (!message) JS_FreeValue(r->context, JS_GetException(r->context));

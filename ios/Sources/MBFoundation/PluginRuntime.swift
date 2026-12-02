@@ -271,14 +271,24 @@ public actor PluginRuntime {
             let source = try String(contentsOf: bootstrap, encoding: .utf8)
             try await withTaskCancellationHandler {
                 trace("load bootstrap")
-                let setup = source.withCString { mbjs_evaluate(pointer, $0, "host.js", 0, 100) }
-                _ = try await finish(setup, context: context, lane: lane, timeout: .seconds(5))
+                // Bootstrap initialization also builds the host URL/crypto helpers.
+                // Give it the same bounded startup allowance as plugin modules.
+                let setup = source.withCString { mbjs_evaluate(pointer, $0, "host.js", 0, 500) }
+                do { _ = try await finish(setup, context: context, lane: lane, timeout: .seconds(5)) }
+                catch {
+                    if error is CancellationError { throw error }
+                    throw PluginFailure.execution("Host initialization: " + error.localizedDescription)
+                }
                 let entry = host.manifest.entry
                 let module = try host.call("module", [.string(entry)]).string ?? ""
                 trace("load module")
                 // 模块初始化可能建立 AES 查找表，允许最多 500ms；导出动作仍使用 100ms 执行片段。
                 let status = entry.withCString { name in module.withCString { mbjs_evaluate(pointer, $0, name, 1, 500) } }
-                _ = try await finish(status, context: context, lane: lane, timeout: .seconds(10))
+                do { _ = try await finish(status, context: context, lane: lane, timeout: .seconds(10)) }
+                catch {
+                    if error is CancellationError { throw error }
+                    throw PluginFailure.execution("Plugin initialization: " + error.localizedDescription)
+                }
             } onCancel: { context.cancel() }
             try Task.checkCancellation()
             if let digest, "validateSession".withCString({ mbjs_has_export(pointer, $0) != 0 }),
