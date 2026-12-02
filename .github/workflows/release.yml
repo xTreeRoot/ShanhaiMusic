@@ -26,6 +26,24 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+      - name: Release metadata
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          config = pathlib.Path('mygo.config.ts').read_text()
+          version = re.search(r'version:\s*"([0-9.]+)"', config).group(1)
+          notes = pathlib.Path('CHANGELOG.md').read_text()
+          if not re.search(r'^##\s+' + re.escape(version) + r'(?:\s|$)', notes, re.M):
+              raise SystemExit(f'CHANGELOG.md requires a second-level heading for {version}')
+          PY
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/ShanhaiBT
+            .build/bt-source-sdk
+            .build/vlc-sdk
+            resources/darwin-arm64/vlc
+          key: desktop-release-native-${{ runner.arch }}-arm64-${{ hashFiles('scripts/build-torrent.py', 'scripts/bt_dependencies.py', 'scripts/build-vlc.py', 'third_party/bt-engine/**') }}
       - name: Test Go application
         run: CGO_ENABLED=0 go test ./...
       - name: Package macOS application
