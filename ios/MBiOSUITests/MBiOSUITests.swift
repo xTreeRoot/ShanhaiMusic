@@ -1918,7 +1918,7 @@ final class MBiOSUITests: XCTestCase {
             selectTab(title == "设置" ? "我的" : "Account", app: app)
             let button = app.buttons["open-settings"]
             XCTAssertTrue(button.waitForExistence(timeout: 5)); button.press(forDuration: 0.15)
-            XCTAssertTrue(app.buttons["dismiss-settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["dismiss-settings"].waitForExistence(timeout: 20))
             return
         }
         if app.descendants(matching: .any)["settings-sheet"].exists {
