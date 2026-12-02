@@ -124,6 +124,9 @@ MBJSRuntime *mbjs_create(MBJSHost host, void *opaque, size_t memory_limit) {
     JS_SetMemoryLimit(r->runtime, memory_limit); JS_SetMaxStackSize(r->runtime, 512 * 1024);
     JS_SetInterruptHandler(r->runtime, interrupt, r);
     JS_SetModuleLoaderFunc(r->runtime, NULL, module_loader, r);
+    // JS_NewContext installs intrinsics and can invoke the interrupt handler.
+    // Its budget must exist before that work; calloc leaves deadline at zero.
+    budget(r, 500);
     r->context = JS_NewContext(r->runtime);
     if (!r->context) { JS_FreeRuntime(r->runtime); free(r); return NULL; }
     JS_SetContextOpaque(r->context, r);
