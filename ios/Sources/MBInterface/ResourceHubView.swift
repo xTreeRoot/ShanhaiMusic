@@ -30,6 +30,9 @@ struct ResourceHubView: View {
     @State private var folderEditor = false
     @State private var historyEditor = false
     @State private var selected: Track?
+    @State private var refreshing = false
+    @State private var downloadRevision = 0
+    @State private var pendingRemoval: Track?
     @State private var busy = false
     @State private var error: String?
     private let tabs = ["发现", "目录", "收藏", "下载", "观看历史"]
@@ -40,7 +43,7 @@ struct ResourceHubView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
                     searchBar
-                    if busy { ProgressView().frame(maxWidth: .infinity) }
+                    if busy { ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("resource-page-loading") }
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                     if library.undoAvailable { Button("撤销删除") { change("undo") }.disabled(busy) }
                     switch tab {
@@ -58,17 +61,18 @@ struct ResourceHubView: View {
                 }.padding(20).id("resource-page-\(tab)-\(folder ?? "")")
             }.accessibilityIdentifier("resource-hub-list")
                 .refreshable { await refresh() }
-        }.background(Color.primary.opacity(0.015))
+        }.background(Color.clear).buttonStyle(.plain)
         .task { await perform() }
         .task(id: tab) {
             while tab == 3, !Task.isCancelled {
-                await perform("downloads")
+                await perform("downloads", background: true)
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
         }
-        .task(id: folder) {
+        .task(id: "folder-\(tab)-\(folder ?? "")") {
+            guard tab == 1 else { return }
             await loadFolder()
-            while folder != nil, !Task.isCancelled {
+            while tab == 1, folder != nil, !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
                 if states.values.contains(where: { ["metadata", "downloading"].contains($0.state) }) { await loadFolder() }
             }
@@ -84,6 +88,10 @@ struct ResourceHubView: View {
         }
         .sheet(isPresented: $folderEditor) { folderForm }
         .sheet(isPresented: $historyEditor) { searchHistorySheet }
+        .alert("删除下载任务？", isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }), presenting: pendingRemoval) { track in
+            Button("删除任务", role: .destructive) { download(track, "remove"); pendingRemoval = nil }
+            Button("取消", role: .cancel) { pendingRemoval = nil }
+        } message: { _ in Text("已下载文件会保留") }
     }
     private var navigation: some View {
         HStack(spacing: 4) {
@@ -113,7 +121,7 @@ struct ResourceHubView: View {
                     #endif
                 Button("搜索") { search() }.buttonStyle(.borderedProminent).tint(.red).disabled(busy).accessibilityLabel("搜索资源")
             } else { TextField(tab == 1 ? "搜索目录里的文件" : "在\(tabs[tab])中搜索", text: $filter).autocorrectionDisabled() }
-        }.padding(10).background(.background, in: RoundedRectangle(cornerRadius: 12))
+        }.textFieldStyle(.plain).padding(10)
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.1)))
     }
     @ViewBuilder private var discover: some View {
@@ -133,7 +141,7 @@ struct ResourceHubView: View {
                 HStack(spacing: 8) {
                     Text("最近").font(.caption).foregroundStyle(.secondary)
                     ForEach(library.searchHistory.prefix(3)) { entry in
-                        Button(entry.label) { query = entry.query; search() }.font(.caption).lineLimit(1).buttonStyle(.bordered)
+                        Button(entry.label) { query = entry.query; search() }.font(.caption).lineLimit(1).buttonStyle(.plain).padding(.horizontal, 10).padding(.vertical, 8).overlay(Capsule().stroke(Color.primary.opacity(0.12)))
                     }
                     Button { historyEditor = true } label: { Image(systemName: "ellipsis").frame(width: 40, height: 40) }.accessibilityLabel("管理搜索历史")
                 }
@@ -157,7 +165,7 @@ struct ResourceHubView: View {
                 ForEach(tab == 4 ? ["", "music", "video"] : tab == 1 ? ["", "music", "video", "image", "other"] : ["", "music", "video", "mixed", "other"], id: \.self) { value in
                     Button(value.isEmpty ? "全部" : resourceTypeName(value)) { mediaType = value; if tab == 0 { search() } }
                         .font(.caption.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 9)
-                        .background(mediaType == value ? Color.red.opacity(0.09) : Color.primary.opacity(0.045), in: Capsule())
+                        .overlay(Capsule().stroke(mediaType == value ? Color.red : Color.primary.opacity(0.12)))
                         .foregroundStyle(mediaType == value ? Color.red : .secondary)
                 }
             }
@@ -172,7 +180,7 @@ struct ResourceHubView: View {
                         Text(value.name).font(.system(size: 13,weight: .semibold)).lineLimit(1)
                         Text(folderCount(value)).font(.caption).foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(13)
-                        .background(.background, in: RoundedRectangle(cornerRadius: 12))
+
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.08)))
                 }.buttonStyle(.plain).accessibilityLabel("\(value.name) · \(value.resources.count)")
             }
@@ -218,7 +226,9 @@ struct ResourceHubView: View {
                 }
                 Button(entry.state.state == "complete" ? "文件" : entry.state.state == "paused" ? "继续" : ["downloading", "metadata"].contains(entry.state.state) ? "暂停" : "重试") {
                     if entry.state.state == "complete" { selected = entry.resource } else { download(entry.resource, entry.state.state == "paused" ? "resume" : ["downloading", "metadata"].contains(entry.state.state) ? "pause" : "start") }
-                }.font(.caption).buttonStyle(.bordered).disabled(working.contains(entry.id))
+                }.font(.caption).buttonStyle(.plain).disabled(working.contains(entry.id))
+                Button { pendingRemoval = entry.resource } label: { Image(systemName: "trash").frame(width: 40, height: 44) }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).disabled(working.contains(entry.id)).accessibilityLabel("删除下载任务").accessibilityIdentifier("resource-remove-task")
             }.padding(.vertical, 10)
             Divider()
         }
@@ -236,14 +246,14 @@ struct ResourceHubView: View {
     }
     private func historyRow(_ entry: ResourcePlaybackEntry, removable: Bool) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: resourceSymbol(entry.track.resourceType)).foregroundStyle(.secondary).frame(width: 34, height: 38).background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+            Image(systemName: resourceSymbol(entry.track.resourceType)).foregroundStyle(.secondary).frame(width: 34, height: 38)
             VStack(alignment: .leading, spacing: 7) {
                 Text(entry.track.title).font(.system(size: 14,weight: .semibold)).lineLimit(2)
                 Text("\(clock(entry.position)) / \(clock(entry.duration))").font(.caption).foregroundStyle(.secondary)
                 if entry.duration > 0 { ProgressView(value: min(1, Double(entry.position) / Double(entry.duration))).tint(.red) }
             }
             Spacer(minLength: 0)
-            Button { play(entry.resourceID, entry.fileIndex, entry.resumePosition) } label: { Label(entry.resumePosition > 0 ? "继续观看" : "再次播放", systemImage: "play").font(.caption) }.buttonStyle(.bordered).tint(.secondary).accessibilityLabel(entry.resumePosition > 0 ? "继续播放" : "再次播放").disabled(busy)
+            Button { play(entry.resourceID, entry.fileIndex, entry.resumePosition) } label: { Label(entry.resumePosition > 0 ? "继续观看" : "再次播放", systemImage: "play").font(.caption) }.buttonStyle(.plain).tint(.secondary).accessibilityLabel(entry.resumePosition > 0 ? "继续播放" : "再次播放").disabled(busy)
             if removable { Button { change("removePlaybackHistory", ["id": .string(entry.id)]) } label: { Image(systemName: "xmark").frame(width: 36, height: 44) }.accessibilityLabel("删除观看记录").foregroundStyle(.secondary) }
         }.padding(.vertical, 12).overlay(alignment: .bottom) { Divider() }.overlay(alignment: .top) { Divider() }
     }
@@ -252,7 +262,7 @@ struct ResourceHubView: View {
         if values.isEmpty { Text("没有匹配的资源").font(.subheadline).foregroundStyle(.secondary) }
         ForEach(values) { track in
             HStack(spacing: 12) {
-                Image(systemName: resourceSymbol(track.resourceType)).font(.title3).foregroundStyle(.secondary).frame(width: 40, height: 44).background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
+                Image(systemName: resourceSymbol(track.resourceType)).font(.title3).foregroundStyle(.secondary).frame(width: 40, height: 44)
                 VStack(alignment: .leading, spacing: 5) {
                     Button(track.title) { selected = track }.buttonStyle(.plain).font(.subheadline.weight(.semibold)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                     Text([resourceTypeName(track.resourceType), track.resourceSize.map(size), track.resourceSeeders.map { "\($0) 做种" }, track.resourceSources?.joined(separator: " · ")].compactMap { $0 }.joined(separator: " · ")).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
@@ -313,9 +323,15 @@ struct ResourceHubView: View {
     private func download(_ track: Track, _ action: String) { Task { await updateDownload(track, action) } }
     @MainActor private func updateDownload(_ track: Track, _ action: String) async {
         guard !working.contains(track.id) else { return }; working.insert(track.id); defer { working.remove(track.id) }
+        if ["start", "pause", "resume", "remove"].contains(action) { downloadRevision += 1 }
         do {
             let value = try await source.resourceAction(id: track.sourceTrackID, action: action)
             guard !Task.isCancelled else { return }
+            if action == "remove" {
+                downloads.removeAll { $0.id == track.id }; states.removeValue(forKey: track.id)
+                if selected?.id == track.id { selected = nil }
+                return
+            }
             states[track.id] = value
             downloads = downloads.map { $0.id == track.id ? ResourceDownloadEntry(resource: track, state: value) : $0 }
             error = nil
@@ -333,11 +349,19 @@ struct ResourceHubView: View {
     }
     private func play(_ resource: String, _ index: Int, _ position: Int64) { change("playFile", ["resourceId": .string(resource), "fileIndex": .number(Double(index))], resume: position) }
     private func change(_ action: String, _ values: [String: PluginJSON] = [:], append: Bool = false, resume: Int64 = 0) { Task { await perform(action, values, append: append, resume: resume) } }
-    @MainActor private func perform(_ action: String = "snapshot", _ values: [String: PluginJSON] = [:], append: Bool = false, resume: Int64 = 0) async {
-        guard !busy else { return }; busy = true; error = nil; defer { busy = false }
+    @MainActor private func perform(_ action: String = "snapshot", _ values: [String: PluginJSON] = [:], append: Bool = false, resume: Int64 = 0, background: Bool = false) async {
+        guard !busy, !background || !refreshing && working.isEmpty else { return }
+        let revision = downloadRevision
+        if background { refreshing = true } else { busy = true; error = nil }
+        defer { if background { refreshing = false } else { busy = false } }
         do {
             let result = try await source.resourceLibrary(action, values: values)
-            guard !Task.isCancelled else { return }; library = result
+            guard !Task.isCancelled else { return }
+            if background {
+                if revision == downloadRevision, let values = result.downloads { downloads = values }
+                return
+            }
+            library = result
             if action == "createFolder" { folder = nil }
             if action == "createFolder" || action == "renameFolder" { folderEditor = false; folderResource = nil; renameID = nil; tab = 1; filter = "" }
             if action == "removeFolder" { folder = nil }

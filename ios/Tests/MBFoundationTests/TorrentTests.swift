@@ -52,6 +52,11 @@ import Testing
     #expect(state.state == "metadata")
     #expect(state.downloaded == 0)
     #expect(try await source.resourceAction(id: hash, action: "pause").state == "paused")
+    let payload = try #require(state.savePath).appending("/preserved.bin")
+    try Data("keep this download".utf8).write(to: URL(fileURLWithPath: payload))
+    #expect(try await source.resourceAction(id: hash, action: "remove").state == "removed")
+    #expect(try Data(contentsOf: URL(fileURLWithPath: payload)) == Data("keep this download".utf8))
+    #expect(try await source.resourceLibrary("downloads").downloads?.isEmpty == true)
     await runtime.retireForDataRestore()
 }
 

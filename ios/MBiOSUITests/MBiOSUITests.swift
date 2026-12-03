@@ -77,6 +77,12 @@ final class MBiOSUITests: XCTestCase {
         XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5)); app.buttons["继续"].tap()
         XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5)); app.buttons["全部暂停"].tap()
         XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        let taskFrame = app.buttons["混合资源验收"].firstMatch.frame
+        for _ in 0..<12 {
+            XCTAssertFalse(app.progressIndicators["resource-page-loading"].exists)
+            XCTAssertEqual(app.buttons["混合资源验收"].firstMatch.frame.minY, taskFrame.minY, accuracy: 1)
+            Thread.sleep(forTimeInterval: 0.25)
+        }
         capture("资源库-下载行内控制-合成数据", app: app)
         app.buttons["resource-tab-4"].tap()
         XCTAssertTrue(app.staticTexts["已观看视频"].waitForExistence(timeout: 5))
@@ -93,16 +99,34 @@ final class MBiOSUITests: XCTestCase {
         XCTAssertTrue(files.wait(for: .runningForeground, timeout: 10))
         // 系统可能恢复上次的浏览层级；验证公开下载树能从 Files 完整访问。
         let storedFile = files.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "storage-check")).firstMatch
-        if !storedFile.waitForExistence(timeout: 3) {
-            for name in ["山海", "Downloads", "fixture", "验收下载"] {
-                let node = files.cells.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-                XCTAssertTrue(node.waitForExistence(timeout: 10), files.debugDescription)
-                node.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
-            }
+        for _ in 0..<5 {
+            var nextFolder: XCUIElement?
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                if storedFile.exists { return true }
+                nextFolder = ["山海", "Downloads", "fixture", "验收下载"].lazy.map { name in
+                    files.cells.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+                }.first { $0.exists && $0.isHittable }
+                return nextFolder != nil
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed, files.debugDescription)
+            if storedFile.exists { break }
+            nextFolder?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
         }
         XCTAssertTrue(storedFile.waitForExistence(timeout: 10), files.debugDescription)
         capture("资源库-系统文件位置", app: files)
         app.activate()
+        let remove = app.buttons["resource-remove-task"].firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 5)); remove.tap()
+        XCTAssertTrue(app.staticTexts["已下载文件会保留"].waitForExistence(timeout: 5))
+        app.buttons["取消"].tap()
+        XCTAssertTrue(remove.waitForExistence(timeout: 5)); remove.tap()
+        app.buttons["删除任务"].tap()
+        XCTAssertTrue(app.staticTexts["暂无下载任务"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(app.staticTexts["暂无下载任务"].exists)
+        capture("资源库-删除任务保留文件", app: app)
+        files.activate()
+        XCTAssertTrue(storedFile.waitForExistence(timeout: 5))
 
     }
 

@@ -31,7 +31,7 @@ struct ResourceHubDetail: View {
                         } } }
                         Button("保存为新目录") { saveFolder(track) }
                     }
-                }.buttonStyle(.bordered).font(.subheadline)
+                }.buttonStyle(.plain).font(.subheadline)
                 HStack { Text("文件列表").font(.headline); Spacer(); Text("\(state?.files.count ?? 0) 个文件").font(.caption).foregroundStyle(.secondary) }
                 ForEach(state?.files ?? []) { file in
                     ResourceHubFileRow(file: file, busy: busy, play: { play(track.sourceTrackID, file.index, 0) }, download: { Task { await update("start") } })
