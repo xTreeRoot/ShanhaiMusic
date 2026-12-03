@@ -7,6 +7,7 @@ type ResourceLibraryRequest struct {
 	ID            string `json:"id,omitempty"`
 	ResourceID    string `json:"resourceId,omitempty"`
 	FileIndex     *int   `json:"fileIndex,omitempty"`
+	FileIndices   []int  `json:"fileIndices,omitempty"`
 	Name          string `json:"name,omitempty"`
 	URL           string `json:"url,omitempty"`
 	Query         string `json:"query,omitempty"`
@@ -52,15 +53,16 @@ type ResourceSearchSource struct {
 }
 
 type ResourceLibrary struct {
-	SearchHistory   []ResourceSearchHistory `json:"searchHistory"`
-	Favorites       []Track                 `json:"favorites"`
-	Folders         []ResourceFolder        `json:"folders"`
-	PlaybackHistory []ResourcePlayback      `json:"playbackHistory"`
-	UndoAvailable   bool                    `json:"undoAvailable"`
-	SearchResult    *SearchResult           `json:"searchResult,omitempty"`
-	Playable        *Track                  `json:"playable,omitempty"`
-	Queue           []Track                 `json:"queue,omitempty"`
-	Downloads       []ResourceDownloadEntry `json:"downloads,omitempty"`
+	SearchHistory         []ResourceSearchHistory `json:"searchHistory"`
+	Favorites             []Track                 `json:"favorites"`
+	Folders               []ResourceFolder        `json:"folders"`
+	PlaybackHistory       []ResourcePlayback      `json:"playbackHistory"`
+	UndoAvailable         bool                    `json:"undoAvailable"`
+	SupportsFileSelection bool                    `json:"supportsFileSelection"`
+	SearchResult          *SearchResult           `json:"searchResult,omitempty"`
+	Playable              *Track                  `json:"playable,omitempty"`
+	Queue                 []Track                 `json:"queue,omitempty"`
+	Downloads             []ResourceDownloadEntry `json:"downloads,omitempty"`
 }
 
 type ResourceDownloadEntry struct {

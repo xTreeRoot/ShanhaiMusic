@@ -88,7 +88,7 @@ func (p *Plugin) installHost(v *vm) error {
 	return rt.SetGlobal("host", map[string]any{
 		"platform":     runtime.GOOS,
 		"arch":         runtime.GOARCH,
-		"capabilities": map[string]any{"torrent": true},
+		"capabilities": map[string]any{"torrent": true, "torrentStreaming": true},
 		"torrent":      moejs.NativeFunc(p.torrentRequest(v)),
 		"dir":          p.dir,
 		"dataDir":      p.data,

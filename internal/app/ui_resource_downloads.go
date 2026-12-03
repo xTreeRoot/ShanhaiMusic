@@ -13,7 +13,7 @@ func (a *app) resourceDownloads(c *ui.Context, lib *library) {
 	h := lib.resourceHub
 	active := false
 	for _, e := range h.downloads {
-		if e.State.State == "downloading" || e.State.State == "metadata" {
+		if e.State.Active() {
 			active = true
 		}
 	}
@@ -21,7 +21,7 @@ func (a *app) resourceDownloads(c *ui.Context, lib *library) {
 		ui.Text(c, fmt.Sprintf(T("%d tasks"), len(h.downloads))).FontSize(13).TextColor(a.pal.muted).Grow(1)
 		ui.Button(c, T("Pause all")).Disabled(!active).OnClick(func() {
 			for _, e := range h.downloads {
-				if e.State.State == "downloading" || e.State.State == "metadata" {
+				if e.State.Active() {
 					a.resourceDownloadAction(lib, e.Resource, "pause")
 				}
 			}
@@ -35,8 +35,7 @@ func (a *app) resourceDownloads(c *ui.Context, lib *library) {
 			ui.Icon(c, resourceIcon(entry.Resource.ResourceType)).Size(24, 24).TextColor(a.pal.muted)
 			ui.Column(c).Grow(1).MinWidth(0).Gap(8).Children(func() {
 				ui.ButtonBase(c).Justify(ui.Start).Label(entry.Resource.Name).OnClick(func() { a.openResource(entry.Resource) }).Children(func() { ui.Text(c, entry.Resource.Name).FontSize(14).FontWeight(600).MaxLines(2) })
-				ui.Progress(c, entry.State.Progress).Height(4)
-				ui.Text(c, fmt.Sprintf("%s · %.1f%% · %s / %s · %s/s", resourceStatus(entry.State.State), entry.State.Progress*100, resourceSize(entry.State.Downloaded), resourceSize(entry.State.Size), resourceSize(entry.State.DownloadRate))).FontSize(11).TextColor(a.pal.muted).MaxLines(2)
+				a.resourceTransferProgress(c, &entry.State)
 				if d := lib.resources[entry.Resource.ID]; d != nil && d.err != "" {
 					ui.Text(c, d.err).FontSize(12).TextColor(a.pal.accent).MaxLines(3)
 				}
@@ -64,7 +63,7 @@ func (a *app) resourceDownloadControl(c *ui.Context, lib *library, track music.T
 	action, label, icon := "start", T("Download locally"), iconDown
 	if state != nil {
 		switch state.State {
-		case "metadata", "downloading":
+		case "metadata", "restoring", "checking", "downloading":
 			action, label, icon = "pause", T("Pause download"), iconPause
 		case "paused":
 			action, label, icon = "resume", T("Resume download"), iconPlay
@@ -126,5 +125,20 @@ func (a *app) resourceRemoveDialog(c *ui.Context, lib *library) {
 	})
 	if !open {
 		h.removeID = ""
+	}
+}
+
+// Preparation has its own status; a missing file layout is not a zero-byte download.
+func (a *app) resourceTransferProgress(c *ui.Context, state *music.ResourceState) {
+	text := resourceStatus(state.State)
+	if state.State == "checking" {
+		ui.Progress(c, state.CheckProgress).Height(4)
+	} else if !state.Preparing() {
+		ui.Progress(c, state.Progress).Height(4)
+		text = fmt.Sprintf("%s · %.1f%% · %s / %s · %s/s", text, state.Progress*100, resourceSize(state.Downloaded), resourceSize(state.Size), resourceSize(state.DownloadRate))
+	}
+	ui.Text(c, text).FontSize(12).TextColor(a.pal.muted).MaxLines(2)
+	if state.Message != "" {
+		ui.Text(c, state.Message).FontSize(12).TextColor(a.pal.muted).MaxLines(3)
 	}
 }
