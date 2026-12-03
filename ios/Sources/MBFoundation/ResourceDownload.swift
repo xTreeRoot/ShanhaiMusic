@@ -13,6 +13,7 @@ public struct ResourceDownload: Decodable, Sendable {
         public var id: Int { index }
     }
     public let id: String
+    public let name: String?
     public let transport: String?
     public let state: String
     public let size: Int64?
@@ -22,6 +23,19 @@ public struct ResourceDownload: Decodable, Sendable {
     public let savePath: String?
     public let error: String?
     public let files: [File]
+}
+
+extension ResourceDownload {
+    /// 文件列表就绪才采纳原生名称，元数据阶段的 name 可能只是哈希。
+    public func resolvedTrack(_ original: Track) -> Track {
+        guard !files.isEmpty else { return original }
+        var track = original
+        if let name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { track.title = name }
+        track.resourceSize = size ?? track.resourceSize
+        let kinds = Set(files.compactMap(\.mediaType).filter { ["music", "video"].contains($0) })
+        if kinds.count > 1 { track.resourceType = "mixed" } else if let kind = kinds.first { track.resourceType = kind }
+        return track
+    }
 }
 
 extension PluginSource {

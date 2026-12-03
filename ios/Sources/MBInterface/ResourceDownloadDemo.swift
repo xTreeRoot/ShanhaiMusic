@@ -32,21 +32,32 @@ func resourceLibraryFixture(in folder: URL) throws -> URL {
     const track={id:'resource',name:'混合资源验收',duration:0,resourceType:'mixed'};
     const watched={id:'file',name:'已观看视频',resourceParentId:'resource',resourceFileIndex:0,resourceType:'video'};
     let history=[{id:'file',resourceId:'resource',fileIndex:0,track:watched,position:42000,duration:90000,updatedAt:1796200000000}];
-    let removed=[],undo=false,state='downloading',taskExists=true;
+    let removed=[],undo=false,state='downloading',taskExists=true,metadataMode=false,metadataInspects=0;
     let folders=[{id:'folder',name:'示例资源目录',resources:[track]}];
     function snapshot(){return {searchHistory:[{id:'query',query:'历史关键词',label:'历史关键词'}],favorites:[track],folders,playbackHistory:history,undoAvailable:undo};}
     export function home(){return {sections:[]};}
     export function search(){return {tracks:[track],more:false};}
-    export function resourceLibrary(input){
+    export async function resourceLibrary(input){
       if(input.action==='clearPlaybackHistory'){removed=history;history=[];undo=true;}
       if(input.action==='undo'){history=removed;undo=false;}
       if(input.action==='createFolder')folders.push({id:'new',name:input.name,resources:[]});
       const result=snapshot();
-      if(input.action==='search')result.searchResult={tracks:[track],total:1,more:false,resourceSources:[]};
+      if(input.action==='search'){
+        metadataMode=String(input.query||'').startsWith('magnet:');metadataInspects=0;
+        if(metadataMode)for(let i=0;i<12000;i++)await Promise.resolve();
+        result.searchResult={tracks:[metadataMode?{...track,name:'正在解析磁力信息…'}:track],total:1,more:false,resourceSources:[]};
+      }
       if(input.action==='downloads')result.downloads=taskExists?[{resource:track,state:{id:'resource',state,progress:.5,downloadRate:1024,files:[]}}]:[];
       return result;
     }
-    export function resourceAction({action}){if(action==='remove'){taskExists=false;return {id:'resource',state:'removed',files:[]};}if(action==='pause')state='paused';if(action==='resume'||action==='start')state='downloading';return {id:'resource',state,transport:'torrent',progress:.5,downloadRate:1024,files:[{index:0,name:'未完成视频.mkv',size:100,downloaded:50,mediaType:'video'},{index:1,name:'原声音乐.flac',mediaType:'music',size:50,downloaded:0},{index:2,name:'封面.jpg',mediaType:'image',size:10,downloaded:0}]};}
+    export function resourceAction({action}){
+      if(metadataMode){
+        if(action==='start')throw new Error('仅解析时不能下载内容');
+        if(action==='inspect')metadataInspects++;
+        if(metadataInspects<2)return {id:'resource',name:'bare-hash',state:'metadata',files:[]};
+        return {id:'resource',name:'真实资源名称',state:'ready',files:[{index:0,name:'解析后的视频.mkv',size:100,downloaded:0,mediaType:'video'}]};
+      }
+      if(action==='remove'){taskExists=false;return {id:'resource',state:'removed',files:[]};}if(action==='pause')state='paused';if(action==='resume'||action==='start')state='downloading';return {id:'resource',state,transport:'torrent',progress:.5,downloadRate:1024,files:[{index:0,name:'未完成视频.mkv',size:100,downloaded:50,mediaType:'video'},{index:1,name:'原声音乐.flac',mediaType:'music',size:50,downloaded:0},{index:2,name:'封面.jpg',mediaType:'image',size:10,downloaded:0}]};}
     """#
     try manifest.write(to: folder.appendingPathComponent("plugin.json"), atomically: true, encoding: .utf8)
     try ("const storagePath=" + encodedStorage + ";\n" + script.replacingOccurrences(of: "progress:.5,downloadRate:1024", with: "savePath:storagePath,progress:.5,downloadRate:1024")).write(to: folder.appendingPathComponent("index.js"), atomically: true, encoding: .utf8)

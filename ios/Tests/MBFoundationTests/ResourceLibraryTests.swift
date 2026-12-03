@@ -10,3 +10,16 @@ import Testing
         #expect(entry.resumePosition == expected)
     }
 }
+
+
+@Test func resourceMetadataUpdatesTitlesOnlyWhenFilesArriveAndPreservesIdentity() throws {
+    var track = Track(sourceID: "fixture", sourceTrackID: "hash", title: "正在解析磁力信息…", artist: "")
+    track.resourceURL = URL(string: "magnet:?xt=urn:btih:" + String(repeating: "a", count: 40))
+    let pending = try JSONDecoder().decode(ResourceDownload.self, from: Data(#"{"id":"native","name":"bare-hash","state":"metadata","files":[]}"#.utf8))
+    #expect(pending.resolvedTrack(track).title == track.title)
+    let resolved = try JSONDecoder().decode(ResourceDownload.self, from: Data(#"{"id":"native","name":"真实名称","state":"ready","size":300,"files":[{"index":0,"name":"电影.mkv","mediaType":"video","size":200,"downloaded":0},{"index":1,"name":"原声.flac","mediaType":"music","size":100,"downloaded":0}]}"#.utf8))
+    let updated = resolved.resolvedTrack(track)
+    #expect(updated.title == "真实名称")
+    #expect(updated.id == track.id && updated.resourceURL == track.resourceURL)
+    #expect(updated.resourceType == "mixed" && updated.resourceSize == 300)
+}

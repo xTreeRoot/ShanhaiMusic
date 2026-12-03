@@ -12,7 +12,8 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Develope
 cd "$task_root"
 python3 scripts/build-torrent.py
 mkdir -p .build/logs .build/artifacts
-if ! xcrun xcodebuild -project MBiOS.xcodeproj -scheme MBiOS -configuration Release \
+if ! xcrun xcodebuild -project MBiOS.xcodeproj -scheme MBiOS -configuration Release -jobs 2 \
+    OTHER_SWIFT_FLAGS='$(inherited) -j2' COMPILER_INDEX_STORE_ENABLE=NO \
     -destination "platform=iOS,id=$task_device" -destination-timeout 30 \
     -derivedDataPath .build/DeviceData -allowProvisioningUpdates \
     -allowProvisioningDeviceRegistration DEVELOPMENT_TEAM="$task_team" \

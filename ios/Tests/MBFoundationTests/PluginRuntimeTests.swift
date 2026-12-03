@@ -152,7 +152,8 @@ private func withPlugin(_ source: String, extra: [String: String] = [:], isolati
         let started = ContinuousClock.now
         await #expect(throws: PluginFailure.self) { try await runtime.invoke("loop") }
         #expect(ContinuousClock.now - started < .seconds(2))
-        #expect(try await runtime.invoke("ok") == .number(42))
+        let recovered = try await runtime.invoke("ok")
+        #expect(recovered == .number(42))
     }
 }
 
@@ -796,5 +797,23 @@ private actor PlaybackLaneGate {
         await #expect(throws: CancellationError.self) { try await runtime.clearLoginCache() }
         await #expect(throws: CancellationError.self) { try await runtime.invoke("touch") }
         #expect(try Data(contentsOf: storage) == restored)
+    }
+}
+
+@Test func pluginProcessesLongPromiseChainsWithoutMisclassifyingThemAsInfiniteLoops() async throws {
+    try await withPlugin("""
+    export async function manyJobs() {
+      let total = 0;
+      for (let index = 0; index < 12_000; index++) total += await Promise.resolve(1);
+      return total;
+    }
+    export async function endlessJobs() { while (true) await Promise.resolve(); }
+    export function ok() { return 42; }
+    """) { runtime, _, _ in
+        let result = try await runtime.invoke("manyJobs")
+        #expect(result == .number(12_000))
+        await #expect(throws: PluginFailure.self) { try await runtime.invoke("endlessJobs", timeout: .milliseconds(200)) }
+        let recovered = try await runtime.invoke("ok")
+        #expect(recovered == .number(42))
     }
 }

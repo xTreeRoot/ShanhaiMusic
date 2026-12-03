@@ -14,6 +14,8 @@ struct ResourceHubView: View {
     @State private var sort = "seeders"
     @State private var searchSource = "all"
     @State private var seededOnly = false
+    @State private var searchRevision = 0
+    @State private var searchTask: Task<Void, Never>?
     @State private var searchTracks: [Track]?
     @State private var searchMore = false
     @State private var searchTotal = 0
@@ -82,7 +84,11 @@ struct ResourceHubView: View {
                 ResourceHubDetail(source: source, track: track, folders: library.folders,
                     saved: library.favorites.contains { $0.id == track.id }, play: play,
                     saveFolder: { value in selected = nil; prepareFolder(track: value) },
-                    changed: { Task { await perform() } })
+                    changed: { Task { await perform() } },
+                    resolved: { value in
+                        states[track.id] = value
+                        searchTracks = searchTracks?.map { $0.id == track.id ? value.resolvedTrack($0) : $0 }
+                    })
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { selected = nil } } }
             }.presentationDetents([.medium, .large])
         }
@@ -119,10 +125,23 @@ struct ResourceHubView: View {
                     #if os(iOS)
                     .textInputAutocapitalization(.never)
                     #endif
+                if !query.isEmpty { clearButton }
                 Button("搜索") { search() }.buttonStyle(.borderedProminent).tint(.red).disabled(busy).accessibilityLabel("搜索资源")
-            } else { TextField(tab == 1 ? "搜索目录里的文件" : "在\(tabs[tab])中搜索", text: $filter).autocorrectionDisabled() }
+            } else {
+                TextField(tab == 1 ? "搜索目录里的文件" : "在\(tabs[tab])中搜索", text: $filter).autocorrectionDisabled()
+                if !filter.isEmpty { clearButton }
+            }
         }.textFieldStyle(.plain).padding(10)
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.1)))
+    }
+    private var clearButton: some View {
+        Button {
+            if tab == 0 {
+                searchRevision += 1; searchTask?.cancel(); searchTask = nil
+                query = ""; searchTracks = nil; selected = nil; searchMore = false; searchTotal = 0; sources = []; warnings = []; error = nil; busy = false
+            } else { filter = "" }
+        } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(width: 30, height: 36) }
+            .buttonStyle(.plain).accessibilityLabel("清空搜索").accessibilityIdentifier("resource-clear-search")
     }
     @ViewBuilder private var discover: some View {
         if let searchTracks {
@@ -258,23 +277,17 @@ struct ResourceHubView: View {
         }.padding(.vertical, 12).overlay(alignment: .bottom) { Divider() }.overlay(alignment: .top) { Divider() }
     }
     @ViewBuilder private func resourceRows(_ tracks: [Track]) -> some View {
-        let values = tracks.filter { matches($0.title) && (mediaType.isEmpty || $0.resourceType == mediaType) }
+        let values = tracks.map { states[$0.id]?.resolvedTrack($0) ?? $0 }.filter { matches($0.title) && (mediaType.isEmpty || $0.resourceType == mediaType) }
         if values.isEmpty { Text("没有匹配的资源").font(.subheadline).foregroundStyle(.secondary) }
-        ForEach(values) { track in
-            HStack(spacing: 12) {
-                Image(systemName: resourceSymbol(track.resourceType)).font(.title3).foregroundStyle(.secondary).frame(width: 40, height: 44)
-                VStack(alignment: .leading, spacing: 5) {
-                    Button(track.title) { selected = track }.buttonStyle(.plain).font(.subheadline.weight(.semibold)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                    Text([resourceTypeName(track.resourceType), track.resourceSize.map(size), track.resourceSeeders.map { "\($0) 做种" }, track.resourceSources?.joined(separator: " · ")].compactMap { $0 }.joined(separator: " · ")).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
-                }
-                let saved = library.favorites.contains { $0.id == track.id }
-                Button { favorite(track, !saved) } label: { Image(systemName: saved ? "bookmark.fill" : "bookmark").frame(width: 32, height: 44) }.accessibilityLabel(saved ? "取消收藏" : "收藏").disabled(busy)
-                Button { if track.resourceTransport == "stream" { play(track.sourceTrackID, 0, 0) } else { download(track, "start") } } label: {
-                    Image(systemName: track.resourceTransport == "stream" ? "play.fill" : "arrow.down.to.line").frame(width: 32, height: 44)
-                }.accessibilityLabel(track.resourceTransport == "stream" ? "播放" : "下载").disabled(busy || working.contains(track.id))
-            }.padding(.vertical, 8)
-            Divider()
+        let rows = values.map { track in
+            ResourceHubTrackRow(track: track,
+                detail: [resourceTypeName(track.resourceType), track.resourceSize.map(size), track.resourceSeeders.map { "\($0) 做种" }, track.resourceSources?.joined(separator: " · ")].compactMap { $0 }.joined(separator: " · "),
+                saved: library.favorites.contains { $0.id == track.id }, busy: busy, downloading: working.contains(track.id),
+                open: { selected = track },
+                favorite: { favorite(track, !library.favorites.contains { $0.id == track.id }) },
+                primary: { if track.resourceTransport == "stream" { play(track.sourceTrackID, 0, 0) } else { download(track, "start") } })
         }
+        ForEach(rows) { row in row }
     }
     private var folderForm: some View {
         NavigationStack {
@@ -345,18 +358,22 @@ struct ResourceHubView: View {
     }
     private func search(more: Bool = false) {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        change("search", ["query": .string(query), "offset": .number(Double(more ? searchTracks?.count ?? 0 : 0)), "mediaType": .string(mediaType), "sort": .string(sort), "source": .string(searchSource), "hideNoSeeders": .bool(seededOnly)], append: more)
+        guard !busy else { return }
+        searchRevision += 1
+        let values: [String: PluginJSON] = ["query": .string(query), "offset": .number(Double(more ? searchTracks?.count ?? 0 : 0)), "mediaType": .string(mediaType), "sort": .string(sort), "source": .string(searchSource), "hideNoSeeders": .bool(seededOnly)]
+        searchTask = Task { await perform("search", values, append: more) }
     }
     private func play(_ resource: String, _ index: Int, _ position: Int64) { change("playFile", ["resourceId": .string(resource), "fileIndex": .number(Double(index))], resume: position) }
     private func change(_ action: String, _ values: [String: PluginJSON] = [:], append: Bool = false, resume: Int64 = 0) { Task { await perform(action, values, append: append, resume: resume) } }
     @MainActor private func perform(_ action: String = "snapshot", _ values: [String: PluginJSON] = [:], append: Bool = false, resume: Int64 = 0, background: Bool = false) async {
         guard !busy, !background || !refreshing && working.isEmpty else { return }
         let revision = downloadRevision
+        let queryRevision = searchRevision
         if background { refreshing = true } else { busy = true; error = nil }
-        defer { if background { refreshing = false } else { busy = false } }
+        defer { if background { refreshing = false } else if action != "search" || queryRevision == searchRevision { busy = false } }
         do {
             let result = try await source.resourceLibrary(action, values: values)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, action != "search" || queryRevision == searchRevision else { return }
             if background {
                 if revision == downloadRevision, let values = result.downloads { downloads = values }
                 return
@@ -365,7 +382,10 @@ struct ResourceHubView: View {
             if action == "createFolder" { folder = nil }
             if action == "createFolder" || action == "renameFolder" { folderEditor = false; folderResource = nil; renameID = nil; tab = 1; filter = "" }
             if action == "removeFolder" { folder = nil }
-            if let tracks = result.searchTracks { searchTracks = append ? (searchTracks ?? []) + tracks : tracks; searchMore = result.searchMore; searchTotal = result.searchTotal; sources = result.searchSources; warnings = result.warnings }
+            if let tracks = result.searchTracks {
+                searchTracks = append ? (searchTracks ?? []) + tracks : tracks; searchMore = result.searchMore; searchTotal = result.searchTotal; sources = result.searchSources; warnings = result.warnings
+                if action == "search", !append, values["query"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().hasPrefix("magnet:") == true, tracks.count == 1 { selected = tracks[0] }
+            }
             if let downloads = result.downloads { self.downloads = downloads }
             if let track = result.playable {
                 let queue = result.queue.isEmpty ? [track] : result.queue
@@ -373,6 +393,8 @@ struct ResourceHubView: View {
                 if resume > 0 { playback?.rememberPlaylist(source.manifest.id + "/resource/" + (track.resourceParentID ?? track.id), startingAt: resume) }
                 selected = nil
             }
-        } catch is CancellationError {} catch { self.error = error.localizedDescription }
+        } catch is CancellationError {} catch {
+            if !Task.isCancelled, action != "search" || queryRevision == searchRevision { self.error = error.localizedDescription }
+        }
     }
 }

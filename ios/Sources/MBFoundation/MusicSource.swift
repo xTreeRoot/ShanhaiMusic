@@ -4,7 +4,7 @@ import Foundation
 public struct Track: Identifiable, Equatable, Codable, Sendable {
     public let sourceID: String
     public let sourceTrackID: String
-    public let title: String
+    public var title: String
     public let artist: String
     public var artworkURL: URL?
     public let durationMilliseconds: Int64

@@ -9,14 +9,16 @@ struct ResourceHubDetail: View {
     let play: (String, Int, Int64) -> Void
     let saveFolder: (Track) -> Void
     let changed: () -> Void
+    let resolved: (ResourceDownload) -> Void
     @State private var state: ResourceDownload?
     @State private var error: String?
     @State private var busy = false
     @State private var favorite: Bool?
+    private var resolvedTrack: Track { state?.resolvedTrack(track) ?? track }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(track.title).font(.title3.bold())
+                Text(resolvedTrack.title).font(.title3.bold())
                 HStack {
                     Button((favorite ?? saved) ? "已收藏" : "收藏", systemImage: (favorite ?? saved) ? "bookmark.fill" : "bookmark") {
                         Task {
@@ -29,10 +31,14 @@ struct ResourceHubDetail: View {
                             do { _ = try await source.resourceLibrary("addToFolder", values: ["id": .string(folder.id), "resourceId": .string(track.sourceTrackID)]); changed() }
                             catch { self.error = error.localizedDescription }
                         } } }
-                        Button("保存为新目录") { saveFolder(track) }
+                        Button("保存为新目录") { saveFolder(resolvedTrack) }
                     }
                 }.buttonStyle(.plain).font(.subheadline)
                 HStack { Text("文件列表").font(.headline); Spacer(); Text("\(state?.files.count ?? 0) 个文件").font(.caption).foregroundStyle(.secondary) }
+                if let state, state.files.isEmpty, state.transport != "stream" {
+                    Text("正在连接资源节点，获取名称与文件列表。暂时没有节点响应时可稍后重新解析。").font(.subheadline).foregroundStyle(.secondary)
+                    Button("重新解析") { Task { await update("inspect") } }.disabled(busy)
+                }
                 ForEach(state?.files ?? []) { file in
                     ResourceHubFileRow(file: file, busy: busy, play: { play(track.sourceTrackID, file.index, 0) }, download: { Task { await update("start") } })
                 }
@@ -73,11 +79,15 @@ struct ResourceHubDetail: View {
                 }
             }
     }
-    private var downloadAction: String { ["downloading", "metadata"].contains(state?.state ?? "") ? "pause" : state?.state == "paused" ? "resume" : "start" }
-    private var downloadLabel: String { ["downloading", "metadata"].contains(state?.state ?? "") ? "暂停" : state?.state == "paused" ? "继续下载" : "下载全部" }
+    private var downloadAction: String { state?.state == "downloading" ? "pause" : state?.state == "paused" ? "resume" : "start" }
+    private var downloadLabel: String { state?.state == "downloading" ? "暂停" : state?.state == "paused" ? "继续下载" : "下载全部" }
     @MainActor private func update(_ action: String) async {
         guard !busy else { return }; busy = true; defer { busy = false }
-        do { state = try await source.resourceAction(id: track.sourceTrackID, action: action); error = nil }
+        do {
+            let value = try await source.resourceAction(id: track.sourceTrackID, action: action)
+            guard !Task.isCancelled else { return }
+            state = value; resolved(value); error = nil
+        }
         catch is CancellationError {} catch { self.error = error.localizedDescription }
     }
 }

@@ -40,6 +40,39 @@ final class MBiOSUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    @MainActor func testResourceMagnetMetadataAndLongPromiseSearch() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--plugin-demo", "--resource-library-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchEnvironment["MB_PLUGIN_RUNTIME_TRACE"] = "1"
+        app.launch()
+        selectTab("设置", app: app); app.buttons["settings-plugins"].tap()
+        XCTAssertTrue(app.buttons["安装"].waitForExistence(timeout: 10)); app.buttons["安装"].tap()
+        selectTab("发现", app: app)
+        let source = app.buttons["source-tab-fixture"]
+        XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
+        let field = app.textFields["关键词、磁力或媒体地址"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap()
+        field.typeText("magnet:?xt=urn:btih:1111111111111111111111111111111111111111\n")
+        XCTAssertTrue(app.buttons["重新解析"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["正在解析磁力信息…"].exists)
+        capture("资源库-磁力等待元数据", app: app)
+        app.buttons["重新解析"].tap()
+        XCTAssertTrue(app.staticTexts["真实资源名称"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["解析后的视频.mkv"].exists)
+        XCTAssertFalse(app.buttons["下载完成后可播放"].firstMatch.isEnabled)
+        capture("资源库-磁力解析后名称与文件", app: app)
+        app.buttons["完成"].tap()
+        capture("资源库-关闭详情后搜索结果", app: app)
+        XCTAssertTrue(app.buttons["真实资源名称"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["resource-clear-search"].tap()
+        XCTAssertTrue(app.buttons["历史关键词"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["resource-clear-search"].exists)
+        XCTAssertFalse(app.buttons["返回发现"].exists)
+        capture("资源库-一键清空搜索", app: app)
+    }
+
     @MainActor func testResourceLibrarySearchFoldersAndHistoryUndo() {
         continueAfterFailure = false
         let app = XCUIApplication()

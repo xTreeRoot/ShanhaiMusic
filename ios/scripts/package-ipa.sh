@@ -8,7 +8,8 @@ python3 scripts/build-vlc.py
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 task_artifacts="$task_root/.build/artifacts"
 mkdir -p "$task_artifacts" "$task_root/.build/logs"
-xcrun xcodebuild -project MBiOS.xcodeproj -scheme MBiOS -configuration Release \
+xcrun xcodebuild -project MBiOS.xcodeproj -scheme MBiOS -configuration Release -jobs 2 \
+    OTHER_SWIFT_FLAGS='$(inherited) -j2' COMPILER_INDEX_STORE_ENABLE=NO \
     -destination 'generic/platform=iOS' -derivedDataPath .build/DerivedData \
     CODE_SIGNING_ALLOWED=NO build > .build/logs/ios-release-build.log 2>&1
 task_app="$task_root/.build/DerivedData/Build/Products/Release-iphoneos/MB.app"

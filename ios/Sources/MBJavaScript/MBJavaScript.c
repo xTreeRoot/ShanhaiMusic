@@ -5,6 +5,10 @@
 #include <string.h>
 #include <time.h>
 #include <stdio.h>
+#if defined(__APPLE__)
+#include <mach/mach.h>
+#include <pthread.h>
+#endif
 
 struct MBJSRuntime {
     JSRuntime *runtime;
@@ -31,8 +35,21 @@ struct MBJSRuntime {
 static double execution_time(void) {
     // 每段 JS 计算按当前线程 CPU 用时限额，避免系统调度/同步宿主 IO 被误判为死循环。
     // 宿主仍独立限制整个异步调用的实际时长，并支持原子取消。
-    struct timespec now;
-    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &now) != 0) clock_gettime(CLOCK_MONOTONIC, &now);
+#if defined(__APPLE__)
+    // iOS 的 CLOCK_THREAD_CPUTIME_ID 在部分运行环境返回无效的时间值。
+    // 直接读取当前 Mach 线程的用户态与系统态 CPU 时间，不把调度等待计入预算。
+    thread_basic_info_data_t info = {0};
+    mach_msg_type_number_t count = THREAD_BASIC_INFO_COUNT;
+    if (thread_info(pthread_mach_thread_np(pthread_self()), THREAD_BASIC_INFO, (thread_info_t)&info, &count) == KERN_SUCCESS) {
+        return (double)info.user_time.seconds + info.system_time.seconds +
+               ((double)info.user_time.microseconds + info.system_time.microseconds) / 1e6;
+    }
+#else
+    struct timespec cpu = {0};
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu) == 0) return (double)cpu.tv_sec + (double)cpu.tv_nsec / 1e9;
+#endif
+    struct timespec now = {0};
+    clock_gettime(CLOCK_MONOTONIC, &now);
     return (double)now.tv_sec + (double)now.tv_nsec / 1e9;
 }
 static int interrupt(JSRuntime *rt, void *opaque) {
@@ -223,7 +240,11 @@ int mbjs_poll(MBJSRuntime *r, int milliseconds) {
     JSContext *ctx = NULL;
     int jobs = 0;
     while (JS_IsJobPending(r->runtime)) {
-        if (++jobs > 4096 || interrupt(r->runtime, r)) { result(r, "JavaScript execution budget exceeded"); return -1; }
+        if (atomic_load(&r->cancelled)) { result(r, "JavaScript execution cancelled"); return -1; }
+        // 微任务数量用于让出执行机会，不代表插件死循环。保留队列，宿主稍后继续；
+        // 单个同步任务仍受 interrupt 的 CPU 限额，整个调用仍受宿主超时和取消约束。
+        if (jobs >= 512 || execution_time() >= r->deadline) return 0;
+        jobs++;
         if (JS_ExecutePendingJob(r->runtime, &ctx) < 0) return exception(r);
     }
     JSPromiseStateEnum state = JS_PromiseState(r->context, r->pending);
