@@ -63,6 +63,11 @@
         </service>
         <service android:name=".account.QrSignInService" android:exported="false"
             android:foregroundServiceType="shortService" />
+        <provider android:name=".storage.ResourceDocumentsProvider"
+            android:authorities="${applicationId}.downloads" android:exported="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS" android:grantUriPermissions="true">
+            <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER" /></intent-filter>
+        </provider>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

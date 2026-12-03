@@ -76,6 +76,7 @@ import org.json.JSONObject
                     Text(when (status) { "downloading", "metadata" -> "暂停下载"; "paused" -> "继续下载"; else -> "下载全部" })
                 }
             }
+            if (state?.optString("savePath")?.isNotBlank() == true) ResourceStorageButton(source, state!!)
             TextButton(onClick = { scope.launch { update("status") } }, enabled = !busy) { Text("刷新文件 / 进度") }
         }
     }

@@ -130,14 +130,23 @@ import java.util.Date
         while (tab == 3) { perform("downloads"); delay(2000) }
     }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(20.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("RESOURCE LIBRARY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(if (tab == 0) (source.manifest.name ?: "资源库") else tabs[tab], style = MaterialTheme.typography.headlineSmall)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (index in 0..3) {
+                val selectedTab = tab == index
+                Column(Modifier.weight(1f)) {
+                    TextButton(onClick = { tab = index; filter = ""; mediaType = ""; change(if (index == 3) "downloads" else "snapshot") },
+                        modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = if (selectedTab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)) {
+                        Text(tabs[index], style = MaterialTheme.typography.labelLarge)
+                    }
+                    HorizontalDivider(thickness = 2.dp, color = if (selectedTab) MaterialTheme.colorScheme.primary else Color.Transparent)
+                }
             }
-            IconButton(onClick = { tab = 4; filter = ""; mediaType = ""; change("snapshot") }) { Icon(painterResource(R.drawable.ic_library_recent), "观看历史") }
-            IconButton(onClick = { renameId = null; folderName = ""; folderUrl = ""; folderResource = null; editFolder = true }) { Icon(Icons.Outlined.Add, "新建目录") }
+            IconButton(onClick = { tab = 4; filter = ""; mediaType = ""; change("snapshot") }, modifier = Modifier.size(40.dp)) { Icon(painterResource(R.drawable.ic_library_recent), "观看历史") }
+            IconButton(onClick = { renameId = null; folderName = ""; folderUrl = ""; folderResource = null; editFolder = true }, modifier = Modifier.size(40.dp)) { Icon(Icons.Outlined.Add, "新建目录") }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+        Spacer(Modifier.height(14.dp))
         OutlinedTextField(value = if (tab == 0) query else filter, onValueChange = { if (tab == 0) query = it else filter = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
             shape = RoundedCornerShape(12.dp),
@@ -255,13 +264,6 @@ import java.util.Date
                     }
                     if (entries.isEmpty()) item { Text("暂无观看记录") }
                 }
-            }
-        }
-        NavigationBar {
-            val navigationIcons = listOf(painterResource(R.drawable.ic_library_recent), painterResource(R.drawable.ic_folder), painterResource(R.drawable.ic_bookmark), painterResource(R.drawable.ic_download))
-            (0..3).forEach { index ->
-                NavigationBarItem(selected = tab == index, onClick = { tab = index; filter = ""; mediaType = ""; change(if (index == 3) "downloads" else "snapshot") },
-                    icon = { Icon(navigationIcons[index], "资源" + tabs[index]) }, label = { Text(tabs[index]) })
             }
         }
     }

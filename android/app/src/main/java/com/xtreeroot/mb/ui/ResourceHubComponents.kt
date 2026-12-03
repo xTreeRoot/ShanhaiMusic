@@ -42,8 +42,8 @@ internal fun resourceStateLabel(state: String) = when (state) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         folders.chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             row.forEach { folder ->
-                OutlinedCard(onClick = { open(folder) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedCard(onClick = { open(folder) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(painterResource(R.drawable.ic_folder), null, tint = MaterialTheme.colorScheme.primary)
                         Text(folder.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${folder.resources.size} 条资源", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -55,15 +55,17 @@ internal fun resourceStateLabel(state: String) = when (state) {
     }
 }
 @Composable internal fun ResourceHistoryRow(entry: ResourcePlaybackEntry, busy: Boolean, play: () -> Unit, remove: (() -> Unit)?) {
-    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(resourceMediaIcon(entry.track.resourceType), null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(entry.track.title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
                 Text("${resourceTime(entry.position)} / ${resourceTime(entry.duration)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (entry.duration > 0) LinearProgressIndicator(progress = { (entry.position.toFloat() / entry.duration).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(3.dp))
             }
-            IconButton(onClick = play, enabled = !busy) { Icon(Icons.Outlined.PlayArrow, if (entry.resumePosition > 0) "继续播放" else "再次播放") }
+            OutlinedButton(onClick = play, enabled = !busy, contentPadding = PaddingValues(10.dp,6.dp)) {
+                Icon(Icons.Outlined.PlayArrow, null, Modifier.size(16.dp)); Text(if (entry.resumePosition > 0) "继续观看" else "再次播放",style = MaterialTheme.typography.labelMedium)
+            }
             if (remove != null) IconButton(onClick = remove, enabled = !busy) { Icon(Icons.Outlined.Close, "删除观看记录") }
         }
     }
@@ -143,8 +145,19 @@ internal fun resourceStateLabel(state: String) = when (state) {
                 }
             }, enabled = !busy) { Text(when (state.optString("state")) { "complete" -> "文件"; "paused" -> "继续"; "downloading", "metadata" -> "暂停"; else -> "重试" }) }
         }
+        if (state.optString("savePath").isNotBlank()) ResourceStorageButton(source, state)
         error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
     }
 }
 private fun resourceTime(ms: Long) = "%02d:%02d".format(ms / 60_000, ms / 1_000 % 60)
+
+@Composable internal fun ResourceStorageButton(source: PluginSource, state: JSONObject) {
+    val context = LocalContext.current
+    var error by remember(source, state.optString("id")) { mutableStateOf<String?>(null) }
+    TextButton(onClick = {
+        runCatching { com.xtreeroot.mb.storage.ResourceDocumentsProvider.openFolder(context, source.id, state.optString("savePath")) }
+            .onFailure { error = it.message ?: "无法打开系统文件应用" }
+    }) { Icon(painterResource(R.drawable.ic_folder), null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("在文件中显示") }
+    error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+}

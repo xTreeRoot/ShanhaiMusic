@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import org.json.JSONObject
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +39,8 @@ class ResourceLibraryDeviceTest {
     @Test fun historySearchFileReadinessFoldersAndPlaybackHistoryUndo() = runBlocking {
         enableWindows()
         val id = "resource-ui-${UUID.randomUUID()}"
+        val storage = File(app.filesDir, "plugins/data/$id/torrent/downloads/验收下载").apply { mkdirs() }
+        File(storage,"storage-check.txt").writeText("System storage regression")
         val candidate = app.plugins.prepareArchive { archive -> ZipOutputStream(archive.outputStream()).use { zip ->
             val script = """
                 const track={id:'resource',name:'混合资源验收',resourceType:'mixed'};
@@ -54,7 +57,7 @@ class ResourceLibraryDeviceTest {
                   return result;
                 }
                 export function resourceAction({action}){if(action==='pause')state='paused';if(action==='resume'||action==='start')state='downloading';return {id:'resource',state,progress:.5,downloadRate:1024,files:[{index:0,name:'未完成视频.mkv',mediaType:'video',size:100,downloaded:50},{index:1,name:'原声音乐.flac',mediaType:'music',size:50,downloaded:0},{index:2,name:'封面.jpg',mediaType:'image',size:10,downloaded:0}]};}
-            """.trimIndent()
+            """.trimIndent().replace("progress:.5,", "savePath:${JSONObject.quote(storage.absolutePath)},progress:.5,")
             for ((name, content) in listOf("plugin.json" to """{"id":"$id","name":"资源库验收","version":"1.0.0","main":"index.js"}""", "index.js" to script)) {
                 zip.putNextEntry(ZipEntry(name)); zip.write(content.toByteArray()); zip.closeEntry()
             }
@@ -82,6 +85,14 @@ class ResourceLibraryDeviceTest {
             await("原声音乐.flac"); await("封面.jpg")
             tapResourceTab("下载"); await("暂停"); tap("暂停"); await("继续"); tap("继续"); await("暂停")
             tap("全部暂停"); await("继续"); capture("android-resource-download-controls.png")
+            tap("在文件中显示"); await("storage-check.txt"); capture("android-resource-system-files.png")
+            repeat(6) {
+                if (nodes("继续").isEmpty()) {
+                    instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                    delay(250)
+                }
+            }
+            await("继续")
             tapResourceTab("收藏"); await("混合资源验收")
             // 横向标签栏在窄屏上需要滚动，按可访问的滚动操作露出观看历史。
             repeat(3) {
@@ -100,7 +111,30 @@ class ResourceLibraryDeviceTest {
         } finally {
             withContext(Dispatchers.Main) { activity?.finish() }
             app.plugins.installed().filter { it.id == id }.forEach { app.plugins.remove(it) }; app.refreshPlugins()
+            storage.parentFile?.parentFile?.parentFile?.takeIf { it.name == id }?.deleteRecursively()
         }
+    }
+
+    @Test fun systemFilesProviderStaysInsideDownloadsAndDoesNotAllowWrites() {
+        val id = "resource-files-" + UUID.randomUUID()
+        val data = File(app.filesDir,"plugins/data/$id").apply { mkdirs() }
+        val folder = File(data,"torrent/downloads/task").apply { mkdirs() }
+        val visible = File(folder,"public.txt").apply { writeText("download only") }
+        val privateFile = File(data,"storage.json").apply { writeText("private state") }
+        try {
+            val provider = com.xtreeroot.mb.storage.ResourceDocumentsProvider
+            val uri = android.provider.DocumentsContract.buildDocumentUri(app.packageName + ".downloads", "$id:task/public.txt")
+            assertEquals("download only", app.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() })
+            assertTrue(runCatching { app.contentResolver.openOutputStream(uri)?.close() }.isFailure)
+            assertTrue(runCatching { provider.folderUri(app,id,data.absolutePath) }.isFailure)
+            val escape = android.provider.DocumentsContract.buildDocumentUri(app.packageName + ".downloads", "$id:../../storage.json")
+            assertTrue(runCatching { app.contentResolver.openInputStream(escape)?.close() }.isFailure)
+            val alias = File(folder,"alias")
+            java.nio.file.Files.createSymbolicLink(alias.toPath(), privateFile.toPath())
+            val aliasUri = android.provider.DocumentsContract.buildDocumentUri(app.packageName + ".downloads", "$id:task/alias")
+            assertTrue(runCatching { app.contentResolver.openInputStream(aliasUri)?.close() }.isFailure)
+            assertEquals("download only", visible.readText()); assertEquals("private state", privateFile.readText())
+        } finally { data.deleteRecursively() }
     }
 
     @Test fun nativeVlcDecodesSeeksAndKeepsItsSurfaceAcrossFullscreen() = runBlocking {
