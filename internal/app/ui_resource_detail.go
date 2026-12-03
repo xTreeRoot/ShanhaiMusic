@@ -71,6 +71,9 @@ func (a *app) resourceHubDetails(c *ui.Context, lib *library) {
 		for _, file := range state.Files {
 			a.resourceFileRow(c.Key(file.Index), lib, d.track, file)
 		}
+		if state.SavePath != "" && state.State != "complete" {
+			ui.Button(c, T("Open download folder")).OnClick(func() { a.revealResourceStorage(lib, state.SavePath) })
+		}
 		if state.Transport != "stream" {
 			ui.Progress(c, state.Progress).Margin(16, 0, 8, 0)
 			ui.Text(c, fmt.Sprintf("%s · %.1f%% · %s/s", resourceStatus(state.State), state.Progress*100, resourceSize(state.DownloadRate))).FontSize(12).TextColor(a.pal.muted)

@@ -391,3 +391,32 @@ func TestResourceLibraryNarrowDetailsUseOverlayAndKeepSearch(t *testing.T) {
 		t.Fatal("closing overlay discarded search context")
 	}
 }
+
+func TestResourceLibraryRevealsActualDownloadDirectory(t *testing.T) {
+	a, lib := populatedResourceLibrary(t)
+	ch := posts(a)
+	folder := t.TempDir()
+	source := lib.src.(*resourceLibraryFixture)
+	source.states["resource"].State = "complete"
+	source.states["resource"].SavePath = folder
+	opened := make(chan string, 1)
+	a.revealResourceDirectory = func(path string) error { opened <- path; return nil }
+	tt := ui.NewTester(a.view, 1180, 800)
+	settled(tt)
+	if err := tt.Click("Downloads"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool { return !lib.resourceHub.busy && len(lib.resourceHub.downloads) > 0 })
+	settled(tt)
+	if err := tt.Click("Open download folder"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got := wait(t, opened, "system folder request"); got != folder {
+		t.Fatalf("opened %q instead of storage folder", got)
+	}
+	if lib.resourceHub.selected != "" || lib.resourceHub.tab != 3 {
+		t.Fatal("folder action navigated to plugin details instead of system storage")
+	}
+}

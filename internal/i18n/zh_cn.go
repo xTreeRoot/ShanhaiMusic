@@ -2,13 +2,14 @@ package i18n
 
 // zhCN is the app's text in Simplified Chinese, by its English.
 var zhCN = map[string]string{
-	"Music":            "音乐",
-	"Open files":       "打开文件",
-	"Pause all":        "全部暂停",
-	"%d tasks":         "%d 个任务",
-	"Not downloaded":   "未下载",
-	"Files":            "文件",
-	"Resource details": "资源详情",
+	"Download folder unavailable": "下载目录暂不可用，请刷新后重试",
+	"Music":                       "音乐",
+	"Open files":                  "打开文件",
+	"Pause all":                   "全部暂停",
+	"%d tasks":                    "%d 个任务",
+	"Not downloaded":              "未下载",
+	"Files":                       "文件",
+	"Resource details":            "资源详情",
 	"All resource files will be saved in this folder": "整条资源的全部文件将保存在此目录",
 	"No matching files":       "没有匹配的文件",
 	"No folders yet":          "还没有目录",
