@@ -86,6 +86,12 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 			}
 			if result.Downloads != nil && revision == h.downloadRevision {
 				h.downloads = result.Downloads
+				for _, entry := range result.Downloads {
+					if data := lib.resources[entry.Resource.ID]; data != nil && !data.inFlight {
+						state := entry.State
+						data.state = &state
+					}
+				}
 			}
 
 			if result.Playable != nil {

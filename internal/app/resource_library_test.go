@@ -363,6 +363,10 @@ func TestResourceLibraryChineseFrames(t *testing.T) {
 		tt := ui.NewTester(a.view, width, 900)
 		settled(tt)
 		saveFrame(t, dir, fmt.Sprintf("resource-discover-zh-%d.png", width), tt.Image())
+		a.resourceTab(lib, 2)
+		until(t, ch, func() bool { return !lib.resourceHub.busy })
+		settled(tt)
+		saveFrame(t, dir, fmt.Sprintf("resource-favorites-zh-%d.png", width), tt.Image())
 		a.openResourceFolder(lib, lib.resourceHub.snapshot.Folders[0])
 		tt.Frame()
 		until(t, ch, func() bool { return lib.resources["resource"] != nil && lib.resources["resource"].state != nil })
@@ -445,6 +449,7 @@ func TestResourceLibraryPollKeepsLayoutAndTaskRemovalPersists(t *testing.T) {
 	until(t, ch, func() bool { return !lib.resourceHub.refreshing && len(lib.resourceHub.downloads) == 2 })
 	settled(tt)
 	track := lib.resourceHub.downloads[0].Resource
+	lib.resources[track.ID] = &resourceData{track: track, state: &music.ResourceState{Progress: -1}}
 	before, ok := tt.Find(track.Name)
 	if !ok {
 		t.Fatal("download row missing")
@@ -466,6 +471,9 @@ func TestResourceLibraryPollKeepsLayoutAndTaskRemovalPersists(t *testing.T) {
 	}
 	close(release)
 	until(t, ch, func() bool { return !lib.resourceHub.refreshing })
+	if lib.resources[track.ID].state.Progress < 0 {
+		t.Fatal("background poll did not update the open detail state")
+	}
 	source.downloadsStarted = nil
 	source.downloadsWait = nil
 	// Keep one row so its removal button is uniquely addressable.
