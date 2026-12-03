@@ -15,31 +15,32 @@ func (a *app) resourceHubPage(c *ui.Context) {
 	ui.Row(c.Key("resource-hub")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			a.scrollPage(c, func() {
-				a.heading(c, lib.name(), "")
-				if segmented(c.Key("resource-tabs"), &h.tab, T("Discover"), T("Folders"), T("Favorites"), T("Downloads"), T("Watch history")) {
-					h.filter = ""
-					h.media = 0
-					action := "snapshot"
-					if h.tab == 3 {
-						action = "downloads"
-					}
-					a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: action}, 0)
-				}
-				ui.Row(c).Gap(8).Margin(16, 0).Children(func() {
-					if h.tab == 0 {
-						ui.TextInput(c.Key("resource-query"), &h.query).Grow(1).MinWidth(0).Placeholder(T("Keyword, magnet or HTTPS media URL")).Label(T("Search resources")).OnSubmit(func() { a.searchResources(lib, false) })
-						ui.Button(c, T("Search")).Disabled(h.busy).OnClick(func() { a.searchResources(lib, false) })
-					} else {
-						ui.TextInput(c.Key("library-filter"), &h.filter).Grow(1).Placeholder(T("Search this page")).Label(T("Search this page"))
-						ui.Button(c, T("Refresh")).Disabled(h.busy).OnClick(func() {
-							action := "snapshot"
-							if h.tab == 3 {
-								action = "downloads"
-							}
-							a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: action}, 0)
-						})
+				ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+					ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
+						ui.Text(c, "RESOURCE LIBRARY").FontSize(10).FontWeight(600).TextColor(a.pal.muted)
+						title := lib.name()
+						if h.tab > 0 {
+							title = T([]string{"Discover", "Folders", "Favorites", "Downloads", "Watch history"}[h.tab])
+						}
+						ui.Text(c, title).FontSize(28).FontWeight(700)
+					})
+					iconButton(c.Key("watch-history"), iconCalendar, 20, a.pal.muted, T("Watch history")).OnClick(func() { a.resourceTab(lib, 4) })
+					pillButton(c.Key("new-folder"), iconPlus, T("Create folder"), a.pal.hover, a.pal.text).OnClick(func() { a.resourceFolderEditor(lib, nil, nil) })
+				})
+				ui.Row(c).Gap(22).Margin(18, 0).Border(1, a.pal.hairline).BorderWidth(0, 0, 1, 0).Children(func() {
+					for i, title := range []string{"Discover", "Folders", "Favorites", "Downloads"} {
+						label := T(title)
+						b := ui.ButtonBase(c.Key(title)).Padding(0, 0, 12, 0).Label(label)
+						color := a.pal.muted
+						if h.tab == i {
+							color = a.pal.accent
+							b.Border(2, color).BorderWidth(0, 0, 2, 0)
+						}
+						b.Children(func() { ui.Text(c, label).FontSize(14).FontWeight(600).TextColor(color) })
+						b.OnClick(func() { a.resourceTab(lib, i) })
 					}
 				})
+				a.resourceSearchBar(c, lib)
 				if h.busy {
 					ui.Spinner(c)
 				}
@@ -55,190 +56,253 @@ func (a *app) resourceHubPage(c *ui.Context) {
 				case 1:
 					a.resourceFolders(c, lib)
 				case 2:
+					a.resourceTypeFilters(c, lib, false)
 					a.resourceTrackList(c, lib, h.snapshot.Favorites)
 				case 3:
-					for _, entry := range h.downloads {
-						if resourceMatches(entry.Resource, h.filter) {
-							a.resourceHubRow(c.Key(entry.Resource.ID), lib, entry.Resource)
-							ui.Progress(c, entry.State.Progress)
-							ui.Text(c, fmt.Sprintf("%s · %.1f%% · %s/s", resourceStatus(entry.State.State), entry.State.Progress*100, resourceSize(entry.State.DownloadRate))).FontSize(12).TextColor(a.pal.muted)
-						}
-					}
-					if len(h.downloads) == 0 {
-						a.empty(c, T("No downloads yet"))
-					}
+					a.resourceDownloads(c, lib)
 				case 4:
 					a.resourceHistory(c, lib)
-				}
-				if h.selected != "" && width < 1180 {
-					a.resourceHubDetails(c, lib)
 				}
 			})
 		})
 		if h.selected != "" && width >= 1180 {
 			top, bottom := a.insets(c)
-			ui.Scroll(c.Key("resource-detail")).Width(350).Shrink(0).Padding(top+pageGap, 16, bottom+32, 16).ScrollbarInsets(top, 0, bottom, 0).Children(func() { a.resourceHubDetails(c, lib) })
+			ui.Scroll(c.Key("resource-detail")).Width(350).Shrink(0).Border(1, a.pal.hairline).BorderWidth(0, 0, 0, 1).Padding(top+pageGap, 20, bottom+32, 20).ScrollbarInsets(top, 0, bottom, 0).Children(func() { a.resourceHubDetails(c, lib) })
+		}
+	})
+	if width < 1180 {
+		open := h.selected != ""
+		ui.DialogBase(c.Key("resource-detail-dialog"), &open, func(backdrop, panel ui.Element) {
+			backdrop.Background(ui.RGBA(0, 0, 0, .3))
+			panel.Width(min(float32(520), width-40)).MaxHeight(650).Padding(22).Radius(18).Background(a.pal.bg)
+			ui.Scroll(c).Children(func() { a.resourceHubDetails(c, lib) })
+		})
+		if !open {
+			h.selected = ""
+		}
+	}
+	a.resourceDialogs(c, lib)
+}
+
+func (a *app) resourceTab(lib *library, tab int) {
+	h := lib.resourceHub
+	h.tab, h.filter, h.media, h.selected = tab, "", 0, ""
+	action := "snapshot"
+	if tab == 3 {
+		action = "downloads"
+	}
+	a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: action}, 0)
+}
+
+func (a *app) resourceSearchBar(c *ui.Context, lib *library) {
+	h := lib.resourceHub
+	ui.Row(c).Padding(8).Gap(10).Radius(12).Border(1, a.pal.hairline).AlignItems(ui.Center).Margin(0, 0, 10, 0).Children(func() {
+		ui.Icon(c, iconSearch).Size(18, 18).TextColor(a.pal.muted)
+		if h.tab == 0 {
+			ui.TextInput(c.Key("resource-query"), &h.query).Grow(1).MinWidth(0).Placeholder(T("Keyword, magnet or HTTPS media URL")).Label(T("Search resources")).OnSubmit(func() { a.searchResources(lib, false) })
+			ui.PrimaryButton(c, T("Search")).Disabled(h.busy).OnClick(func() { a.searchResources(lib, false) })
+		} else {
+			scope := []string{"", "Search folder files", "Search favorites", "Search downloads", "Search watch history"}[h.tab]
+			ui.TextInput(c.Key("library-filter"), &h.filter).Grow(1).MinWidth(0).Placeholder(T(scope)).Label(T(scope))
+			iconButton(c, iconRepeat, 18, a.pal.muted, T("Refresh")).Disabled(h.busy).OnClick(func() {
+				if h.tab == 1 {
+					for _, f := range h.snapshot.Folders {
+						if f.ID == h.folderID {
+							a.openResourceFolder(lib, f)
+							return
+						}
+					}
+				}
+				action := "snapshot"
+				if h.tab == 3 {
+					action = "downloads"
+				}
+				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: action}, 0)
+			})
+		}
+	})
+}
+
+func (a *app) resourceTypeFilters(c *ui.Context, lib *library, search bool) {
+	h := lib.resourceHub
+	ui.Row(c).Gap(6).Wrap().Margin(8, 0).Children(func() {
+		labels := []string{"All", "Music", "Video", "Mixed", "Other"}
+		if h.tab == 4 {
+			labels = labels[:3]
+		}
+		if h.tab == 1 {
+			labels[3] = "Image"
+		}
+		for i, label := range labels {
+			bg, fg := a.pal.hover, a.pal.muted
+			if h.media == i {
+				bg, fg = a.pal.accent.Mix(a.pal.bg, .9), a.pal.accent
+			}
+			pillButton(c.Key(label), nil, T(label), bg, fg).OnClick(func() {
+				h.media = i
+				if search {
+					a.searchResources(lib, false)
+				}
+			})
 		}
 	})
 }
 
 func (a *app) resourceDiscover(c *ui.Context, lib *library) {
 	h := lib.resourceHub
-	ui.Row(c).Gap(8).Children(func() {
-		if i, changed := choice(c, "resource-kind", T("Media type"), []string{"All", "Music", "Video", "Mixed", "Other"}, h.media); changed {
-			h.media = i
-			a.searchResources(lib, false)
-		}
-		if i, changed := choice(c, "resource-sort", T("Sort"), []string{"Seeders", "Size", "Name"}, h.sort); changed {
-			h.sort = i
-			a.searchResources(lib, false)
-		}
-	})
-	ui.Row(c).Gap(8).Margin(8, 0).Children(func() {
-		sources := []string{"all"}
-		if h.result != nil {
+	if h.result != nil {
+		ui.Button(c, T("Back to discover")).OnClick(func() { h.result = nil })
+		a.resourceTypeFilters(c, lib, true)
+		ui.Row(c).Gap(8).Wrap().Children(func() {
+			if i, changed := choice(c, "resource-sort", T("Sort"), []string{"Seeders", "Size", "Name"}, h.sort); changed {
+				h.sort = i
+				a.searchResources(lib, false)
+			}
+			sources := []string{"all"}
 			for _, s := range h.result.ResourceSources {
 				sources = append(sources, s.Name)
 			}
-		}
-		if h.source == "" {
-			h.source = "all"
-		}
-		if ui.Select(c.Key("search-source"), &h.source, sources).Label(T("Source")).Changed() {
-			a.searchResources(lib, false)
-		}
-		if ui.Checkbox(c.Key("seeded-only"), &h.hideEmpty, T("Hide zero seeders")).Changed() {
-			a.searchResources(lib, false)
-		}
-	})
-	if h.result != nil {
-		ui.Button(c, T("Back to discover")).OnClick(func() { h.result = nil })
+			if h.source == "" {
+				h.source = "all"
+			}
+			if ui.Select(c.Key("search-source"), &h.source, sources).Label(T("Source")).Changed() {
+				a.searchResources(lib, false)
+			}
+			if ui.Checkbox(c.Key("seeded-only"), &h.hideEmpty, T("Hide zero seeders")).Changed() {
+				a.searchResources(lib, false)
+			}
+		})
 		for _, warning := range h.result.Warnings {
-			ui.Text(c, warning).FontSize(12).TextColor(a.pal.muted)
+			ui.Text(c, warning).FontSize(12).TextColor(a.pal.muted).MaxLines(3)
 		}
-		ui.Text(c, fmt.Sprintf("%d / %d", len(h.result.Tracks), h.result.Total)).FontSize(12).TextColor(a.pal.muted)
+		ui.Text(c, fmt.Sprintf("%d / %d", len(h.result.Tracks), h.result.Total)).FontSize(12).TextColor(a.pal.muted).Margin(10, 0)
 		a.resourceTrackList(c, lib, h.result.Tracks)
 		if h.result.More {
 			ui.Button(c, T("Load more")).Disabled(h.busy).OnClick(func() { a.searchResources(lib, true) })
 		}
 		return
 	}
-	a.section(c, T("Search history"))
-	ui.Button(c, T("Clear search history")).Disabled(h.busy || len(h.snapshot.SearchHistory) == 0).OnClick(func() { a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "clearSearchHistory"}, 0) })
-	for _, entry := range h.snapshot.SearchHistory {
-		ui.Row(c.Key(entry.ID)).Gap(8).Padding(6).Children(func() {
-			ui.Button(c, entry.Label).Grow(1).OnClick(func() { h.query = entry.Query; a.searchResources(lib, false) })
-			ui.Button(c, T("Remove")).Disabled(h.busy).OnClick(func() {
-				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "removeSearchHistory", ID: entry.ID}, 0)
-			})
-		})
+	ui.Row(c).Gap(8).Wrap().Margin(0, 0, 16, 0).Children(func() {
+		ui.Text(c, T("Search history")).FontSize(12).TextColor(a.pal.muted)
+		for _, entry := range h.snapshot.SearchHistory[:min(3, len(h.snapshot.SearchHistory))] {
+			label := entry.Label
+			if len([]rune(label)) > 24 {
+				label = string([]rune(label)[:24]) + "…"
+			}
+			pillButton(c.Key(entry.ID), nil, label, a.pal.hover, a.pal.muted).OnClick(func() { h.query = entry.Query; a.searchResources(lib, false) })
+		}
+		iconButton(c, iconMore, 18, a.pal.muted, T("Manage search history")).OnClick(func() { h.historyEditor = true })
+	})
+	if len(h.snapshot.PlaybackHistory) > 0 {
+		a.resourceSection(c, T("Continue watching"), T("Watch history"), func() { a.resourceTab(lib, 4) })
+		a.resourceHistoryRow(c, lib, h.snapshot.PlaybackHistory[0], false)
 	}
-	a.section(c, T("Folders"))
-	for _, folder := range h.snapshot.Folders {
-		ui.Button(c.Key(folder.ID), fmt.Sprintf("%s · %d", folder.Name, len(folder.Resources))).OnClick(func() { h.tab = 1; h.folderID = folder.ID; h.folderName = folder.Name })
-	}
-	a.section(c, T("Recently saved"))
-	a.resourceTrackList(c, lib, h.snapshot.Favorites[:min(5, len(h.snapshot.Favorites))])
+	a.resourceSection(c, T("My folders"), T("All folders"), func() { a.resourceTab(lib, 1); h.folderID = "" })
+	a.resourceFolderTiles(c, lib, h.snapshot.Folders[:min(3, len(h.snapshot.Folders))])
+	a.resourceSection(c, T("Recently saved"), T("All favorites"), func() { a.resourceTab(lib, 2) })
+	a.resourceTrackList(c, lib, h.snapshot.Favorites[:min(2, len(h.snapshot.Favorites))])
+}
+
+func (a *app) resourceSection(c *ui.Context, title, action string, click func()) {
+	ui.Row(c).AlignItems(ui.Center).Margin(20, 0, 10, 0).Children(func() {
+		ui.Text(c, title).FontSize(17).FontWeight(650).Grow(1)
+		ui.ButtonBase(c).Label(action).OnClick(click).Children(func() { ui.Text(c, action).FontSize(12).TextColor(a.pal.muted) })
+	})
 }
 
 func resourceMatches(track music.Track, query string) bool {
-	return strings.Contains(strings.ToLower(track.Name), strings.ToLower(query))
+	return strings.Contains(strings.ToLower(track.Name), strings.ToLower(strings.TrimSpace(query)))
+}
+func resourceTypeMatches(kind string, media int) bool {
+	return media == 0 || kind == []string{"", "music", "video", "mixed", "other"}[media]
 }
 func (a *app) resourceTrackList(c *ui.Context, lib *library, tracks []music.Track) {
-	count := 0
+	h, count := lib.resourceHub, 0
 	for _, track := range tracks {
-		if resourceMatches(track, lib.resourceHub.filter) {
+		if resourceMatches(track, h.filter) && resourceTypeMatches(track.ResourceType, h.media) {
 			a.resourceHubRow(c.Key(track.ID), lib, track)
 			count++
 		}
 	}
 	if count == 0 {
 		a.empty(c, T("No matching resources"))
+		if h.tab == 2 && strings.TrimSpace(h.filter) != "" {
+			ui.Button(c, T("Search this on the web")).OnClick(func() { h.query = h.filter; h.filter = ""; h.media = 0; h.tab = 0; a.searchResources(lib, false) })
+		}
 	}
 }
 
+func resourceIcon(kind string) *ui.SVG {
+	switch kind {
+	case "music":
+		return iconNote
+	case "video":
+		return iconMV
+	case "image":
+		return iconAlbum
+	default:
+		return iconFolder
+	}
+}
+func resourceKind(kind string) string {
+	switch kind {
+	case "music":
+		return T("Music")
+	case "video":
+		return T("Video")
+	case "mixed":
+		return T("Mixed")
+	case "image":
+		return T("Image")
+	default:
+		return T("Other")
+	}
+}
 func (a *app) resourceHubRow(c *ui.Context, lib *library, track music.Track) {
 	h := lib.resourceHub
-	ui.Column(c).Padding(12).Gap(6).Radius(10).Background(a.pal.hover).Margin(4, 0).Children(func() {
-		ui.Button(c, track.Name).AlignSelf(ui.Stretch).OnClick(func() { a.openResource(track) })
-		parts := []string{track.ResourceType}
-		if track.ResourceSize != nil {
-			parts = append(parts, resourceSize(*track.ResourceSize))
-		}
-		if track.ResourceSeeders != nil {
-			parts = append(parts, fmt.Sprintf("%s %d", T("Seeders"), *track.ResourceSeeders))
-		}
-		parts = append(parts, track.ResourceSources...)
-		ui.Text(c, strings.Join(parts, " · ")).FontSize(12).TextColor(a.pal.muted).MaxLines(2)
-		ui.Row(c).Gap(8).Wrap().Children(func() {
-			liked := false
-			for _, saved := range h.snapshot.Favorites {
-				if saved.ID == track.ID {
-					liked = true
-				}
+	ui.Row(c).Padding(12, 0).Gap(12).AlignItems(ui.Center).Border(1, a.pal.hairline).BorderWidth(0, 0, 1, 0).Children(func() {
+		ui.Box(c).Size(42, 42).Radius(10).Background(a.pal.hover).Center().Children(func() { ui.Icon(c, resourceIcon(track.ResourceType)).Size(21, 21).TextColor(a.pal.muted) })
+		ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
+			ui.ButtonBase(c).Justify(ui.Start).Label(track.Name).OnClick(func() { a.openResource(track) }).Children(func() { ui.Text(c, track.Name).FontSize(14).FontWeight(600).MaxLines(2) })
+			parts := []string{resourceKind(track.ResourceType)}
+			if track.ResourceSize != nil {
+				parts = append(parts, resourceSize(*track.ResourceSize))
 			}
-			label := T("Favorite")
-			if liked {
-				label = T("Unfavorite")
+			if track.ResourceSeeders != nil {
+				parts = append(parts, fmt.Sprintf("%s %d", T("Seeders"), *track.ResourceSeeders))
 			}
-			ui.Button(c, label).Disabled(h.busy).OnClick(func() { a.setLikeIn(lib, &track, !liked) })
-			if track.ResourceTransport != "stream" {
-				ui.Button(c, T("Download locally")).OnClick(func() { a.beginResourceDownload(lib, track) })
-			}
-			ui.Button(c, T("Save as folder")).OnClick(func() { h.folderName = track.Name; h.folderTarget = track.ID; h.folderID = ""; h.tab = 1 })
-			if h.tab == 1 && h.folderID != "" {
-				ui.Button(c, T("Remove from folder")).Disabled(h.busy).OnClick(func() {
-					a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "removeFromFolder", ID: h.folderID, ResourceID: track.ID}, 0)
-				})
-			}
+			parts = append(parts, track.ResourceSources...)
+			ui.Text(c, strings.Join(parts, " · ")).FontSize(11).TextColor(a.pal.muted).MaxLines(2)
 		})
-	})
-}
-
-func (a *app) resourceFolders(c *ui.Context, lib *library) {
-	h := lib.resourceHub
-	ui.TextInput(c.Key("folder-name"), &h.folderName).Placeholder(T("Folder name")).Label(T("Folder name"))
-	if h.folderID == "" {
-		ui.TextInput(c.Key("folder-link"), &h.folderURL).Placeholder(T("Optional magnet or media URL")).Label(T("Optional magnet or media URL"))
-		ui.Button(c, T("Create folder")).Disabled(h.busy || strings.TrimSpace(h.folderName) == "").OnClick(func() {
-			a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "createFolder", Name: h.folderName, URL: h.folderURL, ResourceID: h.folderTarget}, 0)
-			h.folderTarget = ""
-		})
-	} else {
-		ui.Row(c).Gap(8).Children(func() {
-			ui.Button(c, T("All folders")).OnClick(func() { h.folderID = ""; h.folderName = ""; h.folderTarget = "" })
-			ui.Button(c, T("Rename")).Disabled(h.busy).OnClick(func() {
-				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "renameFolder", ID: h.folderID, Name: h.folderName}, 0)
-			})
-			ui.Button(c, T("Delete folder")).Disabled(h.busy).OnClick(func() {
-				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "removeFolder", ID: h.folderID}, 0)
-				h.folderID = ""
-			})
-		})
-	}
-	for _, folder := range h.snapshot.Folders {
-		if h.folderID != "" && folder.ID != h.folderID {
-			continue
-		}
-		if h.folderID == "" {
-			if strings.Contains(strings.ToLower(folder.Name), strings.ToLower(h.filter)) {
-				ui.Button(c.Key(folder.ID), fmt.Sprintf("%s · %d", folder.Name, len(folder.Resources))).Margin(8, 0).OnClick(func() { h.folderID = folder.ID; h.folderName = folder.Name })
+		liked := false
+		for _, saved := range h.snapshot.Favorites {
+			if saved.ID == track.ID {
+				liked = true
 			}
+		}
+		icon, label, color := iconHeart, T("Favorite"), a.pal.muted
+		if liked {
+			icon, label, color = iconHeartFill, T("Unfavorite"), a.pal.accent
+		}
+		iconButton(c.Key("favorite"), icon, 18, color, label).Disabled(h.busy).OnClick(func() { a.setLikeIn(lib, &track, !liked) })
+		if track.ResourceTransport == "stream" {
+			pillButton(c, iconPlay, T("Play"), a.pal.hover, a.pal.accent).Disabled(h.busy).OnClick(func() { a.playResourceFile(lib, track.ID, 0, 0) })
 		} else {
-			a.resourceTrackList(c, lib, folder.Resources)
+			pillButton(c, iconDown, T("Download locally"), a.pal.hover, a.pal.accent).OnClick(func() { a.beginResourceDownload(lib, track) })
 		}
-	}
+	})
 }
 
 func (a *app) resourceHistory(c *ui.Context, lib *library) {
 	h := lib.resourceHub
-	if i, changed := choice(c, "history-kind", T("Media type"), []string{"All", "Music", "Video"}, min(h.media, 2)); changed {
-		h.media = i
-	}
-	ui.Button(c, T("Clear watch history")).Disabled(h.busy || len(h.snapshot.PlaybackHistory) == 0).OnClick(func() { a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "clearPlaybackHistory"}, 0) })
+	ui.Row(c).Gap(8).Margin(8, 0).Children(func() {
+		ui.Button(c, T("Back to discover")).OnClick(func() { a.resourceTab(lib, 0) })
+		ui.Button(c, T("Clear watch history")).Disabled(h.busy || len(h.snapshot.PlaybackHistory) == 0).OnClick(func() { a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "clearPlaybackHistory"}, 0) })
+	})
+	a.resourceTypeFilters(c, lib, false)
 	day := ""
 	for _, entry := range h.snapshot.PlaybackHistory {
-		if !resourceMatches(entry.Track, h.filter) || h.media == 1 && entry.MediaType != "music" || h.media == 2 && entry.MediaType != "video" {
+		if !resourceMatches(entry.Track, h.filter) || !resourceTypeMatches(entry.MediaType, h.media) {
 			continue
 		}
 		date := time.UnixMilli(entry.UpdatedAt).Local().Format("2006-01-02")
@@ -246,18 +310,32 @@ func (a *app) resourceHistory(c *ui.Context, lib *library) {
 			a.section(c, date)
 			day = date
 		}
-		ui.Row(c.Key(entry.ID)).Padding(10).Gap(8).Children(func() {
-			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				ui.Text(c, entry.Track.Name).MaxLines(2)
-				ui.Text(c, fmt.Sprintf("%s · %s / %s", entry.MediaType, (time.Duration(entry.Position)*time.Millisecond).Round(time.Second), (time.Duration(entry.Duration)*time.Millisecond).Round(time.Second))).FontSize(12).TextColor(a.pal.muted)
-			})
-			ui.Button(c, T("Continue watching")).Disabled(h.busy).OnClick(func() { a.playResourceFile(lib, entry.ResourceID, entry.FileIndex, entry.Position) })
-			ui.Button(c, T("Remove")).Disabled(h.busy).OnClick(func() {
-				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "removePlaybackHistory", ID: entry.ID}, 0)
-			})
-		})
+		a.resourceHistoryRow(c.Key(entry.ID), lib, entry, true)
 	}
 	if day == "" {
 		a.empty(c, T("No playback history"))
 	}
+}
+
+func (a *app) resourceHistoryRow(c *ui.Context, lib *library, entry music.ResourcePlayback, remove bool) {
+	ui.Row(c).Padding(14).Gap(12).Radius(12).Background(a.pal.hover).AlignItems(ui.Center).Children(func() {
+		ui.Icon(c, resourceIcon(entry.MediaType)).Size(24, 24).TextColor(a.pal.accent)
+		ui.Column(c).Grow(1).MinWidth(0).Gap(6).Children(func() {
+			ui.Text(c, entry.Track.Name).FontSize(14).FontWeight(600).MaxLines(2)
+			ui.Text(c, resourceKind(entry.MediaType)+" · "+clock(time.Duration(entry.Position)*time.Millisecond)+" / "+clock(time.Duration(entry.Duration)*time.Millisecond)).FontSize(11).TextColor(a.pal.muted)
+			if entry.Duration > 0 {
+				ui.Progress(c, min(1, float64(entry.Position)/float64(entry.Duration))).Height(3)
+			}
+		})
+		label := T("Continue watching")
+		if resourceResume(entry) == 0 {
+			label = T("Play again")
+		}
+		pillButton(c, iconPlay, label, a.pal.accent, a.pal.onAccent).Disabled(lib.resourceHub.busy).OnClick(func() { a.playResourceFile(lib, entry.ResourceID, entry.FileIndex, resourceResume(entry)) })
+		if remove {
+			iconButton(c, iconX, 16, a.pal.muted, T("Remove")).Disabled(lib.resourceHub.busy).OnClick(func() {
+				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "removePlaybackHistory", ID: entry.ID}, 0)
+			})
+		}
+	})
 }
