@@ -25,6 +25,10 @@ public struct ResourceDownload: Decodable, Sendable {
 }
 
 extension PluginSource {
+    public func resourceStorageFolder(_ state: ResourceDownload) async throws -> URL {
+        guard let path = state.savePath, let folder = await runtime.localTorrentDirectory(path) else { throw PluginFailure.invalid("下载目录暂不可用，请刷新后重试") }
+        return folder
+    }
     public func resourceFavorite(id: String, on: Bool) async throws {
         _ = try await runtime.invoke("like", arguments: .object(["id": .string(id), "on": .bool(on)]))
     }

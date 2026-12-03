@@ -29,14 +29,24 @@ public actor PluginInstaller {
     private lazy var preferenceCache = PluginPreferenceCache(root: root)
     private lazy var discoveryCache = DiscoveryPreferenceCache(root: root.appendingPathComponent("discovery"))
     private let root: URL
+    private let downloadsRoot: URL?
     private let fetch: @Sendable (URLRequest, Int) async throws -> (Data, URLResponse)
-    public init(directory: URL? = nil) {
+    public init(directory: URL? = nil, downloadDirectory: URL? = nil) {
+        downloadsRoot = downloadDirectory ?? Self.defaultDownloads
         root = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("MBMobile/plugins")
         fetch = { try await NetworkClient.shared.data(for: $0, maximumBytes: $1) }
     }
     init(directory: URL, fetch: @escaping @Sendable (URLRequest, Int) async throws -> (Data, URLResponse)) {
-        root = directory; self.fetch = fetch
+        root = directory; downloadsRoot = Self.defaultDownloads; self.fetch = fetch
     }
+    private static var defaultDownloads: URL? {
+        #if os(iOS)
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads", isDirectory: true)
+        #else
+        nil
+        #endif
+    }
+    func resourceDownloads(for id: String) -> URL? { downloadsRoot?.appendingPathComponent(id, isDirectory: true) }
     private func migratePreferences(_ writer: String) throws -> PluginPreferences {
         var document = PluginPreferences()
         let presentationFile = root.appendingPathComponent("presentation.json")

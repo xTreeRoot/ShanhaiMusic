@@ -23,7 +23,11 @@ func resourceDownloadFixture(in folder: URL) throws -> URL {
 
 /// 资源库交互回归的合成合同，不访问网络或创建真实下载。
 func resourceLibraryFixture(in folder: URL) throws -> URL {
-    let manifest = #"{"id":"fixture","name":"资源库验收插件","version":"1.0.0","minAppVersion":"0.1.30"}"#
+    let storage = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads/fixture/验收下载", isDirectory: true)
+    try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
+    try Data("Storage opening regression".utf8).write(to: storage.appendingPathComponent("storage-check.txt"))
+    let encodedStorage = String(decoding: try JSONEncoder().encode(storage.path), as: UTF8.self)
+    let manifest = #"{"id":"fixture","name":"资源库验收插件","version":"1.0.0","minAppVersion":"0.1.30","permissions":{"torrent":true}}"#
     let script = #"""
     const track={id:'resource',name:'混合资源验收',duration:0,resourceType:'mixed'};
     const watched={id:'file',name:'已观看视频',resourceParentId:'resource',resourceFileIndex:0,resourceType:'video'};
@@ -45,7 +49,7 @@ func resourceLibraryFixture(in folder: URL) throws -> URL {
     export function resourceAction({action}){if(action==='pause')state='paused';if(action==='resume'||action==='start')state='downloading';return {id:'resource',state,transport:'torrent',progress:.5,downloadRate:1024,files:[{index:0,name:'未完成视频.mkv',size:100,downloaded:50,mediaType:'video'},{index:1,name:'原声音乐.flac',mediaType:'music',size:50,downloaded:0},{index:2,name:'封面.jpg',mediaType:'image',size:10,downloaded:0}]};}
     """#
     try manifest.write(to: folder.appendingPathComponent("plugin.json"), atomically: true, encoding: .utf8)
-    try script.write(to: folder.appendingPathComponent("index.js"), atomically: true, encoding: .utf8)
+    try ("const storagePath=" + encodedStorage + ";\n" + script.replacingOccurrences(of: "progress:.5,downloadRate:1024", with: "savePath:storagePath,progress:.5,downloadRate:1024")).write(to: folder.appendingPathComponent("index.js"), atomically: true, encoding: .utf8)
     return folder
 }
 #endif

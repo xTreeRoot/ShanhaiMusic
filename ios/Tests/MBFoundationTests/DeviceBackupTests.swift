@@ -164,3 +164,32 @@ private actor BackupObjects {
     #expect(try await target.presentation() == presentation)
     #expect(try await target.installed().count == 2)
 }
+
+@Test func torrentDeviceBackupIncludesPublicDownloadsAndRestoresWithoutLosingLocalContent() async throws {
+    let fm = FileManager.default, root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? fm.removeItem(at: root) }
+    let code = root.appendingPathComponent("code")
+    try fm.createDirectory(at: code, withIntermediateDirectories: true)
+    try Data(#"{"id":"fixture","name":"Fixture","version":"1.0.0","permissions":{"torrent":true}}"#.utf8).write(to: code.appendingPathComponent("plugin.json"))
+    try Data("export function home(){return {sections:[]};}".utf8).write(to: code.appendingPathComponent("index.js"))
+    let original = PluginInstaller(directory: root.appendingPathComponent("original"), downloadDirectory: root.appendingPathComponent("source-documents"))
+    let installed = try await original.install(original.prepare(code))
+    let downloads = try #require(await original.resourceDownloads(for: installed.id))
+    try fm.createDirectory(at: downloads, withIntermediateDirectories: true)
+    try Data("original download".utf8).write(to: downloads.appendingPathComponent("remote.mp4"))
+    let (records, entries) = try await original.deviceBackupPlugins(to: root)
+    #expect(entries.contains { $0.name == "plugins/fixture/data/torrent/downloads/remote.mp4" })
+    let archive = root.appendingPathComponent("device.zip"), stage = root.appendingPathComponent("stage")
+    try await DeviceArchiveFile().write(DeviceArchiveManifest(platform: "ios", plugins: records), entries: entries, to: archive, scratch: root)
+    let manifest = try await DeviceArchiveFile().extract(archive, to: stage)
+    let target = PluginInstaller(directory: root.appendingPathComponent("target"), downloadDirectory: root.appendingPathComponent("target-documents"))
+    try await target.restoreDevicePlugins(manifest, from: stage)
+    let restored = try #require(await target.resourceDownloads(for: installed.id))
+    #expect(try Data(contentsOf: restored.appendingPathComponent("remote.mp4")) == Data("original download".utf8))
+    try Data("local download".utf8).write(to: restored.appendingPathComponent("local.flac"))
+    try await target.restoreDevicePlugins(manifest, from: stage)
+    #expect(try Data(contentsOf: restored.appendingPathComponent("local.flac")) == Data("local download".utf8))
+    try await target.restoreDevicePluginInfo(manifest, from: stage, id: installed.id)
+    #expect(try Data(contentsOf: restored.appendingPathComponent("remote.mp4")) == Data("original download".utf8))
+    #expect(!fm.fileExists(atPath: restored.appendingPathComponent("local.flac").path))
+}

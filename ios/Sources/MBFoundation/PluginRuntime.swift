@@ -64,7 +64,8 @@ public actor PluginRuntime {
     private let webSignIn: @Sendable (PluginWebSignIn) async throws -> PluginJSON
     private let oauthSignIn: @Sendable (PluginOAuthRequest) async throws -> PluginJSON
     private let openURL: @Sendable (URL, String) async throws -> Void
-    public init(directory: URL, dataDirectory: URL, manifest: PluginManifest, settings: [String: String] = [:],
+    private let torrentDownloads: URL
+    public init(directory: URL, dataDirectory: URL, manifest: PluginManifest, downloadDirectory: URL? = nil, settings: [String: String] = [:],
                 webSignIn: @escaping @Sendable (PluginWebSignIn) async throws -> PluginJSON = { _ in throw PluginFailure.unavailable },
                 oauthSignIn: @escaping @Sendable (PluginOAuthRequest) async throws -> PluginJSON = { _ in throw PluginFailure.unavailable },
                 openURL: @escaping @Sendable (URL, String) async throws -> Void = { _, _ in throw PluginFailure.unavailable },
@@ -78,14 +79,21 @@ public actor PluginRuntime {
         try manifest.validate()
         catalogCache = ResponseCache(directory: dataDirectory.appendingPathComponent("catalog-cache", isDirectory: true))
         host = try PluginHostState(root: directory, data: dataDirectory, manifest: manifest, settings: settings)
-        torrent = TorrentEngine(directory: dataDirectory.appendingPathComponent("torrent", isDirectory: true))
+        torrentDownloads = downloadDirectory ?? dataDirectory.appendingPathComponent("torrent/downloads", isDirectory: true)
+        torrent = TorrentEngine(directory: dataDirectory.appendingPathComponent("torrent", isDirectory: true), downloadDirectory: torrentDownloads)
         self.transport = transport; self.webSignIn = webSignIn; self.oauthSignIn = oauthSignIn; self.openURL = openURL
     }
     func localTorrentFile(_ path: String) -> URL? {
         guard host.manifest.permissions?.torrent == true else { return nil }
-        let root = host.data.appendingPathComponent("torrent/downloads", isDirectory: true).resolvingSymlinksInPath()
+        let root = torrentDownloads.resolvingSymlinksInPath()
         let url = URL(fileURLWithPath: path).resolvingSymlinksInPath()
         guard url.path.hasPrefix(root.path + "/"), (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { return nil }
+        return url
+    }
+    func localTorrentDirectory(_ path: String) -> URL? {
+        guard host.manifest.permissions?.torrent == true else { return nil }
+        let root = torrentDownloads.resolvingSymlinksInPath(), url = URL(fileURLWithPath: path).resolvingSymlinksInPath()
+        guard (url == root || url.path.hasPrefix(root.path + "/")), (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { return nil }
         return url
     }
     public func headers(for url: URL, kind: String) throws -> [String: String] { try host.headers(for: url, kind: kind) }

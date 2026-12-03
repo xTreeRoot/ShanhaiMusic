@@ -39,6 +39,7 @@ struct ResourceHubDetail: View {
                 if let state {
                     if state.transport != "stream" { ProgressView(value: min(1, max(0, state.progress ?? 0))).tint(.red) }
                     Text(resourceStateName(state.state)).font(.caption).foregroundStyle(.secondary)
+                    if state.savePath != nil { ResourceStorageButton(source: source, state: state) }
                     if let issue = state.error, !issue.isEmpty { Text(issue).foregroundStyle(.red) }
                 }
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }

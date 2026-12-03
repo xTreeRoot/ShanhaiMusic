@@ -16,7 +16,9 @@ extension PluginInstaller {
         try Task.checkCancellation()
         let current = try installed().first(where: { $0.id == id }) ?? install(candidate)
         let values = item.settings.filter { key, _ in current.manifest.settings?.contains(where: { $0.key == key }) == true }
-        try Self.replaceBackupData(stage.appendingPathComponent("plugins/\(id)/data"), to: current.dataDirectory, settings: values)
+        try restoringResourceStorage(current) {
+            try Self.replaceBackupData(stage.appendingPathComponent("plugins/\(id)/data"), to: current.dataDirectory, settings: values)
+        }
     }
 
     /// Prepare a complete sibling directory before replacing the selected plugin's data.
@@ -55,6 +57,9 @@ extension PluginInstaller {
                 name: display.names[item.id], enabled: !disabled.contains(item.id), settings: try settings(for: item)))
             entries.append(DeviceArchiveEntry(name: "plugins/\(item.id)/package.zip", file: file))
             entries += try DeviceArchiveFile.tree(item.dataDirectory, prefix: "plugins/\(item.id)/data")
+            if item.manifest.permissions?.torrent == true, let downloads = resourceDownloads(for: item.id) {
+                entries += try DeviceArchiveFile.tree(downloads, prefix: "plugins/\(item.id)/data/torrent/downloads")
+            }
         }
         return (records, entries)
     }
@@ -81,11 +86,13 @@ extension PluginInstaller {
             let source = stage.appendingPathComponent("plugins/\(item.id)/data")
             var values = overwrite ? [:] : try settings(for: installed)
             for field in installed.manifest.settings ?? [] { if let value = item.settings[field.key] { values[field.key] = value } }
-            if overwrite {
-                try Self.replaceBackupData(source, to: installed.dataDirectory, settings: values)
-            } else {
-                try Self.copyMissingBackupData(source, to: installed.dataDirectory)
-                try saveSettings(values, for: installed)
+            try restoringResourceStorage(installed) {
+                if overwrite {
+                    try Self.replaceBackupData(source, to: installed.dataDirectory, settings: values)
+                } else {
+                    try Self.copyMissingBackupData(source, to: installed.dataDirectory)
+                    try saveSettings(values, for: installed)
+                }
             }
         }
         if let preferences = manifest.pluginPreferences { _ = try mergePluginPreferences(preferences) }
@@ -96,6 +103,15 @@ extension PluginInstaller {
         }
         let remaining = current.map(\.id).filter { id in !manifest.plugins.contains { $0.id == id } }
         try saveOrder(manifest.plugins.map(\.id) + remaining)
+    }
+
+    private func restoringResourceStorage(_ plugin: InstalledPlugin, operation: () throws -> Void) throws {
+        guard plugin.manifest.permissions?.torrent == true, let downloads = resourceDownloads(for: plugin.id) else { try operation(); return }
+        let state = plugin.dataDirectory.appendingPathComponent("torrent", isDirectory: true)
+        try TorrentStorage.prepareRestore(state: state, downloads: downloads)
+        do { try operation() }
+        catch { try? TorrentStorage.prepare(state: state, downloads: downloads); throw error }
+        try TorrentStorage.prepare(state: state, downloads: downloads)
     }
 
     private static func copyMissingBackupData(_ source: URL, to target: URL) throws {

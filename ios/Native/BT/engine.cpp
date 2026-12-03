@@ -46,6 +46,7 @@ struct Task {
 
 class Engine {
     fs::path root;
+    fs::path downloads;
     lt::session session;
     std::map<std::string, Task> tasks;
     static lt::settings_pack settings() {
@@ -95,7 +96,7 @@ class Engine {
             auto restored = lt::read_resume_data(lt::span<char const>(bytes.data(), bytes.size()), ec);
             if (!ec && hash_string(restored.info_hashes) == id) p = std::move(restored);
         }
-        auto destination = root / "downloads" / id;
+        auto destination = downloads / id;
         fs::create_directories(destination);
         p.save_path = destination.string();
         p.flags &= ~lt::torrent_flags::auto_managed;
@@ -130,7 +131,7 @@ class Engine {
                 for (auto const &part : relative) if (part == "..") throw std::runtime_error("种子包含不安全的文件路径");
                 auto done = progress.at(static_cast<int>(index));
                 complete += done; total_size += files.file_size(index);
-                auto path = root / "downloads" / id / relative;
+                auto path = downloads / id / relative;
                 json file = {{"index", static_cast<int>(index)}, {"name", name}, {"size", files.file_size(index)}, {"downloaded", done}};
                 if (done == files.file_size(index) && fs::is_regular_file(path)) file["path"] = path.string();
                 result["files"].push_back(file);
@@ -146,7 +147,7 @@ class Engine {
         return result;
     }
 public:
-    explicit Engine(char const *directory) : root(fs::absolute(directory)), session(settings()) {
+    explicit Engine(char const *directory, char const *download_directory = nullptr) : root(fs::absolute(directory)), downloads(download_directory ? fs::absolute(download_directory) : root / "downloads"), session(settings()) {
         fs::create_directories(root);
         auto state = root / "tasks.json";
         if (fs::exists(state)) {
@@ -175,7 +176,7 @@ public:
                 auto parameters = lt::parse_magnet_uri(task.magnet, restart_error);
                 if (restart_error) throw std::runtime_error(restart_error.message());
                 if (auto metadata = task.handle.torrent_file()) parameters.ti = std::make_shared<lt::torrent_info>(*metadata);
-                parameters.save_path = (root / "downloads" / id).string();
+                parameters.save_path = (downloads / id).string();
                 parameters.flags &= ~(lt::torrent_flags::auto_managed | lt::torrent_flags::paused | lt::torrent_flags::default_dont_download);
                 if (parameters.ti) parameters.file_priorities.assign(parameters.ti->num_files(), lt::default_priority);
                 session.remove_torrent(task.handle);
@@ -204,6 +205,9 @@ public:
 
 extern "C" void *mb_torrent_open(char const *directory) {
     try { return new Engine(directory); } catch (...) { return nullptr; }
+}
+extern "C" void *mb_torrent_open_with_downloads(char const *directory, char const *downloads) {
+    try { return new Engine(directory, downloads); } catch (...) { return nullptr; }
 }
 extern "C" char *mb_torrent_request(void *engine, char const *request) {
     try { return strdup(json({{"value", static_cast<Engine *>(engine)->request(json::parse(request))}}).dump().c_str()); }

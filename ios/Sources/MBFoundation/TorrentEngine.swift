@@ -5,14 +5,18 @@ import MBBTNative
 actor TorrentEngine {
     private var session: NativeTorrentSession?
     private let directory: URL
-    init(directory: URL) { self.directory = directory }
+    private let downloadDirectory: URL
+    init(directory: URL, downloadDirectory: URL? = nil) {
+        self.directory = directory; self.downloadDirectory = downloadDirectory ?? directory.appendingPathComponent("downloads", isDirectory: true)
+    }
 
     func close() { session = nil }
 
     func request(_ input: PluginJSON) throws -> PluginJSON {
         if session == nil {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            session = try NativeTorrentSession(directory: directory)
+            try TorrentStorage.prepare(state: directory, downloads: downloadDirectory)
+            session = try NativeTorrentSession(directory: directory, downloads: downloadDirectory)
         }
         guard let pointer = session?.pointer else { throw PluginFailure.execution("无法初始化 BT 下载组件") }
         let encoded = try input.encoded()
@@ -27,9 +31,10 @@ actor TorrentEngine {
 
 private final class NativeTorrentSession: @unchecked Sendable {
     let pointer: UnsafeMutableRawPointer
-    init(directory: URL) throws {
-        guard let value = directory.path.withCString({ mb_torrent_open($0) }) else { throw PluginFailure.execution("无法初始化 BT 下载组件") }
-        pointer = value
+    init(directory: URL, downloads: URL) throws {
+        let pointer = directory.path.withCString { state in downloads.path.withCString { mb_torrent_open_with_downloads(state, $0) } }
+        guard let value = pointer else { throw PluginFailure.execution("无法初始化 BT 下载组件") }
+        self.pointer = value
     }
     deinit { mb_torrent_close(pointer) }
 }

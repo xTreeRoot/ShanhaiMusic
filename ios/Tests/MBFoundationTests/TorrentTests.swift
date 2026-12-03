@@ -54,3 +54,25 @@ import Testing
     #expect(try await source.resourceAction(id: hash, action: "pause").state == "paused")
     await runtime.retireForDataRestore()
 }
+
+@Test func torrentNativeEngineKeepsTasksWhenPayloadMovesToPublicDownloads() async throws {
+    let fm = FileManager.default, root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? fm.removeItem(at: root) }
+    let state = root.appendingPathComponent("private/torrent"), downloads = root.appendingPathComponent("Documents/Downloads/source")
+    let hash = String(repeating: "b", count: 40)
+    let legacy = TorrentEngine(directory: state)
+    _ = try await legacy.request(.object(["action": .string("inspect"), "magnet": .string("magnet:?xt=urn:btih:" + hash)]))
+    _ = try await legacy.request(.object(["action": .string("pause"), "id": .string(hash)]))
+    await legacy.close()
+    let payload = state.appendingPathComponent("downloads/" + hash + "/content.bin")
+    try Data([7, 8, 9]).write(to: payload)
+    let before = try Data(contentsOf: state.appendingPathComponent("tasks.json"))
+    let migrated = TorrentEngine(directory: state, downloadDirectory: downloads)
+    let list = try await migrated.request(.object(["action": .string("list")]))
+    let task = try #require(list.array.first)
+    #expect(task["id"].string == hash && task["state"].string == "paused")
+    #expect(task["savePath"].string == downloads.appendingPathComponent(hash).path)
+    #expect(try Data(contentsOf: downloads.appendingPathComponent(hash + "/content.bin")) == Data([7, 8, 9]))
+    #expect(try Data(contentsOf: state.appendingPathComponent("tasks.json")) == before)
+    await migrated.close()
+}

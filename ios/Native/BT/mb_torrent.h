@@ -4,6 +4,7 @@
 extern "C" {
 #endif
 void *mb_torrent_open(const char *directory);
+void *mb_torrent_open_with_downloads(const char *directory, const char *downloads);
 char *mb_torrent_request(void *engine, const char *request);
 void mb_torrent_free(char *value);
 void mb_torrent_close(void *engine);

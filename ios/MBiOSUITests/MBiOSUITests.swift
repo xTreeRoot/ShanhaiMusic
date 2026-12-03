@@ -85,6 +85,25 @@ final class MBiOSUITests: XCTestCase {
         app.buttons["撤销删除"].tap()
         XCTAssertTrue(app.staticTexts["已观看视频"].waitForExistence(timeout: 5))
         capture("资源库-观看历史撤销-合成数据", app: app)
+        app.buttons["resource-tab-3"].tap()
+        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        let location = app.buttons["resource-storage-folder"].firstMatch
+        XCTAssertTrue(location.waitForExistence(timeout: 5)); location.tap()
+        let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+        XCTAssertTrue(files.wait(for: .runningForeground, timeout: 10))
+        // 系统可能恢复上次的浏览层级；验证公开下载树能从 Files 完整访问。
+        let storedFile = files.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "storage-check")).firstMatch
+        if !storedFile.waitForExistence(timeout: 3) {
+            for name in ["山海", "Downloads", "fixture", "验收下载"] {
+                let node = files.cells.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+                XCTAssertTrue(node.waitForExistence(timeout: 10), files.debugDescription)
+                node.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            }
+        }
+        XCTAssertTrue(storedFile.waitForExistence(timeout: 10), files.debugDescription)
+        capture("资源库-系统文件位置", app: files)
+        app.activate()
+
     }
 
     @MainActor func testResourceDownloadsExposeFilesAndPauseResume() {
