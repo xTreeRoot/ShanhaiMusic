@@ -1,0 +1,150 @@
+package com.xtreeroot.mb.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.xtreeroot.mb.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.xtreeroot.mb.music.Track
+import com.xtreeroot.mb.plugin.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+@Composable internal fun resourceMediaIcon(kind: String?): Painter = when (kind) {
+    "music" -> painterResource(R.drawable.ic_music_note); "video" -> painterResource(R.drawable.ic_watch_video); "image" -> painterResource(R.drawable.ic_library_album); else -> painterResource(R.drawable.ic_description)
+}
+internal fun resourceMediaName(kind: String?) = when (kind) {
+    "music" -> "音乐"; "video" -> "视频"; "image" -> "图片"; "mixed" -> "混合"; "subtitle" -> "字幕"; else -> "其他"
+}
+internal fun resourceStateLabel(state: String) = when (state) {
+    "metadata" -> "获取文件列表"; "ready" -> "等待下载"; "downloading" -> "正在下载"; "paused" -> "已暂停"; "complete" -> "下载完成"; "error" -> "下载失败"; else -> state
+}
+@Composable internal fun ResourceSectionHeading(title: String, action: String, click: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = click) { Text(action, style = MaterialTheme.typography.labelMedium) }
+    }
+}
+@Composable internal fun ResourceFolderGrid(folders: List<ResourceFolder>, open: (ResourceFolder) -> Unit) {
+    if (folders.isEmpty()) Text("还没有目录", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        folders.chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            row.forEach { folder ->
+                OutlinedCard(onClick = { open(folder) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(painterResource(R.drawable.ic_folder), null, tint = MaterialTheme.colorScheme.primary)
+                        Text(folder.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${folder.resources.size} 条资源", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        } }
+    }
+}
+@Composable internal fun ResourceHistoryRow(entry: ResourcePlaybackEntry, busy: Boolean, play: () -> Unit, remove: (() -> Unit)?) {
+    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(resourceMediaIcon(entry.track.resourceType), null, tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(entry.track.title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                Text("${resourceTime(entry.position)} / ${resourceTime(entry.duration)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (entry.duration > 0) LinearProgressIndicator(progress = { (entry.position.toFloat() / entry.duration).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(3.dp))
+            }
+            IconButton(onClick = play, enabled = !busy) { Icon(Icons.Outlined.PlayArrow, if (entry.resumePosition > 0) "继续播放" else "再次播放") }
+            if (remove != null) IconButton(onClick = remove, enabled = !busy) { Icon(Icons.Outlined.Close, "删除观看记录") }
+        }
+    }
+}
+@Composable internal fun ResourceFileLine(file: JSONObject, busy: Boolean, play: (Int) -> Unit, download: () -> Unit) {
+    val context = LocalContext.current
+    val kind = file.optString("mediaType")
+    val ready = file.optString("path").let { it.isNotBlank() && it != "null" } || file.optString("url").let { it.isNotBlank() && it != "null" }
+    val av = kind in listOf("music", "video")
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(resourceMediaIcon(kind), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(file.optString("name"), maxLines = 3, style = MaterialTheme.typography.bodyMedium)
+            Text("${resourceMediaName(kind)} · ${android.text.format.Formatter.formatShortFileSize(context, file.optLong("size"))} · ${if (ready) "已下载" else "未下载"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (av) IconButton(onClick = { play(file.getInt("index")) }, enabled = ready && !busy) { Icon(Icons.Outlined.PlayArrow, if (ready) "在山海播放" else "下载完成后可播放") }
+        if (!ready) IconButton(onClick = download, enabled = !busy) { Icon(painterResource(R.drawable.ic_download), "下载") }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+}
+@Composable internal fun ResourceFolderFiles(source: PluginSource, track: Track, query: String, kind: String, libraryBusy: Boolean, open: () -> Unit, play: (Int) -> Unit, remove: () -> Unit) {
+    var state by remember(source, track.id) { mutableStateOf<JSONObject?>(null) }
+    var busy by remember(source, track.id) { mutableStateOf(false) }
+    var error by remember(source, track.id) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    suspend fun update(action: String) {
+        if (busy) return
+        busy = true
+        try { state = source.resourceAction(track.sourceTrackId, action); error = null }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { error = failure.message }
+        finally { busy = false }
+    }
+    LaunchedEffect(source, track.id) {
+        update("inspect")
+        while (true) { delay(2000); if (state?.optString("state") in listOf("metadata", "downloading")) update("status") }
+    }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(track.title, Modifier.weight(1f).clickable(onClick = open), style = MaterialTheme.typography.titleSmall)
+            IconButton(onClick = remove, enabled = !libraryBusy) { Icon(Icons.Outlined.Close, "从目录移除") }
+        }
+        val files = state?.optJSONArray("files")
+        var count = 0
+        for (index in 0 until (files?.length() ?: 0)) {
+            val file = files!!.getJSONObject(index)
+            if (file.optString("name").contains(query, true) && (kind.isEmpty() || file.optString("mediaType") == kind)) {
+                count++
+                ResourceFileLine(file, busy || libraryBusy, play) { scope.launch { update("start") } }
+            }
+        }
+        if (busy && state == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = { scope.launch { update("inspect") } }) { Text("重试") } }
+        if (state != null && count == 0) Text(if ((files?.length() ?: 0) == 0) "正在获取文件列表" else "没有匹配的文件", style = MaterialTheme.typography.bodySmall)
+    }
+}
+@Composable internal fun ResourceTaskRow(source: PluginSource, entry: ResourceDownloadEntry, open: () -> Unit) {
+    var state by remember(source, entry.resource.id) { mutableStateOf(entry.state) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(entry.state) { state = entry.state }
+    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(entry.resource.title, Modifier.clickable(onClick = open), maxLines = 2, style = MaterialTheme.typography.titleSmall)
+        LinearProgressIndicator(progress = { state.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${resourceStateLabel(state.optString("state"))} · ${(state.optDouble("progress", 0.0) * 100).toInt()}% · ${android.text.format.Formatter.formatShortFileSize(context, state.optLong("downloadRate"))}/s", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
+            TextButton(onClick = {
+                if (state.optString("state") == "complete") open()
+                else scope.launch {
+                    busy = true
+                    try { state = source.resourceAction(entry.resource.sourceTrackId, when (state.optString("state")) { "paused" -> "resume"; "downloading", "metadata" -> "pause"; else -> "start" }); error = null }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (failure: Exception) { error = failure.message }
+                    finally { busy = false }
+                }
+            }, enabled = !busy) { Text(when (state.optString("state")) { "complete" -> "文件"; "paused" -> "继续"; "downloading", "metadata" -> "暂停"; else -> "重试" }) }
+        }
+        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+    }
+}
+private fun resourceTime(ms: Long) = "%02d:%02d".format(ms / 60_000, ms / 1_000 % 60)

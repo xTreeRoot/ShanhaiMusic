@@ -1,6 +1,16 @@
 package com.xtreeroot.mb.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.xtreeroot.mb.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -24,6 +34,18 @@ import java.util.Date
 /** 资源插件的通用原生工作区，业务存储与搜索请求都留在插件。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun ResourceHubView(source: PluginSource, play: (List<Track>, Track) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < .5f
+    MaterialTheme(colorScheme = colors.copy(primary = if (dark) Color(0xFFFF7D89) else Color(0xFFD92F43),
+        onPrimary = if (dark) Color(0xFF3B0710) else Color.White,
+        primaryContainer = if (dark) Color(0xFF4B1924) else Color(0xFFFCE7EB),
+        onPrimaryContainer = if (dark) Color(0xFFFFD9DE) else Color(0xFF8B1427))) {
+        ResourceHubContent(source, play)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun ResourceHubContent(source: PluginSource, play: (List<Track>, Track) -> Unit) {
     var library by remember(source) { mutableStateOf(ResourceLibrarySnapshot()) }
     var tab by remember(source) { mutableIntStateOf(0) }
     var query by remember(source) { mutableStateOf("") }
@@ -43,6 +65,8 @@ import java.util.Date
     var folderName by remember(source) { mutableStateOf("") }
     var folderUrl by remember(source) { mutableStateOf("") }
     var folderResource by remember(source) { mutableStateOf<String?>(null) }
+    var renameId by remember(source) { mutableStateOf<String?>(null) }
+    var historyEditor by remember(source) { mutableStateOf(false) }
     var editFolder by remember(source) { mutableStateOf(false) }
     var busy by remember(source) { mutableStateOf(false) }
     var failure by remember(source) { mutableStateOf<String?>(null) }
@@ -58,6 +82,9 @@ import java.util.Date
         try {
             val value = source.resourceLibrary(action, values)
             library = value
+            if (action == "createFolder") folder = null
+            if (action in listOf("createFolder", "renameFolder")) { editFolder = false; folderResource = null; renameId = null; tab = 1; filter = "" }
+            if (action == "removeFolder") folder = null
             value.searchTracks?.let { results = if (append) results.orEmpty() + it else it
                 total = value.searchTotal; more = value.searchMore; searchSources = value.searchSources; warnings = value.warnings }
             value.downloads?.let { downloads = it }
@@ -82,7 +109,10 @@ import java.util.Date
     }
     val row: @Composable (Track) -> Unit = { track ->
         ResourceHubRow(track, library.favorites.any { it.id == track.id }, busy,
-            open = { selected = track }, favorite = {
+            open = { selected = track }, primary = {
+                if (track.resourceTransport == "stream") playFile(track.sourceTrackId, 0, 0)
+                else scope.launch { try { source.resourceAction(track.sourceTrackId, "start") } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { failure = error.message } }
+            }, favorite = {
                 scope.launch {
                     if (!busy) { busy = true
                         try { source.resourceFavorite(track.sourceTrackId, library.favorites.none { it.id == track.id }); busy = false; perform() }
@@ -92,7 +122,7 @@ import java.util.Date
                     }
                 }
             }, folders = library.folders, add = { value -> change("addToFolder", JSONObject().put("id", value.id).put("resourceId", track.sourceTrackId)) },
-            create = { folder = null; folderName = track.title; folderUrl = ""; folderResource = track.sourceTrackId; editFolder = true },
+            create = { renameId = null; folderName = track.title; folderUrl = ""; folderResource = track.sourceTrackId; editFolder = true },
             remove = if (tab == 1 && folder != null) ({ change("removeFromFolder", JSONObject().put("id", folder).put("resourceId", track.sourceTrackId)) }) else null)
     }
     LaunchedEffect(source) { perform() }
@@ -100,27 +130,38 @@ import java.util.Date
         while (tab == 3) { perform("downloads"); delay(2000) }
     }
     Column(Modifier.fillMaxSize()) {
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(tabs.indices.toList()) { index -> FilterChip(selected = tab == index, onClick = { tab = index; filter = ""; mediaType = ""; change(if (index == 3) "downloads" else "snapshot") }, label = { Text(tabs[index]) }) }
+        Row(Modifier.fillMaxWidth().padding(20.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("RESOURCE LIBRARY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (tab == 0) (source.manifest.name ?: "资源库") else tabs[tab], style = MaterialTheme.typography.headlineSmall)
+            }
+            IconButton(onClick = { tab = 4; filter = ""; mediaType = ""; change("snapshot") }) { Icon(painterResource(R.drawable.ic_library_recent), "观看历史") }
+            IconButton(onClick = { renameId = null; folderName = ""; folderUrl = ""; folderResource = null; editFolder = true }) { Icon(Icons.Outlined.Add, "新建目录") }
         }
         OutlinedTextField(value = if (tab == 0) query else filter, onValueChange = { if (tab == 0) query = it else filter = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
-            label = { Text(if (tab == 0) "关键词、磁力或 HTTPS 媒体地址" else "在${tabs[tab]}中搜索") },
+            shape = RoundedCornerShape(12.dp),
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            placeholder = { Text(if (tab == 0) "全网 · 关键词、磁力或媒体地址" else if (tab == 1 && folder != null) "搜索目录里的文件" else "在${tabs[tab]}中搜索", style = MaterialTheme.typography.bodyMedium) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { if (tab == 0) search() }),
             trailingIcon = { if (tab == 0) TextButton(onClick = { search() }, enabled = !busy) { Text("搜索") } })
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
         failure?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
         if (library.undoAvailable) TextButton(onClick = { change("undo") }, enabled = !busy) { Text("撤销删除") }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 100.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(20.dp, 12.dp, 20.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (tab) {
                 0 -> {
-                    item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ResourceChoice("类型", mediaType, listOf("" to "全部", "music" to "音乐", "video" to "视频", "mixed" to "混合", "other" to "其他")) { mediaType = it; search() }
-                            ResourceChoice("排序", sort, listOf("seeders" to "做种数", "size" to "大小", "name" to "名称")) { sort = it; search() }
-                            ResourceChoice("来源", searchSource, listOf("all" to "全部") + searchSources.map { it to it }) { searchSource = it; search() }
+                    if (results != null) item {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(listOf("" to "全部", "music" to "音乐", "video" to "视频", "mixed" to "混合", "other" to "其他")) { (kind, label) ->
+                                FilterChip(selected = mediaType == kind, onClick = { mediaType = kind; search() }, label = { Text(label) })
+                            }
                         }
-                        Row { Checkbox(checked = seeded, onCheckedChange = { seeded = it; search() }); Text("隐藏无做种资源", Modifier.padding(top = 12.dp)) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            ResourceChoice("排序", sort, listOf("seeders" to "做种数", "size" to "大小", "name" to "名称")) { sort = it; search() }
+                            ResourceChoice("来源", searchSource, listOf("all" to "全部来源") + searchSources.map { it to it }) { searchSource = it; search() }
+                            FilterChip(selected = seeded, onClick = { seeded = !seeded; search() }, label = { Text("有做种") })
+                        }
                     }
                     if (results != null) {
                         item { TextButton(onClick = { results = null }) { Text("返回发现") }; Text("搜索结果 ${results?.size} / $total", style = MaterialTheme.typography.titleMedium) }
@@ -129,40 +170,72 @@ import java.util.Date
                         if (results.isNullOrEmpty()) item { Text("没有匹配的资源") }
                         if (more) item { TextButton(onClick = { search(true) }, enabled = !busy) { Text("加载更多") } }
                     } else {
-                        item { Row { Text("搜索历史", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); TextButton(onClick = { change("clearSearchHistory") }, enabled = !busy) { Text("清空") } } }
-                        items(library.searchHistory, key = { it.id }) { entry -> Row {
-                            TextButton(onClick = { query = entry.query; search() }, modifier = Modifier.weight(1f)) { Text(entry.label, maxLines = 2) }
-                            TextButton(onClick = { change("removeSearchHistory", JSONObject().put("id", entry.id)) }) { Text("删除") }
-                        } }
-                        item { Text("常用目录", style = MaterialTheme.typography.titleMedium) }
-                        items(library.folders.take(5), key = { "folder-" + it.id }) { value -> TextButton(onClick = { folder = value.id; tab = 1; if (value.resources.size == 1) selected = value.resources.first() }) { Text(value.name) } }
-                        item { Text("最近收藏", style = MaterialTheme.typography.titleMedium) }
-                        items(library.favorites.take(5), key = { "favorite-" + it.id }) { row(it) }
+                        item {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                item { Text("最近", style = MaterialTheme.typography.labelSmall) }
+                                items(library.searchHistory.take(3), key = { it.id }) { entry ->
+                                    SuggestionChip(onClick = { query = entry.query; search() }, label = { Text(entry.label, maxLines = 1, modifier = Modifier.widthIn(max = 160.dp)) })
+                                }
+                                item { IconButton(onClick = { historyEditor = true }) { Icon(Icons.Outlined.MoreVert, "管理搜索历史") } }
+                            }
+                        }
+                        library.playbackHistory.firstOrNull()?.let { entry ->
+                            item {
+                                ResourceSectionHeading("继续观看", "观看历史") { tab = 4; mediaType = ""; filter = ""; change("snapshot") }
+                                ResourceHistoryRow(entry, busy, { playFile(entry.resourceId, entry.fileIndex, entry.resumePosition) }, null)
+                            }
+                        }
+                        item {
+                            ResourceSectionHeading("我的目录", "全部目录") { tab = 1; folder = null; filter = "" }
+                            ResourceFolderGrid(library.folders.take(4)) { folder = it.id; filter = ""; tab = 1 }
+                        }
+                        item { ResourceSectionHeading("最近收藏", "全部收藏") { tab = 2; filter = ""; mediaType = "" } }
+                        items(library.favorites.take(2), key = { "favorite-" + it.id }) { row(it) }
                     }
                 }
                 1 -> {
-                    item { TextButton(onClick = { folder = null; folderName = ""; folderUrl = ""; folderResource = null; editFolder = true }) { Text("新建目录") } }
                     val current = library.folders.firstOrNull { it.id == folder }
-                    if (current == null) items(library.folders.filter { matches(it.name) }, key = { it.id }) { value ->
-                        OutlinedButton(onClick = { folder = value.id; if (value.resources.size == 1) selected = value.resources.first() }, modifier = Modifier.fillMaxWidth()) { Text("${value.name} · ${value.resources.size}") }
-                    } else {
-                        item { Row {
-                            TextButton(onClick = { folder = null }) { Text("全部目录") }
-                            TextButton(onClick = { folderName = current.name; editFolder = true }) { Text("重命名") }
-                            TextButton(onClick = { change("removeFolder", JSONObject().put("id", current.id)); folder = null }) { Text("删除目录") }
-                        }; Text(current.name, style = MaterialTheme.typography.titleLarge) }
-                        items(current.resources.filter { matches(it.title) }, key = { it.id }) { row(it) }
+                    if (current == null) item { ResourceFolderGrid(library.folders.filter { matches(it.name) }) { folder = it.id; filter = "" } }
+                    else {
+                        item {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { folder = null; filter = "" }) { Text("全部目录") }
+                                Spacer(Modifier.weight(1f))
+                                TextButton(onClick = { renameId = current.id; folderName = current.name; editFolder = true }) { Text("重命名") }
+                                TextButton(onClick = { change("removeFolder", JSONObject().put("id", current.id)) }) { Text("删除目录") }
+                            }
+                            Text(current.name, style = MaterialTheme.typography.titleLarge)
+                        }
+                        item { ResourceChoice("类型", mediaType, listOf("" to "全部", "music" to "音乐", "video" to "视频", "image" to "图片", "other" to "其他")) { mediaType = it } }
+                        items(current.resources, key = { it.id }) { track ->
+                            ResourceFolderFiles(source, track, filter, mediaType, busy, { selected = track },
+                                { playFile(track.sourceTrackId, it, 0) }, { change("removeFromFolder", JSONObject().put("id", current.id).put("resourceId", track.sourceTrackId)) })
+                        }
+                        if (current.resources.isEmpty()) item { Text("目录还是空的，可在资源详情中整理到此目录", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
                 2 -> {
-                    items(library.favorites.filter { matches(it.title) }, key = { it.id }) { row(it) }
-                    if (library.favorites.isEmpty()) item { Text("暂无收藏") }
+                    item { ResourceChoice("类型", mediaType, listOf("" to "全部", "music" to "音乐", "video" to "视频", "mixed" to "混合", "other" to "其他")) { mediaType = it } }
+                    items(library.favorites.filter { matches(it.title) && (mediaType.isEmpty() || it.resourceType == mediaType) }, key = { it.id }) { row(it) }
+                    if (library.favorites.none { matches(it.title) && (mediaType.isEmpty() || it.resourceType == mediaType) }) item {
+                        Text("没有匹配的资源")
+                        if (filter.isNotBlank()) TextButton(onClick = { query = filter; filter = ""; mediaType = ""; tab = 0; search() }) { Text("全网搜这个词") }
+                    }
                 }
                 3 -> {
+                    item {
+                        ResourceSectionHeading("${downloads.size} 个任务", "全部暂停") {
+                            scope.launch {
+                                try {
+                                    for (entry in downloads.filter { it.state.optString("state") in listOf("metadata", "downloading") }) source.resourceAction(entry.resource.sourceTrackId, "pause")
+                                    perform("downloads")
+                                } catch (cancelled: CancellationException) { throw cancelled }
+                                catch (error: Exception) { failure = error.message }
+                            }
+                        }
+                    }
                     items(downloads.filter { matches(it.resource.title) }, key = { it.resource.id }) { entry ->
-                        row(entry.resource)
-                        LinearProgressIndicator(progress = { entry.state.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                        Text("${entry.state.optString("state")} · ${size(entry.state.optLong("downloaded"))} / ${size(entry.state.optLong("size"))} · ${size(entry.state.optLong("downloadRate"))}/s", style = MaterialTheme.typography.bodySmall)
+                        ResourceTaskRow(source, entry, { selected = entry.resource })
                     }
                     if (downloads.isEmpty()) item { Text("暂无下载任务") }
                 }
@@ -175,56 +248,81 @@ import java.util.Date
                     entries.groupBy { DateFormat.getDateInstance().format(Date(it.updatedAt)) }.forEach { (date, values) ->
                         item(key = date) { Text(date, style = MaterialTheme.typography.titleMedium) }
                         items(values, key = { it.id }) { entry ->
-                            Column {
-                                Text(entry.track.title, maxLines = 2)
-                                Text("${resourceClock(entry.position)} / ${resourceClock(entry.duration)}", style = MaterialTheme.typography.bodySmall)
-                                Row {
-                                    TextButton(onClick = { playFile(entry.resourceId, entry.fileIndex, entry.position) }, enabled = !busy) { Text("继续播放") }
-                                    TextButton(onClick = { change("removePlaybackHistory", JSONObject().put("id", entry.id)) }, enabled = !busy) { Text("删除") }
-                                }
-                            }
+                            ResourceHistoryRow(entry, busy,
+                                { playFile(entry.resourceId, entry.fileIndex, entry.resumePosition) },
+                                { change("removePlaybackHistory", JSONObject().put("id", entry.id)) })
                         }
                     }
                     if (entries.isEmpty()) item { Text("暂无观看记录") }
                 }
             }
         }
-    }
-    if (editFolder) AlertDialog(onDismissRequest = { editFolder = false }, title = { Text(if (folder == null) "新建目录" else "重命名目录") },
-        text = { Column {
-            OutlinedTextField(folderName, { folderName = it }, label = { Text("目录名称") })
-            if (folder == null && folderResource == null) OutlinedTextField(folderUrl, { folderUrl = it }, label = { Text("可选：磁力或媒体地址") })
-        } }, confirmButton = { TextButton(onClick = {
-            change(if (folder == null) "createFolder" else "renameFolder", JSONObject().put("id", folder).put("name", folderName).put("url", folderUrl).put("resourceId", folderResource)); editFolder = false
-        }, enabled = !busy && folderName.isNotBlank()) { Text("保存") } }, dismissButton = { TextButton(onClick = { editFolder = false }) { Text("取消") } })
-    selected?.let { track -> ModalBottomSheet(onDismissRequest = { selected = null }) {
-        ResourceHubDetail(track, source, busy, { index -> playFile(track.sourceTrackId, index, 0) })
-    } }
-}
-
-@Composable private fun ResourceHubRow(track: Track, saved: Boolean, busy: Boolean, open: () -> Unit, favorite: () -> Unit,
-                                     folders: List<ResourceFolder>, add: (ResourceFolder) -> Unit, create: () -> Unit, remove: (() -> Unit)?) {
-    val context = LocalContext.current
-    var menu by remember(track.id) { mutableStateOf(false) }
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextButton(onClick = open, contentPadding = PaddingValues(0.dp)) { Text(track.title, maxLines = 3, style = MaterialTheme.typography.titleMedium) }
-            Text(listOfNotNull(track.resourceType, track.resourceSize?.let { android.text.format.Formatter.formatShortFileSize(context, it) },
-                track.resourceSeeders?.let { "做种 $it" }, track.resourceSources.joinToString(" / ").takeIf { it.isNotBlank() }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-            Row {
-                TextButton(onClick = favorite, enabled = !busy) { Text(if (saved) "已收藏" else "收藏") }
-                TextButton(onClick = open) { Text(if (track.resourceTransport == "stream") "播放详情" else "下载 / 文件") }
-                Box { TextButton(onClick = { menu = true }) { Text("目录") }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        folders.forEach { folder -> DropdownMenuItem(text = { Text(folder.name) }, onClick = { menu = false; add(folder) }) }
-                        DropdownMenuItem(text = { Text("保存为新目录") }, onClick = { menu = false; create() })
-                        if (remove != null) DropdownMenuItem(text = { Text("从目录移除") }, onClick = { menu = false; remove() })
-                    }
-                }
+        NavigationBar {
+            val navigationIcons = listOf(painterResource(R.drawable.ic_library_recent), painterResource(R.drawable.ic_folder), painterResource(R.drawable.ic_bookmark), painterResource(R.drawable.ic_download))
+            (0..3).forEach { index ->
+                NavigationBarItem(selected = tab == index, onClick = { tab = index; filter = ""; mediaType = ""; change(if (index == 3) "downloads" else "snapshot") },
+                    icon = { Icon(navigationIcons[index], "资源" + tabs[index]) }, label = { Text(tabs[index]) })
             }
         }
     }
+    if (editFolder) AlertDialog(onDismissRequest = { editFolder = false }, title = { Text(if (renameId == null) "新建目录" else "重命名目录") },
+        text = { Column {
+            OutlinedTextField(folderName, { folderName = it }, label = { Text("目录名称") })
+            if (renameId == null && folderResource == null) OutlinedTextField(folderUrl, { folderUrl = it }, label = { Text("可选：磁力或媒体地址") })
+            failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        } }, confirmButton = { TextButton(onClick = {
+            change(if (renameId == null) "createFolder" else "renameFolder", JSONObject().put("id", renameId).put("name", folderName).put("url", folderUrl).put("resourceId", folderResource))
+        }, enabled = !busy && folderName.isNotBlank()) { Text("保存") } }, dismissButton = { TextButton(onClick = { editFolder = false }) { Text("取消") } })
+    if (historyEditor) ModalBottomSheet(onDismissRequest = { historyEditor = false }) {
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 500.dp), contentPadding = PaddingValues(20.dp)) {
+            item { Text("搜索历史", style = MaterialTheme.typography.titleLarge) }
+            items(library.searchHistory, key = { it.id }) { entry -> Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { query = entry.query; tab = 0; historyEditor = false; search() }, modifier = Modifier.weight(1f)) { Text(entry.label, maxLines = 2) }
+                IconButton(onClick = { change("removeSearchHistory", JSONObject().put("id", entry.id)) }, enabled = !busy) { Icon(Icons.Outlined.Close, "删除历史") }
+            } }
+            item { TextButton(onClick = { change("clearSearchHistory") }, enabled = !busy) { Text("清空搜索历史") } }
+        }
+    }
+    selected?.let { track -> ModalBottomSheet(onDismissRequest = { selected = null }) {
+        ResourceHubDetail(track, source, busy, { index -> playFile(track.sourceTrackId, index, 0) }, library.favorites.any { it.id == track.id }, library.folders,
+            close = { selected = null }, favorite = { scope.launch { try { source.resourceFavorite(track.sourceTrackId, library.favorites.none { it.id == track.id }); perform() } catch (error: Exception) { failure = error.message } } },
+            add = { value -> change("addToFolder", JSONObject().put("id", value.id).put("resourceId", track.sourceTrackId)) },
+            create = { selected = null; renameId = null; folderName = track.title; folderUrl = ""; folderResource = track.sourceTrackId; editFolder = true })
+    } }
 }
+
+@Composable private fun ResourceHubRow(track: Track, saved: Boolean, busy: Boolean, open: () -> Unit, primary: () -> Unit, favorite: () -> Unit,
+                                     folders: List<ResourceFolder>, add: (ResourceFolder) -> Unit, create: () -> Unit, remove: (() -> Unit)?) {
+    val context = LocalContext.current
+    var menu by remember(track.id) { mutableStateOf(false) }
+    Column {
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                Icon(resourceMediaIcon(track.resourceType), null, Modifier.padding(10.dp).size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f).clickable(onClick = open), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                Text(listOfNotNull(resourceMediaName(track.resourceType), track.resourceSize?.let { android.text.format.Formatter.formatShortFileSize(context, it) },
+                    track.resourceSeeders?.let { "$it 做种" }, track.resourceSources.joinToString(" · ").takeIf { it.isNotBlank() }).joinToString(" · "),
+                    maxLines = 2, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = favorite, enabled = !busy) { Icon(painterResource(R.drawable.ic_bookmark), if (saved) "取消收藏" else "收藏", tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
+            IconButton(onClick = primary, enabled = !busy) { Icon(painterResource(if (track.resourceTransport == "stream") R.drawable.ic_watch_video else R.drawable.ic_download), if (track.resourceTransport == "stream") "播放" else "下载") }
+            Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "资源操作") }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text(if (track.resourceTransport == "stream") "播放 / 文件" else "下载 / 文件") }, onClick = { menu = false; open() })
+                    folders.forEach { value -> DropdownMenuItem(text = { Text("整理到 ${value.name}") }, onClick = { menu = false; add(value) }) }
+                    DropdownMenuItem(text = { Text("保存为新目录") }, onClick = { menu = false; create() })
+                    if (remove != null) DropdownMenuItem(text = { Text("从目录移除") }, onClick = { menu = false; remove() })
+                }
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+    }
+}
+
 @Composable private fun ResourceChoice(label: String, value: String, choices: List<Pair<String, String>>, choose: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -234,4 +332,3 @@ import java.util.Date
         } }
     }
 }
-private fun resourceClock(ms: Long) = "%02d:%02d".format(ms / 60_000, ms / 1_000 % 60)

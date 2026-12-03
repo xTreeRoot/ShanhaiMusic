@@ -7,7 +7,9 @@ import org.json.JSONObject
 internal data class ResourceSearchEntry(val id: String, val query: String, val label: String)
 internal data class ResourceFolder(val id: String, val name: String, val resources: List<Track>)
 internal data class ResourcePlaybackEntry(val id: String, val resourceId: String, val fileIndex: Int, val track: Track,
-                                        val position: Long, val duration: Long, val updatedAt: Long)
+                                        val position: Long, val duration: Long, val updatedAt: Long) {
+    val resumePosition: Long get() = if (duration > 0 && position.toDouble() / duration >= .97) 0 else position
+}
 internal data class ResourceDownloadEntry(val resource: Track, val state: JSONObject)
 internal data class ResourceLibrarySnapshot(
     val searchHistory: List<ResourceSearchEntry> = emptyList(), val folders: List<ResourceFolder> = emptyList(),

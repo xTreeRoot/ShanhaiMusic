@@ -43,16 +43,17 @@ class ResourceLibraryDeviceTest {
                 const track={id:'resource',name:'混合资源验收',resourceType:'mixed'};
                 const watched={id:'file',name:'已观看视频',resourceParentId:'resource',resourceFileIndex:0,resourceType:'video'};
                 let history=[{id:'file',resourceId:'resource',fileIndex:0,track:watched,position:42000,duration:90000,updatedAt:1796200000000}];
-                let removed=[],undo=false;
+                let removed=[],undo=false,state='downloading';
                 let folders=[{id:'folder',name:'示例资源目录',resources:[track]}];
                 export function resourceLibrary(input){
                   if(input.action==='clearPlaybackHistory'){removed=history;history=[];undo=true;}
                   if(input.action==='undo'){history=removed;undo=false;}
                   const result={searchHistory:[{id:'query',query:'历史关键词',label:'历史关键词'}],favorites:[track],folders,playbackHistory:history,undoAvailable:undo};
                   if(input.action==='search')result.searchResult={tracks:[track],total:1,more:false};
+                  if(input.action==='downloads')result.downloads=[{resource:track,state:{id:'resource',state,progress:.5,downloadRate:1024,files:[]}}];
                   return result;
                 }
-                export function resourceAction(){return {id:'resource',state:'ready',files:[{index:0,name:'未完成视频.mkv',mediaType:'video',size:100,downloaded:50}]};}
+                export function resourceAction({action}){if(action==='pause')state='paused';if(action==='resume'||action==='start')state='downloading';return {id:'resource',state,progress:.5,downloadRate:1024,files:[{index:0,name:'未完成视频.mkv',mediaType:'video',size:100,downloaded:50},{index:1,name:'原声音乐.flac',mediaType:'music',size:50,downloaded:0},{index:2,name:'封面.jpg',mediaType:'image',size:10,downloaded:0}]};}
             """.trimIndent()
             for ((name, content) in listOf("plugin.json" to """{"id":"$id","name":"资源库验收","version":"1.0.0","main":"index.js"}""", "index.js" to script)) {
                 zip.putNextEntry(ZipEntry(name)); zip.write(content.toByteArray()); zip.closeEntry()
@@ -69,14 +70,19 @@ class ResourceLibraryDeviceTest {
                     Surface(Modifier.padding(padding)) { ResourceHubView(source) { _, _ -> fail("未完成文件不得触发播放") } }
                 } }
             } }
+            await("历史关键词"); capture("android-resource-discover.png")
             tap("历史关键词"); await("搜索结果 1 / 1")
             tap("混合资源验收"); await("未完成视频.mkv")
             val unavailable = await("下载完成后可播放")
             assertFalse(generateSequence(unavailable) { it.parent }.first { it.isClickable }.isEnabled)
             capture("android-resource-file-readiness.png")
-            instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
-            tap("目录"); await("示例资源目录 · 1")
-            tap("收藏"); await("混合资源验收")
+            tap("关闭详情")
+            tapResourceTab("目录"); await("示例资源目录"); tap("示例资源目录"); await("未完成视频.mkv")
+            capture("android-resource-folder-files.png")
+            await("原声音乐.flac"); await("封面.jpg")
+            tapResourceTab("下载"); await("暂停"); tap("暂停"); await("继续"); tap("继续"); await("暂停")
+            tap("全部暂停"); await("继续"); capture("android-resource-download-controls.png")
+            tapResourceTab("收藏"); await("混合资源验收")
             // 横向标签栏在窄屏上需要滚动，按可访问的滚动操作露出观看历史。
             repeat(3) {
                 if (nodes("观看历史").isEmpty()) allNodes().firstOrNull { it.isScrollable && it.className?.toString()?.contains("HorizontalScrollView") == true }
@@ -164,6 +170,17 @@ class ResourceLibraryDeviceTest {
     private suspend fun await(text: String): AccessibilityNodeInfo = try { withTimeout(10_000) {
         while (true) { nodes(text).firstOrNull()?.let { return@withTimeout it }; delay(25) }; error("unreachable")
     } } catch (error: TimeoutCancellationException) { throw AssertionError("Missing: $text", error) }
+    private suspend fun tapResourceTab(label: String) {
+        withTimeout(10_000) {
+            while (true) {
+                for (node in allNodes().filter { it.text?.toString() == label }) {
+                    val target = generateSequence(node) { it.parent }.firstOrNull { it.isClickable }
+                    if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) { delay(150); return@withTimeout }
+                }
+                delay(50)
+            }
+        }
+    }
     private suspend fun tap(text: String) { try { withTimeout(10_000) {
         while (nodes(text).none { node -> generateSequence(node) { it.parent }.firstOrNull { it.isClickable && it.isEnabled }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true }) delay(25)
     } } catch (error: TimeoutCancellationException) { throw AssertionError("Could not click: $text", error) } }

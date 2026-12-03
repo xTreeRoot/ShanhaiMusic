@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import org.videolan.libvlc.interfaces.IMedia
 import java.io.File
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable internal fun UniversalVideoMenu(player: UniversalSessionPlayer) {
     var expanded by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
