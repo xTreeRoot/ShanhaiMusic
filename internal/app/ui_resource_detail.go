@@ -67,7 +67,12 @@ func (a *app) resourceHubDetails(c *ui.Context, lib *library) {
 	}
 	state := d.state
 	if state != nil {
-		ui.Text(c, fmt.Sprintf("%s · %d", T("Files"), len(state.Files))).FontSize(13).FontWeight(600).Margin(16, 0, 8, 0)
+		if len(state.Files) == 0 && state.Transport != "stream" {
+			ui.Text(c, T("Waiting for peers to provide the resource name and file list")).FontSize(13).TextColor(a.pal.muted).MaxLines(3).Margin(16, 0, 8, 0)
+			ui.Button(c, T("Retry metadata")).Disabled(d.busy).OnClick(func() { a.resourceAction(lib, d.track.ID, "inspect") })
+		} else {
+			ui.Text(c, fmt.Sprintf("%s · %d", T("Files"), len(state.Files))).FontSize(13).FontWeight(600).Margin(16, 0, 8, 0)
+		}
 		for _, file := range state.Files {
 			a.resourceFileRow(c.Key(file.Index), lib, d.track, file)
 		}
@@ -86,7 +91,11 @@ func (a *app) resourceHubDetails(c *ui.Context, lib *library) {
 		if d.track.ResourceTransport == "stream" {
 			ui.PrimaryButton(c, T("Play in Shanhai")).Disabled(h.busy).OnClick(func() { a.playResourceFile(lib, d.track.ID, 0, 0) })
 		} else {
-			a.resourceDownloadControl(c, lib, d.track, state)
+			if state != nil && state.State == "metadata" {
+				pillButton(c, iconDown, T("Download locally"), ui.Transparent, a.pal.accent).Disabled(d.busy).OnClick(func() { a.beginResourceDownload(lib, d.track) })
+			} else {
+				a.resourceDownloadControl(c, lib, d.track, state)
+			}
 		}
 		ui.Button(c, T("Copy magnet link")).OnClick(func() { copyText(d.track.ResourceURL) })
 		ui.Button(c, T("Refresh progress")).Disabled(d.busy).OnClick(func() { a.resourceAction(lib, d.track.ID, "status") })

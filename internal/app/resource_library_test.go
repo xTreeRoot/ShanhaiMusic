@@ -17,6 +17,8 @@ type resourceLibraryFixture struct {
 	mu               sync.Mutex
 	snapshot         music.ResourceLibrary
 	removed          []music.ResourcePlayback
+	searchTrack      *music.Track
+	actions          []string
 	states           map[string]*music.ResourceState
 	folderError      bool
 	downloadsWait    <-chan struct{}
@@ -51,6 +53,9 @@ func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRe
 		}
 	case "search":
 		result.SearchResult = &music.SearchResult{Tracks: []music.Track{{ID: "resource", Name: "Example resource", Source: s.Info().ID, ResourceType: "mixed", ResourceURL: "magnet:?xt=urn:btih:1111111111111111111111111111111111111111"}}, Total: 1}
+		if s.searchTrack != nil {
+			result.SearchResult.Tracks = []music.Track{*s.searchTrack}
+		}
 	case "clearPlaybackHistory":
 		s.removed = s.snapshot.PlaybackHistory
 		s.snapshot.PlaybackHistory = nil
@@ -66,6 +71,7 @@ func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRe
 func (s *resourceLibraryFixture) ResourceAction(id, action string) (*music.ResourceState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.actions = append(s.actions, action)
 	if action == "remove" {
 		delete(s.states, id)
 		return &music.ResourceState{ID: id, State: "removed"}, nil
@@ -501,5 +507,85 @@ func TestResourceLibraryPollKeepsLayoutAndTaskRemovalPersists(t *testing.T) {
 	}
 	if lib.resourceHub.downloadTimer != nil {
 		lib.resourceHub.downloadTimer.Stop()
+	}
+}
+
+func TestResourceLibraryMagnetAutomaticallyInspectsAndUpdatesMetadata(t *testing.T) {
+	for _, width := range []int{1400, 960} {
+		t.Run(fmt.Sprint(width), func(t *testing.T) {
+			a, lib := resourceTestApp()
+			ch := posts(a)
+			source := lib.src.(*resourceLibraryFixture)
+			magnet := "magnet:?xt=urn:btih:1111111111111111111111111111111111111111"
+			source.searchTrack = &music.Track{ID: "resource", Name: "Resolving magnet…", Source: lib.id, ResourceURL: magnet, ResourceTransport: "torrent"}
+			source.states = map[string]*music.ResourceState{"resource": {ID: "native", Name: "bare-hash", State: "metadata", Transport: "torrent"}}
+			tt := ui.NewTester(a.view, width, 900)
+			settled(tt)
+			if err := tt.Click("Search resources"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Type(magnet)
+			tt.Frame()
+			tt.Key(0, ui.KeyEnter)
+			tt.Frame()
+			until(t, ch, func() bool { return lib.resources["resource"] != nil && lib.resources["resource"].state != nil })
+			settled(tt)
+			if lib.resourceHub.selected != "resource" || !tt.HasText("Waiting for peers to provide the resource name and file list") {
+				t.Fatal("direct magnet did not expose metadata progress")
+			}
+			if lib.resources["resource"].track.Name == "bare-hash" {
+				t.Fatal("hash replaced the resource name before metadata arrived")
+			}
+			if dir := os.Getenv("MM_FRAMES"); dir != "" {
+				saveFrame(t, dir, fmt.Sprintf("resource-metadata-waiting-%d.png", width), tt.Image())
+			}
+			source.mu.Lock()
+			source.states["resource"] = &music.ResourceState{ID: "native", Name: "Resolved resource", State: "ready", Size: 300, Files: []music.ResourceFile{{Index: 0, Name: "Movie.mkv", MediaType: "video", Size: 200}, {Index: 1, Name: "Soundtrack.flac", MediaType: "music", Size: 100}}}
+			source.mu.Unlock()
+			if err := tt.Click("Retry metadata"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
+			until(t, ch, func() bool { return lib.resources["resource"].track.Name == "Resolved resource" })
+			settled(tt)
+			if !tt.HasText("Movie.mkv") || !tt.HasText("Soundtrack.flac") || lib.resourceHub.result.Tracks[0].Name != "Resolved resource" {
+				t.Fatal("metadata was not applied to details and search results")
+			}
+			if lib.resources["resource"].track.ResourceType != "mixed" {
+				t.Fatal("actual file kinds did not classify the resource")
+			}
+			if dir := os.Getenv("MM_FRAMES"); dir != "" {
+				saveFrame(t, dir, fmt.Sprintf("resource-metadata-resolved-%d.png", width), tt.Image())
+			}
+			if err := tt.Click("Close"); err != nil {
+				t.Fatal(err)
+			}
+			settled(tt)
+			bounds, ok := tt.Find("Resolved resource")
+			if !ok {
+				t.Fatal("resolved result disappeared")
+			}
+			tt.ClickAt(bounds.X+8, bounds.Y+bounds.H/2)
+			tt.Frame()
+			until(t, ch, func() bool { return lib.resourceHub.selected == "resource" && !lib.resources["resource"].inFlight })
+			if err := tt.Click("Close"); err != nil {
+				t.Fatal(err)
+			}
+			settled(tt)
+			if err := tt.Click("Discover"); err != nil {
+				t.Fatal(err)
+			}
+			settled(tt)
+			if lib.resourceHub.result != nil || !tt.HasText("Old keyword") {
+				t.Fatal("Discover tab did not return to the discovery page")
+			}
+			source.mu.Lock()
+			defer source.mu.Unlock()
+			for _, action := range source.actions {
+				if action != "inspect" && action != "status" {
+					t.Fatalf("metadata inspection unexpectedly started payload: %s", action)
+				}
+			}
+		})
 	}
 }

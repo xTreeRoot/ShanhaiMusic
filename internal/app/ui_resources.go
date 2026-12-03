@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -80,6 +81,14 @@ func (a *app) resourceAction(lib *library, id, action string) {
 				return
 			}
 			d.state = state
+			d.track = resourceMetadataTrack(d.track, state)
+			if lib.resourceHub.result != nil {
+				for i, track := range lib.resourceHub.result.Tracks {
+					if track.ID == id {
+						lib.resourceHub.result.Tracks[i] = d.track
+					}
+				}
+			}
 			if state == nil {
 				return
 			}
@@ -204,4 +213,31 @@ func (a *app) resourcePage(c *ui.Context) {
 			}
 		}
 	})
+}
+
+// 元数据就绪后才采纳引擎名称；没有文件时原生名称可能只是裸哈希。
+func resourceMetadataTrack(track music.Track, state *music.ResourceState) music.Track {
+	if state == nil || len(state.Files) == 0 {
+		return track
+	}
+	if strings.TrimSpace(state.Name) != "" {
+		track.Name = state.Name
+		track.Description = ""
+	}
+	size := state.Size
+	track.ResourceSize = &size
+	kinds := map[string]bool{}
+	for _, file := range state.Files {
+		if file.MediaType == "music" || file.MediaType == "video" {
+			kinds[file.MediaType] = true
+		}
+	}
+	if len(kinds) > 1 {
+		track.ResourceType = "mixed"
+	} else {
+		for kind := range kinds {
+			track.ResourceType = kind
+		}
+	}
+	return track
 }

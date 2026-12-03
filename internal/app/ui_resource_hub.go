@@ -80,6 +80,9 @@ func (a *app) resourceHubPage(c *ui.Context) {
 func (a *app) resourceTab(lib *library, tab int) {
 	h := lib.resourceHub
 	h.tab, h.filter, h.media, h.selected = tab, "", 0, ""
+	if tab == 0 {
+		h.result = nil
+	}
 	action := "snapshot"
 	if tab == 3 {
 		action = "downloads"
@@ -144,7 +147,6 @@ func (a *app) resourceTypeFilters(c *ui.Context, lib *library, search bool) {
 func (a *app) resourceDiscover(c *ui.Context, lib *library) {
 	h := lib.resourceHub
 	if h.result != nil {
-		ui.Button(c, T("Back to discover")).OnClick(func() { h.result = nil })
 		a.resourceTypeFilters(c, lib, true)
 		ui.Row(c).Gap(8).Wrap().Children(func() {
 			if i, changed := choice(c, "resource-sort", T("Sort"), []string{"Seeders", "Size", "Name"}, h.sort); changed {
@@ -212,6 +214,9 @@ func resourceTypeMatches(kind string, media int) bool {
 func (a *app) resourceTrackList(c *ui.Context, lib *library, tracks []music.Track) {
 	h, count := lib.resourceHub, 0
 	for _, track := range tracks {
+		if data := lib.resources[track.ID]; data != nil {
+			track = resourceMetadataTrack(track, data.state)
+		}
 		if resourceMatches(track, h.filter) && resourceTypeMatches(track.ResourceType, h.media) {
 			a.resourceHubRow(c.Key(track.ID), lib, track)
 			count++
@@ -254,18 +259,25 @@ func resourceKind(kind string) string {
 func (a *app) resourceHubRow(c *ui.Context, lib *library, track music.Track) {
 	h := lib.resourceHub
 	ui.Row(c).Padding(12, 0).Gap(12).AlignItems(ui.Center).Border(1, a.pal.hairline).BorderWidth(0, 0, 1, 0).Children(func() {
-		ui.Box(c).Size(36, 40).Radius(10).Background(ui.Transparent).Center().Children(func() { ui.Icon(c, resourceIcon(track.ResourceType)).Size(21, 21).TextColor(a.pal.muted) })
-		ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
-			ui.ButtonBase(c).Justify(ui.Start).Label(track.Name).OnClick(func() { a.openResource(track) }).Children(func() { ui.Text(c, track.Name).FontSize(14).FontWeight(600).MaxLines(2) })
-			parts := []string{resourceKind(track.ResourceType)}
-			if track.ResourceSize != nil {
-				parts = append(parts, resourceSize(*track.ResourceSize))
-			}
-			if track.ResourceSeeders != nil {
-				parts = append(parts, fmt.Sprintf("%s %d", T("Seeders"), *track.ResourceSeeders))
-			}
-			parts = append(parts, track.ResourceSources...)
-			ui.Text(c, strings.Join(parts, " · ")).FontSize(11).TextColor(a.pal.muted).MaxLines(2)
+		ui.ButtonBase(c.Key("open")).Grow(1).MinWidth(0).Label(track.Name).OnClick(func() { a.openResource(track) }).Children(func() {
+			ui.Row(c).Gap(12).AlignItems(ui.Center).Grow(1).Children(func() {
+				ui.Box(c).Size(36, 40).Center().Children(func() { ui.Icon(c, resourceIcon(track.ResourceType)).Size(21, 21).TextColor(a.pal.muted) })
+				ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
+					ui.Text(c, track.Name).FontSize(14).FontWeight(600).MaxLines(2)
+					parts := []string{resourceKind(track.ResourceType)}
+					if track.ResourceSize != nil {
+						parts = append(parts, resourceSize(*track.ResourceSize))
+					}
+					if track.ResourceSeeders != nil {
+						parts = append(parts, fmt.Sprintf("%s %d", T("Seeders"), *track.ResourceSeeders))
+					}
+					parts = append(parts, track.ResourceSources...)
+					ui.Text(c, strings.Join(parts, " · ")).FontSize(11).TextColor(a.pal.muted).MaxLines(2)
+					if track.Description != "" {
+						ui.Text(c, track.Description).FontSize(11).TextColor(a.pal.muted).MaxLines(2)
+					}
+				})
+			})
 		})
 		liked := false
 		for _, saved := range h.snapshot.Favorites {
@@ -289,7 +301,6 @@ func (a *app) resourceHubRow(c *ui.Context, lib *library, track music.Track) {
 func (a *app) resourceHistory(c *ui.Context, lib *library) {
 	h := lib.resourceHub
 	ui.Row(c).Gap(8).Margin(8, 0).Children(func() {
-		ui.Button(c, T("Back to discover")).OnClick(func() { a.resourceTab(lib, 0) })
 		ui.Button(c, T("Clear watch history")).Disabled(h.busy || len(h.snapshot.PlaybackHistory) == 0).OnClick(func() { a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "clearPlaybackHistory"}, 0) })
 	})
 	a.resourceTypeFilters(c, lib, false)
