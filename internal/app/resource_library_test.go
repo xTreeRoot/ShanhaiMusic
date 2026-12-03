@@ -14,11 +14,13 @@ import (
 
 type resourceLibraryFixture struct {
 	*fakeSource
-	mu          sync.Mutex
-	snapshot    music.ResourceLibrary
-	removed     []music.ResourcePlayback
-	states      map[string]*music.ResourceState
-	folderError bool
+	mu               sync.Mutex
+	snapshot         music.ResourceLibrary
+	removed          []music.ResourcePlayback
+	states           map[string]*music.ResourceState
+	folderError      bool
+	downloadsWait    <-chan struct{}
+	downloadsStarted chan<- struct{}
 }
 
 func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRequest) (*music.ResourceLibrary, error) {
@@ -33,6 +35,12 @@ func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRe
 		s.snapshot.Folders = append(s.snapshot.Folders, music.ResourceFolder{ID: "created", Name: request.Name})
 		result = s.snapshot
 	case "downloads":
+		if s.downloadsStarted != nil {
+			s.downloadsStarted <- struct{}{}
+		}
+		if s.downloadsWait != nil {
+			<-s.downloadsWait
+		}
 		result.Downloads = []music.ResourceDownloadEntry{}
 		for _, folder := range s.snapshot.Folders {
 			for _, track := range folder.Resources {
@@ -58,6 +66,10 @@ func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRe
 func (s *resourceLibraryFixture) ResourceAction(id, action string) (*music.ResourceState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if action == "remove" {
+		delete(s.states, id)
+		return &music.ResourceState{ID: id, State: "removed"}, nil
+	}
 	if current := s.states[id]; current != nil {
 		state := *current
 		if action == "pause" {
@@ -418,5 +430,68 @@ func TestResourceLibraryRevealsActualDownloadDirectory(t *testing.T) {
 	}
 	if lib.resourceHub.selected != "" || lib.resourceHub.tab != 3 {
 		t.Fatal("folder action navigated to plugin details instead of system storage")
+	}
+}
+
+func TestResourceLibraryPollKeepsLayoutAndTaskRemovalPersists(t *testing.T) {
+	a, lib := populatedResourceLibrary(t)
+	ch := posts(a)
+	tt := ui.NewTester(a.view, 1400, 900)
+	settled(tt)
+	if err := tt.Click("Downloads"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool { return !lib.resourceHub.refreshing && len(lib.resourceHub.downloads) == 2 })
+	settled(tt)
+	track := lib.resourceHub.downloads[0].Resource
+	before, ok := tt.Find(track.Name)
+	if !ok {
+		t.Fatal("download row missing")
+	}
+	source := lib.src.(*resourceLibraryFixture)
+	started := make(chan struct{}, 1)
+	release := make(chan struct{})
+	source.downloadsStarted = started
+	source.downloadsWait = release
+	a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "downloads"}, 0)
+	<-started
+	settled(tt)
+	if lib.resourceHub.busy || !lib.resourceHub.refreshing {
+		t.Fatal("background poll changed page loading state")
+	}
+	after, ok := tt.Find(track.Name)
+	if !ok || before.Y != after.Y {
+		t.Fatal("poll moved the download row")
+	}
+	close(release)
+	until(t, ch, func() bool { return !lib.resourceHub.refreshing })
+	source.downloadsStarted = nil
+	source.downloadsWait = nil
+	// Keep one row so its removal button is uniquely addressable.
+	lib.resourceHub.downloads = lib.resourceHub.downloads[:1]
+	settled(tt)
+	if err := tt.Click("Remove download task"); err != nil {
+		t.Fatal(err)
+	}
+	settled(tt)
+	if !tt.HasText("Downloaded files will be kept") {
+		t.Fatal("removal must preserve files explicitly")
+	}
+	if err := tt.Click("Delete task"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool { return len(lib.resourceHub.downloads) == 0 })
+	settled(tt)
+	a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "downloads"}, 0)
+	until(t, ch, func() bool { return !lib.resourceHub.refreshing })
+	for _, entry := range lib.resourceHub.downloads {
+		if entry.Resource.ID == track.ID {
+			t.Fatal("removed task returned after refresh")
+		}
+	}
+	if lib.resourceHub.downloadTimer != nil {
+		lib.resourceHub.downloadTimer.Stop()
 	}
 }

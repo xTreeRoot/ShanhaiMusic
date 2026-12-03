@@ -45,6 +45,7 @@ func (a *app) resourceDownloads(c *ui.Context, lib *library) {
 				iconButton(c, iconFolder, 18, a.pal.muted, T("Open download folder")).OnClick(func() { a.revealResourceStorage(lib, entry.State.SavePath) })
 			}
 			a.resourceDownloadControl(c, lib, entry.Resource, &entry.State)
+			iconButton(c, iconTrash, 18, a.pal.muted, T("Remove download task")).OnClick(func() { h.removeID = entry.Resource.ID })
 		})
 	}
 	if len(h.downloads) == 0 {
@@ -68,12 +69,12 @@ func (a *app) resourceDownloadControl(c *ui.Context, lib *library, track music.T
 		case "paused":
 			action, label, icon = "resume", T("Resume download"), iconPlay
 		case "complete":
-			pillButton(c, iconFolder, T("Open download folder"), a.pal.hover, a.pal.accent).OnClick(func() { a.revealResourceStorage(lib, state.SavePath) })
+			pillButton(c, iconFolder, T("Open download folder"), ui.Transparent, a.pal.accent).OnClick(func() { a.revealResourceStorage(lib, state.SavePath) })
 			return
 		}
 	}
 	d := lib.resources[track.ID]
-	pillButton(c, icon, label, a.pal.hover, a.pal.accent).Disabled(d != nil && d.busy).OnClick(func() { a.resourceDownloadAction(lib, track, action) })
+	pillButton(c, icon, label, ui.Transparent, a.pal.accent).Disabled(d != nil && d.busy).OnClick(func() { a.resourceDownloadAction(lib, track, action) })
 }
 
 func (a *app) revealResourceStorage(lib *library, path string) {
@@ -99,4 +100,31 @@ func (a *app) revealResourceStorage(lib *library, path string) {
 			a.post(func() { lib.resourceHub.err = T("Download folder unavailable") })
 		}
 	}()
+}
+
+func (a *app) resourceRemoveDialog(c *ui.Context, lib *library) {
+	h := lib.resourceHub
+	open := h.removeID != ""
+	ui.DialogBase(c.Key("remove-resource-task"), &open, func(backdrop, panel ui.Element) {
+		backdrop.Background(ui.RGBA(0, 0, 0, .3))
+		panel.Width(360).Padding(24).Gap(16).Radius(14).Background(a.pal.bg)
+		ui.Text(c, T("Remove download task")).FontSize(18).FontWeight(600)
+		ui.Text(c, T("Downloaded files will be kept")).FontSize(13).TextColor(a.pal.muted)
+		ui.Row(c).Justify(ui.End).Gap(12).Children(func() {
+			ui.Button(c, T("Cancel")).OnClick(func() { h.removeID = "" })
+			ui.Button(c, T("Delete task")).OnClick(func() {
+				id := h.removeID
+				h.removeID = ""
+				for _, entry := range h.downloads {
+					if entry.Resource.ID == id {
+						a.resourceDownloadAction(lib, entry.Resource, "remove")
+						break
+					}
+				}
+			})
+		})
+	})
+	if !open {
+		h.removeID = ""
+	}
 }
