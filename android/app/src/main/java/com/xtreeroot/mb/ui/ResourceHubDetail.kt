@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 @Composable internal fun ResourceHubDetail(track: Track, source: PluginSource, libraryBusy: Boolean, play: (Int) -> Unit,
-    saved: Boolean, folders: List<ResourceFolder>, close: () -> Unit, favorite: () -> Unit, add: (ResourceFolder) -> Unit, create: () -> Unit) {
+    saved: Boolean, folders: List<ResourceFolder>, close: () -> Unit, favorite: () -> Unit, add: (ResourceFolder) -> Unit, create: (String) -> Unit, resolved: (JSONObject) -> Unit) {
     var state by remember(track.id) { mutableStateOf<JSONObject?>(null) }
     var busy by remember(track.id) { mutableStateOf(false) }
     var error by remember(track.id) { mutableStateOf<String?>(null) }
@@ -29,7 +29,7 @@ import org.json.JSONObject
     suspend fun update(action: String) {
         if (busy) return
         busy = true
-        try { state = source.resourceAction(track.sourceTrackId, action); error = null }
+        try { state = source.resourceAction(track.sourceTrackId, action); state?.let(resolved); error = null }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { error = failure.message }
         finally { busy = false }
@@ -38,10 +38,11 @@ import org.json.JSONObject
         update("inspect")
         while (true) { delay(2000); if (state?.optString("state") in listOf("metadata", "downloading")) update("status") }
     }
+    val resolvedTitle = state?.takeIf { (it.optJSONArray("files")?.length() ?: 0) > 0 }?.optString("name")?.takeIf { it.isNotBlank() } ?: track.title
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 650.dp), contentPadding = PaddingValues(20.dp, 12.dp, 20.dp, 48.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(track.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text(resolvedTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 IconButton(onClick = close) { Icon(Icons.Outlined.Close, "关闭详情") }
             }
             Row {
@@ -50,12 +51,16 @@ import org.json.JSONObject
                     TextButton(onClick = { organize = true }) { Text("整理到目录") }
                     DropdownMenu(expanded = organize, onDismissRequest = { organize = false }) {
                         folders.forEach { folder -> DropdownMenuItem(text = { Text(folder.name) }, onClick = { organize = false; add(folder) }) }
-                        DropdownMenuItem(text = { Text("保存为新目录") }, onClick = { organize = false; create() })
+                        DropdownMenuItem(text = { Text("保存为新目录") }, onClick = { organize = false; create(resolvedTitle) })
                     }
                 }
             }
             Text("文件列表", style = MaterialTheme.typography.titleMedium)
             if (busy && state == null) CircularProgressIndicator()
+            if (state != null && (state?.optJSONArray("files")?.length() ?: 0) == 0 && track.resourceTransport != "stream") {
+                Text("正在连接资源节点，获取名称与文件列表。暂时没有节点响应时可稍后重新解析。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { scope.launch { update("inspect") } }, enabled = !busy) { Text("重新解析") }
+            }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
         val files = state?.optJSONArray("files")
@@ -72,8 +77,8 @@ import org.json.JSONObject
                 Text(resourceStateLabel(status), style = MaterialTheme.typography.bodySmall)
                 state?.optString("error")?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 if (status == "complete") Text("下载完成 · 选择上面的音视频文件播放", style = MaterialTheme.typography.bodySmall)
-                else Button(onClick = { scope.launch { update(when (status) { "downloading", "metadata" -> "pause"; "paused" -> "resume"; else -> "start" }) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(when (status) { "downloading", "metadata" -> "暂停下载"; "paused" -> "继续下载"; else -> "下载全部" })
+                else Button(onClick = { scope.launch { update(when (status) { "downloading" -> "pause"; "paused" -> "resume"; else -> "start" }) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(when (status) { "downloading" -> "暂停下载"; "paused" -> "继续下载"; else -> "下载全部" })
                 }
             }
             if (state?.optString("savePath")?.isNotBlank() == true) ResourceStorageButton(source, state!!)

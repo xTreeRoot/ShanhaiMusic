@@ -28,6 +28,7 @@ import com.xtreeroot.mb.music.Track
 import com.xtreeroot.mb.plugin.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.text.DateFormat
@@ -56,6 +57,8 @@ import java.util.Date
     var sort by remember(source) { mutableStateOf("seeders") }
     var searchSource by remember(source) { mutableStateOf("all") }
     var seeded by remember(source) { mutableStateOf(false) }
+    var searchRevision by remember(source) { mutableIntStateOf(0) }
+    var searchJob by remember(source) { mutableStateOf<Job?>(null) }
     var results by remember(source) { mutableStateOf<List<Track>?>(null) }
     var total by remember(source) { mutableIntStateOf(0) }
     var more by remember(source) { mutableStateOf(false) }
@@ -83,9 +86,11 @@ import java.util.Date
     suspend fun perform(action: String = "snapshot", values: JSONObject = JSONObject(), append: Boolean = false, resume: Long = 0, background: Boolean = false) {
         if (busy || background && refreshing) return
         val revision = downloadRevision
+        val queryRevision = searchRevision
         if (background) refreshing = true else { busy = true; failure = null }
         try {
             val value = source.resourceLibrary(action, values)
+            if (action == "search" && queryRevision != searchRevision) return
             if (background) {
                 if (revision == downloadRevision) value.downloads?.let { downloads = it }
                 return
@@ -95,7 +100,9 @@ import java.util.Date
             if (action in listOf("createFolder", "renameFolder")) { editFolder = false; folderResource = null; renameId = null; tab = 1; filter = "" }
             if (action == "removeFolder") folder = null
             value.searchTracks?.let { results = if (append) results.orEmpty() + it else it
-                total = value.searchTotal; more = value.searchMore; searchSources = value.searchSources; warnings = value.warnings }
+                total = value.searchTotal; more = value.searchMore; searchSources = value.searchSources; warnings = value.warnings
+                if (action == "search" && !append && values.optString("query").trim().startsWith("magnet:", ignoreCase = true) && it.size == 1) selected = it[0]
+            }
             value.downloads?.let { downloads = it }
             value.playable?.let { track ->
                 val queue = value.queue.ifEmpty { listOf(track) }
@@ -104,14 +111,16 @@ import java.util.Date
                 selected = null
             }
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) { failure = error.message ?: "资源操作失败" }
-        finally { if (background) refreshing = false else busy = false }
+        catch (error: Exception) { if (action != "search" || queryRevision == searchRevision) failure = error.message ?: "资源操作失败" }
+        finally { if (background) refreshing = false else if (action != "search" || queryRevision == searchRevision) busy = false }
     }
     fun change(action: String, values: JSONObject = JSONObject()) { scope.launch { perform(action, values) } }
     fun search(append: Boolean = false) {
-        if (query.isBlank()) return
-        scope.launch { perform("search", JSONObject().put("query", query).put("offset", if (append) results?.size ?: 0 else 0)
-            .put("mediaType", mediaType).put("sort", sort).put("source", searchSource).put("hideNoSeeders", seeded), append) }
+        if (query.isBlank() || busy) return
+        searchRevision++
+        val values = JSONObject().put("query", query).put("offset", if (append) results?.size ?: 0 else 0)
+            .put("mediaType", mediaType).put("sort", sort).put("source", searchSource).put("hideNoSeeders", seeded)
+        searchJob = scope.launch { perform("search", values, append) }
     }
     fun playFile(id: String, index: Int, position: Long) {
         scope.launch { perform("playFile", JSONObject().put("resourceId", id).put("fileIndex", index), resume = position) }
@@ -169,7 +178,17 @@ import java.util.Date
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             placeholder = { Text(if (tab == 0) "全网 · 关键词、磁力或媒体地址" else if (tab == 1 && folder != null) "搜索目录里的文件" else "在${tabs[tab]}中搜索", style = MaterialTheme.typography.bodyMedium) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { if (tab == 0) search() }),
-            trailingIcon = { if (tab == 0) TextButton(onClick = { search() }, enabled = !busy) { Text("搜索") } })
+            trailingIcon = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if ((if (tab == 0) query else filter).isNotEmpty()) IconButton(onClick = {
+                        if (tab == 0) {
+                            searchRevision++; searchJob?.cancel(); searchJob = null
+                            query = ""; results = null; selected = null; more = false; total = 0; searchSources = emptyList(); warnings = emptyList(); failure = null; busy = false
+                        } else filter = ""
+                    }, modifier = Modifier.size(36.dp)) { Icon(Icons.Outlined.Close, "清空搜索", Modifier.size(18.dp)) }
+                    if (tab == 0) TextButton(onClick = { search() }, enabled = !busy) { Text("搜索") }
+                }
+            })
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp).semantics { contentDescription = "正在加载资源" })
         failure?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
         if (library.undoAvailable) TextButton(onClick = { change("undo") }, enabled = !busy) { Text("撤销删除") }
@@ -305,7 +324,15 @@ import java.util.Date
         ResourceHubDetail(track, source, busy, { index -> playFile(track.sourceTrackId, index, 0) }, library.favorites.any { it.id == track.id }, library.folders,
             close = { selected = null }, favorite = { scope.launch { try { source.resourceFavorite(track.sourceTrackId, library.favorites.none { it.id == track.id }); perform() } catch (error: Exception) { failure = error.message } } },
             add = { value -> change("addToFolder", JSONObject().put("id", value.id).put("resourceId", track.sourceTrackId)) },
-            create = { selected = null; renameId = null; folderName = track.title; folderUrl = ""; folderResource = track.sourceTrackId; editFolder = true })
+            create = { name -> selected = null; renameId = null; folderName = name; folderUrl = ""; folderResource = track.sourceTrackId; editFolder = true },
+            resolved = { state ->
+                if ((state.optJSONArray("files")?.length() ?: 0) > 0 && state.optString("name").isNotBlank()) {
+                    val files = state.getJSONArray("files")
+                    val kinds = (0 until files.length()).map { files.getJSONObject(it).optString("mediaType") }.filter { it in listOf("music", "video") }.toSet()
+                    val kind = if (kinds.size > 1) "mixed" else kinds.firstOrNull() ?: track.resourceType
+                    results = results?.map { if (it.id == track.id) it.copy(title = state.getString("name"), resourceSize = state.optLong("size", it.resourceSize ?: 0), resourceType = kind) else it }
+                }
+            })
     } }
 }
 
