@@ -13,6 +13,8 @@ type resourceHubData struct {
 	downloads                                                              []music.ResourceDownloadEntry
 	tab                                                                    int
 	query, filter, folderID, folderName, folderURL, selected, folderTarget string
+	createResource, renameID                                               string
+	folderEditor, historyEditor                                            bool
 	media, sort                                                            int
 	source                                                                 string
 	hideEmpty                                                              bool
@@ -21,7 +23,7 @@ type resourceHubData struct {
 }
 
 func (a *app) resourceVisible(lib *library, id string) bool {
-	return a.library == lib && (a.route == (route{page: pageResource, src: lib.id, id: id}) || a.route.page == pageHome && lib.resourceHub.selected == id)
+	return a.library == lib && (a.route == (route{page: pageResource, src: lib.id, id: id}) || a.route.page == pageHome && (lib.resourceHub.selected == id || lib.resourceHub.tab == 3 || a.resourceInOpenFolder(lib, id)))
 }
 
 // Every mutation returns a fresh plugin-owned snapshot. Work never retains UI values.
@@ -47,6 +49,20 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 				return
 			}
 			h.snapshot, h.loaded = *result, true
+			if request.Action == "createFolder" {
+				h.folderID = ""
+			}
+			if request.Action == "createFolder" || request.Action == "renameFolder" {
+				h.folderEditor = false
+				h.createResource, h.renameID, h.folderURL = "", "", ""
+				h.tab, h.filter = 1, ""
+			}
+			if request.Action == "removeFolder" {
+				h.folderID = ""
+			}
+			if request.Action == "addToFolder" {
+				h.folderTarget = ""
+			}
 			if result.SearchResult != nil {
 				if request.Offset > 0 && h.result != nil {
 					result.SearchResult.Tracks = append(h.result.Tracks, result.SearchResult.Tracks...)
@@ -55,6 +71,15 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 			}
 			if result.Downloads != nil {
 				h.downloads = result.Downloads
+				if h.tab == 3 {
+					time.AfterFunc(2*time.Second, func() {
+						a.post(func() {
+							if a.library == lib && a.route.page == pageHome && h.tab == 3 && !h.busy {
+								a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "downloads"}, 0)
+							}
+						})
+					})
+				}
 			}
 			if result.Playable != nil {
 				queue := result.Queue
@@ -159,4 +184,51 @@ func (a *app) syncResourcePlaybackMode() {
 		a.universalVideo.win.Close()
 	}
 	a.choosePlaybackMode(mode)
+}
+
+func (a *app) resourceInOpenFolder(lib *library, id string) bool {
+	h := lib.resourceHub
+	if h.tab != 1 || h.folderID == "" {
+		return false
+	}
+	for _, folder := range h.snapshot.Folders {
+		if folder.ID == h.folderID {
+			for _, track := range folder.Resources {
+				if track.ID == id {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func (a *app) openResourceFolder(lib *library, folder music.ResourceFolder) {
+	h := lib.resourceHub
+	h.tab, h.folderID, h.filter, h.selected = 1, folder.ID, "", ""
+	for _, track := range folder.Resources {
+		if lib.resources[track.ID] == nil {
+			lib.resources[track.ID] = &resourceData{track: track}
+		}
+		a.resourceAction(lib, track.ID, "inspect")
+	}
+}
+
+func resourceResume(entry music.ResourcePlayback) int64 {
+	if entry.Duration > 0 && float64(entry.Position)/float64(entry.Duration) >= .97 {
+		return 0
+	}
+	return entry.Position
+}
+
+func (a *app) resourceFolderEditor(lib *library, track *music.Track, folder *music.ResourceFolder) {
+	h := lib.resourceHub
+	h.folderName, h.folderURL, h.createResource, h.renameID, h.err = "", "", "", "", ""
+	if track != nil {
+		h.folderName, h.createResource = track.Name, track.ID
+	}
+	if folder != nil {
+		h.folderName, h.renameID = folder.Name, folder.ID
+	}
+	h.folderEditor = true
 }

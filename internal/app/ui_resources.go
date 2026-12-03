@@ -61,6 +61,14 @@ func (a *app) resourceAction(lib *library, id, action string) {
 				return
 			}
 			d.state = state
+			if state == nil {
+				return
+			}
+			for i := range lib.resourceHub.downloads {
+				if lib.resourceHub.downloads[i].Resource.ID == id {
+					lib.resourceHub.downloads[i].State = *state
+				}
+			}
 			if d.nextAction != "" {
 				next := d.nextAction
 				d.nextAction = ""

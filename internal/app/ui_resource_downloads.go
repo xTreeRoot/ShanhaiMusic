@@ -1,0 +1,81 @@
+package app
+
+import (
+	"fmt"
+	"github.com/egoist/mygo/ui"
+	"mygo-music/internal/music"
+)
+
+func (a *app) resourceDownloads(c *ui.Context, lib *library) {
+	h := lib.resourceHub
+	active := false
+	for _, e := range h.downloads {
+		if e.State.State == "downloading" || e.State.State == "metadata" {
+			active = true
+		}
+	}
+	ui.Row(c).Margin(12, 0).Children(func() {
+		ui.Text(c, fmt.Sprintf(T("%d tasks"), len(h.downloads))).FontSize(13).TextColor(a.pal.muted).Grow(1)
+		ui.Button(c, T("Pause all")).Disabled(!active).OnClick(func() {
+			for _, e := range h.downloads {
+				if e.State.State == "downloading" || e.State.State == "metadata" {
+					a.resourceDownloadAction(lib, e.Resource, "pause")
+				}
+			}
+		})
+	})
+	for _, entry := range h.downloads {
+		if !resourceMatches(entry.Resource, h.filter) {
+			continue
+		}
+		ui.Row(c.Key(entry.Resource.ID)).Gap(12).Padding(14, 0).AlignItems(ui.Center).Border(1, a.pal.hairline).BorderWidth(0, 0, 1, 0).Children(func() {
+			ui.Icon(c, resourceIcon(entry.Resource.ResourceType)).Size(24, 24).TextColor(a.pal.muted)
+			ui.Column(c).Grow(1).MinWidth(0).Gap(8).Children(func() {
+				ui.ButtonBase(c).Justify(ui.Start).Label(entry.Resource.Name).OnClick(func() { a.openResource(entry.Resource) }).Children(func() { ui.Text(c, entry.Resource.Name).FontSize(14).FontWeight(600).MaxLines(2) })
+				ui.Progress(c, entry.State.Progress).Height(4)
+				ui.Text(c, fmt.Sprintf("%s · %.1f%% · %s / %s · %s/s", resourceStatus(entry.State.State), entry.State.Progress*100, resourceSize(entry.State.Downloaded), resourceSize(entry.State.Size), resourceSize(entry.State.DownloadRate))).FontSize(11).TextColor(a.pal.muted).MaxLines(2)
+				if d := lib.resources[entry.Resource.ID]; d != nil && d.err != "" {
+					ui.Text(c, d.err).FontSize(12).TextColor(a.pal.accent).MaxLines(3)
+				}
+			})
+			a.resourceDownloadControl(c, lib, entry.Resource, &entry.State)
+		})
+	}
+	if len(h.downloads) == 0 {
+		a.empty(c, T("No downloads yet"))
+	}
+}
+
+func (a *app) resourceDownloadAction(lib *library, track music.Track, action string) {
+	if lib.resources[track.ID] == nil {
+		lib.resources[track.ID] = &resourceData{track: track}
+	}
+	a.resourceAction(lib, track.ID, action)
+}
+
+func (a *app) resourceDownloadControl(c *ui.Context, lib *library, track music.Track, state *music.ResourceState) {
+	action, label, icon := "start", T("Download locally"), iconDown
+	if state != nil {
+		switch state.State {
+		case "metadata", "downloading":
+			action, label, icon = "pause", T("Pause download"), iconPause
+		case "paused":
+			action, label, icon = "resume", T("Resume download"), iconPlay
+		case "complete":
+			pillButton(c, iconFolder, T("Open files"), a.pal.hover, a.pal.accent).OnClick(func() {
+				for _, f := range lib.resourceHub.snapshot.Folders {
+					for _, t := range f.Resources {
+						if t.ID == track.ID {
+							a.openResourceFolder(lib, f)
+							return
+						}
+					}
+				}
+				a.openResource(track)
+			})
+			return
+		}
+	}
+	d := lib.resources[track.ID]
+	pillButton(c, icon, label, a.pal.hover, a.pal.accent).Disabled(d != nil && d.busy).OnClick(func() { a.resourceDownloadAction(lib, track, action) })
+}

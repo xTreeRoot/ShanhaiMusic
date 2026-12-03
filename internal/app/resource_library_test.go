@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+	"mygo-music/internal/i18n"
 	"os"
 	"path/filepath"
 	"sync"
@@ -12,9 +14,11 @@ import (
 
 type resourceLibraryFixture struct {
 	*fakeSource
-	mu       sync.Mutex
-	snapshot music.ResourceLibrary
-	removed  []music.ResourcePlayback
+	mu          sync.Mutex
+	snapshot    music.ResourceLibrary
+	removed     []music.ResourcePlayback
+	states      map[string]*music.ResourceState
+	folderError bool
 }
 
 func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRequest) (*music.ResourceLibrary, error) {
@@ -22,6 +26,21 @@ func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRe
 	defer s.mu.Unlock()
 	result := s.snapshot
 	switch request.Action {
+	case "createFolder":
+		if s.folderError {
+			return nil, fmt.Errorf("Invalid folder link")
+		}
+		s.snapshot.Folders = append(s.snapshot.Folders, music.ResourceFolder{ID: "created", Name: request.Name})
+		result = s.snapshot
+	case "downloads":
+		result.Downloads = []music.ResourceDownloadEntry{}
+		for _, folder := range s.snapshot.Folders {
+			for _, track := range folder.Resources {
+				if state := s.states[track.ID]; state != nil {
+					result.Downloads = append(result.Downloads, music.ResourceDownloadEntry{Resource: track, State: *state})
+				}
+			}
+		}
 	case "search":
 		result.SearchResult = &music.SearchResult{Tracks: []music.Track{{ID: "resource", Name: "Example resource", Source: s.Info().ID, ResourceType: "mixed", ResourceURL: "magnet:?xt=urn:btih:1111111111111111111111111111111111111111"}}, Total: 1}
 	case "clearPlaybackHistory":
@@ -37,6 +56,19 @@ func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRe
 	return &result, nil
 }
 func (s *resourceLibraryFixture) ResourceAction(id, action string) (*music.ResourceState, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if current := s.states[id]; current != nil {
+		state := *current
+		if action == "pause" {
+			state.State = "paused"
+		}
+		if action == "resume" || action == "start" {
+			state.State = "downloading"
+		}
+		s.states[id] = &state
+		return &state, nil
+	}
 	return &music.ResourceState{ID: id, State: "ready", Transport: "torrent", Files: []music.ResourceFile{{Index: 0, Name: "Unfinished video.mkv", Size: 100, MediaType: "video"}}}, nil
 }
 func resourceTestApp() (*app, *library) {
@@ -164,5 +196,198 @@ func TestResourceLibraryMixedQueueRoutesEachFile(t *testing.T) {
 	a.syncResourcePlaybackMode()
 	if a.settings.PlaybackMode != playbackMusic {
 		t.Fatal("queue advancement kept a video presentation for audio")
+	}
+}
+
+func populatedResourceLibrary(t *testing.T) (*app, *library) {
+	t.Helper()
+	a, lib := resourceTestApp()
+	source := lib.src.(*resourceLibraryFixture)
+	tracks := []music.Track{
+		{ID: "resource", Name: "山海纪录片合集 · 第一季", Source: lib.id, ResourceType: "mixed", ResourceSources: []string{"公开资源"}},
+		{ID: "album", Name: "夜间钢琴 · 无损音乐选集", Source: lib.id, ResourceType: "music", ResourceSources: []string{"公开资源"}},
+	}
+	source.snapshot.Favorites = tracks
+	source.snapshot.Folders = []music.ResourceFolder{{ID: "docs", Name: "想看的纪录片", Resources: tracks[:1]}, {ID: "music", Name: "夜间听歌", Resources: tracks[1:]}, {ID: "later", Name: "稍后整理"}}
+	source.states = map[string]*music.ResourceState{
+		"resource": {ID: "task", State: "downloading", Progress: .42, Size: 5000000, Downloaded: 2100000, DownloadRate: 120000, Files: []music.ResourceFile{{Index: 0, Name: "第一集 · 海洋.mkv", Size: 3000000, Downloaded: 1000000, MediaType: "video"}, {Index: 1, Name: "原声音乐.flac", Size: 1000000, MediaType: "music"}, {Index: 2, Name: "封面.jpg", Size: 1000000, MediaType: "image"}}},
+		"album":    {ID: "album-task", State: "paused", Progress: .25, Size: 400000, Downloaded: 100000, Files: []music.ResourceFile{{Index: 0, Name: "Piano.flac", Size: 400000, MediaType: "music"}}},
+	}
+	lib.resourceHub.snapshot = source.snapshot
+	return a, lib
+}
+
+func TestResourceLibraryFolderBrowsesAllFilesAndFiltersFileNames(t *testing.T) {
+	a, lib := populatedResourceLibrary(t)
+	ch := posts(a)
+	tt := ui.NewTester(a.view, 1400, 900)
+	settled(tt)
+	if dir := os.Getenv("MM_FRAMES"); dir != "" {
+		saveFrame(t, dir, "resource-discover.png", tt.Image())
+	}
+	if err := tt.Click("想看的纪录片"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool { return lib.resources["resource"] != nil && lib.resources["resource"].state != nil })
+	settled(tt)
+	for _, name := range []string{"第一集 · 海洋.mkv", "原声音乐.flac", "封面.jpg"} {
+		if !tt.HasText(name) {
+			t.Fatalf("folder omitted %q", name)
+		}
+	}
+	if lib.resourceHub.selected != "" {
+		t.Fatal("folder opened resource details instead of browsing files")
+	}
+	if dir := os.Getenv("MM_FRAMES"); dir != "" {
+		saveFrame(t, dir, "resource-folder-files.png", tt.Image())
+	}
+	if err := tt.Click("Search folder files"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("原声")
+	settled(tt)
+	if !tt.HasText("原声音乐.flac") || tt.HasText("第一集 · 海洋.mkv") {
+		t.Fatal("folder search did not filter actual file names")
+	}
+	if a.pl.Current() != nil {
+		t.Fatal("reading a folder started playback")
+	}
+}
+
+func TestResourceLibraryDownloadsPauseAllAndResumeInline(t *testing.T) {
+	a, lib := populatedResourceLibrary(t)
+	ch := posts(a)
+	tt := ui.NewTester(a.view, 1400, 900)
+	settled(tt)
+	if err := tt.Click("Downloads"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool { return !lib.resourceHub.busy && len(lib.resourceHub.downloads) == 2 })
+	settled(tt)
+	if err := tt.Click("Pause all"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool {
+		for _, e := range lib.resourceHub.downloads {
+			if e.State.State != "paused" {
+				return false
+			}
+		}
+		return true
+	})
+	settled(tt)
+	if dir := os.Getenv("MM_FRAMES"); dir != "" {
+		saveFrame(t, dir, "resource-downloads.png", tt.Image())
+	}
+	// Only one paused task remains, making the row action uniquely addressable.
+	lib.resourceHub.downloads = lib.resourceHub.downloads[:1]
+	settled(tt)
+	if err := tt.Click("Resume download"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool { return lib.resourceHub.downloads[0].State.State == "downloading" })
+}
+
+func TestResourceLibraryFolderFailureKeepsEditorAndInput(t *testing.T) {
+	a, lib := resourceTestApp()
+	ch := posts(a)
+	source := lib.src.(*resourceLibraryFixture)
+	source.folderError = true
+	tt := ui.NewTester(a.view, 1180, 900)
+	settled(tt)
+	if err := tt.Click("Create folder"); err != nil {
+		t.Fatal(err)
+	}
+	settled(tt)
+	if err := tt.Click("Folder name"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("My directory")
+	settled(tt)
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool { return !lib.resourceHub.busy && lib.resourceHub.err != "" })
+	settled(tt)
+	if !lib.resourceHub.folderEditor || lib.resourceHub.folderName != "My directory" {
+		t.Fatal("failed creation lost the form")
+	}
+	source.folderError = false
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool { return !lib.resourceHub.folderEditor })
+	settled(tt)
+	if lib.resourceHub.tab != 1 || len(lib.resourceHub.snapshot.Folders) != 1 {
+		t.Fatal("successful creation did not show saved folder")
+	}
+}
+
+func TestResourceLibraryCompletedHistoryRestarts(t *testing.T) {
+	for _, entry := range []music.ResourcePlayback{{Position: 9700, Duration: 10000}, {Position: 10000, Duration: 10000}} {
+		if resourceResume(entry) != 0 {
+			t.Fatal("completed entry resumes at the ending")
+		}
+	}
+	if resourceResume(music.ResourcePlayback{Position: 4200, Duration: 10000}) != 4200 {
+		t.Fatal("unfinished entry lost its position")
+	}
+}
+
+func TestResourceLibraryChineseFrames(t *testing.T) {
+	dir := framesDir(t)
+	previous := i18n.Language()
+	i18n.SetLanguage(i18n.Chinese)
+	defer i18n.SetLanguage(previous)
+	for _, width := range []int{1400, 960} {
+		a, lib := populatedResourceLibrary(t)
+		ch := posts(a)
+		tt := ui.NewTester(a.view, width, 900)
+		settled(tt)
+		saveFrame(t, dir, fmt.Sprintf("resource-discover-zh-%d.png", width), tt.Image())
+		a.openResourceFolder(lib, lib.resourceHub.snapshot.Folders[0])
+		tt.Frame()
+		until(t, ch, func() bool { return lib.resources["resource"] != nil && lib.resources["resource"].state != nil })
+		settled(tt)
+		saveFrame(t, dir, fmt.Sprintf("resource-folder-zh-%d.png", width), tt.Image())
+	}
+}
+
+func TestResourceLibraryNarrowDetailsUseOverlayAndKeepSearch(t *testing.T) {
+	a, lib := resourceTestApp()
+	ch := posts(a)
+	tt := ui.NewTester(a.view, 960, 800)
+	settled(tt)
+	if err := tt.Click("Old keyword"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool { return lib.resourceHub.result != nil })
+	settled(tt)
+	if err := tt.Click("Example resource"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	until(t, ch, func() bool { return lib.resources["resource"] != nil && lib.resources["resource"].state != nil })
+	settled(tt)
+	bounds, ok := tt.Find("Close")
+	if !ok || bounds.Y > 700 || bounds.X+bounds.W > 960 {
+		t.Fatalf("detail overlay is outside viewport: %+v", bounds)
+	}
+	if dir := os.Getenv("MM_FRAMES"); dir != "" {
+		saveFrame(t, dir, "resource-narrow-details.png", tt.Image())
+	}
+	if err := tt.Click("Close"); err != nil {
+		t.Fatal(err)
+	}
+	settled(tt)
+	if lib.resourceHub.selected != "" || lib.resourceHub.query != "Old keyword" || lib.resourceHub.result == nil {
+		t.Fatal("closing overlay discarded search context")
 	}
 }
