@@ -18,6 +18,8 @@ type resourceLibraryFixture struct {
 	snapshot         music.ResourceLibrary
 	removed          []music.ResourcePlayback
 	searchTrack      *music.Track
+	searchWait       <-chan struct{}
+	searchStarted    chan<- struct{}
 	actions          []string
 	states           map[string]*music.ResourceState
 	folderError      bool
@@ -52,6 +54,12 @@ func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRe
 			}
 		}
 	case "search":
+		if s.searchStarted != nil {
+			s.searchStarted <- struct{}{}
+		}
+		if s.searchWait != nil {
+			<-s.searchWait
+		}
 		result.SearchResult = &music.SearchResult{Tracks: []music.Track{{ID: "resource", Name: "Example resource", Source: s.Info().ID, ResourceType: "mixed", ResourceURL: "magnet:?xt=urn:btih:1111111111111111111111111111111111111111"}}, Total: 1}
 		if s.searchTrack != nil {
 			result.SearchResult.Tracks = []music.Track{*s.searchTrack}
@@ -587,5 +595,44 @@ func TestResourceLibraryMagnetAutomaticallyInspectsAndUpdatesMetadata(t *testing
 				}
 			}
 		})
+	}
+}
+
+func TestResourceLibraryClearSearchRejectsLateResultsAndKeepsHistory(t *testing.T) {
+	a, lib := resourceTestApp()
+	ch := posts(a)
+	source := lib.src.(*resourceLibraryFixture)
+	release, started := make(chan struct{}), make(chan struct{}, 1)
+	source.searchWait, source.searchStarted = release, started
+	tt := ui.NewTester(a.view, 1400, 900)
+	settled(tt)
+	if _, ok := tt.Find("Clear search"); ok {
+		t.Fatal("empty search exposes a useless clear control")
+	}
+	if err := tt.Click("Search resources"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("Delayed keyword")
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	wait(t, started, "held search")
+	if err := tt.Click("Clear search"); err != nil {
+		close(release)
+		t.Fatal(err)
+	}
+	settled(tt)
+	if lib.resourceHub.query != "" || lib.resourceHub.result != nil || lib.resourceHub.busy || !tt.HasText("Old keyword") {
+		close(release)
+		t.Fatal("clear did not restore discovery with history intact")
+	}
+	close(release)
+	runPost(t, ch)
+	settled(tt)
+	if lib.resourceHub.result != nil || lib.resourceHub.selected != "" {
+		t.Fatal("late search resurrected cleared content")
+	}
+	if dir := os.Getenv("MM_FRAMES"); dir != "" {
+		saveFrame(t, dir, "resource-search-cleared.png", tt.Image())
 	}
 }

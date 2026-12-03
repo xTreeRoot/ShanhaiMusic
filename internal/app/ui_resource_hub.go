@@ -96,10 +96,16 @@ func (a *app) resourceSearchBar(c *ui.Context, lib *library) {
 		ui.Icon(c, iconSearch).Size(18, 18).TextColor(a.pal.muted)
 		if h.tab == 0 {
 			ui.TextInput(c.Key("resource-query"), &h.query).BorderWidth(0).Background(ui.Transparent).Grow(1).MinWidth(0).Placeholder(T("Keyword, magnet or HTTPS media URL")).Label(T("Search resources")).OnSubmit(func() { a.searchResources(lib, false) })
+			if h.query != "" {
+				iconButton(c.Key("clear-search"), iconX, 16, a.pal.muted, T("Clear search")).OnClick(func() { a.clearResourceSearch(lib) })
+			}
 			ui.PrimaryButton(c, T("Search")).Disabled(h.busy).OnClick(func() { a.searchResources(lib, false) })
 		} else {
 			scope := []string{"", "Search folder files", "Search favorites", "Search downloads", "Search watch history"}[h.tab]
 			ui.TextInput(c.Key("library-filter"), &h.filter).BorderWidth(0).Background(ui.Transparent).Grow(1).MinWidth(0).Placeholder(T(scope)).Label(T(scope))
+			if h.filter != "" {
+				iconButton(c.Key("clear-filter"), iconX, 16, a.pal.muted, T("Clear filter")).OnClick(func() { a.clearResourceSearch(lib) })
+			}
 			iconButton(c, iconRepeat, 18, a.pal.muted, T("Refresh")).Disabled(h.busy).OnClick(func() {
 				if h.tab == 1 {
 					for _, f := range h.snapshot.Folders {

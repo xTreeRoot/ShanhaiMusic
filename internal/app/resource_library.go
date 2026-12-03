@@ -20,6 +20,8 @@ type resourceHubData struct {
 	hideEmpty                                                              bool
 	loaded, busy                                                           bool
 	refreshing                                                             bool
+	searching                                                              bool
+	searchRevision                                                         uint64
 	downloadRevision                                                       uint64
 	downloadTimer                                                          *time.Timer
 	removeID                                                               string
@@ -38,6 +40,10 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 		return
 	}
 	background := request.Action == "downloads"
+	searchRevision := h.searchRevision
+	if request.Action == "search" {
+		h.searching = true
+	}
 	revision := h.downloadRevision
 	if background {
 		h.refreshing = true
@@ -47,8 +53,11 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 	go func() {
 		result, err := source.ResourceLibrary(request)
 		a.post(func() {
-			if lib.resourceHub != h {
+			if lib.resourceHub != h || request.Action == "search" && h.searchRevision != searchRevision {
 				return
+			}
+			if request.Action == "search" {
+				h.searching = false
 			}
 			if background {
 				h.refreshing = false
@@ -121,9 +130,10 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 
 func (a *app) searchResources(lib *library, more bool) {
 	h := lib.resourceHub
-	if strings.TrimSpace(h.query) == "" {
+	if h.busy || strings.TrimSpace(h.query) == "" {
 		return
 	}
+	h.searchRevision++
 	offset := 0
 	if more && h.result != nil {
 		offset = len(h.result.Tracks)
@@ -271,4 +281,18 @@ func (a *app) scheduleResourceDownloads(lib *library) {
 			}
 		})
 	})
+}
+
+func (a *app) clearResourceSearch(lib *library) {
+	h := lib.resourceHub
+	if h.tab != 0 {
+		h.filter = ""
+		return
+	}
+	h.searchRevision++
+	if h.searching {
+		h.busy, h.searching = false, false
+	}
+	h.query, h.selected, h.err = "", "", ""
+	h.result = nil
 }

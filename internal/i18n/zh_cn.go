@@ -50,6 +50,8 @@ var zhCN = map[string]string{
 	"Downloads":                          "下载",
 	"Watch history":                      "观看历史",
 	"Keyword, magnet or HTTPS media URL": "关键词、磁力链接或 HTTPS 音视频地址",
+	"Clear search":                       "清空搜索",
+	"Clear filter":                       "清空筛选",
 	"Search resources":                   "搜索资源",
 	"Search this page":                   "在当前页面搜索",
 	"Undo removal":                       "撤销删除",
