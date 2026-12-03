@@ -19,6 +19,10 @@ type resourceHubData struct {
 	source                                                                 string
 	hideEmpty                                                              bool
 	loaded, busy                                                           bool
+	refreshing                                                             bool
+	downloadRevision                                                       uint64
+	downloadTimer                                                          *time.Timer
+	removeID                                                               string
 	err                                                                    string
 }
 
@@ -30,17 +34,28 @@ func (a *app) resourceVisible(lib *library, id string) bool {
 func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryRequest, resume int64) {
 	source, ok := lib.src.(music.ResourceLibrarySource)
 	h := lib.resourceHub
-	if !ok || h.busy {
+	if !ok || h.busy || request.Action == "downloads" && h.refreshing {
 		return
 	}
-	h.busy, h.err = true, ""
+	background := request.Action == "downloads"
+	revision := h.downloadRevision
+	if background {
+		h.refreshing = true
+	} else {
+		h.busy, h.err = true, ""
+	}
 	go func() {
 		result, err := source.ResourceLibrary(request)
 		a.post(func() {
 			if lib.resourceHub != h {
 				return
 			}
-			h.busy = false
+			if background {
+				h.refreshing = false
+				a.scheduleResourceDownloads(lib)
+			} else {
+				h.busy = false
+			}
 			if err != nil {
 				h.err = a.problem(lib, err, T("Could not update this resource"))
 				return
@@ -69,18 +84,10 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 				}
 				h.result = result.SearchResult
 			}
-			if result.Downloads != nil {
+			if result.Downloads != nil && revision == h.downloadRevision {
 				h.downloads = result.Downloads
-				if h.tab == 3 {
-					time.AfterFunc(2*time.Second, func() {
-						a.post(func() {
-							if a.library == lib && a.route.page == pageHome && h.tab == 3 && !h.busy {
-								a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "downloads"}, 0)
-							}
-						})
-					})
-				}
 			}
+
 			if result.Playable != nil {
 				queue := result.Queue
 				if len(queue) == 0 {
@@ -231,4 +238,27 @@ func (a *app) resourceFolderEditor(lib *library, track *music.Track, folder *mus
 		h.folderName, h.renameID = folder.Name, folder.ID
 	}
 	h.folderEditor = true
+}
+
+// 下载轮询只保留一个计时器，不改变整页加载状态。
+func (a *app) scheduleResourceDownloads(lib *library) {
+	h := lib.resourceHub
+	if h.downloadTimer != nil {
+		h.downloadTimer.Stop()
+		h.downloadTimer = nil
+	}
+	if a.library != lib || a.route.page != pageHome || h.tab != 3 {
+		return
+	}
+	h.downloadTimer = time.AfterFunc(2*time.Second, func() {
+		a.post(func() {
+			if a.library == lib && a.route.page == pageHome && h.tab == 3 {
+				if h.busy {
+					a.scheduleResourceDownloads(lib)
+					return
+				}
+				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "downloads"}, 0)
+			}
+		})
+	})
 }

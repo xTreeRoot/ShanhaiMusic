@@ -13,6 +13,7 @@ type resourceData struct {
 	track      music.Track
 	state      *music.ResourceState
 	busy       bool
+	inFlight   bool
 	err        string
 	nextAction string
 }
@@ -39,8 +40,8 @@ func (a *app) openResource(track music.Track) {
 func (a *app) resourceAction(lib *library, id, action string) {
 	d := lib.resources[id]
 	source, ok := lib.src.(music.ResourceSource)
-	if d != nil && d.busy {
-		if action == "start" || action == "pause" || action == "resume" {
+	if d != nil && d.inFlight {
+		if action == "start" || action == "pause" || action == "resume" || action == "remove" {
 			d.nextAction = action
 		}
 		return
@@ -48,16 +49,34 @@ func (a *app) resourceAction(lib *library, id, action string) {
 	if d == nil || !ok || !lib.can("resourceAction") {
 		return
 	}
-	d.busy, d.err = true, ""
+	d.inFlight, d.busy, d.err = true, action != "status", ""
+	if action == "start" || action == "pause" || action == "resume" || action == "remove" {
+		lib.resourceHub.downloadRevision++
+	}
 	go func() {
 		state, err := source.ResourceAction(id, action)
 		a.post(func() {
 			if lib.resources[id] != d {
 				return
 			}
-			d.busy = false
+			d.inFlight, d.busy = false, false
 			if err != nil {
 				d.err = a.problem(lib, err, T("Could not update this resource"))
+				return
+			}
+			if action == "remove" {
+				h := lib.resourceHub
+				kept := h.downloads[:0]
+				for _, entry := range h.downloads {
+					if entry.Resource.ID != id {
+						kept = append(kept, entry)
+					}
+				}
+				h.downloads = kept
+				if h.selected == id {
+					h.selected = ""
+				}
+				delete(lib.resources, id)
 				return
 			}
 			d.state = state
@@ -75,7 +94,7 @@ func (a *app) resourceAction(lib *library, id, action string) {
 				a.resourceAction(lib, id, next)
 				return
 			}
-			if a.resourceVisible(lib, id) && (state.State == "metadata" || state.State == "downloading") {
+			if !(a.route.page == pageHome && lib.resourceHub.tab == 3) && a.resourceVisible(lib, id) && (state.State == "metadata" || state.State == "downloading") {
 				time.AfterFunc(2*time.Second, func() {
 					a.post(func() {
 						if a.resourceVisible(lib, id) {

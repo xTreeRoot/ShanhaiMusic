@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"mygo-music/internal/music"
 	"mygo-music/internal/torrent"
 )
 
@@ -48,6 +49,21 @@ func TestUniversalTorrentPluginSearchFavoritesAndNativeMetadata(t *testing.T) {
 	state, err = p.ResourceAction(id, "pause")
 	if err != nil || state.State != "paused" {
 		t.Fatalf("pause: %+v %v", state, err)
+	}
+	payload := filepath.Join(state.SavePath, "preserved.bin")
+	if err := os.WriteFile(payload, []byte("keep this download"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	removed, err := p.ResourceAction(id, "remove")
+	if err != nil || removed.State != "removed" {
+		t.Fatalf("remove: %+v %v", removed, err)
+	}
+	if bytes, err := os.ReadFile(payload); err != nil || string(bytes) != "keep this download" {
+		t.Fatal("removing a task lost downloaded content")
+	}
+	downloads, err := p.ResourceLibrary(music.ResourceLibraryRequest{Action: "downloads"})
+	if err != nil || len(downloads.Downloads) != 0 {
+		t.Fatalf("removed task remains: %+v %v", downloads, err)
 	}
 }
 

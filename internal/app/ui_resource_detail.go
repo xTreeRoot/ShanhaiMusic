@@ -36,8 +36,8 @@ func (a *app) resourceHubDetails(c *ui.Context, lib *library) {
 		if liked {
 			label = T("Unfavorite")
 		}
-		pillButton(c, iconHeart, label, a.pal.hover, a.pal.text).Disabled(h.busy).OnClick(func() { a.setLikeIn(lib, &d.track, !liked) })
-		pillButton(c, iconFolder, T("Save as folder"), a.pal.hover, a.pal.text).OnClick(func() { a.resourceFolderEditor(lib, &d.track, nil) })
+		pillButton(c, iconHeart, label, ui.Transparent, a.pal.text).Disabled(h.busy).OnClick(func() { a.setLikeIn(lib, &d.track, !liked) })
+		pillButton(c, iconFolder, T("Save as folder"), ui.Transparent, a.pal.text).OnClick(func() { a.resourceFolderEditor(lib, &d.track, nil) })
 	})
 	if len(h.snapshot.Folders) > 0 {
 		names := []string{T("Choose a folder")}

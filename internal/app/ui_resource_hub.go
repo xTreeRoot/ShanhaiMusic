@@ -74,6 +74,7 @@ func (a *app) resourceHubPage(c *ui.Context) {
 		}
 	}
 	a.resourceDialogs(c, lib)
+	a.resourceRemoveDialog(c, lib)
 }
 
 func (a *app) resourceTab(lib *library, tab int) {
@@ -88,14 +89,14 @@ func (a *app) resourceTab(lib *library, tab int) {
 
 func (a *app) resourceSearchBar(c *ui.Context, lib *library) {
 	h := lib.resourceHub
-	ui.Row(c).Padding(8).Gap(10).Radius(10).Background(a.pal.hover).Border(1, a.pal.hairline).AlignItems(ui.Center).Margin(0, 0, 10, 0).Children(func() {
+	ui.Row(c).Padding(8).Gap(10).Radius(10).Background(ui.Transparent).Border(1, a.pal.hairline).AlignItems(ui.Center).Margin(0, 0, 10, 0).Children(func() {
 		ui.Icon(c, iconSearch).Size(18, 18).TextColor(a.pal.muted)
 		if h.tab == 0 {
 			ui.TextInput(c.Key("resource-query"), &h.query).BorderWidth(0).Background(ui.Transparent).Grow(1).MinWidth(0).Placeholder(T("Keyword, magnet or HTTPS media URL")).Label(T("Search resources")).OnSubmit(func() { a.searchResources(lib, false) })
 			ui.PrimaryButton(c, T("Search")).Disabled(h.busy).OnClick(func() { a.searchResources(lib, false) })
 		} else {
 			scope := []string{"", "Search folder files", "Search favorites", "Search downloads", "Search watch history"}[h.tab]
-			ui.TextInput(c.Key("library-filter"), &h.filter).Grow(1).MinWidth(0).Placeholder(T(scope)).Label(T(scope))
+			ui.TextInput(c.Key("library-filter"), &h.filter).BorderWidth(0).Background(ui.Transparent).Grow(1).MinWidth(0).Placeholder(T(scope)).Label(T(scope))
 			iconButton(c, iconRepeat, 18, a.pal.muted, T("Refresh")).Disabled(h.busy).OnClick(func() {
 				if h.tab == 1 {
 					for _, f := range h.snapshot.Folders {
@@ -126,11 +127,11 @@ func (a *app) resourceTypeFilters(c *ui.Context, lib *library, search bool) {
 			labels[3] = "Image"
 		}
 		for i, label := range labels {
-			bg, fg := a.pal.hover, a.pal.muted
+			bg, fg := ui.Transparent, a.pal.muted
 			if h.media == i {
-				bg, fg = a.pal.accent.Mix(a.pal.bg, .9), a.pal.accent
+				bg, fg = ui.Transparent, a.pal.accent
 			}
-			pillButton(c.Key(label), nil, T(label), bg, fg).OnClick(func() {
+			pillButton(c.Key(label), nil, T(label), bg, fg).Border(1, a.pal.hairline).OnClick(func() {
 				h.media = i
 				if search {
 					a.searchResources(lib, false)
@@ -181,7 +182,7 @@ func (a *app) resourceDiscover(c *ui.Context, lib *library) {
 			if len([]rune(label)) > 24 {
 				label = string([]rune(label)[:24]) + "…"
 			}
-			pillButton(c.Key(entry.ID), nil, label, a.pal.hover, a.pal.muted).OnClick(func() { h.query = entry.Query; a.searchResources(lib, false) })
+			pillButton(c.Key(entry.ID), nil, label, ui.Transparent, a.pal.muted).OnClick(func() { h.query = entry.Query; a.searchResources(lib, false) })
 		}
 		iconButton(c, iconMore, 18, a.pal.muted, T("Manage search history")).OnClick(func() { h.historyEditor = true })
 	})
@@ -253,7 +254,7 @@ func resourceKind(kind string) string {
 func (a *app) resourceHubRow(c *ui.Context, lib *library, track music.Track) {
 	h := lib.resourceHub
 	ui.Row(c).Padding(12, 0).Gap(12).AlignItems(ui.Center).Border(1, a.pal.hairline).BorderWidth(0, 0, 1, 0).Children(func() {
-		ui.Box(c).Size(36, 40).Radius(10).Background(a.pal.hover).Center().Children(func() { ui.Icon(c, resourceIcon(track.ResourceType)).Size(21, 21).TextColor(a.pal.muted) })
+		ui.Box(c).Size(36, 40).Radius(10).Background(ui.Transparent).Center().Children(func() { ui.Icon(c, resourceIcon(track.ResourceType)).Size(21, 21).TextColor(a.pal.muted) })
 		ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
 			ui.ButtonBase(c).Justify(ui.Start).Label(track.Name).OnClick(func() { a.openResource(track) }).Children(func() { ui.Text(c, track.Name).FontSize(14).FontWeight(600).MaxLines(2) })
 			parts := []string{resourceKind(track.ResourceType)}
@@ -278,9 +279,9 @@ func (a *app) resourceHubRow(c *ui.Context, lib *library, track music.Track) {
 		}
 		iconButton(c.Key("favorite"), icon, 18, color, label).Disabled(h.busy).OnClick(func() { a.setLikeIn(lib, &track, !liked) })
 		if track.ResourceTransport == "stream" {
-			pillButton(c, iconPlay, T("Play"), a.pal.hover, a.pal.accent).Disabled(h.busy).OnClick(func() { a.playResourceFile(lib, track.ID, 0, 0) })
+			pillButton(c, iconPlay, T("Play"), ui.Transparent, a.pal.accent).Disabled(h.busy).OnClick(func() { a.playResourceFile(lib, track.ID, 0, 0) })
 		} else {
-			pillButton(c, iconDown, T("Download locally"), a.pal.hover, a.pal.accent).OnClick(func() { a.beginResourceDownload(lib, track) })
+			pillButton(c, iconDown, T("Download locally"), ui.Transparent, a.pal.accent).OnClick(func() { a.beginResourceDownload(lib, track) })
 		}
 	})
 }
