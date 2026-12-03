@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +43,7 @@ internal fun resourceStateLabel(state: String) = when (state) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         folders.chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             row.forEach { folder ->
-                OutlinedCard(onClick = { open(folder) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                OutlinedCard(onClick = { open(folder) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent)) {
                     Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(painterResource(R.drawable.ic_folder), null, tint = MaterialTheme.colorScheme.primary)
                         Text(folder.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -55,7 +56,7 @@ internal fun resourceStateLabel(state: String) = when (state) {
     }
 }
 @Composable internal fun ResourceHistoryRow(entry: ResourcePlaybackEntry, busy: Boolean, play: () -> Unit, remove: (() -> Unit)?) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Surface(color = Color.Transparent) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(resourceMediaIcon(entry.track.resourceType), null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -122,13 +123,26 @@ internal fun resourceStateLabel(state: String) = when (state) {
         if (state != null && count == 0) Text(if ((files?.length() ?: 0) == 0) "正在获取文件列表" else "没有匹配的文件", style = MaterialTheme.typography.bodySmall)
     }
 }
-@Composable internal fun ResourceTaskRow(source: PluginSource, entry: ResourceDownloadEntry, open: () -> Unit) {
-    var state by remember(source, entry.resource.id) { mutableStateOf(entry.state) }
+@Composable internal fun ResourceTaskRow(source: PluginSource, entry: ResourceDownloadEntry, open: () -> Unit, change: suspend (String) -> Unit) {
+    val state = entry.state
     var busy by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    LaunchedEffect(entry.state) { state = entry.state }
+    fun act(action: String) {
+        scope.launch {
+            if (busy) return@launch
+            busy = true
+            try { change(action); error = null }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { error = failure.message }
+            finally { busy = false }
+        }
+    }
+    if (removing) AlertDialog(onDismissRequest = { removing = false }, title = { Text("删除下载任务？") }, text = { Text("已下载文件会保留") },
+        confirmButton = { TextButton(onClick = { removing = false; act("remove") }) { Text("删除任务") } },
+        dismissButton = { TextButton(onClick = { removing = false }) { Text("取消") } })
     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(entry.resource.title, Modifier.clickable(onClick = open), maxLines = 2, style = MaterialTheme.typography.titleSmall)
         LinearProgressIndicator(progress = { state.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp))
@@ -136,16 +150,14 @@ internal fun resourceStateLabel(state: String) = when (state) {
             Text("${resourceStateLabel(state.optString("state"))} · ${(state.optDouble("progress", 0.0) * 100).toInt()}% · ${android.text.format.Formatter.formatShortFileSize(context, state.optLong("downloadRate"))}/s", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
             TextButton(onClick = {
                 if (state.optString("state") == "complete") open()
-                else scope.launch {
-                    busy = true
-                    try { state = source.resourceAction(entry.resource.sourceTrackId, when (state.optString("state")) { "paused" -> "resume"; "downloading", "metadata" -> "pause"; else -> "start" }); error = null }
-                    catch (cancelled: CancellationException) { throw cancelled }
-                    catch (failure: Exception) { error = failure.message }
-                    finally { busy = false }
-                }
+                else act(when (state.optString("state")) { "paused" -> "resume"; "downloading", "metadata" -> "pause"; else -> "start" })
             }, enabled = !busy) { Text(when (state.optString("state")) { "complete" -> "文件"; "paused" -> "继续"; "downloading", "metadata" -> "暂停"; else -> "重试" }) }
         }
-        if (state.optString("savePath").isNotBlank()) ResourceStorageButton(source, state)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (state.optString("savePath").isNotBlank()) ResourceStorageButton(source, state)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { removing = true }, enabled = !busy) { Icon(Icons.Outlined.Delete, "删除下载任务") }
+        }
         error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
     }

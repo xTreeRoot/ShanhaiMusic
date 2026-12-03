@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -68,6 +70,8 @@ import java.util.Date
     var renameId by remember(source) { mutableStateOf<String?>(null) }
     var historyEditor by remember(source) { mutableStateOf(false) }
     var editFolder by remember(source) { mutableStateOf(false) }
+    var refreshing by remember(source) { mutableStateOf(false) }
+    var downloadRevision by remember(source) { mutableIntStateOf(0) }
     var busy by remember(source) { mutableStateOf(false) }
     var failure by remember(source) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -76,11 +80,16 @@ import java.util.Date
     val tabs = listOf("发现", "目录", "收藏", "下载", "观看历史")
     fun size(value: Long) = android.text.format.Formatter.formatShortFileSize(context, value)
     fun matches(text: String) = text.contains(filter, ignoreCase = true)
-    suspend fun perform(action: String = "snapshot", values: JSONObject = JSONObject(), append: Boolean = false, resume: Long = 0) {
-        if (busy) return
-        busy = true; failure = null
+    suspend fun perform(action: String = "snapshot", values: JSONObject = JSONObject(), append: Boolean = false, resume: Long = 0, background: Boolean = false) {
+        if (busy || background && refreshing) return
+        val revision = downloadRevision
+        if (background) refreshing = true else { busy = true; failure = null }
         try {
             val value = source.resourceLibrary(action, values)
+            if (background) {
+                if (revision == downloadRevision) value.downloads?.let { downloads = it }
+                return
+            }
             library = value
             if (action == "createFolder") folder = null
             if (action in listOf("createFolder", "renameFolder")) { editFolder = false; folderResource = null; renameId = null; tab = 1; filter = "" }
@@ -96,7 +105,7 @@ import java.util.Date
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (error: Exception) { failure = error.message ?: "资源操作失败" }
-        finally { busy = false }
+        finally { if (background) refreshing = false else busy = false }
     }
     fun change(action: String, values: JSONObject = JSONObject()) { scope.launch { perform(action, values) } }
     fun search(append: Boolean = false) {
@@ -106,6 +115,12 @@ import java.util.Date
     }
     fun playFile(id: String, index: Int, position: Long) {
         scope.launch { perform("playFile", JSONObject().put("resourceId", id).put("fileIndex", index), resume = position) }
+    }
+    suspend fun updateTask(track: Track, action: String) {
+        downloadRevision++
+        val state = source.resourceAction(track.sourceTrackId, action)
+        downloads = if (action == "remove") downloads.filterNot { it.resource.id == track.id }
+            else downloads.map { if (it.resource.id == track.id) ResourceDownloadEntry(it.resource, state) else it }
     }
     val row: @Composable (Track) -> Unit = { track ->
         ResourceHubRow(track, library.favorites.any { it.id == track.id }, busy,
@@ -127,7 +142,7 @@ import java.util.Date
     }
     LaunchedEffect(source) { perform() }
     LaunchedEffect(source, tab) {
-        while (tab == 3) { perform("downloads"); delay(2000) }
+        while (tab == 3) { perform("downloads", background = true); delay(2000) }
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -150,11 +165,12 @@ import java.util.Date
         OutlinedTextField(value = if (tab == 0) query else filter, onValueChange = { if (tab == 0) query = it else filter = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
             shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             placeholder = { Text(if (tab == 0) "全网 · 关键词、磁力或媒体地址" else if (tab == 1 && folder != null) "搜索目录里的文件" else "在${tabs[tab]}中搜索", style = MaterialTheme.typography.bodyMedium) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { if (tab == 0) search() }),
             trailingIcon = { if (tab == 0) TextButton(onClick = { search() }, enabled = !busy) { Text("搜索") } })
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp).semantics { contentDescription = "正在加载资源" })
         failure?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
         if (library.undoAvailable) TextButton(onClick = { change("undo") }, enabled = !busy) { Text("撤销删除") }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(20.dp, 12.dp, 20.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -163,13 +179,13 @@ import java.util.Date
                     if (results != null) item {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(listOf("" to "全部", "music" to "音乐", "video" to "视频", "mixed" to "混合", "other" to "其他")) { (kind, label) ->
-                                FilterChip(selected = mediaType == kind, onClick = { mediaType = kind; search() }, label = { Text(label) })
+                                FilterChip(colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, selectedContainerColor = Color.Transparent), selected = mediaType == kind, onClick = { mediaType = kind; search() }, label = { Text(label) })
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             ResourceChoice("排序", sort, listOf("seeders" to "做种数", "size" to "大小", "name" to "名称")) { sort = it; search() }
                             ResourceChoice("来源", searchSource, listOf("all" to "全部来源") + searchSources.map { it to it }) { searchSource = it; search() }
-                            FilterChip(selected = seeded, onClick = { seeded = !seeded; search() }, label = { Text("有做种") })
+                            FilterChip(colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, selectedContainerColor = Color.Transparent), selected = seeded, onClick = { seeded = !seeded; search() }, label = { Text("有做种") })
                         }
                     }
                     if (results != null) {
@@ -236,15 +252,15 @@ import java.util.Date
                         ResourceSectionHeading("${downloads.size} 个任务", "全部暂停") {
                             scope.launch {
                                 try {
-                                    for (entry in downloads.filter { it.state.optString("state") in listOf("metadata", "downloading") }) source.resourceAction(entry.resource.sourceTrackId, "pause")
-                                    perform("downloads")
+                                    for (entry in downloads.filter { it.state.optString("state") in listOf("metadata", "downloading") }) updateTask(entry.resource, "pause")
+                                    perform("downloads", background = true)
                                 } catch (cancelled: CancellationException) { throw cancelled }
                                 catch (error: Exception) { failure = error.message }
                             }
                         }
                     }
                     items(downloads.filter { matches(it.resource.title) }, key = { it.resource.id }) { entry ->
-                        ResourceTaskRow(source, entry, { selected = entry.resource })
+                        ResourceTaskRow(source, entry, { selected = entry.resource }, change = { action -> updateTask(entry.resource, action) })
                     }
                     if (downloads.isEmpty()) item { Text("暂无下载任务") }
                 }
@@ -299,7 +315,7 @@ import java.util.Date
     var menu by remember(track.id) { mutableStateOf(false) }
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+            Surface(shape = RoundedCornerShape(10.dp), color = Color.Transparent) {
                 Icon(resourceMediaIcon(track.resourceType), null, Modifier.padding(10.dp).size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(12.dp))

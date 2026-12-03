@@ -46,17 +46,17 @@ class ResourceLibraryDeviceTest {
                 const track={id:'resource',name:'混合资源验收',resourceType:'mixed'};
                 const watched={id:'file',name:'已观看视频',resourceParentId:'resource',resourceFileIndex:0,resourceType:'video'};
                 let history=[{id:'file',resourceId:'resource',fileIndex:0,track:watched,position:42000,duration:90000,updatedAt:1796200000000}];
-                let removed=[],undo=false,state='downloading';
+                let removed=[],undo=false,state='downloading',taskExists=true;
                 let folders=[{id:'folder',name:'示例资源目录',resources:[track]}];
                 export function resourceLibrary(input){
                   if(input.action==='clearPlaybackHistory'){removed=history;history=[];undo=true;}
                   if(input.action==='undo'){history=removed;undo=false;}
                   const result={searchHistory:[{id:'query',query:'历史关键词',label:'历史关键词'}],favorites:[track],folders,playbackHistory:history,undoAvailable:undo};
                   if(input.action==='search')result.searchResult={tracks:[track],total:1,more:false};
-                  if(input.action==='downloads')result.downloads=[{resource:track,state:{id:'resource',state,progress:.5,downloadRate:1024,files:[]}}];
+                  if(input.action==='downloads')result.downloads=taskExists?[{resource:track,state:{id:'resource',state,progress:.5,downloadRate:1024,files:[]}}]:[];
                   return result;
                 }
-                export function resourceAction({action}){if(action==='pause')state='paused';if(action==='resume'||action==='start')state='downloading';return {id:'resource',state,progress:.5,downloadRate:1024,files:[{index:0,name:'未完成视频.mkv',mediaType:'video',size:100,downloaded:50},{index:1,name:'原声音乐.flac',mediaType:'music',size:50,downloaded:0},{index:2,name:'封面.jpg',mediaType:'image',size:10,downloaded:0}]};}
+                export function resourceAction({action}){if(action==='remove'){taskExists=false;return {id:'resource',state:'removed',files:[]};}if(action==='pause')state='paused';if(action==='resume'||action==='start')state='downloading';return {id:'resource',state,progress:.5,downloadRate:1024,files:[{index:0,name:'未完成视频.mkv',mediaType:'video',size:100,downloaded:50},{index:1,name:'原声音乐.flac',mediaType:'music',size:50,downloaded:0},{index:2,name:'封面.jpg',mediaType:'image',size:10,downloaded:0}]};}
             """.trimIndent().replace("progress:.5,", "savePath:${JSONObject.quote(storage.absolutePath)},progress:.5,")
             for ((name, content) in listOf("plugin.json" to """{"id":"$id","name":"资源库验收","version":"1.0.0","main":"index.js"}""", "index.js" to script)) {
                 zip.putNextEntry(ZipEntry(name)); zip.write(content.toByteArray()); zip.closeEntry()
@@ -69,7 +69,7 @@ class ResourceLibraryDeviceTest {
             val source = app.playbackSource(id) as PluginSource
             activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             withContext(Dispatchers.Main) { activity.setContent {
-                com.xtreeroot.mb.ui.components.MBTheme(true) { androidx.compose.material3.Scaffold { padding ->
+                com.xtreeroot.mb.ui.components.MBTheme(InstrumentationRegistry.getArguments().getString("theme") != "light") { androidx.compose.material3.Scaffold { padding ->
                     Surface(Modifier.padding(padding)) { ResourceHubView(source) { _, _ -> fail("未完成文件不得触发播放") } }
                 } }
             } }
@@ -84,8 +84,16 @@ class ResourceLibraryDeviceTest {
             capture("android-resource-folder-files.png")
             await("原声音乐.flac"); await("封面.jpg")
             tapResourceTab("下载"); await("暂停"); tap("暂停"); await("继续"); tap("继续"); await("暂停")
-            tap("全部暂停"); await("继续"); capture("android-resource-download-controls.png")
-            tap("在文件中显示"); await("storage-check.txt"); capture("android-resource-system-files.png")
+            tap("全部暂停"); await("继续")
+            val expected = android.graphics.Rect().also { await("混合资源验收").getBoundsInScreen(it) }
+            repeat(15) {
+                assertTrue("后台刷新不能显示整页加载条", nodes("正在加载资源").isEmpty())
+                val current = android.graphics.Rect().also { await("混合资源验收").getBoundsInScreen(it) }
+                assertEquals("刷新不能挪动下载行", expected.top, current.top)
+                delay(250)
+            }
+            capture("android-resource-download-controls.png")
+            tapOnScreen("在文件中显示"); await("storage-check.txt", 30_000); capture("android-resource-system-files.png")
             repeat(6) {
                 if (nodes("继续").isEmpty()) {
                     instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
@@ -104,6 +112,12 @@ class ResourceLibraryDeviceTest {
             tap("清空观看历史"); await("暂无观看记录")
             tap("撤销删除"); await("已观看视频")
             capture("android-resource-watch-history.png")
+            tapResourceTab("下载"); await("继续")
+            tap("删除下载任务"); await("已下载文件会保留"); tap("取消"); await("继续")
+            tap("删除下载任务"); tap("删除任务"); await("暂无下载任务")
+            delay(2500); assertTrue(nodes("暂无下载任务").isNotEmpty())
+            assertTrue(File(storage, "storage-check.txt").isFile)
+            capture("android-resource-task-removed.png")
         } catch (error: Throwable) {
             capture("android-resource-failure.png")
             File(app.cacheDir, "android-resource-failure-nodes.txt").writeText(allNodes().joinToString("\n") { "${it.className} | ${it.text} | ${it.contentDescription}" })
@@ -198,12 +212,23 @@ class ResourceLibraryDeviceTest {
     private fun allNodes(): List<AccessibilityNodeInfo> {
         fun visit(node: AccessibilityNodeInfo): List<AccessibilityNodeInfo> = listOf(node) + (0 until node.childCount).flatMap { node.getChild(it)?.let(::visit).orEmpty() }
         val automation = instrumentation.uiAutomation
-        return (listOfNotNull(automation.rootInActiveWindow) + automation.windows.mapNotNull { it.root }.filter { it.packageName == app.packageName }).flatMap(::visit)
+        return (listOfNotNull(automation.rootInActiveWindow) + automation.windows.filter { it.isActive || it.isFocused }.mapNotNull { it.root }).flatMap(::visit)
     }
     private fun nodes(text: String) = allNodes().filter { it.isVisibleToUser && (it.text?.toString() == text || it.contentDescription?.toString() == text) }
-    private suspend fun await(text: String): AccessibilityNodeInfo = try { withTimeout(10_000) {
+    private suspend fun await(text: String, timeoutMillis: Long = 10_000): AccessibilityNodeInfo = try { withTimeout(timeoutMillis) {
         while (true) { nodes(text).firstOrNull()?.let { return@withTimeout it }; delay(25) }; error("unreachable")
     } } catch (error: TimeoutCancellationException) { throw AssertionError("Missing: $text", error) }
+    // 跨应用启动使用真实触摸事件，避免无触摸的可访问动作触发后台启动限制。
+    private suspend fun tapOnScreen(label: String) {
+        val bounds = android.graphics.Rect().also { await(label).getBoundsInScreen(it) }
+        val downTime = android.os.SystemClock.uptimeMillis()
+        for (action in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
+            val event = android.view.MotionEvent.obtain(downTime, android.os.SystemClock.uptimeMillis(), action, bounds.exactCenterX(), bounds.exactCenterY(), 0)
+            event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+            try { assertTrue(instrumentation.uiAutomation.injectInputEvent(event, true)) } finally { event.recycle() }
+            delay(60)
+        }
+    }
     private suspend fun tapResourceTab(label: String) {
         withTimeout(10_000) {
             while (true) {
