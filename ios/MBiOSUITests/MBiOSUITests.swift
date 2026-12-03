@@ -231,15 +231,20 @@ final class MBiOSUITests: XCTestCase {
         XCTAssertTrue(location.waitForExistence(timeout: 5)); location.tap()
         let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
         XCTAssertTrue(files.wait(for: .runningForeground, timeout: 10))
-        // 系统可能恢复上次的浏览层级；验证公开下载树能从 Files 完整访问。
-        let storedFile = files.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "storage-check")).firstMatch
+        // Files 打开深层目录时会短暂保留上一层的无效辅助功能元素。
+        let storedFile = files.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "storage-check")).firstMatch
         for _ in 0..<5 {
+            if storedFile.waitForExistence(timeout: 4) { break }
             var nextFolder: XCUIElement?
             let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                 if storedFile.exists { return true }
                 nextFolder = ["山海", "Downloads", "fixture", "验收下载"].lazy.map { name in
                     files.cells.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-                }.first { $0.exists && $0.isHittable }
+                }.first { cell in
+                    guard cell.exists else { return false }
+                    let frame = cell.frame
+                    return !frame.isEmpty && files.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+                }
                 return nextFolder != nil
             }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed, files.debugDescription)
