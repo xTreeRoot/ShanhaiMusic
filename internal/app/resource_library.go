@@ -83,6 +83,9 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 					result.SearchResult.Tracks = append(h.result.Tracks, result.SearchResult.Tracks...)
 				}
 				h.result = result.SearchResult
+				if request.Action == "search" && request.Offset == 0 && strings.HasPrefix(strings.ToLower(strings.TrimSpace(request.Query)), "magnet:") && len(h.result.Tracks) == 1 {
+					a.openResource(h.result.Tracks[0])
+				}
 			}
 			if result.Downloads != nil && revision == h.downloadRevision {
 				h.downloads = result.Downloads
@@ -90,6 +93,7 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 					if data := lib.resources[entry.Resource.ID]; data != nil && !data.inFlight {
 						state := entry.State
 						data.state = &state
+						data.track = resourceMetadataTrack(entry.Resource, &state)
 					}
 				}
 			}
