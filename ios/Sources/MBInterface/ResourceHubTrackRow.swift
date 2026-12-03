@@ -36,8 +36,11 @@ struct ResourceHubTrackRow: View, Identifiable {
                 }.buttonStyle(.plain).accessibilityLabel(track.title)
                 Button(action: favorite) { Image(systemName: saved ? "bookmark.fill" : "bookmark").frame(width: 32, height: 44) }
                     .accessibilityLabel(saved ? "取消收藏" : "收藏").disabled(busy)
-                Button(action: primary) { Image(systemName: track.resourceTransport == "stream" ? "play.fill" : "arrow.down.to.line").frame(width: 32, height: 44) }
-                    .accessibilityLabel(track.resourceTransport == "stream" ? "播放" : "下载").disabled(busy || downloading)
+                Button(action: primary) {
+                    Image(systemName: track.resourceParentID != nil ? "doc" : track.resourceTransport == "stream" ? "play.fill" : "arrow.down.to.line")
+                        .frame(width: 32, height: 44)
+                }.accessibilityLabel(track.resourceParentID != nil ? "查看文件" : track.resourceTransport == "stream" ? "播放" : "下载")
+                    .disabled(busy || downloading)
             }.padding(.vertical, 8)
             Divider()
         }

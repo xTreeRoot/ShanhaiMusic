@@ -104,6 +104,7 @@ import AppKit
                 guard let self, self.playback != nil else { return }
                 let audioOnly = self.updateCarAudio(onChange: onCarAudioChanged)
                 if disconnected && !audioOnly { self.pauseAfterRouteLoss() }
+                self.update()
             }
         }
         updateCarAudio(onChange: onCarAudioChanged)
@@ -206,9 +207,13 @@ import AppKit
         }
         var title = track.title
         let artist = lyricsEnabled ? track.title : track.artist
-        if lyricsEnabled, let index = playback.timeline.activeIndex(at: playback.positionMilliseconds) {
-            let line = playback.timeline.lines[index].text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-            if !line.isEmpty { title = line }
+        #if os(iOS)
+        let keepLastLine = lastCarAudio == true
+        #else
+        let keepLastLine = false
+        #endif
+        if lyricsEnabled {
+            title = Self.lyricTitle(in: playback.timeline, at: playback.positionMilliseconds, keepLastLine: keepLastLine) ?? title
         }
         // 普通进度每秒更新；同一秒内换句、拖动、切曲或修改设置立即更新。
         let key = InfoKey(trackID: track.id, title: title, artist: artist,
@@ -224,6 +229,19 @@ import AppKit
         ]
         if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
         publish(info, playback.state == .playing ? .playing : .paused)
+    }
+
+    nonisolated static func lyricTitle(in timeline: CaptionTimeline, at position: Int64, keepLastLine: Bool) -> String? {
+        if let index = timeline.activeIndex(at: position) {
+            let text = timeline.lines[index].text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            if !text.isEmpty { return text }
+        }
+        guard keepLastLine else { return nil }
+        for line in timeline.lines.reversed() where line.startMilliseconds <= position {
+            let text = line.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            if !text.isEmpty { return text }
+        }
+        return nil
     }
 
     // MediaPlayer 在自己的队列请求图片，回调不能继承播放器的 MainActor 隔离。

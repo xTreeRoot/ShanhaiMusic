@@ -83,6 +83,13 @@ public actor PluginRuntime {
         torrent = TorrentEngine(directory: dataDirectory.appendingPathComponent("torrent", isDirectory: true), downloadDirectory: torrentDownloads)
         self.transport = transport; self.webSignIn = webSignIn; self.oauthSignIn = oauthSignIn; self.openURL = openURL
     }
+    public func resourceDownloadLocationName() async -> String { await torrent.locations.name() }
+    public func selectResourceDownloadLocation(_ url: URL?) async throws { try await torrent.locations.select(url) }
+    func exportedResourceFolder(_ id: String) async -> URL? { await torrent.locations.exportedFolder(id) }
+    func ownsTorrentStream(_ url: URL) async -> Bool {
+        guard host.manifest.permissions?.torrent == true else { return false }
+        return await torrent.ownsStream(url)
+    }
     func localTorrentFile(_ path: String) -> URL? {
         guard host.manifest.permissions?.torrent == true else { return nil }
         let root = torrentDownloads.resolvingSymlinksInPath()

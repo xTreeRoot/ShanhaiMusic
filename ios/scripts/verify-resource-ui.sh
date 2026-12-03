@@ -20,7 +20,7 @@ while IFS=$'\t' read -r kind device; do
         -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 \
         -derivedDataPath .build/SimulatorData -parallel-testing-enabled NO \
         -resultBundlePath ".build/logs/resource-ui/$kind.xcresult" \
-        -only-testing:MBiOSUITests/MBiOSUITests/testResourceLibrarySearchFoldersAndHistoryUndo \
+        -only-testing:MBiOSUITests/MBiOSUITests/testResourceLibrarySearchFoldersAndHistoryDeletion \
         CODE_SIGNING_ALLOWED=NO test > ".build/logs/resource-ui/$kind.log" 2>&1 || {
             tail -100 ".build/logs/resource-ui/$kind.log"
             xcrun xcresulttool export attachments --path ".build/logs/resource-ui/$kind.xcresult" --output-path ".build/logs/resource-ui/$kind-attachments" || true

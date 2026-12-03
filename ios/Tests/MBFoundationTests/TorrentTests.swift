@@ -81,3 +81,39 @@ import Testing
     #expect(try Data(contentsOf: state.appendingPathComponent("tasks.json")) == before)
     await migrated.close()
 }
+
+@Test func torrentRestoresCompletedFilesWithoutPeersAndKeepsInfoInResume() async throws {
+    let fm = FileManager.default, root = fm.temporaryDirectory.appendingPathComponent("bt-recovery-" + UUID().uuidString)
+    defer { try? fm.removeItem(at: root) }
+    let hash = "3aa1809532a83cdf644795b16a4c760b5320011b", payload = Data("recovery fixture payload\n".utf8)
+    let destination = root.appendingPathComponent("downloads/" + hash)
+    try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+    try payload.write(to: destination.appendingPathComponent("fixture.bin"))
+    try #require(Data(base64Encoded: "ZDQ6aW5mb2Q2Omxlbmd0aGkyNWU0Om5hbWUxMTpmaXh0dXJlLmJpbjEyOnBpZWNlIGxlbmd0aGkxNjM4NGU2OnBpZWNlczIwOme4P8p78e5zSkegHWQO5857URNLZWU=")).write(to: root.appendingPathComponent(hash + ".torrent"))
+    try Data("[{\"magnet\":\"magnet:?xt=urn:btih:3aa1809532a83cdf644795b16a4c760b5320011b\",\"downloading\":true,\"paused\":false}]".utf8).write(to: root.appendingPathComponent("tasks.json"))
+    for pass in 0..<2 {
+        let engine = TorrentEngine(directory: root)
+        var task = PluginJSON.null
+        for _ in 0..<100 {
+            task = try #require(try await engine.request(.object(["action": .string("list")])).array.first)
+            if task["state"].string == "complete" { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(task["state"].string == "complete")
+        #expect(task["files"].array.count == 1)
+        #expect(task["downloaded"] == .number(Double(payload.count)))
+        #expect(try Data(contentsOf: destination.appendingPathComponent("fixture.bin")) == payload)
+        let stream = try await engine.request(.object(["action": .string("stream"), "id": .string(hash), "index": .number(0)]))
+        let url = try #require(stream["url"].string.flatMap(URL.init(string:)))
+        #expect(await engine.ownsStream(url))
+        var request = URLRequest(url: url)
+        request.setValue("bytes=3-11", forHTTPHeaderField: "Range")
+        let (bytes, response) = try await URLSession.shared.data(for: request)
+        #expect((response as? HTTPURLResponse)?.statusCode == 206)
+        #expect(bytes == payload.subdata(in: 3..<12))
+        await engine.close()
+        #expect(!(await engine.ownsStream(url)))
+        #expect(fm.fileExists(atPath: root.appendingPathComponent(hash + ".resume").path))
+        if pass == 0 { try fm.removeItem(at: root.appendingPathComponent(hash + ".torrent")) }
+    }
+}

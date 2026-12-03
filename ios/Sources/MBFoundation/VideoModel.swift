@@ -283,6 +283,13 @@ public extension VideoEngine {
                 guard current == generation else { return }
                 qualities = resource.videoQualities
                 actualQualityID = resource.videoQuality
+                if warming, engine is NativeVideoEngine, resource.universal || resource.fileExtension == "m3u8", !isVisible, !isFloating {
+                    // 隐藏的 VLC 画面没有可挂载的视图，等用户打开后再启动。
+                    prepared?.cancel()
+                    isLoading = false
+                    task = nil
+                    return
+                }
                 if let prepared, let native = engine as? NativeVideoEngine { try await native.load(prepared: prepared, at: position) }
                 else { prepared?.cancel(); try await engine.load(resource: resource, at: position) }
                 guard current == generation, !Task.isCancelled else { return }

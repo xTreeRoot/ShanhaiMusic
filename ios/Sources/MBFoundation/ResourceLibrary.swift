@@ -32,10 +32,12 @@ public struct ResourceLibrarySnapshot: Sendable {
     public var favorites: [Track] = []
     public var playbackHistory: [ResourcePlaybackEntry] = []
     public var undoAvailable = false
+    public var supportsFileSelection = false
     public var searchTracks: [Track]?
     public var searchTotal = 0
     public var searchMore = false
     public var searchSources: [String] = []
+    public var completedSearchSources = 0
     public var warnings: [String] = []
     public var playable: Track?
     public var queue: [Track] = []
@@ -66,13 +68,16 @@ extension PluginSource {
                 updatedAt: Date(timeIntervalSince1970: Double(entry["updatedAt"].integer ?? 0) / 1000)))
         }
         result.undoAvailable = value["undoAvailable"] == .bool(true)
+        result.supportsFileSelection = value["supportsFileSelection"] == .bool(true)
         if value["searchResult"] != .null {
             let search = value["searchResult"]
             result.searchTracks = try await tracks(search["tracks"])
             result.searchMore = search["more"] == .bool(true)
             result.searchTotal = search["total"].integer ?? result.searchTracks?.count ?? 0
             result.warnings = search["warnings"].array.compactMap(\.string)
-            result.searchSources = search["resourceSources"].array.compactMap { $0["name"].string }
+            let sources = search["resourceSources"].array
+            result.searchSources = sources.compactMap { $0["name"].string }
+            result.completedSearchSources = sources.count(where: { $0["state"].string == "complete" })
         }
         result.playable = try await tracks(.array([value["playable"]])).first
         result.queue = try await tracks(value["queue"])

@@ -2,6 +2,7 @@ import AVFoundation
 import Foundation
 #if canImport(MobileVLCKit)
 @preconcurrency import MobileVLCKit
+import UIKit
 #endif
 
 public struct MediaTrackOption: Identifiable, Sendable {
@@ -24,6 +25,30 @@ public struct MediaTrackOption: Identifiable, Sendable {
     private let muted: Bool
     #if canImport(MobileVLCKit)
     public let player = VLCMediaPlayer(options: ["--no-video-title-show"])
+    private lazy var videoDrawable = UIView()
+
+    public func attachVideoDrawable(to container: UIView) {
+        guard muted, container.window != nil, container.bounds.width > 0, container.bounds.height > 0 else { return }
+        if videoDrawable.superview !== container {
+            videoDrawable.removeFromSuperview()
+            videoDrawable.frame = container.bounds
+            videoDrawable.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            container.addSubview(videoDrawable)
+        }
+        if (player.drawable as? UIView) !== videoDrawable { player.drawable = videoDrawable }
+    }
+
+    public func layoutVideoDrawable(in container: UIView) {
+        if videoDrawable.superview === container { videoDrawable.frame = container.bounds }
+    }
+
+    public func detachVideoDrawable(from container: UIView) {
+        if videoDrawable.superview === container { videoDrawable.removeFromSuperview() }
+    }
+
+    private var hasVideoOutput: Bool {
+        muted && videoDrawable.window != nil && player.hasVideoOut && player.videoSize.width > 0 && player.videoSize.height > 0
+    }
     #endif
     public init(muted: Bool = false) { self.muted = muted }
     public func load(url: URL, at milliseconds: Int64) async throws {
@@ -45,16 +70,24 @@ public struct MediaTrackOption: Identifiable, Sendable {
         }
         options[muted ? "no-audio" : "no-video"] = true
         media.addOptions(options)
-        player.media = media
-        player.audio?.isMuted = true
-        player.play()
         do {
+            if muted {
+                // 导航转场期间 SwiftUI 可能先建零尺寸视图，等它真实挂到窗口再启动视频解码。
+                for _ in 0..<150 {
+                    try Task.checkCancellation()
+                    if videoDrawable.window != nil, !videoDrawable.bounds.isEmpty { break }
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+                guard videoDrawable.window != nil, !videoDrawable.bounds.isEmpty else { throw MediaStreamingFailure.unplayable }
+            }
+            player.media = media
+            player.audio?.isMuted = true
+            player.play()
             for _ in 0..<300 {
                 try Task.checkCancellation()
                 if player.state == .error { throw MediaStreamingFailure.unplayable }
-                // VLCKit 的 state 是最近事件；静音视频可能持续报告 buffering，
-                // 即使 hasVideoOut 和时间线已确认真实输出。按输出能力完成准备。
-                if player.isPlaying || player.state == .playing || player.state == .paused || (muted && player.hasVideoOut && player.videoSize.width > 0) {
+                let audioReady = player.isPlaying || player.state == .playing || player.state == .paused
+                if muted ? hasVideoOutput : audioReady {
                     loaded = true
                     if milliseconds > 0 { seek(to: milliseconds) }
                     if !muted { player.pause() }

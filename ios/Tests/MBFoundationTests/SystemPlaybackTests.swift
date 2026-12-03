@@ -219,6 +219,20 @@ private actor SystemLikeSource: InteractionSource {
         #expect(f.info.artist == "Song two")
     }
 
+    @Test func carAudioKeepsThePreviousNonblankLyricAcrossGaps() {
+        let lines = CaptionTimeline(lines: [
+            CaptionLine(startMilliseconds: 1_000, endMilliseconds: 2_000, text: " First   line "),
+            CaptionLine(startMilliseconds: 3_000, endMilliseconds: 4_000, text: " \n "),
+            CaptionLine(startMilliseconds: 5_000, endMilliseconds: 6_000, text: "Second line"),
+        ])
+        #expect(SystemPlaybackCoordinator.lyricTitle(in: lines, at: 999, keepLastLine: true) == nil)
+        for position: Int64 in [2_000, 3_500, 4_999] {
+            #expect(SystemPlaybackCoordinator.lyricTitle(in: lines, at: position, keepLastLine: true) == "First line")
+            #expect(SystemPlaybackCoordinator.lyricTitle(in: lines, at: position, keepLastLine: false) == nil)
+        }
+        #expect(SystemPlaybackCoordinator.lyricTitle(in: lines, at: 6_500, keepLastLine: true) == "Second line")
+    }
+
     @Test @MainActor func lateCaptionsPublishWhilePausedWithoutAnotherClockEvent() async throws {
         let source = SystemSource(delayed: true), f = SystemFixture(source: source)
         defer { f.coordinator.disconnect() }

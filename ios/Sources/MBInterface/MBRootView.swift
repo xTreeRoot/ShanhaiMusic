@@ -17,6 +17,7 @@ public struct MBRootView: View {
     @State private var modeNotice: String?
     @State private var modeNoticeID = UUID()
     @State private var searchTarget: String?
+    @State private var resourceSearchSource: PluginSource?
     @State private var playback: PlaybackModel
     @State private var video: VideoModel
     @State private var networkSettings = NetworkSettingsModel()
@@ -67,6 +68,7 @@ public struct MBRootView: View {
     private var playbackIsDemo: Bool {
         #if DEBUG
         demo && !ProcessInfo.processInfo.arguments.contains("--demo-playback-failures")
+            && ProcessInfo.processInfo.environment["MB_RESOURCE_VIDEO_FIXTURE"] == nil
         #else
         demo
         #endif
@@ -96,6 +98,7 @@ public struct MBRootView: View {
         var videoSource: (any VideoSource)? = demo ? source as? any VideoSource : router
         #if DEBUG
         if demo, let fixture = DemoVideoSource.fixture() { playbackSource = fixture; videoSource = fixture }
+        if demo, ProcessInfo.processInfo.environment["MB_RESOURCE_VIDEO_FIXTURE"] != nil { playbackSource = router; videoSource = router }
         if demo, ProcessInfo.processInfo.arguments.contains("--demo-playback-failures") {
             playbackSource = DemoPlaybackFailures(); videoSource = nil
         }
@@ -599,29 +602,35 @@ public struct MBRootView: View {
     private var searchNavigation: some View {
         NavigationStack(path: $searchPath) {
             VStack(spacing: 0) {
-                searchBar
+                let resource = resourceSearchSource.flatMap { $0.manifest.id == (searchTarget ?? selectedSourceID) ? $0 : nil }
+                if resource == nil { searchBar }
+                else { HStack { searchPlatformPicker; Spacer() }.padding(.horizontal, 20) }
                 ZStack(alignment: .topLeading) {
-                VStack(spacing: 0) {
-                if inputFocused && !suggestions.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack { ForEach(suggestions, id: \.self) { text in Button(text) { input = text; submit() }.buttonStyle(.bordered).frame(minHeight: 44) } }.padding(.horizontal, 20)
+                    if let resource {
+                        ResourceHubView(source: resource, initialQuery: input, select: select).id(resource.manifest.id)
+                    } else {
+                        VStack(spacing: 0) {
+                            if inputFocused && !suggestions.isEmpty {
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack { ForEach(suggestions, id: \.self) { text in Button(text) { input = text; submit() }.buttonStyle(.bordered).frame(minHeight: 44) } }.padding(.horizontal, 20)
+                                }
+                            }
+                            Group {
+                                if search.query.isEmpty { searchLanding }
+                                else { searchResults }
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                            .scrollDismissesKeyboard(.immediately)
+                            .simultaneousGesture(TapGesture().onEnded { inputFocused = false })
+                            .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in inputFocused = false })
+                        }
                     }
-                }
-                Group {
-                    if search.query.isEmpty { searchLanding }
-                    else { searchResults }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .scrollDismissesKeyboard(.immediately)
-                .simultaneousGesture(TapGesture().onEnded { inputFocused = false })
-                .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in inputFocused = false })
-                }
-                if showingSearchPlatforms {
-                    Color.clear.contentShape(Rectangle()).onTapGesture { showingSearchPlatforms = false }
-                    SearchPlatformOptions(sources: sourceTabs, selected: searchTarget ?? selectedSourceID, choose: chooseSearchTarget)
-                        .padding(.leading, 16).padding(.top, 4)
-                }
+                    if showingSearchPlatforms {
+                        Color.clear.contentShape(Rectangle()).onTapGesture { showingSearchPlatforms = false }
+                        SearchPlatformOptions(sources: sourceTabs, selected: searchTarget ?? selectedSourceID, choose: chooseSearchTarget)
+                            .padding(.leading, 16).padding(.top, 4)
+                    }
                 }
             }
             .defaultFocus($inputFocused, false)
@@ -776,12 +785,16 @@ public struct MBRootView: View {
         }
     }
 
+    private var searchPlatformPicker: some View {
+        Button { inputFocused = false; showingSearchPlatforms.toggle() } label: {
+            HStack(spacing: 3) { Text(searchTargetName).lineLimit(1); Image(systemName: "chevron.down").font(.caption2) }
+                .font(.subheadline).frame(maxWidth: 115)
+        }.accessibilityIdentifier("search-platform-picker")
+    }
+
     private var searchBar: some View {
         HStack(spacing: 10) {
-            Button { inputFocused = false; showingSearchPlatforms.toggle() } label: {
-                HStack(spacing: 3) { Text(searchTargetName).lineLimit(1); Image(systemName: "chevron.down").font(.caption2) }
-                    .font(.subheadline).frame(maxWidth: 115)
-            }.accessibilityIdentifier("search-platform-picker")
+            searchPlatformPicker
             TextField("搜索视频、音乐、UP 主", text: Binding(get: { input }, set: { input = $0 }))
                 .accessibilityLabel("搜索视频、音乐、UP 主")
                 .autocorrectionDisabled().focused($inputFocused)
@@ -890,22 +903,30 @@ public struct MBRootView: View {
     private func chooseSearchTarget(_ id: String) {
         showingSearchPlatforms = false
         search.cancel(); request = nil; searchTarget = id
-        Task { await rebuildSearch(); if !input.isEmpty { submit() } }
+        Task { await rebuildSearch(); if searchTarget == id, resourceSearchSource == nil, !input.isEmpty { submit() } }
     }
     private func rebuildSearch() async {
         let target = searchTarget ?? selectedSourceID
+        var resource: PluginSource?
         var providers: [SearchProvider] = []
         for tab in sourceTabs where target == "all" || target == tab.id {
-            let provider: any MusicSource
-            if let plugin = plugins.sources[tab.id] { provider = plugin }
-            else if demo, tab.id == initialSourceID { provider = initialSource }
-            else { continue }
-            providers.append(SearchProvider(id: tab.id, name: tab.name, source: provider))
-            if let plugin = provider as? PluginSource, (try? await plugin.supports("searchVideos")) == true {
-                providers.append(SearchProvider(videoSource: plugin, name: tab.name))
+            if let plugin = plugins.sources[tab.id] {
+                if target == tab.id, (try? await plugin.supports("resourceLibrary")) == true {
+                    resource = plugin
+                    break
+                }
+                if (try? await plugin.supports("search")) == true {
+                    providers.append(SearchProvider(id: tab.id, name: tab.name, source: plugin))
+                }
+                if (try? await plugin.supports("searchVideos")) == true {
+                    providers.append(SearchProvider(videoSource: plugin, name: tab.name))
+                }
+            } else if demo, tab.id == initialSourceID {
+                providers.append(SearchProvider(id: tab.id, name: tab.name, source: initialSource))
             }
         }
         guard !Task.isCancelled, target == (searchTarget ?? selectedSourceID) else { return }
+        resourceSearchSource = resource
         trackSearch.cancel()
         trackSearch = SearchModel(source: UnifiedSearchSource(providers: providers))
     }

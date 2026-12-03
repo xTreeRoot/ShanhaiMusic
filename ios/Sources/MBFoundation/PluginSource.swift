@@ -353,6 +353,10 @@ public actor PluginSource: PlaybackSource, VideoSource, AccountSource, AccountCa
     private func resource(_ value: PluginJSON) async throws -> MediaResource {
         guard let address = value["url"].string, !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw TrackProblem.noSource }
         guard let url = URL(string: address), url.user == nil else { throw PluginFailure.execution("Invalid media URL") }
+        if url.host == "127.0.0.1", url.path.hasPrefix("/_mbbt/") {
+            guard await runtime.ownsTorrentStream(url) else { throw PluginFailure.invalid("Invalid BT playback URL") }
+            return MediaResource(url: url, headers: [:], fileExtension: value["type"].string ?? url.pathExtension, universal: true)
+        }
         if url.isFileURL {
             guard url.host == nil || url.host == "", url.query == nil, url.fragment == nil,
                   let local = await runtime.localTorrentFile(url.path) else { throw PluginFailure.invalid("Resource file outside plugin download directory") }

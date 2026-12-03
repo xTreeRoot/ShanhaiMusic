@@ -5,16 +5,44 @@ import UniformTypeIdentifiers
 #if os(iOS)
 struct UniversalVideoSurface: UIViewRepresentable {
     let engine: UniversalMediaEngine
-    func makeUIView(context: Context) -> UIView { let view = UIView(); view.backgroundColor = .black; attach(to: view); return view }
-    func updateUIView(_ view: UIView, context: Context) { attach(to: view) }
-    private func attach(to container: UIView) {
-        // 展开全屏只搬动同一块 VLC 画面，暂停时也保留最后一帧。
-        let drawable = engine.player.drawable as? UIView ?? UIView()
-        if drawable.superview !== container {
-            drawable.removeFromSuperview(); drawable.frame = container.bounds
-            drawable.autoresizingMask = [.flexibleWidth, .flexibleHeight]; container.addSubview(drawable)
+    func makeUIView(context: Context) -> VLCVideoContainer {
+        let view = VLCVideoContainer()
+        view.backgroundColor = .black
+        return view
+    }
+    func updateUIView(_ view: VLCVideoContainer, context: Context) { view.setEngine(engine) }
+    static func dismantleUIView(_ view: VLCVideoContainer, coordinator: ()) { view.setEngine(nil) }
+}
+
+final class VLCVideoContainer: UIView {
+    private weak var engine: UniversalMediaEngine?
+    private var attachedForWindow = false
+
+    func setEngine(_ next: UniversalMediaEngine?) {
+        if engine !== next {
+            if next != nil { engine?.detachVideoDrawable(from: self) }
+            attachedForWindow = false
+            engine = next
         }
-        if engine.player.drawable == nil { engine.player.drawable = drawable }
+        layoutDrawable()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            attachedForWindow = false
+        } else { layoutDrawable() }
+    }
+
+    override func layoutSubviews() { super.layoutSubviews(); layoutDrawable() }
+
+    private func layoutDrawable() {
+        guard let engine, window != nil, !bounds.isEmpty else { return }
+        if attachedForWindow { engine.layoutVideoDrawable(in: self) }
+        else {
+            attachedForWindow = true
+            engine.attachVideoDrawable(to: self)
+        }
     }
 }
 #endif

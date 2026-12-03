@@ -2,6 +2,66 @@ import XCTest
 import UIKit
 
 final class MBiOSUITests: XCTestCase {
+    @MainActor func testDownloadedVideoDrawsBeforeReturningToFloatingWindow() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--plugin-demo", "--resource-library-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchEnvironment["MB_RESOURCE_VIDEO_FIXTURE"] = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Tests/MBFoundationTests/Fixtures/video-vlc.mp4").path
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        selectTab("设置", app: app); app.buttons["settings-plugins"].tap()
+        XCTAssertTrue(app.buttons["安装"].waitForExistence(timeout: 10)); app.buttons["安装"].tap()
+        selectTab("发现", app: app)
+        let source = app.buttons["source-tab-fixture"]
+        XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
+        let downloads = app.buttons["resource-tab-3"]
+        XCTAssertTrue(downloads.waitForExistence(timeout: 10)); downloads.tap()
+        let task = app.buttons["混合资源验收"].firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 10)); task.tap()
+        XCTAssertTrue(app.staticTexts["surface-fixture.mp4"].waitForExistence(timeout: 10))
+        app.buttons["播放"].firstMatch.tap()
+
+        let surface = app.otherElements["native-vlc-surface"].firstMatch
+        assertDrawnVideo(surface, message: "第一次从下载任务打开就要显示真实画面")
+        capture("已下载视频-首次打开", app: app)
+        let back = app.buttons["返回浏览"]
+        if !back.exists { surface.tap() }
+        XCTAssertTrue(back.waitForExistence(timeout: 5)); back.tap()
+        let expand = app.buttons["展开视频"]
+        XCTAssertTrue(expand.waitForExistence(timeout: 8))
+        assertDrawnVideo(surface, message: "返回浏览后小窗仍应显示画面")
+        expand.tap()
+        XCTAssertTrue(app.buttons["简介"].waitForExistence(timeout: 8))
+        assertDrawnVideo(surface, message: "从小窗展开仍应显示画面")
+    }
+
+    @MainActor private func assertDrawnVideo(_ surface: XCUIElement, message: String) {
+        XCTAssertTrue(surface.waitForExistence(timeout: 15), message)
+        let deadline = Date().addingTimeInterval(12)
+        repeat {
+            if let image = surface.screenshot().image.cgImage {
+                let w = CGFloat(image.width), h = CGFloat(image.height)
+                let rect = CGRect(x: w * 0.20, y: h * 0.25, width: w * 0.60, height: h * 0.50)
+                if let crop = image.cropping(to: rect) {
+                    var pixels = [UInt8](repeating: 0, count: 16 * 16 * 4)
+                    let colorful = pixels.withUnsafeMutableBytes { bytes -> Int in
+                        guard let context = CGContext(data: bytes.baseAddress, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 64,
+                                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return 0 }
+                        context.draw(crop, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+                        return stride(from: 0, to: bytes.count, by: 4).count { i in
+                            let r = bytes[i], g = bytes[i + 1], b = bytes[i + 2]
+                            return max(r, g, b) > 50 && max(r, g, b) - min(r, g, b) > 12
+                        }
+                    }
+                    if colorful > 60 { return }
+                }
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.25))
+        } while Date() < deadline
+        XCTFail(message)
+    }
+
     @MainActor func testUniversalVideoPlaybackKeepsSettingsAndReturnsFromFullscreen() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -52,7 +112,7 @@ final class MBiOSUITests: XCTestCase {
         selectTab("发现", app: app)
         let source = app.buttons["source-tab-fixture"]
         XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
-        let field = app.textFields["关键词、磁力或媒体地址"]
+        let field = app.textFields["resource-search-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap()
         field.typeText("magnet:?xt=urn:btih:1111111111111111111111111111111111111111\n")
         XCTAssertTrue(app.buttons["重新解析"].waitForExistence(timeout: 15), app.debugDescription)
@@ -61,7 +121,7 @@ final class MBiOSUITests: XCTestCase {
         app.buttons["重新解析"].tap()
         XCTAssertTrue(app.staticTexts["真实资源名称"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["解析后的视频.mkv"].exists)
-        XCTAssertFalse(app.buttons["下载完成后可播放"].firstMatch.isEnabled)
+        XCTAssertTrue(app.buttons["边下边播"].firstMatch.isEnabled)
         capture("资源库-磁力解析后名称与文件", app: app)
         app.buttons["完成"].tap()
         capture("资源库-关闭详情后搜索结果", app: app)
@@ -73,7 +133,7 @@ final class MBiOSUITests: XCTestCase {
         capture("资源库-一键清空搜索", app: app)
     }
 
-    @MainActor func testResourceLibrarySearchFoldersAndHistoryUndo() {
+    @MainActor func testResourceLibrarySearchFoldersAndHistoryDeletion() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--demo", "--plugin-demo", "--resource-library-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
@@ -85,19 +145,61 @@ final class MBiOSUITests: XCTestCase {
         selectTab("发现", app: app)
         let source = app.buttons["source-tab-fixture"]
         XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
+        selectTab("搜索", app: app)
+        let inlineSearch = app.textFields["resource-search-field"]
+        XCTAssertTrue(inlineSearch.waitForExistence(timeout: 10)); inlineSearch.tap()
+        inlineSearch.typeText("no-results\n")
+        XCTAssertTrue(app.staticTexts["没有找到相关资源"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["resource-search-summary"].label, "搜索结果 · 0 条")
+        XCTAssertTrue(app.staticTexts["2 个来源已完成"].exists)
+        XCTAssertTrue(app.buttons["软件"].exists)
+        XCTAssertTrue(app.buttons["resource-search-sort"].exists)
+        XCTAssertTrue(inlineSearch.isHittable)
+        XCTAssertFalse(app.buttons["完成"].exists)
+        capture("资源库-页内搜索空态", app: app)
+        app.buttons["清除筛选"].tap()
+        XCTAssertTrue(app.buttons["历史关键词"].waitForExistence(timeout: 5))
+        app.buttons["search-platform-picker"].tap()
+        app.buttons["全平台搜索"].tap()
+        let globalSearch = app.textFields["搜索视频、音乐、UP 主"]
+        XCTAssertTrue(globalSearch.waitForExistence(timeout: 5)); globalSearch.tap()
+        globalSearch.typeText("music\n")
+        XCTAssertTrue(app.buttons["选择 晚风里的片刻"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "does not export")).firstMatch.exists)
+        selectTab("发现", app: app)
         let list = app.scrollViews["resource-hub-list"]
         let previous = app.buttons["历史关键词"]
         XCTAssertTrue(previous.waitForExistence(timeout: 10), app.debugDescription)
         if !previous.isHittable { list.swipeUp() }
-        capture("资源库-发现首页-合成数据", app: app)
+        let resourceTab = app.buttons["resource-tab-0"]
+        XCTAssertTrue(resourceTab.isHittable)
+        XCTAssertLessThan(resourceTab.frame.maxY, app.textFields["resource-search-field"].frame.minY)
+        capture("资源库-顶部标签", app: app)
         previous.tap()
         let resource = app.buttons["混合资源验收"].firstMatch
         XCTAssertTrue(resource.waitForExistence(timeout: 10)); resource.tap()
         XCTAssertTrue(app.staticTexts["未完成视频.mkv"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["下载完成后可播放"].firstMatch.isEnabled)
+        let transfer = app.buttons["resource-inline-transfer"]
+        XCTAssertTrue(transfer.isHittable)
+        XCTAssertLessThan(transfer.frame.maxY, app.staticTexts["文件列表"].frame.minY)
+        capture("资源详情-行内下载操作", app: app)
         capture("资源库-文件详情-合成数据", app: app)
+        app.buttons["选择文件"].tap()
+        let selectFile = app.buttons["选择 未完成视频.mkv"]
+        XCTAssertTrue(selectFile.waitForExistence(timeout: 5))
+        if !selectFile.isHittable { app.swipeUp() }
+        selectFile.tap()
+        app.buttons["收藏所选"].tap()
+        XCTAssertTrue(app.staticTexts["已收藏 1 个文件"].waitForExistence(timeout: 5))
+        capture("资源库-收藏所选文件", app: app)
         app.buttons["完成"].tap()
-        XCTAssertTrue(app.buttons["返回发现"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["resource-search-summary"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["返回发现"].exists)
+        app.buttons["resource-tab-2"].tap()
+        XCTAssertTrue(app.buttons["未完成视频.mkv"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["原声音乐.flac"].exists)
+        XCTAssertFalse(app.buttons["全部"].exists)
         app.buttons["resource-tab-1"].tap()
         XCTAssertTrue(app.buttons["示例资源目录 · 1"].waitForExistence(timeout: 5))
         app.buttons["示例资源目录 · 1"].tap()
@@ -121,9 +223,8 @@ final class MBiOSUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["已观看视频"].waitForExistence(timeout: 5))
         app.buttons["清空观看历史"].tap()
         XCTAssertTrue(app.staticTexts["暂无观看记录"].waitForExistence(timeout: 5))
-        app.buttons["撤销删除"].tap()
-        XCTAssertTrue(app.staticTexts["已观看视频"].waitForExistence(timeout: 5))
-        capture("资源库-观看历史撤销-合成数据", app: app)
+        XCTAssertFalse(app.buttons["撤销删除"].exists)
+        capture("资源库-观看历史删除-合成数据", app: app)
         app.buttons["resource-tab-3"].tap()
         XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
         let location = app.buttons["resource-storage-folder"].firstMatch

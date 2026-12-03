@@ -10,11 +10,16 @@ public struct ResourceDownload: Decodable, Sendable {
         public let path: String?
         public let url: String?
         public let mediaType: String?
+        public let streamable: Bool?
         public var id: Int { index }
     }
     public let id: String
     public let name: String?
     public let transport: String?
+    public let savedFolderURL: URL?
+    public let message: String?
+    public let localBytes: Int64?
+    public let checkProgress: Double?
     public let state: String
     public let size: Int64?
     public let downloaded: Int64?
@@ -26,6 +31,10 @@ public struct ResourceDownload: Decodable, Sendable {
 }
 
 extension ResourceDownload {
+    public var isActive: Bool { ["metadata", "restoring", "checking", "saving", "downloading"].contains(state) }
+    public var isPreparing: Bool { ["metadata", "restoring", "checking", "saving"].contains(state) }
+    public var canPauseTransfer: Bool { ["metadata", "restoring", "checking", "downloading"].contains(state) }
+
     /// 文件列表就绪才采纳原生名称，元数据阶段的 name 可能只是哈希。
     public func resolvedTrack(_ original: Track) -> Track {
         guard !files.isEmpty else { return original }
@@ -40,6 +49,7 @@ extension ResourceDownload {
 
 extension PluginSource {
     public func resourceStorageFolder(_ state: ResourceDownload) async throws -> URL {
+        if state.savedFolderURL != nil, let folder = await runtime.exportedResourceFolder(state.id) { return folder }
         guard let path = state.savePath, let folder = await runtime.localTorrentDirectory(path) else { throw PluginFailure.invalid("下载目录暂不可用，请刷新后重试") }
         return folder
     }

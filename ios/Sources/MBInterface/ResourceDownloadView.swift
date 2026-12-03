@@ -31,6 +31,10 @@ struct ResourceDownloadView: View {
     private var status: String {
         switch snapshot?.state {
         case "metadata": "正在获取文件列表"
+        case "restoring": "正在恢复本地文件"
+        case "checking": "正在核对本地文件"
+        case "saving": "正在保存到所选文件夹"
+        case "saveError": "文件已下载，保存失败"
         case "ready": "等待下载"
         case "downloading": "正在下载"
         case "paused": "已暂停"
@@ -43,16 +47,22 @@ struct ResourceDownloadView: View {
         Section("本地下载") {
             Text(status)
             if let snapshot {
-                ProgressView(value: min(1, max(0, snapshot.progress ?? 0)))
-                Text("\(size(snapshot.downloaded)) / \(size(snapshot.size)) · \(size(snapshot.downloadRate))/s").font(.caption)
+                if snapshot.state == "checking" { ProgressView(value: min(1, max(0, snapshot.checkProgress ?? 0))) }
+                else if !snapshot.isPreparing {
+                    ProgressView(value: min(1, max(0, snapshot.progress ?? 0)))
+                    Text("\(size(snapshot.downloaded)) / \(size(snapshot.size)) · \(size(snapshot.downloadRate))/s").font(.caption)
+                }
+                if let message = snapshot.message, !message.isEmpty { Text(message).font(.footnote).foregroundStyle(.secondary) }
                 if let path = snapshot.savePath { Text(path).font(.caption).textSelection(.enabled) }
                 if let failure = snapshot.error { Text(failure).foregroundStyle(.red) }
             }
             HStack {
-                Button(snapshot?.state == "paused" ? "继续下载" : "下载到本机") {
-                    Task { await update(snapshot?.state == "paused" ? "resume" : "start") }
-                }.disabled(busy || snapshot?.state == "complete")
-                Button("暂停") { Task { await update("pause") } }.disabled(busy || snapshot == nil || snapshot?.state == "complete")
+                if !["complete", "saving"].contains(snapshot?.state ?? "") {
+                    Button(snapshot?.state == "saveError" ? "重试保存" : snapshot?.state == "paused" ? "继续下载" : "下载到本机") {
+                        Task { await update(["paused", "saveError"].contains(snapshot?.state ?? "") ? "resume" : "start") }
+                    }.disabled(busy)
+                }
+                Button("暂停") { Task { await update("pause") } }.disabled(busy || snapshot?.canPauseTransfer != true)
                 Button("刷新") { Task { await update("status") } }.disabled(busy)
             }
             if canFavorite {
