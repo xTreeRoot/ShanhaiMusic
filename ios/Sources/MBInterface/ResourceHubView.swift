@@ -1,7 +1,7 @@
 import MBFoundation
 import SwiftUI
 
-/// 原生资源中心只负责交互；目录、搜索历史与观看记录由插件持久化。
+/// 资源页只解释通用插件合同，搜索与持久化由独立插件完成。
 struct ResourceHubView: View {
     let source: PluginSource
     let select: ([Track], Int) -> Void
@@ -20,56 +20,56 @@ struct ResourceHubView: View {
     @State private var sources: [String] = []
     @State private var warnings: [String] = []
     @State private var downloads: [ResourceDownloadEntry] = []
+    @State private var states: [String: ResourceDownload] = [:]
+    @State private var working: Set<String> = []
     @State private var folder: String?
+    @State private var renameID: String?
     @State private var folderName = ""
     @State private var folderURL = ""
     @State private var folderResource: String?
     @State private var folderEditor = false
+    @State private var historyEditor = false
     @State private var selected: Track?
     @State private var busy = false
     @State private var error: String?
     private let tabs = ["发现", "目录", "收藏", "下载", "观看历史"]
+    private let icons = ["safari", "folder", "bookmark", "arrow.down.to.line"]
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) { ForEach(tabs.indices, id: \.self) { index in
-                    Button(tabs[index]) { tab = index; filter = ""; mediaType = ""; change(index == 3 ? "downloads" : "snapshot") }
-                        .buttonStyle(.bordered).tint(tab == index ? .red : .secondary)
-                        .accessibilityIdentifier("resource-tab-\(index)")
-                        .accessibilityAddTraits(tab == index ? .isSelected : [])
-                } }.padding(.horizontal, 16).padding(.vertical, 8)
-            }.scrollIndicators(.hidden).accessibilityIdentifier("resource-hub-tabs")
-            List {
-                Section {
-                    HStack {
-                        if tab == 0 {
-                            TextField("关键词、磁力或 HTTPS 媒体地址", text: $query).autocorrectionDisabled().submitLabel(.search).onSubmit { search() }
-                                #if os(iOS)
-                                .textInputAutocapitalization(.never)
-                                #endif
-                            Button { search() } label: { Image(systemName: "magnifyingglass") }.disabled(busy).accessibilityLabel("搜索资源")
-                        } else { TextField("在\(tabs[tab])中搜索", text: $filter).autocorrectionDisabled() }
-                    }
-                    if busy { ProgressView() }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 18) {
+                    heading
+                    searchBar
+                    if busy { ProgressView().frame(maxWidth: .infinity) }
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                     if library.undoAvailable { Button("撤销删除") { change("undo") }.disabled(busy) }
-                }
-                switch tab {
-                case 0: discover
-                case 1: folders
-                case 2: Section("我的收藏") { resourceRows(library.favorites) }
-                case 3: downloadRows
-                default: history
+                    switch tab {
+                    case 0: discover
+                    case 1: folders
+                    case 2:
+                        typeFilters
+                        resourceRows(library.favorites)
+                        if !filter.isEmpty && library.favorites.filter({ matches($0.title) }).isEmpty {
+                            Button("全网搜这个词") { query = filter; filter = ""; mediaType = ""; tab = 0; search() }
+                        }
+                    case 3: downloadRows
+                    default: history
+                    }
+                }.padding(20).id("resource-page-\(tab)-\(folder ?? "")")
+            }.accessibilityIdentifier("resource-hub-list")
+                .refreshable { await refresh() }
+            Divider()
+            HStack(spacing: 0) {
+                ForEach(0..<4) { index in
+                    Button { switchTab(index) } label: {
+                        VStack(spacing: 5) { Image(systemName: icons[index]); Text(tabs[index]).font(.caption) }
+                            .frame(maxWidth: .infinity).frame(minHeight: 52)
+                    }.buttonStyle(.plain).foregroundStyle(tab == index ? Color.red : .secondary)
+                        .accessibilityIdentifier("resource-tab-\(index)")
+                        .accessibilityAddTraits(tab == index ? .isSelected : [])
                 }
             }
-                #if os(iOS)
-                .listStyle(.insetGrouped)
-                #else
-                .listStyle(.inset)
-                #endif
-                .refreshable { await perform(tab == 3 ? "downloads" : "snapshot") }
-                .accessibilityIdentifier("resource-hub-list")
-        }
+        }.background(Color.primary.opacity(0.015))
         .task { await perform() }
         .task(id: tab) {
             while tab == 3, !Task.isCancelled {
@@ -77,166 +77,277 @@ struct ResourceHubView: View {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
         }
-        .sheet(item: $selected) { track in
+        .task(id: folder) {
+            await loadFolder()
+            while folder != nil, !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                if states.values.contains(where: { ["metadata", "downloading"].contains($0.state) }) { await loadFolder() }
+            }
+        }
+        .sheet(item: $selected, onDismiss: { Task { await refresh() } }) { track in
             NavigationStack {
-                ResourceHubDetail(source: source, track: track, folders: library.folders, play: play, saveFolder: { value in
-                    selected = nil; tab = 1; folder = nil; folderResource = value.sourceTrackID; folderName = value.title; folderURL = ""; folderEditor = true
-                })
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { selected = nil } } }
+                ResourceHubDetail(source: source, track: track, folders: library.folders,
+                    saved: library.favorites.contains { $0.id == track.id }, play: play,
+                    saveFolder: { value in selected = nil; prepareFolder(track: value) },
+                    changed: { Task { await perform() } })
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { selected = nil } } }
             }.presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $folderEditor) {
-            NavigationStack {
-                Form {
-                    TextField("目录名称", text: $folderName)
-                    if folder == nil && folderResource == nil {
-                        TextField("可选：磁力或媒体链接", text: $folderURL).autocorrectionDisabled()
-                            #if os(iOS)
-                            .textInputAutocapitalization(.never)
-                            #endif
-                    }
-                    Button(folder == nil ? "新建目录" : "保存名称") {
-                        var values: [String: PluginJSON] = ["name": .string(folderName)]
-                        if let folder { values["id"] = .string(folder) }
-                        if let folderResource { values["resourceId"] = .string(folderResource) }
-                        if !folderURL.isEmpty { values["url"] = .string(folderURL) }
-                        change(folder == nil ? "createFolder" : "renameFolder", values)
-                        folderEditor = false
-                    }.disabled(folderName.trimmingCharacters(in: .whitespaces).isEmpty || busy)
-                }.navigationTitle(folder == nil ? "新建目录" : "重命名目录")
-                    .toolbar { Button("取消") { folderEditor = false } }
-            }.presentationDetents([.medium])
-        }
+        .sheet(isPresented: $folderEditor) { folderForm }
+        .sheet(isPresented: $historyEditor) { searchHistorySheet }
+    }
+    private var heading: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("RESOURCE LIBRARY").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                Text(tab == 0 ? (source.manifest.name ?? "资源库") : tabs[tab]).font(.title2.bold())
+            }
+            Spacer()
+            Button { switchTab(4) } label: { Image(systemName: "clock.arrow.circlepath").frame(width: 40, height: 44) }
+                .accessibilityLabel("观看历史").accessibilityIdentifier("resource-tab-4")
+            Button { prepareFolder() } label: { Image(systemName: "folder.badge.plus").frame(width: 40, height: 44) }.accessibilityLabel("新建目录")
+        }.tint(.primary)
+    }
+    private var searchBar: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            Text(tab == 0 ? "全网" : tab == 1 ? "目录内" : tab == 2 ? "收藏内" : tab == 4 ? "历史内" : "下载内")
+                .font(.caption).foregroundStyle(.secondary)
+            if tab == 0 {
+                TextField("关键词、磁力或媒体地址", text: $query).autocorrectionDisabled().submitLabel(.search).onSubmit { search() }
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                Button("搜索") { search() }.buttonStyle(.borderedProminent).tint(.red).disabled(busy).accessibilityLabel("搜索资源")
+            } else { TextField(tab == 1 ? "搜索目录里的文件" : "在\(tabs[tab])中搜索", text: $filter).autocorrectionDisabled() }
+        }.padding(10).background(.background, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.1)))
     }
     @ViewBuilder private var discover: some View {
-        Section {
-            Picker("类型", selection: $mediaType) { Text("全部").tag(""); Text("音乐").tag("music"); Text("视频").tag("video"); Text("混合").tag("mixed"); Text("其他").tag("other") }
-            Picker("排序", selection: $sort) { Text("做种数").tag("seeders"); Text("大小").tag("size"); Text("名称").tag("name") }
-            Picker("来源", selection: $searchSource) { Text("全部").tag("all"); ForEach(sources, id: \.self) { Text($0).tag($0) } }
-            Toggle("隐藏无做种资源", isOn: $seededOnly)
-        }.onChange(of: mediaType) { _, _ in search() }.onChange(of: sort) { _, _ in search() }
-            .onChange(of: searchSource) { _, _ in search() }.onChange(of: seededOnly) { _, _ in search() }
         if let searchTracks {
-            Section("搜索结果 \(searchTracks.count) / \(searchTotal)") {
-                Button("返回发现") { self.searchTracks = nil }
-                ForEach(warnings, id: \.self) { Text($0).foregroundStyle(.secondary).font(.footnote) }
-                resourceRows(searchTracks)
-                if searchMore { Button("加载更多") { search(more: true) }.disabled(busy) }
-            }
+            HStack { Button("返回发现") { self.searchTracks = nil }; Spacer(); Text("\(searchTracks.count) / \(searchTotal)").font(.caption).foregroundStyle(.secondary) }
+            typeFilters
+            HStack {
+                Menu("排序") { Button("做种数") { sort = "seeders"; search() }; Button("大小") { sort = "size"; search() }; Button("名称") { sort = "name"; search() } }
+                Menu("来源") { Button("全部") { searchSource = "all"; search() }; ForEach(sources, id: \.self) { value in Button(value) { searchSource = value; search() } } }
+                Toggle("有做种", isOn: $seededOnly).font(.caption).onChange(of: seededOnly) { _, _ in search() }
+            }.font(.subheadline)
+            ForEach(warnings, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
+            resourceRows(searchTracks)
+            if searchMore { Button("加载更多") { search(more: true) }.disabled(busy) }
         } else {
-            Section {
-                ForEach(library.searchHistory) { entry in
-                    Button(entry.label) { query = entry.query; search() }.lineLimit(2)
-                        .swipeActions { Button("删除", role: .destructive) { change("removeSearchHistory", ["id": .string(entry.id)]) } }
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    Text("最近").font(.caption).foregroundStyle(.secondary)
+                    ForEach(library.searchHistory.prefix(3)) { entry in
+                        Button(entry.label) { query = entry.query; search() }.font(.caption).lineLimit(1).buttonStyle(.bordered)
+                    }
+                    Button { historyEditor = true } label: { Image(systemName: "ellipsis").frame(width: 40, height: 40) }.accessibilityLabel("管理搜索历史")
                 }
-                if !library.searchHistory.isEmpty { Button("清空搜索历史", role: .destructive) { change("clearSearchHistory") } }
-            } header: { Text("搜索历史") }
-            Section("常用目录") { ForEach(library.folders.prefix(5)) { value in Button(value.name) { folder = value.id; tab = 1; if value.resources.count == 1 { selected = value.resources.first } } } }
-            Section("最近收藏") { resourceRows(Array(library.favorites.prefix(5))) }
+            }.scrollIndicators(.hidden)
+            if let entry = library.playbackHistory.first {
+                sectionHeading("继续观看", action: "观看历史") { switchTab(4) }
+                historyRow(entry, removable: false)
+            }
+            sectionHeading("我的目录", action: "全部目录") { folder = nil; switchTab(1) }
+            folderTiles(Array(library.folders.prefix(4)))
+            sectionHeading("最近收藏", action: "全部收藏") { switchTab(2) }
+            resourceRows(Array(library.favorites.prefix(2)))
+        }
+    }
+    private func sectionHeading(_ title: String, action: String, click: @escaping () -> Void) -> some View {
+        HStack { Text(title).font(.headline); Spacer(); Button(action, action: click).font(.caption).foregroundStyle(.secondary) }.padding(.top, 4)
+    }
+    private var typeFilters: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(tab == 4 ? ["", "music", "video"] : tab == 1 ? ["", "music", "video", "image", "other"] : ["", "music", "video", "mixed", "other"], id: \.self) { value in
+                    Button(value.isEmpty ? "全部" : resourceTypeName(value)) { mediaType = value; if tab == 0 { search() } }
+                        .font(.caption.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 9)
+                        .background(mediaType == value ? Color.red.opacity(0.09) : Color.primary.opacity(0.045), in: Capsule())
+                        .foregroundStyle(mediaType == value ? Color.red : .secondary)
+                }
+            }
+        }.scrollIndicators(.hidden)
+    }
+    private func folderTiles(_ values: [ResourceFolder]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 12)], spacing: 12) {
+            ForEach(values.filter { matches($0.name) }) { value in
+                Button { folder = value.id; filter = ""; tab = 1 } label: {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Image(systemName: "folder").font(.title2).foregroundStyle(.red)
+                        Text(value.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Text(folderCount(value)).font(.caption).foregroundStyle(.secondary)
+                    }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                        .background(.background, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.08)))
+                }.buttonStyle(.plain).accessibilityLabel("\(value.name) · \(value.resources.count)")
+            }
         }
     }
     @ViewBuilder private var folders: some View {
-        Section {
-            Button("新建目录", systemImage: "folder.badge.plus") { folder = nil; folderResource = nil; folderName = ""; folderURL = ""; folderEditor = true }
-            if let value = library.folders.first(where: { $0.id == folder }) {
-                Button("返回全部目录") { folder = nil }
-                HStack { Text(value.name).font(.headline); Spacer(); Menu {
-                    Button("重命名") { folderName = value.name; folderEditor = true }
-                    Button("删除目录", role: .destructive) { change("removeFolder", ["id": .string(value.id)]); folder = nil }
-                } label: { Image(systemName: "ellipsis") } }
-                resourceRows(value.resources)
-            } else {
-                ForEach(library.folders.filter { matches($0.name) }) { value in
-                    Button { folder = value.id; if value.resources.count == 1 { selected = value.resources.first } } label: { Label("\(value.name) · \(value.resources.count)", systemImage: "folder") }
-                }
+        if let value = library.folders.first(where: { $0.id == folder }) {
+            HStack {
+                Button("全部目录") { folder = nil; filter = "" }; Spacer()
+                Menu { Button("重命名") { prepareFolder(rename: value) }; Button("删除目录", role: .destructive) { change("removeFolder", ["id": .string(value.id)]) } } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
             }
+            Text(value.name).font(.title3.bold())
+            typeFilters
+            ForEach(value.resources) { track in
+                HStack { Button(track.title) { selected = track }.font(.subheadline.weight(.semibold)); Spacer()
+                    Button { change("removeFromFolder", ["id": .string(value.id), "resourceId": .string(track.sourceTrackID)]) } label: { Image(systemName: "minus.circle") }.accessibilityLabel("从目录移除")
+                }
+                if let state = states[track.id] {
+                    ForEach(state.files.filter { matches($0.name) && (mediaType.isEmpty || $0.mediaType == mediaType) }) { file in
+                        ResourceHubFileRow(file: file, busy: busy || working.contains(track.id), play: { play(track.sourceTrackID, file.index, 0) }, download: { download(track, "start") })
+                    }
+                    if state.files.isEmpty { Text("正在获取文件列表").font(.caption).foregroundStyle(.secondary) }
+                } else { Button("读取文件列表") { Task { await loadFolder() } }.disabled(working.contains(track.id)) }
+            }
+            if value.resources.isEmpty { Text("目录还是空的，可在资源详情中整理到此目录").font(.subheadline).foregroundStyle(.secondary) }
+        } else {
+            folderTiles(library.folders)
+            if library.folders.isEmpty { Text("还没有目录").foregroundStyle(.secondary) }
         }
     }
     @ViewBuilder private var downloadRows: some View {
-        Section("下载任务") {
-            if downloads.isEmpty { Text("暂无下载任务").foregroundStyle(.secondary) }
-            ForEach(downloads.filter { matches($0.resource.title) }) { entry in
-                Button { selected = entry.resource } label: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(entry.resource.title).lineLimit(2)
-                        ProgressView(value: min(1, max(0, entry.state.progress ?? 0)))
-                        Text("\(entry.state.state) · \(size(entry.state.downloaded ?? 0)) / \(size(entry.state.size ?? 0)) · \(size(entry.state.downloadRate ?? 0))/s").font(.caption).foregroundStyle(.secondary)
-                    }
-                }.buttonStyle(.plain)
-            }
+        HStack { Text("\(downloads.count) 个任务").font(.caption).foregroundStyle(.secondary); Spacer()
+            Button("全部暂停") { Task { for entry in downloads where ["downloading", "metadata"].contains(entry.state.state) { await updateDownload(entry.resource, "pause") } } }
+                .disabled(!downloads.contains { ["downloading", "metadata"].contains($0.state.state) })
         }
+        ForEach(downloads.filter { matches($0.resource.title) }) { entry in
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button(entry.resource.title) { selected = entry.resource }.buttonStyle(.plain).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    ProgressView(value: min(1, max(0, entry.state.progress ?? 0))).tint(.red)
+                    Text("\(resourceStateName(entry.state.state)) · \(Int((entry.state.progress ?? 0) * 100))% · \(size(entry.state.downloadRate ?? 0))/s").font(.caption).foregroundStyle(.secondary)
+                }
+                Button(entry.state.state == "complete" ? "文件" : entry.state.state == "paused" ? "继续" : ["downloading", "metadata"].contains(entry.state.state) ? "暂停" : "重试") {
+                    if entry.state.state == "complete" { selected = entry.resource } else { download(entry.resource, entry.state.state == "paused" ? "resume" : ["downloading", "metadata"].contains(entry.state.state) ? "pause" : "start") }
+                }.font(.caption).buttonStyle(.bordered).disabled(working.contains(entry.id))
+            }.padding(.vertical, 10)
+            Divider()
+        }
+        if downloads.isEmpty { Text("暂无下载任务").foregroundStyle(.secondary) }
     }
     @ViewBuilder private var history: some View {
+        HStack { Button("返回发现") { switchTab(0) }; Spacer(); Button("清空观看历史", role: .destructive) { change("clearPlaybackHistory") }.disabled(busy || library.playbackHistory.isEmpty) }
+        typeFilters
         let entries = library.playbackHistory.filter { matches($0.track.title) && (mediaType.isEmpty || $0.track.resourceType == mediaType) }
-        Section {
-            Picker("类型", selection: $mediaType) { Text("全部").tag(""); Text("音乐").tag("music"); Text("视频").tag("video") }
-            Button("清空观看历史", role: .destructive) { change("clearPlaybackHistory") }.disabled(busy || library.playbackHistory.isEmpty)
-        }
-        ForEach(Array(Set(entries.map { Calendar.current.startOfDay(for: $0.updatedAt) })).sorted(by: >), id: \.self) { date in
-            Section(date.formatted(date: .abbreviated, time: .omitted)) {
-                ForEach(entries.filter { Calendar.current.isDate($0.updatedAt, inSameDayAs: date) }) { entry in
-                    Button { play(entry.resourceID, entry.fileIndex, entry.position) } label: {
-                        HStack { VStack(alignment: .leading, spacing: 5) {
-                            Text(entry.track.title).lineLimit(2)
-                            Text("\(resourceTypeName(entry.track.resourceType)) · \(clock(entry.position)) / \(clock(entry.duration))").font(.caption).foregroundStyle(.secondary)
-                        }; Spacer(); Image(systemName: "play.circle.fill") }
-                    }.buttonStyle(.plain).disabled(busy)
-                        .swipeActions { Button("删除", role: .destructive) { change("removePlaybackHistory", ["id": .string(entry.id)]) } }
-                }
-            }
+        ForEach(Dictionary(grouping: entries, by: { Calendar.current.startOfDay(for: $0.updatedAt) }).keys.sorted(by: >), id: \.self) { day in
+            Text(day, style: .date).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            ForEach(entries.filter { Calendar.current.isDate($0.updatedAt, inSameDayAs: day) }) { historyRow($0, removable: true) }
         }
         if entries.isEmpty { Text("暂无观看记录").foregroundStyle(.secondary) }
     }
+    private func historyRow(_ entry: ResourcePlaybackEntry, removable: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: resourceSymbol(entry.track.resourceType)).foregroundStyle(.red)
+            VStack(alignment: .leading, spacing: 7) {
+                Text(entry.track.title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                Text("\(clock(entry.position)) / \(clock(entry.duration))").font(.caption).foregroundStyle(.secondary)
+                if entry.duration > 0 { ProgressView(value: min(1, Double(entry.position) / Double(entry.duration))).tint(.red) }
+            }
+            Spacer(minLength: 0)
+            Button { play(entry.resourceID, entry.fileIndex, entry.resumePosition) } label: { Image(systemName: "play.circle.fill").font(.title2) }.accessibilityLabel(entry.resumePosition > 0 ? "继续播放" : "再次播放").disabled(busy)
+            if removable { Button { change("removePlaybackHistory", ["id": .string(entry.id)]) } label: { Image(systemName: "xmark").frame(width: 36, height: 44) }.accessibilityLabel("删除观看记录").foregroundStyle(.secondary) }
+        }.padding(14).background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
+    }
     @ViewBuilder private func resourceRows(_ tracks: [Track]) -> some View {
-        let values = tracks.filter { matches($0.title) }
-        if values.isEmpty { Text("没有匹配的资源").foregroundStyle(.secondary) }
+        let values = tracks.filter { matches($0.title) && (mediaType.isEmpty || $0.resourceType == mediaType) }
+        if values.isEmpty { Text("没有匹配的资源").font(.subheadline).foregroundStyle(.secondary) }
         ForEach(values) { track in
-            VStack(alignment: .leading, spacing: 8) {
-                Button { selected = track } label: { Text(track.title).font(.headline).lineLimit(3).frame(maxWidth: .infinity, alignment: .leading) }.buttonStyle(.plain)
-                Text([resourceTypeName(track.resourceType), track.resourceSize.map(size), track.resourceSeeders.map { "做种 \($0)" }, track.resourceSources?.joined(separator: " / ")].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
-                HStack {
-                    let saved = library.favorites.contains { $0.id == track.id }
-                    Button(saved ? "已收藏" : "收藏", systemImage: saved ? "heart.fill" : "heart") {
-                        Task { guard !busy else { return }; busy = true
-                            do { try await source.resourceFavorite(id: track.sourceTrackID, on: !saved); busy = false; await perform() }
-                            catch { busy = false; self.error = error.localizedDescription }
-                        }
-                    }
-                    if track.resourceTransport != "stream" { Button("下载", systemImage: "arrow.down.circle") { selected = track } }
-                    Menu { ForEach(library.folders) { value in
-                        Button(value.name) { change("addToFolder", ["id": .string(value.id), "resourceId": .string(track.sourceTrackID)]) }
-                    }; Button("保存为新目录") { folder = nil; folderName = track.title; folderURL = ""; folderResource = track.sourceTrackID; folderEditor = true }
-                        if let folder, tab == 1 { Button("从目录移除", role: .destructive) { change("removeFromFolder", ["id": .string(folder), "resourceId": .string(track.sourceTrackID)]) } }
-                    } label: { Image(systemName: "folder.badge.plus") }
-                }.font(.subheadline).buttonStyle(.borderless).disabled(busy)
-            }.padding(.vertical, 5)
+            HStack(spacing: 12) {
+                Image(systemName: resourceSymbol(track.resourceType)).font(.title3).foregroundStyle(.secondary).frame(width: 40, height: 44).background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
+                VStack(alignment: .leading, spacing: 5) {
+                    Button(track.title) { selected = track }.buttonStyle(.plain).font(.subheadline.weight(.semibold)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                    Text([resourceTypeName(track.resourceType), track.resourceSize.map(size), track.resourceSeeders.map { "\($0) 做种" }, track.resourceSources?.joined(separator: " · ")].compactMap { $0 }.joined(separator: " · ")).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                }
+                let saved = library.favorites.contains { $0.id == track.id }
+                Button { favorite(track, !saved) } label: { Image(systemName: saved ? "bookmark.fill" : "bookmark").frame(width: 32, height: 44) }.accessibilityLabel(saved ? "取消收藏" : "收藏").disabled(busy)
+                Button { if track.resourceTransport == "stream" { play(track.sourceTrackID, 0, 0) } else { download(track, "start") } } label: {
+                    Image(systemName: track.resourceTransport == "stream" ? "play.fill" : "arrow.down.to.line").frame(width: 32, height: 44)
+                }.accessibilityLabel(track.resourceTransport == "stream" ? "播放" : "下载").disabled(busy || working.contains(track.id))
+            }.padding(.vertical, 8)
+            Divider()
         }
+    }
+    private var folderForm: some View {
+        NavigationStack {
+            Form {
+                TextField("目录名称", text: $folderName)
+                if renameID == nil && folderResource == nil { TextField("可选：磁力或媒体链接", text: $folderURL).autocorrectionDisabled() }
+                if let error { Text(error).foregroundStyle(.red) }
+                Button(renameID == nil ? "新建目录" : "保存名称") {
+                    var values: [String: PluginJSON] = ["name": .string(folderName)]
+                    if let renameID { values["id"] = .string(renameID) }
+                    if let folderResource { values["resourceId"] = .string(folderResource) }
+                    if !folderURL.isEmpty { values["url"] = .string(folderURL) }
+                    change(renameID == nil ? "createFolder" : "renameFolder", values)
+                }.disabled(folderName.trimmingCharacters(in: .whitespaces).isEmpty || busy)
+            }.navigationTitle(renameID == nil ? "新建目录" : "重命名目录").toolbar { Button("取消") { folderEditor = false } }
+        }.presentationDetents([.medium])
+    }
+    private var searchHistorySheet: some View {
+        NavigationStack {
+            List {
+                ForEach(library.searchHistory) { entry in
+                    HStack { Button(entry.label) { query = entry.query; tab = 0; historyEditor = false; search() }; Spacer()
+                        Button { change("removeSearchHistory", ["id": .string(entry.id)]) } label: { Image(systemName: "xmark") }.accessibilityLabel("删除历史")
+                    }.buttonStyle(.borderless)
+                }
+                Button("清空搜索历史", role: .destructive) { change("clearSearchHistory") }.disabled(busy || library.searchHistory.isEmpty)
+            }.navigationTitle("搜索历史").toolbar { Button("完成") { historyEditor = false } }
+        }.presentationDetents([.medium, .large])
+    }
+    private func folderCount(_ value: ResourceFolder) -> String {
+        let known = value.resources.allSatisfy { states[$0.id] != nil }
+        return known ? "\(value.resources.reduce(0) { $0 + (states[$1.id]?.files.count ?? 0) }) 个文件 · \(value.resources.count) 条资源" : "\(value.resources.count) 条资源"
     }
     private func matches(_ text: String) -> Bool { filter.isEmpty || text.localizedCaseInsensitiveContains(filter) }
     private func size(_ value: Int64) -> String { ByteCountFormatter.string(fromByteCount: value, countStyle: .file) }
     private func clock(_ ms: Int64) -> String { String(format: "%02d:%02d", ms / 60_000, ms / 1_000 % 60) }
+    private func switchTab(_ value: Int) { tab = value; filter = ""; mediaType = ""; change(value == 3 ? "downloads" : "snapshot") }
+    private func prepareFolder(track: Track? = nil, rename: ResourceFolder? = nil) {
+        renameID = rename?.id; folderName = rename?.name ?? track?.title ?? ""; folderURL = ""; folderResource = track?.sourceTrackID; error = nil; folderEditor = true
+    }
+    @MainActor private func loadFolder() async {
+        guard let value = library.folders.first(where: { $0.id == folder }) else { return }
+        for track in value.resources { await updateDownload(track, "inspect") }
+    }
+    @MainActor private func refresh() async { await perform(tab == 3 ? "downloads" : "snapshot"); if tab == 1 { await loadFolder() } }
+    private func download(_ track: Track, _ action: String) { Task { await updateDownload(track, action) } }
+    @MainActor private func updateDownload(_ track: Track, _ action: String) async {
+        guard !working.contains(track.id) else { return }; working.insert(track.id); defer { working.remove(track.id) }
+        do {
+            let value = try await source.resourceAction(id: track.sourceTrackID, action: action)
+            guard !Task.isCancelled else { return }
+            states[track.id] = value
+            downloads = downloads.map { $0.id == track.id ? ResourceDownloadEntry(resource: track, state: value) : $0 }
+            error = nil
+        } catch is CancellationError {} catch { self.error = error.localizedDescription }
+    }
+    private func favorite(_ track: Track, _ on: Bool) {
+        Task { guard !busy else { return }; busy = true
+            do { try await source.resourceFavorite(id: track.sourceTrackID, on: on); busy = false; await perform() }
+            catch { busy = false; self.error = error.localizedDescription }
+        }
+    }
     private func search(more: Bool = false) {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        change("search", ["query": .string(query), "offset": .number(Double(more ? searchTracks?.count ?? 0 : 0)),
-            "mediaType": .string(mediaType), "sort": .string(sort), "source": .string(searchSource), "hideNoSeeders": .bool(seededOnly)], append: more)
+        change("search", ["query": .string(query), "offset": .number(Double(more ? searchTracks?.count ?? 0 : 0)), "mediaType": .string(mediaType), "sort": .string(sort), "source": .string(searchSource), "hideNoSeeders": .bool(seededOnly)], append: more)
     }
-    private func play(_ resource: String, _ index: Int, _ position: Int64) {
-        change("playFile", ["resourceId": .string(resource), "fileIndex": .number(Double(index))], resume: position)
-    }
-    private func change(_ action: String, _ values: [String: PluginJSON] = [:], append: Bool = false, resume: Int64 = 0) {
-        Task { await perform(action, values, append: append, resume: resume) }
-    }
+    private func play(_ resource: String, _ index: Int, _ position: Int64) { change("playFile", ["resourceId": .string(resource), "fileIndex": .number(Double(index))], resume: position) }
+    private func change(_ action: String, _ values: [String: PluginJSON] = [:], append: Bool = false, resume: Int64 = 0) { Task { await perform(action, values, append: append, resume: resume) } }
     @MainActor private func perform(_ action: String = "snapshot", _ values: [String: PluginJSON] = [:], append: Bool = false, resume: Int64 = 0) async {
-        guard !busy else { return }; busy = true; error = nil
-        defer { busy = false }
+        guard !busy else { return }; busy = true; error = nil; defer { busy = false }
         do {
             let result = try await source.resourceLibrary(action, values: values)
-            guard !Task.isCancelled else { return }
-            library = result
-            if let tracks = result.searchTracks {
-                searchTracks = append ? (searchTracks ?? []) + tracks : tracks
-                searchMore = result.searchMore; searchTotal = result.searchTotal; sources = result.searchSources; warnings = result.warnings
-            }
+            guard !Task.isCancelled else { return }; library = result
+            if action == "createFolder" { folder = nil }
+            if action == "createFolder" || action == "renameFolder" { folderEditor = false; folderResource = nil; renameID = nil; tab = 1; filter = "" }
+            if action == "removeFolder" { folder = nil }
+            if let tracks = result.searchTracks { searchTracks = append ? (searchTracks ?? []) + tracks : tracks; searchMore = result.searchMore; searchTotal = result.searchTotal; sources = result.searchSources; warnings = result.warnings }
             if let downloads = result.downloads { self.downloads = downloads }
             if let track = result.playable {
                 let queue = result.queue.isEmpty ? [track] : result.queue

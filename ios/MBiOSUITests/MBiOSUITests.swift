@@ -52,24 +52,33 @@ final class MBiOSUITests: XCTestCase {
         selectTab("发现", app: app)
         let source = app.buttons["source-tab-fixture"]
         XCTAssertTrue(source.waitForExistence(timeout: 10)); source.tap()
-        let list = app.collectionViews["resource-hub-list"]
+        let list = app.scrollViews["resource-hub-list"]
         let previous = app.buttons["历史关键词"]
         XCTAssertTrue(previous.waitForExistence(timeout: 10), app.debugDescription)
         if !previous.isHittable { list.swipeUp() }
+        capture("资源库-发现首页-合成数据", app: app)
         previous.tap()
         let resource = app.buttons["混合资源验收"].firstMatch
         XCTAssertTrue(resource.waitForExistence(timeout: 10)); resource.tap()
         XCTAssertTrue(app.staticTexts["未完成视频.mkv"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["下载完成后可播放"].isEnabled)
+        XCTAssertFalse(app.buttons["下载完成后可播放"].firstMatch.isEnabled)
         capture("资源库-文件详情-合成数据", app: app)
         app.buttons["完成"].tap()
         XCTAssertTrue(app.buttons["返回发现"].waitForExistence(timeout: 5))
         app.buttons["resource-tab-1"].tap()
         XCTAssertTrue(app.buttons["示例资源目录 · 1"].waitForExistence(timeout: 5))
-        let tabs = app.scrollViews["resource-hub-tabs"]
-        let history = app.buttons["resource-tab-4"]
-        if !history.isHittable { tabs.swipeLeft() }
-        history.tap()
+        app.buttons["示例资源目录 · 1"].tap()
+        XCTAssertTrue(app.staticTexts["未完成视频.mkv"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["原声音乐.flac"].exists)
+        XCTAssertTrue(app.staticTexts["封面.jpg"].exists)
+        capture("资源库-目录全部文件-合成数据", app: app)
+        app.buttons["resource-tab-3"].tap()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5)); app.buttons["暂停"].tap()
+        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5)); app.buttons["继续"].tap()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5)); app.buttons["全部暂停"].tap()
+        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        capture("资源库-下载行内控制-合成数据", app: app)
+        app.buttons["resource-tab-4"].tap()
         XCTAssertTrue(app.staticTexts["已观看视频"].waitForExistence(timeout: 5))
         app.buttons["清空观看历史"].tap()
         XCTAssertTrue(app.staticTexts["暂无观看记录"].waitForExistence(timeout: 5))

@@ -18,11 +18,13 @@ public struct ResourcePlaybackEntry: Identifiable, Sendable {
     public let position: Int64
     public let duration: Int64
     public let updatedAt: Date
+    public var resumePosition: Int64 { duration > 0 && Double(position) / Double(duration) >= 0.97 ? 0 : position }
 }
 public struct ResourceDownloadEntry: Identifiable, Sendable {
     public let resource: Track
     public let state: ResourceDownload
     public var id: String { resource.id }
+    public init(resource: Track, state: ResourceDownload) { self.resource = resource; self.state = state }
 }
 public struct ResourceLibrarySnapshot: Sendable {
     public var searchHistory: [ResourceSearchEntry] = []
