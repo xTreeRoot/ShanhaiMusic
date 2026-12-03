@@ -61,21 +61,22 @@ type route struct {
 // app is the state both windows show. Everything in it is read and changed
 // on the main thread: by the views, and by goroutines through post.
 type app struct {
-	resourceModeKey      string
-	resourcePreviousMode playbackMode
-	universalVideo       *universalVideoState
-	win                  *mygo.Window
-	notch                *notch
-	tray                 *mygo.Tray // the icon in the menu bar or notification area, while it shows
-	art                  *artCache
-	pl                   *player.Player
-	pal                  palette
-	mv                   mvState
-	extrasTick           bool
-	trayLyrics           menuBarRenderer
-	menuBar              menuBarStatus
-	trayVideo            menuBarVideoState
-	trayTip              string
+	revealResourceDirectory func(string) error
+	resourceModeKey         string
+	resourcePreviousMode    playbackMode
+	universalVideo          *universalVideoState
+	win                     *mygo.Window
+	notch                   *notch
+	tray                    *mygo.Tray // the icon in the menu bar or notification area, while it shows
+	art                     *artCache
+	pl                      *player.Player
+	pal                     palette
+	mv                      mvState
+	extrasTick              bool
+	trayLyrics              menuBarRenderer
+	menuBar                 menuBarStatus
+	trayVideo               menuBarVideoState
+	trayTip                 string
 
 	playlistResume playlistResumeState
 

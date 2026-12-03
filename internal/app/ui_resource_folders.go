@@ -18,7 +18,7 @@ func (a *app) resourceFolderTiles(c *ui.Context, lib *library, folders []music.R
 			if !strings.Contains(strings.ToLower(folder.Name), strings.ToLower(lib.resourceHub.filter)) {
 				continue
 			}
-			b := ui.ButtonBase(c.Key(folder.ID)).Padding(16).Radius(12).Border(1, a.pal.hairline).Background(a.pal.hover).Label(folder.Name)
+			b := ui.ButtonBase(c.Key(folder.ID)).Padding(16).Radius(12).Border(1, a.pal.hairline).Background(a.pal.bg).Label(folder.Name)
 			b.OnClick(func() { a.openResourceFolder(lib, folder) }).Children(func() {
 				ui.Column(c).Grow(1).AlignItems(ui.Start).Gap(10).MinWidth(0).Children(func() {
 					ui.Icon(c, iconFolder).Size(25, 25).TextColor(a.pal.accent)

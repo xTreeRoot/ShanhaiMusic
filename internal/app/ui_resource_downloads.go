@@ -2,8 +2,11 @@ package app
 
 import (
 	"fmt"
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"mygo-music/internal/music"
+	"os"
+	"path/filepath"
 )
 
 func (a *app) resourceDownloads(c *ui.Context, lib *library) {
@@ -38,6 +41,9 @@ func (a *app) resourceDownloads(c *ui.Context, lib *library) {
 					ui.Text(c, d.err).FontSize(12).TextColor(a.pal.accent).MaxLines(3)
 				}
 			})
+			if entry.State.SavePath != "" && entry.State.State != "complete" {
+				iconButton(c, iconFolder, 18, a.pal.muted, T("Open download folder")).OnClick(func() { a.revealResourceStorage(lib, entry.State.SavePath) })
+			}
 			a.resourceDownloadControl(c, lib, entry.Resource, &entry.State)
 		})
 	}
@@ -62,20 +68,35 @@ func (a *app) resourceDownloadControl(c *ui.Context, lib *library, track music.T
 		case "paused":
 			action, label, icon = "resume", T("Resume download"), iconPlay
 		case "complete":
-			pillButton(c, iconFolder, T("Open files"), a.pal.hover, a.pal.accent).OnClick(func() {
-				for _, f := range lib.resourceHub.snapshot.Folders {
-					for _, t := range f.Resources {
-						if t.ID == track.ID {
-							a.openResourceFolder(lib, f)
-							return
-						}
-					}
-				}
-				a.openResource(track)
-			})
+			pillButton(c, iconFolder, T("Open download folder"), a.pal.hover, a.pal.accent).OnClick(func() { a.revealResourceStorage(lib, state.SavePath) })
 			return
 		}
 	}
 	d := lib.resources[track.ID]
 	pillButton(c, icon, label, a.pal.hover, a.pal.accent).Disabled(d != nil && d.busy).OnClick(func() { a.resourceDownloadAction(lib, track, action) })
+}
+
+func (a *app) revealResourceStorage(lib *library, path string) {
+	open := a.revealResourceDirectory
+	if open == nil {
+		open = mygo.Shell.OpenPath
+	}
+	go func() {
+		var err error
+		if !filepath.IsAbs(path) {
+			err = fmt.Errorf("%s", T("Download folder unavailable"))
+		} else {
+			var info os.FileInfo
+			info, err = os.Stat(path)
+			if err == nil && !info.IsDir() {
+				err = fmt.Errorf("%s", T("Download folder unavailable"))
+			}
+		}
+		if err == nil {
+			err = open(path)
+		}
+		if err != nil {
+			a.post(func() { lib.resourceHub.err = T("Download folder unavailable") })
+		}
+	}()
 }

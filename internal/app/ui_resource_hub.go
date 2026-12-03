@@ -15,19 +15,8 @@ func (a *app) resourceHubPage(c *ui.Context) {
 	ui.Row(c.Key("resource-hub")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			a.scrollPage(c, func() {
-				ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
-					ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
-						ui.Text(c, "RESOURCE LIBRARY").FontSize(10).FontWeight(600).TextColor(a.pal.muted)
-						title := lib.name()
-						if h.tab > 0 {
-							title = T([]string{"Discover", "Folders", "Favorites", "Downloads", "Watch history"}[h.tab])
-						}
-						ui.Text(c, title).FontSize(28).FontWeight(700)
-					})
-					iconButton(c.Key("watch-history"), iconCalendar, 20, a.pal.muted, T("Watch history")).OnClick(func() { a.resourceTab(lib, 4) })
-					pillButton(c.Key("new-folder"), iconPlus, T("Create folder"), a.pal.hover, a.pal.text).OnClick(func() { a.resourceFolderEditor(lib, nil, nil) })
-				})
-				ui.Row(c).Gap(22).Margin(18, 0).Border(1, a.pal.hairline).BorderWidth(0, 0, 1, 0).Children(func() {
+
+				ui.Row(c).Gap(22).AlignItems(ui.Center).Margin(0, 0, 14, 0).Border(1, a.pal.hairline).BorderWidth(0, 0, 1, 0).Children(func() {
 					for i, title := range []string{"Discover", "Folders", "Favorites", "Downloads"} {
 						label := T(title)
 						b := ui.ButtonBase(c.Key(title)).Padding(0, 0, 12, 0).Label(label)
@@ -39,6 +28,9 @@ func (a *app) resourceHubPage(c *ui.Context) {
 						b.Children(func() { ui.Text(c, label).FontSize(14).FontWeight(600).TextColor(color) })
 						b.OnClick(func() { a.resourceTab(lib, i) })
 					}
+					ui.Box(c).Grow(1)
+					iconButton(c.Key("watch-history"), iconCalendar, 18, a.pal.muted, T("Watch history")).OnClick(func() { a.resourceTab(lib, 4) })
+					iconButton(c.Key("new-folder"), iconPlus, 18, a.pal.muted, T("Create folder")).OnClick(func() { a.resourceFolderEditor(lib, nil, nil) })
 				})
 				a.resourceSearchBar(c, lib)
 				if h.busy {
@@ -96,10 +88,10 @@ func (a *app) resourceTab(lib *library, tab int) {
 
 func (a *app) resourceSearchBar(c *ui.Context, lib *library) {
 	h := lib.resourceHub
-	ui.Row(c).Padding(8).Gap(10).Radius(12).Border(1, a.pal.hairline).AlignItems(ui.Center).Margin(0, 0, 10, 0).Children(func() {
+	ui.Row(c).Padding(8).Gap(10).Radius(10).Background(a.pal.hover).Border(1, a.pal.hairline).AlignItems(ui.Center).Margin(0, 0, 10, 0).Children(func() {
 		ui.Icon(c, iconSearch).Size(18, 18).TextColor(a.pal.muted)
 		if h.tab == 0 {
-			ui.TextInput(c.Key("resource-query"), &h.query).Grow(1).MinWidth(0).Placeholder(T("Keyword, magnet or HTTPS media URL")).Label(T("Search resources")).OnSubmit(func() { a.searchResources(lib, false) })
+			ui.TextInput(c.Key("resource-query"), &h.query).BorderWidth(0).Background(ui.Transparent).Grow(1).MinWidth(0).Placeholder(T("Keyword, magnet or HTTPS media URL")).Label(T("Search resources")).OnSubmit(func() { a.searchResources(lib, false) })
 			ui.PrimaryButton(c, T("Search")).Disabled(h.busy).OnClick(func() { a.searchResources(lib, false) })
 		} else {
 			scope := []string{"", "Search folder files", "Search favorites", "Search downloads", "Search watch history"}[h.tab]
@@ -205,7 +197,7 @@ func (a *app) resourceDiscover(c *ui.Context, lib *library) {
 
 func (a *app) resourceSection(c *ui.Context, title, action string, click func()) {
 	ui.Row(c).AlignItems(ui.Center).Margin(20, 0, 10, 0).Children(func() {
-		ui.Text(c, title).FontSize(17).FontWeight(650).Grow(1)
+		ui.Text(c, title).FontSize(15).FontWeight(650).Grow(1)
 		ui.ButtonBase(c).Label(action).OnClick(click).Children(func() { ui.Text(c, action).FontSize(12).TextColor(a.pal.muted) })
 	})
 }
@@ -261,7 +253,7 @@ func resourceKind(kind string) string {
 func (a *app) resourceHubRow(c *ui.Context, lib *library, track music.Track) {
 	h := lib.resourceHub
 	ui.Row(c).Padding(12, 0).Gap(12).AlignItems(ui.Center).Border(1, a.pal.hairline).BorderWidth(0, 0, 1, 0).Children(func() {
-		ui.Box(c).Size(42, 42).Radius(10).Background(a.pal.hover).Center().Children(func() { ui.Icon(c, resourceIcon(track.ResourceType)).Size(21, 21).TextColor(a.pal.muted) })
+		ui.Box(c).Size(36, 40).Radius(10).Background(a.pal.hover).Center().Children(func() { ui.Icon(c, resourceIcon(track.ResourceType)).Size(21, 21).TextColor(a.pal.muted) })
 		ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
 			ui.ButtonBase(c).Justify(ui.Start).Label(track.Name).OnClick(func() { a.openResource(track) }).Children(func() { ui.Text(c, track.Name).FontSize(14).FontWeight(600).MaxLines(2) })
 			parts := []string{resourceKind(track.ResourceType)}
@@ -318,7 +310,7 @@ func (a *app) resourceHistory(c *ui.Context, lib *library) {
 }
 
 func (a *app) resourceHistoryRow(c *ui.Context, lib *library, entry music.ResourcePlayback, remove bool) {
-	ui.Row(c).Padding(14).Gap(12).Radius(12).Background(a.pal.hover).AlignItems(ui.Center).Children(func() {
+	ui.Row(c).Padding(12, 0).Gap(12).Border(1, a.pal.hairline).BorderWidth(1, 0, 1, 0).AlignItems(ui.Center).Children(func() {
 		ui.Icon(c, resourceIcon(entry.MediaType)).Size(24, 24).TextColor(a.pal.accent)
 		ui.Column(c).Grow(1).MinWidth(0).Gap(6).Children(func() {
 			ui.Text(c, entry.Track.Name).FontSize(14).FontWeight(600).MaxLines(2)
@@ -331,7 +323,7 @@ func (a *app) resourceHistoryRow(c *ui.Context, lib *library, entry music.Resour
 		if resourceResume(entry) == 0 {
 			label = T("Play again")
 		}
-		pillButton(c, iconPlay, label, a.pal.accent, a.pal.onAccent).Disabled(lib.resourceHub.busy).OnClick(func() { a.playResourceFile(lib, entry.ResourceID, entry.FileIndex, resourceResume(entry)) })
+		pillButton(c, iconPlay, label, a.pal.bg, a.pal.text).Border(1, a.pal.hairline).Disabled(lib.resourceHub.busy).OnClick(func() { a.playResourceFile(lib, entry.ResourceID, entry.FileIndex, resourceResume(entry)) })
 		if remove {
 			iconButton(c, iconX, 16, a.pal.muted, T("Remove")).Disabled(lib.resourceHub.busy).OnClick(func() {
 				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "removePlaybackHistory", ID: entry.ID}, 0)
