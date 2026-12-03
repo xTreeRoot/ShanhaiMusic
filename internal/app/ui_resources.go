@@ -11,12 +11,15 @@ import (
 )
 
 type resourceData struct {
-	track      music.Track
-	state      *music.ResourceState
-	busy       bool
-	inFlight   bool
-	err        string
-	nextAction string
+	track           music.Track
+	state           *music.ResourceState
+	busy            bool
+	inFlight        bool
+	err             string
+	nextAction      string
+	selectingFiles  bool
+	fileSelection   map[int]bool
+	fileSaveMessage string
 }
 
 func (a *app) openResource(track music.Track) {
@@ -28,6 +31,8 @@ func (a *app) openResource(track music.Track) {
 		lib.resources[track.ID] = &resourceData{track: track}
 	}
 	if lib.can("resourceLibrary") {
+		data := lib.resources[track.ID]
+		data.selectingFiles, data.fileSelection, data.fileSaveMessage = false, nil, ""
 		lib.resourceHub.selected = track.ID
 		if a.route.page != pageHome {
 			a.open(route{page: pageHome, src: lib.id})
@@ -103,7 +108,7 @@ func (a *app) resourceAction(lib *library, id, action string) {
 				a.resourceAction(lib, id, next)
 				return
 			}
-			if !(a.route.page == pageHome && lib.resourceHub.tab == 3) && a.resourceVisible(lib, id) && (state.State == "metadata" || state.State == "downloading") {
+			if !(a.route.page == pageHome && lib.resourceHub.tab == 3) && a.resourceVisible(lib, id) && state.Active() {
 				time.AfterFunc(2*time.Second, func() {
 					a.post(func() {
 						if a.resourceVisible(lib, id) {
@@ -131,6 +136,10 @@ func resourceSize(size int64) string {
 
 func resourceStatus(state string) string {
 	switch state {
+	case "restoring":
+		return T("Restoring local files")
+	case "checking":
+		return T("Checking local files")
 	case "metadata":
 		return T("Fetching file list")
 	case "ready":
@@ -171,7 +180,7 @@ func (a *app) resourcePage(c *ui.Context) {
 				action, label := "start", "Download locally"
 				if d.state != nil {
 					switch d.state.State {
-					case "downloading":
+					case "downloading", "restoring", "checking":
 						action, label = "pause", "Pause download"
 					case "paused":
 						action, label = "resume", "Resume download"
@@ -197,7 +206,7 @@ func (a *app) resourcePage(c *ui.Context) {
 			ui.Text(c, d.err).TextColor(a.pal.accent).MaxLines(4)
 		}
 		if state := d.state; state != nil {
-			ui.Text(c, fmt.Sprintf("%s · %.1f%% · %s / %s · %s/s", resourceStatus(state.State), state.Progress*100, resourceSize(state.Downloaded), resourceSize(state.Size), resourceSize(state.DownloadRate))).Margin(12, 0)
+			a.resourceTransferProgress(c, state)
 			if state.SavePath != "" {
 				ui.Text(c, state.SavePath).FontSize(12).TextColor(a.pal.muted).MaxLines(3)
 				ui.Button(c, T("Open download folder")).OnClick(func() { go mygo.Shell.OpenPath(state.SavePath) })
@@ -217,7 +226,7 @@ func (a *app) resourcePage(c *ui.Context) {
 
 // 元数据就绪后才采纳引擎名称；没有文件时原生名称可能只是裸哈希。
 func resourceMetadataTrack(track music.Track, state *music.ResourceState) music.Track {
-	if state == nil || len(state.Files) == 0 {
+	if track.ResourceParentID != "" || state == nil || len(state.Files) == 0 {
 		return track
 	}
 	if strings.TrimSpace(state.Name) != "" {

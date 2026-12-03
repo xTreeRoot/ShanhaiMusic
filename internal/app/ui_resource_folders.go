@@ -25,6 +25,10 @@ func (a *app) resourceFolderTiles(c *ui.Context, lib *library, folders []music.R
 					ui.Text(c, folder.Name).FontSize(14).FontWeight(600).MaxLines(1)
 					count, known := 0, true
 					for _, track := range folder.Resources {
+						if track.ResourceParentID != "" {
+							count++
+							continue
+						}
 						d := lib.resources[track.ID]
 						if d == nil || d.state == nil {
 							known = false
@@ -63,6 +67,9 @@ func (a *app) resourceFolders(c *ui.Context, lib *library) {
 		a.resourceTypeFilters(c, lib, false)
 		count := 0
 		for _, track := range folder.Resources {
+			if track.ResourceParentID != "" && (!resourceMatches(track, h.filter) || !resourceFileTypeMatches(track.ResourceType, h.media)) {
+				continue
+			}
 			ui.Column(c.Key(track.ID)).Margin(12, 0).Gap(6).Children(func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 					ui.ButtonBase(c).Grow(1).MinWidth(0).Justify(ui.Start).Label(track.Name).OnClick(func() { a.openResource(track) }).Children(func() { ui.Text(c, track.Name).FontSize(13).FontWeight(600).MaxLines(2) })
@@ -70,6 +77,10 @@ func (a *app) resourceFolders(c *ui.Context, lib *library) {
 						a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "removeFromFolder", ID: folder.ID, ResourceID: track.ID}, 0)
 					})
 				})
+				if track.ResourceParentID != "" {
+					count++
+					return
+				}
 				d := lib.resources[track.ID]
 				if d == nil || d.state == nil {
 					if d != nil && d.err != "" {
@@ -88,7 +99,7 @@ func (a *app) resourceFolders(c *ui.Context, lib *library) {
 						continue
 					}
 					count++
-					a.resourceFileRow(c.Key(file.Index), lib, track, file)
+					a.resourceFileRow(c.Key(file.Index), lib, track, file, nil)
 				}
 				if len(d.state.Files) == 0 {
 					ui.Text(c, T("Fetching file list")).FontSize(12).TextColor(a.pal.muted)
@@ -117,8 +128,12 @@ func (a *app) resourceDialogs(c *ui.Context, lib *library) {
 		if h.renameID == "" && h.createResource == "" {
 			ui.TextInput(c.Key("folder-link"), &h.folderURL).Placeholder(T("Optional magnet or media URL")).Label(T("Optional magnet or media URL"))
 		}
-		if h.createResource != "" {
-			ui.Text(c, T("All resource files will be saved in this folder")).FontSize(12).TextColor(a.pal.muted).MaxLines(2)
+		if len(h.createFileIndices) > 0 {
+			ui.Text(c, fmt.Sprintf(T("%d files selected"), len(h.createFileIndices))).FontSize(12).TextColor(a.pal.muted)
+		} else if h.createResource != "" {
+			if details := lib.resources[h.createResource]; details == nil || details.track.ResourceParentID == "" {
+				ui.Text(c, T("All resource files will be saved in this folder")).FontSize(12).TextColor(a.pal.muted).MaxLines(2)
+			}
 		}
 		if h.err != "" {
 			ui.Text(c, h.err).TextColor(a.pal.accent).MaxLines(4)
@@ -130,7 +145,7 @@ func (a *app) resourceDialogs(c *ui.Context, lib *library) {
 				if h.renameID != "" {
 					action = "renameFolder"
 				}
-				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: action, ID: h.renameID, Name: h.folderName, URL: h.folderURL, ResourceID: h.createResource}, 0)
+				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: action, ID: h.renameID, Name: h.folderName, URL: h.folderURL, ResourceID: h.createResource, FileIndices: h.createFileIndices}, 0)
 			})
 		})
 	})

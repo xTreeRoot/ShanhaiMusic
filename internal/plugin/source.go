@@ -389,6 +389,10 @@ func (p *Plugin) Stream(id, quality string) (*music.Stream, error) {
 	// The plugin's requestHeaders for audio go with it, under what the
 	// stream says itself.
 	if u, err := url.Parse(s.URL); err == nil {
+		if isTorrentStream(u) {
+			s.Headers = nil
+			return &s, nil
+		}
 		for k, v := range p.HeadersFor(u, KindAudio) {
 			if s.Headers == nil {
 				s.Headers = map[string]string{}
@@ -409,6 +413,9 @@ func (p *Plugin) Video(id, quality string) (*music.VideoStream, error) {
 	}
 	if err := p.authorizeResourceStream(video.URL); err != nil {
 		return nil, err
+	}
+	if u, err := url.Parse(video.URL); err == nil && isTorrentStream(u) {
+		video.Headers = nil
 	}
 	return &video, nil
 }

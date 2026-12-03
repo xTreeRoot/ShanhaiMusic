@@ -109,6 +109,7 @@ go tool mygo vet .
 - `start` + `magnet`（或已有 `id`）、`pause` / `resume` + `id`：控制本机下载。
 - `list`：仅列出本插件任务。`remove` + `id` 仅移除任务，保留文件。API 不接受任意保存路径。
 - 快照：`{id,name,state,size?,downloaded,progress?,downloadRate,uploadRate,peers,savePath,files:[{index,name,size,downloaded,path?}],error?}`。状态为 `metadata`、`ready`、`downloading`、`paused`、`complete` 或 `error`。只有完整文件提供 `path`，导出前宿主再次核对它位于本插件下载目录。
+- 宿主声明 `host.capabilities.torrentStreaming === true` 时，元数据已就绪的文件可附带 `streamable: true`。插件识别出音视频后在资源文件行开放播放，实际解析 `stream/video` 时以 `host.torrent({action:"stream", id, index})` 获取本机播放 URL。查询文件列表、打开资源详情和组装队列不启动下载。播放器按需读取已校验的分片，未缓存的位置优先下载。
 - 资源插件搜索仍返回标准 `tracks`，每条附带 `resourceUrl: magnet` 与 `resourceType`，资源不伪装为可播放音频。可导出 `resourceAction({id,action})`，把来源自己的稳定资源 ID 映射为引擎任务 ID，返回快照；宿主资源详情根据该可选能力提供下载操作。收藏沿用 `like` / `isLiked` / `liked` 与隔离 `host.storage`，资料库保存资源链接仍是独立的书签操作。
 
 桌面使用随 App 打包的 libtorrent helper；iOS 使用同一 C++ 引擎库，Android 使用 libtorrent4j。三端按插件隔离数据，移除代码不删除下载文件。iOS 前台可以传输，后台执行时间由系统决定，不使用静音音频或定位保活。Android 使用 `dataSync` 前台服务，在系统超时时暂停任务。此能力不代表原始 BT 协议跨端后台行为完全相同。
@@ -121,7 +122,8 @@ go tool mygo vet .
 - 操作：`snapshot/search/downloads/createFolder/renameFolder/removeFolder/addToFolder/removeFromFolder/removeSearchHistory/clearSearchHistory/recordPlayback/removePlaybackHistory/clearPlaybackHistory/undo/playFile`。
 - 快照：`searchHistory/folders/favorites/playbackHistory/undoAvailable`，按操作可带 `searchResult/playable/queue/downloads`。位置、时长、更新时间统一为毫秒。
 - 资源 Track 的附加字段：`resourceSize/resourceSeeders/resourceSources/resourceTransport`。可播放文件 Track 使用 `resourceParentId/resourceFileIndex/resourceType`，不设置 `resourceUrl`，因此进入标准播放队列。
+- 支持逐文件保存时，快照返回 `supportsFileSelection: true`。宿主以原资源 `resourceId` 和非空整数数组 `fileIndices` 调用 `favoriteFiles`、`addToFolder` 或 `createFolder`。收藏和目录可同时保存整条资源与单文件条目。单文件收藏条目保留 `resourceUrl`、`resourceParentId` 和 `resourceFileIndex` 供详情使用，`playFile` 返回的播放条目仍遵循标准播放契约。
 - `resourceAction` 的文件可附带 `mediaType/url`，状态可附带 `transport`。未完成文件不能伪造可播放路径。
 - `stream/video` 可通过 `decoder: "universal"` 请求资源通用解码；三端资源库播放接入 libVLC/VLCKit。`file://` 只允许声明 torrent 权限的插件自己的下载目录，必须是常规文件，不能通过符号链接越界。
 
-播放器采用逐文件类型分流，不依赖用户手动切换全局音乐/视频模式。BT 边下边播和投屏未实现。
+播放器采用逐文件类型分流，不依赖用户手动切换全局音乐/视频模式。

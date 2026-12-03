@@ -39,16 +39,12 @@ func (a *app) resourceHubPage(c *ui.Context) {
 				if h.err != "" {
 					ui.Text(c, h.err).TextColor(a.pal.accent).MaxLines(4)
 				}
-				if h.snapshot.UndoAvailable {
-					ui.Button(c, T("Undo removal")).Disabled(h.busy).OnClick(func() { a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "undo"}, 0) })
-				}
 				switch h.tab {
 				case 0:
 					a.resourceDiscover(c, lib)
 				case 1:
 					a.resourceFolders(c, lib)
 				case 2:
-					a.resourceTypeFilters(c, lib, false)
 					a.resourceTrackList(c, lib, h.snapshot.Favorites)
 				case 3:
 					a.resourceDownloads(c, lib)
@@ -296,7 +292,9 @@ func (a *app) resourceHubRow(c *ui.Context, lib *library, track music.Track) {
 			icon, label, color = iconHeartFill, T("Unfavorite"), a.pal.accent
 		}
 		iconButton(c.Key("favorite"), icon, 18, color, label).Disabled(h.busy).OnClick(func() { a.setLikeIn(lib, &track, !liked) })
-		if track.ResourceTransport == "stream" {
+		if track.ResourceParentID != "" {
+			pillButton(c, resourceIcon(track.ResourceType), T("View file"), ui.Transparent, a.pal.accent).OnClick(func() { a.openResource(track) })
+		} else if track.ResourceTransport == "stream" {
 			pillButton(c, iconPlay, T("Play"), ui.Transparent, a.pal.accent).Disabled(h.busy).OnClick(func() { a.playResourceFile(lib, track.ID, 0, 0) })
 		} else {
 			pillButton(c, iconDown, T("Download locally"), ui.Transparent, a.pal.accent).OnClick(func() { a.beginResourceDownload(lib, track) })

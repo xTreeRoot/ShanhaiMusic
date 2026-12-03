@@ -21,6 +21,7 @@ type resourceLibraryFixture struct {
 	searchWait       <-chan struct{}
 	searchStarted    chan<- struct{}
 	actions          []string
+	fileSelection    []int
 	states           map[string]*music.ResourceState
 	folderError      bool
 	downloadsWait    <-chan struct{}
@@ -64,6 +65,13 @@ func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRe
 		if s.searchTrack != nil {
 			result.SearchResult.Tracks = []music.Track{*s.searchTrack}
 		}
+	case "favoriteFiles":
+		s.fileSelection = append([]int(nil), request.FileIndices...)
+		if request.ResourceID == "resource" && len(request.FileIndices) == 1 && request.FileIndices[0] == 0 {
+			s.snapshot.Favorites = append(s.snapshot.Favorites, music.Track{ID: "resource-file:resource:0", Source: s.Info().ID,
+				Name: "Unfinished video.mkv", ResourceParentID: "resource", ResourceType: "video"})
+		}
+		result = s.snapshot
 	case "clearPlaybackHistory":
 		s.removed = s.snapshot.PlaybackHistory
 		s.snapshot.PlaybackHistory = nil
@@ -100,8 +108,9 @@ func (s *resourceLibraryFixture) ResourceAction(id, action string) (*music.Resou
 func resourceTestApp() (*app, *library) {
 	a := newTestApp()
 	source := &resourceLibraryFixture{fakeSource: newFakeSource("resource-fixture"), snapshot: music.ResourceLibrary{
-		SearchHistory:   []music.ResourceSearchHistory{{ID: "history", Query: "Old keyword", Label: "Old keyword"}},
-		PlaybackHistory: []music.ResourcePlayback{{ID: "file", ResourceID: "resource", FileIndex: 0, Track: music.Track{ID: "file", Name: "Watched video", Source: "resource-fixture"}, MediaType: "video", Position: 42000, Duration: 90000, UpdatedAt: 1796200000000}},
+		SupportsFileSelection: true,
+		SearchHistory:         []music.ResourceSearchHistory{{ID: "history", Query: "Old keyword", Label: "Old keyword"}},
+		PlaybackHistory:       []music.ResourcePlayback{{ID: "file", ResourceID: "resource", FileIndex: 0, Track: music.Track{ID: "file", Name: "Watched video", Source: "resource-fixture"}, MediaType: "video", Position: 42000, Duration: 90000, UpdatedAt: 1796200000000}},
 	}}
 	lib := newLibrary(source)
 	lib.started = true
@@ -160,7 +169,39 @@ func TestResourceLibrarySearchRetainsContextInFileDetails(t *testing.T) {
 		saveFrame(t, dir, "resource-search-details.png", tt.Image())
 	}
 }
-func TestResourceLibraryHistoryClearAndUndo(t *testing.T) {
+func TestResourceLibraryCanFavoriteOnlySelectedFiles(t *testing.T) {
+	a, lib := resourceTestApp()
+	ch := posts(a)
+	tt := ui.NewTester(a.view, 1400, 900)
+	settled(tt)
+	for _, label := range []string{"Old keyword", "Example resource", "Select files", "Select file Unfinished video.mkv", "Favorite selected files"} {
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		until(t, ch, func() bool {
+			if lib.resourceHub.busy {
+				return false
+			}
+			data := lib.resources["resource"]
+			return data == nil || !data.busy
+		})
+		settled(tt)
+	}
+	source := lib.src.(*resourceLibraryFixture)
+	if len(source.fileSelection) != 1 || source.fileSelection[0] != 0 {
+		t.Fatalf("expected only the selected file index, got %v", source.fileSelection)
+	}
+	favorites := lib.resourceHub.snapshot.Favorites
+	if len(favorites) != 1 || favorites[0].ResourceParentID != "resource" {
+		t.Fatalf("expected one saved file, got %+v", favorites)
+	}
+	if a.pl.Current() != nil {
+		t.Fatal("saving a file started playback")
+	}
+}
+
+func TestResourceLibraryHistoryClearDoesNotShowUndo(t *testing.T) {
 	a, lib := resourceTestApp()
 	ch := posts(a)
 	tt := ui.NewTester(a.view, 1180, 900)
@@ -180,14 +221,8 @@ func TestResourceLibraryHistoryClearAndUndo(t *testing.T) {
 	tt.Frame()
 	until(t, ch, func() bool { return len(lib.resourceHub.snapshot.PlaybackHistory) == 0 })
 	settled(tt)
-	if err := tt.Click("Undo removal"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	until(t, ch, func() bool { return len(lib.resourceHub.snapshot.PlaybackHistory) == 1 })
-	settled(tt)
-	if !tt.HasText("Watched video") {
-		t.Fatal("undo did not restore the history row")
+	if _, ok := tt.Find("Undo removal"); ok {
+		t.Fatal("removal left an undo button in the resource workspace")
 	}
 	if a.pl.Current() != nil {
 		t.Fatal("history management started playback")
@@ -526,7 +561,7 @@ func TestResourceLibraryMagnetAutomaticallyInspectsAndUpdatesMetadata(t *testing
 			source := lib.src.(*resourceLibraryFixture)
 			magnet := "magnet:?xt=urn:btih:1111111111111111111111111111111111111111"
 			source.searchTrack = &music.Track{ID: "resource", Name: "Resolving magnet…", Source: lib.id, ResourceURL: magnet, ResourceTransport: "torrent"}
-			source.states = map[string]*music.ResourceState{"resource": {ID: "native", Name: "bare-hash", State: "metadata", Transport: "torrent"}}
+			source.states = map[string]*music.ResourceState{"resource": {ID: "native", Name: "bare-hash", State: "metadata", Transport: "torrent", Message: "暂未获取到名称和文件列表，仍在尝试"}}
 			tt := ui.NewTester(a.view, width, 900)
 			settled(tt)
 			if err := tt.Click("Search resources"); err != nil {
@@ -541,6 +576,9 @@ func TestResourceLibraryMagnetAutomaticallyInspectsAndUpdatesMetadata(t *testing
 			if lib.resourceHub.selected != "resource" || !tt.HasText("Waiting for peers to provide the resource name and file list") {
 				t.Fatal("direct magnet did not expose metadata progress")
 			}
+			if !tt.HasText("暂未获取到名称和文件列表，仍在尝试") {
+				t.Fatal("slow metadata feedback is missing")
+			}
 			if lib.resources["resource"].track.Name == "bare-hash" {
 				t.Fatal("hash replaced the resource name before metadata arrived")
 			}
@@ -548,7 +586,7 @@ func TestResourceLibraryMagnetAutomaticallyInspectsAndUpdatesMetadata(t *testing
 				saveFrame(t, dir, fmt.Sprintf("resource-metadata-waiting-%d.png", width), tt.Image())
 			}
 			source.mu.Lock()
-			source.states["resource"] = &music.ResourceState{ID: "native", Name: "Resolved resource", State: "ready", Size: 300, Files: []music.ResourceFile{{Index: 0, Name: "Movie.mkv", MediaType: "video", Size: 200}, {Index: 1, Name: "Soundtrack.flac", MediaType: "music", Size: 100}}}
+			source.states["resource"] = &music.ResourceState{ID: "native", Name: "Resolved resource", State: "ready", Size: 300, Files: []music.ResourceFile{{Index: 0, Name: "Movie.mkv", MediaType: "video", Size: 200, Streamable: true}, {Index: 1, Name: "Soundtrack.flac", MediaType: "music", Size: 100}}}
 			source.mu.Unlock()
 			if err := tt.Click("Retry metadata"); err != nil {
 				t.Fatal(err)
@@ -558,6 +596,9 @@ func TestResourceLibraryMagnetAutomaticallyInspectsAndUpdatesMetadata(t *testing
 			settled(tt)
 			if !tt.HasText("Movie.mkv") || !tt.HasText("Soundtrack.flac") || lib.resourceHub.result.Tracks[0].Name != "Resolved resource" {
 				t.Fatal("metadata was not applied to details and search results")
+			}
+			if _, ok := tt.Find("Play while downloading"); !ok {
+				t.Fatal("the streamable file had no playback action")
 			}
 			if lib.resources["resource"].track.ResourceType != "mixed" {
 				t.Fatal("actual file kinds did not classify the resource")

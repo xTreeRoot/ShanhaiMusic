@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"mygo-music/internal/music"
+	"mygo-music/internal/torrent"
 )
 
 func (p *Plugin) ResourceLibrary(request music.ResourceLibraryRequest) (*music.ResourceLibrary, error) {
@@ -47,6 +48,15 @@ func (p *Plugin) authorizeResourceStream(address string) error {
 	u, err := url.Parse(address)
 	if err != nil {
 		return err
+	}
+	if isTorrentStream(u) {
+		p.mu.Lock()
+		client := p.torrent
+		p.mu.Unlock()
+		if !p.manifest.Permissions.Torrent || client == nil || !client.OwnsStream(u) {
+			return errors.New("Invalid BT playback URL")
+		}
+		return nil
 	}
 	if u.Scheme != "file" {
 		if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
@@ -89,4 +99,8 @@ func (p *Plugin) authorizeResourceStream(address string) error {
 		return errors.New("Resource file outside plugin download directory")
 	}
 	return nil
+}
+
+func isTorrentStream(u *url.URL) bool {
+	return u.Hostname() == "127.0.0.1" && strings.HasPrefix(u.Path, torrent.StreamPrefix)
 }

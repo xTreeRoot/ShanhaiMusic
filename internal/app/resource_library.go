@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 
 type resourceHubData struct {
 	snapshot                                                               music.ResourceLibrary
+	createFileIndices                                                      []int
 	result                                                                 *music.SearchResult
 	downloads                                                              []music.ResourceDownloadEntry
 	tab                                                                    int
@@ -73,12 +75,23 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 				return
 			}
 			h.snapshot, h.loaded = *result, true
+			if len(request.FileIndices) > 0 {
+				if data := lib.resources[request.ResourceID]; data != nil {
+					label := "%d files saved to folder"
+					if request.Action == "favoriteFiles" {
+						label = "%d files added to favorites"
+					}
+					data.fileSaveMessage = fmt.Sprintf(T(label), len(request.FileIndices))
+					data.selectingFiles, data.fileSelection = false, nil
+				}
+			}
 			if request.Action == "createFolder" {
 				h.folderID = ""
 			}
 			if request.Action == "createFolder" || request.Action == "renameFolder" {
 				h.folderEditor = false
 				h.createResource, h.renameID, h.folderURL = "", "", ""
+				h.createFileIndices = nil
 				h.tab, h.filter = 1, ""
 			}
 			if request.Action == "removeFolder" {
@@ -234,6 +247,9 @@ func (a *app) openResourceFolder(lib *library, folder music.ResourceFolder) {
 	h := lib.resourceHub
 	h.tab, h.folderID, h.filter, h.selected = 1, folder.ID, "", ""
 	for _, track := range folder.Resources {
+		if track.ResourceParentID != "" {
+			continue
+		}
 		if lib.resources[track.ID] == nil {
 			lib.resources[track.ID] = &resourceData{track: track}
 		}
@@ -251,6 +267,7 @@ func resourceResume(entry music.ResourcePlayback) int64 {
 func (a *app) resourceFolderEditor(lib *library, track *music.Track, folder *music.ResourceFolder) {
 	h := lib.resourceHub
 	h.folderName, h.folderURL, h.createResource, h.renameID, h.err = "", "", "", "", ""
+	h.createFileIndices = nil
 	if track != nil {
 		h.folderName, h.createResource = track.Name, track.ID
 	}

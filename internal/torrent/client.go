@@ -20,6 +20,8 @@ type Client struct {
 	cmd       *exec.Cmd
 	input     io.WriteCloser
 	output    *bufio.Reader
+	closed    bool
+	stream    streamServer
 }
 
 func New(directory string) *Client { return &Client{directory: directory} }
@@ -30,6 +32,9 @@ var EnginePath string
 func (c *Client) Request(request json.RawMessage) (json.RawMessage, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.closed {
+		return nil, errors.New("BT session closed")
+	}
 	if len(request) > 128<<10 || !json.Valid(request) {
 		return nil, errors.New("invalid BT request")
 	}
@@ -100,4 +105,16 @@ func (c *Client) stop() {
 	c.cmd, c.input, c.output = nil, nil, nil
 }
 
-func (c *Client) Close() { c.mu.Lock(); defer c.mu.Unlock(); c.stop() }
+func (c *Client) Close() {
+	c.stream.mu.Lock()
+	c.stream.closed = true
+	if c.stream.server != nil {
+		_ = c.stream.server.Close()
+		c.stream.files = nil
+	}
+	c.stream.mu.Unlock()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.closed = true
+	c.stop()
+}
