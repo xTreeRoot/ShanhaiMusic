@@ -390,6 +390,10 @@ internal class PluginSource(
         val value = result as? JSONObject ?: throw PluginException("Invalid plugin media response")
         val address = value.optString("url")
         val parsed = uri(address)
+        if (com.xtreeroot.mb.torrent.TorrentPlaybackInput.isAddress(parsed)) {
+            if (!withContext(kotlinx.coroutines.Dispatchers.IO) { runtime.ownsTorrentStream(parsed) }) throw PluginException("Invalid BT playback URL")
+            return MediaResource(parsed.toASCIIString(), emptyMap(), value.optString("type", "mp4"))
+        }
         if (parsed.scheme == "file") {
             if (!parsed.rawAuthority.isNullOrEmpty() || parsed.rawQuery != null || parsed.rawFragment != null) throw PluginException("Invalid local resource URL")
             val local = withContext(kotlinx.coroutines.Dispatchers.IO) { runtime.localTorrentFile(parsed.path) }
@@ -424,6 +428,9 @@ internal class PluginSource(
         }
         return MediaResource(parsed.toASCIIString(), headers, extension, videoQuality = actual, videoQualities = qualities)
     }
+
+    internal fun openTorrentPlayback(context: android.content.Context, address: String): com.xtreeroot.mb.torrent.TorrentPlaybackInput =
+        runtime.openTorrentPlayback(context, uri(address))
 
     internal suspend fun tracks(values: JSONArray): List<Track> =
         (0 until values.length()).mapNotNull { index -> values.optJSONObject(index)?.let { track(it) } }

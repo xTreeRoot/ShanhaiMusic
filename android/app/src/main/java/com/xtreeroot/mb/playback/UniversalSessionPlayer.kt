@@ -20,6 +20,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import com.xtreeroot.mb.plugin.PluginSource
 import com.xtreeroot.mb.plugin.recordResourcePlayback
+import com.xtreeroot.mb.torrent.TorrentPlaybackInput
 import kotlinx.coroutines.*
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
@@ -40,6 +41,7 @@ internal class UniversalSessionPlayer(private val app: MBApplication, private va
     private var pending = 0L
     private var generation = 0L
     private var load: Job? = null
+    private var torrentInput: TorrentPlaybackInput? = null
     private var repeat = Player.REPEAT_MODE_OFF
     private var shuffled = false
     private var volumeValue = 1f
@@ -117,11 +119,11 @@ internal class UniversalSessionPlayer(private val app: MBApplication, private va
         return done()
     }
     override fun handlePrepare(): ListenableFuture<*> { prepareMedia(); return done() }
-    override fun handleStop(): ListenableFuture<*> { record(); load?.cancel(); generation++; decoder.stop(); status = Player.STATE_IDLE; prepared = false; wanted = false; audioManager.abandonAudioFocusRequest(focus); return done() }
-    override fun handleRelease(): ListenableFuture<*> { record(); subtitleFiles.forEach { it.delete() }; subtitleFiles.clear(); disposed = true; generation++; load?.cancel(); decoder.setEventListener(null); decoder.detachViews(); decoder.release(); library.release(); audioManager.abandonAudioFocusRequest(focus); UniversalPlaybackService.frames.value = null; return done() }
+    override fun handleStop(): ListenableFuture<*> { record(); load?.cancel(); generation++; stopDecoder(); status = Player.STATE_IDLE; prepared = false; wanted = false; audioManager.abandonAudioFocusRequest(focus); return done() }
+    override fun handleRelease(): ListenableFuture<*> { record(); subtitleFiles.forEach { it.delete() }; subtitleFiles.clear(); disposed = true; generation++; load?.cancel(); torrentInput?.cancelReads(); decoder.setEventListener(null); decoder.detachViews(); decoder.release(); closeTorrentInput(); library.release(); audioManager.abandonAudioFocusRequest(focus); UniversalPlaybackService.frames.value = null; return done() }
     override fun handleSetMediaItems(mediaItems: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long): ListenableFuture<*> {
         record(); items = mediaItems.filter { it.track()?.resourceParentId != null }; index = startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)); pending = startPositionMs.coerceAtLeast(0)
-        decoder.stop(); prepared = false; status = Player.STATE_IDLE; return done()
+        stopDecoder(); prepared = false; status = Player.STATE_IDLE; return done()
     }
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
         if (mediaItemIndex !in items.indices) return done()
@@ -146,19 +148,30 @@ internal class UniversalSessionPlayer(private val app: MBApplication, private va
     override fun handleRemoveMediaItems(fromIndex: Int, toIndex: Int): ListenableFuture<*> {
         val current = items.getOrNull(index)?.mediaId; val value = items.toMutableList(); value.subList(fromIndex, toIndex).clear(); items = value
         val remaining = items.indexOfFirst { it.mediaId == current }
-        if (remaining >= 0) index = remaining else { index = index.coerceAtMost((items.size - 1).coerceAtLeast(0)); pending = 0; if (items.isNotEmpty()) prepareMedia() else { decoder.stop(); prepared = false; wanted = false; status = Player.STATE_IDLE } }
+        if (remaining >= 0) index = remaining else { index = index.coerceAtMost((items.size - 1).coerceAtLeast(0)); pending = 0; if (items.isNotEmpty()) prepareMedia() else { stopDecoder(); prepared = false; wanted = false; status = Player.STATE_IDLE } }
         return done()
     }
     private fun prepareMedia() {
         val track = items.getOrNull(index)?.track() ?: return
         load?.cancel(); val revision = ++generation; failure = null; status = Player.STATE_BUFFERING; prepared = false
         load = scope.launch {
+            var opening: TorrentPlaybackInput? = null
             try {
-                val resource = withContext(Dispatchers.IO) { (app.playbackSource(track.sourceId) as? PlaybackSource)?.audio(track.sourceTrackId) ?: error("音源不存在") }
+                val resource = withContext(Dispatchers.IO) {
+                    val source = app.playbackSource(track.sourceId) as? PlaybackSource ?: error("音源不存在")
+                    val resolved = source.audio(track.sourceTrackId)
+                    if (TorrentPlaybackInput.isAddress(resolved.url)) {
+                        val plugin = source as? PluginSource ?: error("无效的 BT 播放来源")
+                        opening = plugin.openTorrentPlayback(app, resolved.url)
+                    }
+                    resolved
+                }
                 ensureActive(); if (revision != generation) return@launch
-                val media = Media(library, Uri.parse(resource.url))
+                if (torrentInput != null) stopDecoder()
+                val media = opening?.let { Media(library, it.fileDescriptor) } ?: Media(library, Uri.parse(resource.url))
                 try {
                     media.setHWDecoderEnabled(hardware, true)
+                    if (opening != null) media.addOption(":file-caching=1200")
                     if (pending > 0) media.addOption(":start-time=${pending / 1000.0}")
                     for ((name, value) in resource.headers) when (name.lowercase()) {
                         "user-agent" -> media.addOption(":http-user-agent=$value")
@@ -167,11 +180,19 @@ internal class UniversalSessionPlayer(private val app: MBApplication, private va
                         else -> error("libVLC 不支持此请求头：$name")
                     }
                     decoder.media = media
+                    torrentInput = opening
+                    opening = null
                 } finally { media.release() }
                 prepared = true; decoder.volume = 0; decoder.play(); publish()
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { if (revision == generation) { failure = PlaybackException(error.message ?: "资源播放失败", error, PlaybackException.ERROR_CODE_IO_UNSPECIFIED); status = Player.STATE_IDLE; wanted = false; publish() } }
+            finally { opening?.let { runCatching(it::close) } }
         }
+    }
+    private fun closeTorrentInput() { torrentInput?.let { runCatching(it::close) }; torrentInput = null }
+    private fun stopDecoder() {
+        torrentInput?.cancelReads()
+        try { decoder.stop() } finally { closeTorrentInput() }
     }
     private fun publish() {
         if (disposed) return

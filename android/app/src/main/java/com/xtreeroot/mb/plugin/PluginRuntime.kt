@@ -192,6 +192,14 @@ internal class PluginRuntime(
         }
     }
 
+    internal fun resourceDownloadLocationName(): String = torrent.destinations.name()
+    internal fun selectResourceDownloadLocation(uri: android.net.Uri?) = torrent.destinations.select(uri)
+    internal fun exportedResourceFolder(id: String): android.net.Uri? = torrent.destinations.exported(id)
+    internal fun ownsTorrentStream(url: java.net.URI): Boolean = manifest.torrent && torrent.ownsStream(url)
+    internal fun openTorrentPlayback(context: android.content.Context, url: java.net.URI): com.xtreeroot.mb.torrent.TorrentPlaybackInput {
+        check(manifest.torrent) { "插件未声明 BT 下载权限" }
+        return torrent.openPlayback(context, url)
+    }
     internal fun localTorrentFile(path: String): File? {
         if (!manifest.torrent) return null
         val root = File(dataDirectory, "torrent/downloads").canonicalFile
@@ -201,7 +209,7 @@ internal class PluginRuntime(
 
     suspend fun close() = withContext(NonCancellable + dispatcher) {
         closed = true
-        if (manifest.torrent) torrent.pauseAll()
+        if (manifest.torrent) { torrent.stopPlaybackStreams(); torrent.pauseAll() }
         reset(catalog); reset(playback)
         host = null
         scope.cancel()

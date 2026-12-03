@@ -36,7 +36,7 @@ class ResourceLibraryDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app = instrumentation.targetContext.applicationContext as MBApplication
 
-    @Test fun historySearchFileReadinessFoldersAndPlaybackHistoryUndo(): Unit = runBlocking {
+    @Test fun historySearchFileReadinessFoldersAndPlaybackHistoryDeletion(): Unit = runBlocking {
         enableWindows()
         val id = "resource-ui-${UUID.randomUUID()}"
         val storage = File(app.filesDir, "plugins/data/$id/torrent/downloads/验收下载").apply { mkdirs() }
@@ -47,19 +47,27 @@ class ResourceLibraryDeviceTest {
                 const watched={id:'file',name:'已观看视频',resourceParentId:'resource',resourceFileIndex:0,resourceType:'video'};
                 let history=[{id:'file',resourceId:'resource',fileIndex:0,track:watched,position:42000,duration:90000,updatedAt:1796200000000}];
                 let removed=[],undo=false,state='downloading',taskExists=true,metadataMode=false,metadataInspects=0;
-                let folders=[{id:'folder',name:'示例资源目录',resources:[track]}];
+                let folders=[{id:'folder',name:'示例资源目录',resources:[track]}], favorites=[track];
+                const pinnedVideo={id:'resource-file:resource:0',name:'未完成视频.mkv',resourceParentId:'resource',resourceFileIndex:0,resourceType:'video'};
                 export function resourceLibrary(input){
                   if(input.action==='clearPlaybackHistory'){removed=history;history=[];undo=true;}
                   if(input.action==='undo'){history=removed;undo=false;}
-                  const result={searchHistory:[{id:'query',query:'历史关键词',label:'历史关键词'}],favorites:[track],folders,playbackHistory:history,undoAvailable:undo};
-                  if(input.action==='search'){metadataMode=String(input.query||'').startsWith('magnet:');metadataInspects=0;result.searchResult={tracks:[metadataMode?{...track,name:'正在解析磁力信息…'}:track],total:1,more:false};}
+                  if(input.action==='favoriteFiles'){
+                    if(input.resourceId!=='resource'||String(input.fileIndices)!=='0')throw new Error('选中文件错误');
+                    favorites=[track,pinnedVideo];
+                  }
+                  const result={searchHistory:[{id:'query',query:'历史关键词',label:'历史关键词'}],favorites,folders,playbackHistory:history,undoAvailable:undo,supportsFileSelection:true};
+                  if(input.action==='search'){metadataMode=String(input.query||'').startsWith('magnet:');metadataInspects=0;const tracks=input.query==='no-results'||(input.mediaType&&input.mediaType!=='mixed')?[]:[metadataMode?{...track,name:'正在解析磁力信息…'}:track];
+                    result.searchResult={tracks,total:tracks.length,more:false,resourceSources:metadataMode?[]:[
+                      {name:'Fixture A',state:'complete'},{name:'Fixture B',state:'complete'}
+                    ]};}
                   if(input.action==='downloads')result.downloads=taskExists?[{resource:track,state:{id:'resource',state,progress:.5,downloadRate:1024,files:[]}}]:[];
                   return result;
                 }
                 export function resourceAction({action}){
                   if(metadataMode){if(action==='start')throw new Error('仅解析时不能下载内容');if(action==='inspect')metadataInspects++;
                     if(metadataInspects<2)return {id:'resource',name:'bare-hash',state:'metadata',files:[]};
-                    return {id:'resource',name:'真实资源名称',state:'ready',files:[{index:0,name:'解析后的视频.mkv',size:100,downloaded:0,mediaType:'video'}]};}
+                    return {id:'resource',name:'真实资源名称',state:'ready',files:[{index:0,name:'解析后的视频.mkv',size:100,downloaded:0,mediaType:'video',streamable:true}]};}
                   if(action==='remove'){taskExists=false;return {id:'resource',state:'removed',files:[]};}if(action==='pause')state='paused';if(action==='resume'||action==='start')state='downloading';return {id:'resource',state,progress:.5,downloadRate:1024,files:[{index:0,name:'未完成视频.mkv',mediaType:'video',size:100,downloaded:50},{index:1,name:'原声音乐.flac',mediaType:'music',size:50,downloaded:0},{index:2,name:'封面.jpg',mediaType:'image',size:10,downloaded:0}]};}
             """.trimIndent().replace("progress:.5,", "savePath:${JSONObject.quote(storage.absolutePath)},progress:.5,")
             for ((name, content) in listOf("plugin.json" to """{"id":"$id","name":"资源库验收","version":"1.0.0","main":"index.js"}""", "index.js" to script)) {
@@ -77,13 +85,33 @@ class ResourceLibraryDeviceTest {
                     Surface(Modifier.padding(padding)) { ResourceHubView(source) { _, _ -> fail("未完成文件不得触发播放") } }
                 } }
             } }
-            await("历史关键词"); capture("android-resource-discover.png")
-            tap("历史关键词"); await("搜索结果 1 / 1")
+            await("历史关键词")
+            val navigationBounds = android.graphics.Rect().also { await("发现").getBoundsInScreen(it) }
+            val searchBounds = android.graphics.Rect().also { allNodes().first { it.isEditable }.getBoundsInScreen(it) }
+            assertTrue(navigationBounds.bottom <= searchBounds.top)
+            assertTrue(nodes("资源库验收").isEmpty())
+            capture("android-resource-discover.png")
+            val emptySearch = android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "no-results") }
+            assertTrue(allNodes().first { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, emptySearch))
+            await("no-results"); tapOnScreen("搜索资源"); await("搜索结果 · 0 条"); await("2 个来源已完成")
+            await("没有找到相关资源"); await("软件"); await("做种最多")
+            assertTrue(allNodes().any { it.isEditable && it.isVisibleToUser })
+            assertTrue(nodes("关闭详情").isEmpty())
+            capture("android-resource-inline-no-results.png")
+            tap("清除筛选"); await("历史关键词")
+            tap("历史关键词"); await("搜索结果 · 1 条")
+            tap("软件"); await("搜索结果 · 0 条")
+            tap("全部"); await("搜索结果 · 1 条")
             tap("混合资源验收"); await("未完成视频.mkv")
             val unavailable = await("下载完成后可播放")
             assertFalse(generateSequence(unavailable) { it.parent }.first { it.isClickable }.isEnabled)
             capture("android-resource-file-readiness.png")
+            tap("选择文件"); tap("选择 未完成视频.mkv"); tap("收藏所选"); await("已收藏 1 个文件")
+            capture("android-resource-file-favorite.png")
             tap("关闭详情")
+            tapResourceTab("收藏"); await("未完成视频.mkv")
+            assertTrue(nodes("原声音乐.flac").isEmpty())
+            assertTrue(nodes("全部").isEmpty())
             tapResourceTab("目录"); await("示例资源目录"); tap("示例资源目录"); await("未完成视频.mkv")
             capture("android-resource-folder-files.png")
             await("原声音乐.flac"); await("封面.jpg")
@@ -106,15 +134,9 @@ class ResourceLibraryDeviceTest {
             }
             await("继续")
             tapResourceTab("收藏"); await("混合资源验收")
-            // 横向标签栏在窄屏上需要滚动，按可访问的滚动操作露出观看历史。
-            repeat(3) {
-                if (nodes("观看历史").isEmpty()) allNodes().firstOrNull { it.isScrollable && it.className?.toString()?.contains("HorizontalScrollView") == true }
-                    ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
-                delay(100)
-            }
             tap("观看历史"); await("已观看视频")
             tap("清空观看历史"); await("暂无观看记录")
-            tap("撤销删除"); await("已观看视频")
+            assertTrue(nodes("撤销删除").isEmpty())
             capture("android-resource-watch-history.png")
             tapResourceTab("下载"); await("继续")
             tap("删除下载任务"); await("已下载文件会保留"); tap("取消"); await("继续")
@@ -126,14 +148,15 @@ class ResourceLibraryDeviceTest {
             val input = allNodes().first { it.isEditable }
             val text = android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "magnet:?xt=urn:btih:" + "1".repeat(40)) }
             assertTrue(input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text))
-            tap("搜索"); await("重新解析")
+            tapOnScreen("搜索资源"); await("重新解析")
             await("正在解析磁力信息…"); capture("android-resource-metadata-waiting.png")
             tap("重新解析"); await("真实资源名称"); await("解析后的视频.mkv")
+            assertTrue(generateSequence(await("边下边播")) { it.parent }.first { it.isClickable }.isEnabled)
             capture("android-resource-metadata-resolved.png")
             tap("关闭详情"); await("真实资源名称")
             tap("清空搜索"); await("历史关键词")
             assertTrue(nodes("清空搜索").isEmpty())
-            assertTrue(nodes("搜索结果 1 / 1").isEmpty())
+            assertTrue(nodes("搜索结果 · 1 条").isEmpty())
             capture("android-resource-search-cleared.png")
         } catch (error: Throwable) {
             capture("android-resource-failure.png")

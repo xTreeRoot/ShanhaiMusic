@@ -197,9 +197,13 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
         var searchTarget by rememberSaveable { mutableStateOf<String?>(null) }
         val target = searchTarget?.takeIf { it == "all" || it in sourceNames } ?: sourceId.orEmpty()
         val searchIdentity = "search:$target"
+        var resourceSearch by remember(target) { mutableStateOf<PluginSource?>(null) }
         LaunchedEffect(target, sourceNames, pluginState.installed.map { it.id to it.revision }) {
             val query = browser.searchPages(SearchScope.Music).state.value.value.query
             try {
+                val plugin = app.musicSource(target) as? PluginSource
+                resourceSearch = plugin?.takeIf { it.catalog.supports("resourceLibrary") }
+                if (resourceSearch != null) return@LaunchedEffect
                 val provider = searchSource(app, target, sourceNames)
                 browser.activateSearch(provider)
                 if (query.isNotBlank()) browser.submitSearch(SearchScope.Music, query)
@@ -498,7 +502,7 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
                                                         choosePlaybackMode(if (track.resourceType == "video") PlaybackMode.Video else PlaybackMode.Music)
                                                         select(tracks, track)
                                                     }, sourceNames, target, { searchTarget = it }, saved,
-                                                    playPages = { tracks, track, pages ->
+                                                    resourceSearch = resourceSearch, playPages = { tracks, track, pages ->
                                                         choosePlaybackMode(if (track.resourceType == "video") PlaybackMode.Video else PlaybackMode.Music)
                                                         player.play(tracks, track, pages = pages)
                                                     })

@@ -44,6 +44,9 @@ import org.json.JSONObject
         val state = snapshot?.optString("state")
         val label = when (state) {
             "metadata" -> "正在获取文件列表"
+            "restoring" -> "正在恢复本地文件"
+            "checking" -> "正在核对本地文件"
+            "saving", "saveError" -> resourceStateLabel(state)
             "ready" -> "等待下载"
             "downloading" -> "正在下载"
             "paused" -> "已暂停"
@@ -53,15 +56,14 @@ import org.json.JSONObject
         }
         Text(label, style = MaterialTheme.typography.titleSmall)
         snapshot?.let { current ->
-            LinearProgressIndicator(progress = { current.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-            Text("${size(current.optLong("downloaded"))} / ${size(current.optLong("size"))} · ${size(current.optLong("downloadRate"))}/s", style = MaterialTheme.typography.bodySmall)
+            ResourceTransferProgress(current)
             current.optString("error").takeIf(String::isNotBlank)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
         Row {
-            TextButton(onClick = { scope.launch { update(if (state == "paused") "resume" else "start") } }, enabled = !busy && state != "complete") {
-                Text(if (state == "paused") "继续下载" else "下载到本机")
+            if (state !in listOf("complete", "saving")) TextButton(onClick = { scope.launch { update(if (state in listOf("paused", "saveError")) "resume" else "start") } }, enabled = !busy) {
+                Text(when (state) { "paused" -> "继续下载"; "saveError" -> "重试保存"; else -> "下载到本机" })
             }
-            TextButton(onClick = { scope.launch { update("pause") } }, enabled = !busy && snapshot != null && state != "complete") { Text("暂停") }
+            TextButton(onClick = { scope.launch { update("pause") } }, enabled = !busy && state in listOf("metadata", "restoring", "checking", "downloading")) { Text("暂停") }
         }
         if (canFavorite) TextButton(onClick = { scope.launch {
             try { source.resourceFavorite(track.sourceTrackId, !favorite); favorite = !favorite }

@@ -117,7 +117,7 @@ private fun PluginCatalogContent(source: PluginSource, destination: CatalogDesti
     val request = destination.currentRequest
     var resourceHub by remember(source) { mutableStateOf(false) }
     LaunchedEffect(source) { resourceHub = source.catalog.supports("resourceLibrary") }
-    if (request == PluginCatalogRequest.Home && resourceHub) { ResourceHubView(source, play); return }
+    if (request == PluginCatalogRequest.Home && resourceHub) { ResourceHubView(source, play = play); return }
     val pager = destination.pager
     val status by pager.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()

@@ -14,8 +14,9 @@ internal data class ResourceDownloadEntry(val resource: Track, val state: JSONOb
 internal data class ResourceLibrarySnapshot(
     val searchHistory: List<ResourceSearchEntry> = emptyList(), val folders: List<ResourceFolder> = emptyList(),
     val favorites: List<Track> = emptyList(), val playbackHistory: List<ResourcePlaybackEntry> = emptyList(), val undoAvailable: Boolean = false,
+    val supportsFileSelection: Boolean = false,
     val searchTracks: List<Track>? = null, val searchTotal: Int = 0, val searchMore: Boolean = false,
-    val searchSources: List<String> = emptyList(), val warnings: List<String> = emptyList(),
+    val searchSources: List<String> = emptyList(), val completedSearchSources: Int = 0, val warnings: List<String> = emptyList(),
     val playable: Track? = null, val queue: List<Track> = emptyList(), val downloads: List<ResourceDownloadEntry>? = null,
 )
 private fun JSONObject.objects(key: String): List<JSONObject> = optJSONArray(key)?.let { array ->
@@ -29,6 +30,7 @@ private fun JSONObject.strings(key: String): List<String> = optJSONArray(key)?.l
 internal suspend fun PluginSource.resourceLibrary(action: String = "snapshot", values: JSONObject = JSONObject()): ResourceLibrarySnapshot {
     val value = runtime.invoke("resourceLibrary", values.put("action", action)) as? JSONObject ?: throw PluginException("资源库返回格式错误")
     val search = value.optJSONObject("searchResult")
+    val sources = search?.objects("resourceSources").orEmpty()
     return ResourceLibrarySnapshot(
         searchHistory = value.objects("searchHistory").map { ResourceSearchEntry(it.getString("id"), it.getString("query"), it.optString("label", it.getString("query"))) },
         folders = value.objects("folders").map { ResourceFolder(it.getString("id"), it.getString("name"), tracks(it.optJSONArray("resources") ?: JSONArray())) },
@@ -38,9 +40,11 @@ internal suspend fun PluginSource.resourceLibrary(action: String = "snapshot", v
                 entry.getInt("fileIndex"), track, entry.optLong("position"), entry.optLong("duration"), entry.optLong("updatedAt")) }
         },
         undoAvailable = value.optBoolean("undoAvailable"),
+        supportsFileSelection = value.optBoolean("supportsFileSelection"),
         searchTracks = search?.let { tracks(it.optJSONArray("tracks") ?: JSONArray()) },
         searchTotal = search?.optInt("total") ?: 0, searchMore = search?.optBoolean("more") == true,
-        searchSources = search?.objects("resourceSources")?.map { it.getString("name") }.orEmpty(), warnings = search?.strings("warnings").orEmpty(),
+        searchSources = sources.map { it.getString("name") }, completedSearchSources = sources.count { it.optString("state") == "complete" },
+        warnings = search?.strings("warnings").orEmpty(),
         playable = value.optJSONObject("playable")?.let { track(it) }, queue = tracks(value.optJSONArray("queue") ?: JSONArray()),
         downloads = value.optJSONArray("downloads")?.let { value.objects("downloads").mapNotNull { entry ->
             entry.optJSONObject("resource")?.let { track(it) }?.let { track -> ResourceDownloadEntry(track, entry.getJSONObject("state")) }

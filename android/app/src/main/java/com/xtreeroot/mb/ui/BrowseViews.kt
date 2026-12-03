@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -175,7 +176,7 @@ internal fun CategoryView(model: BrowseModel, category: DiscoveryCategory,
 internal fun Search(model: BrowseModel, activeSource: String, plugin: PluginSource?,
                     openCatalog: (() -> Unit)?, openCategory: ((DiscoveryCategory) -> Unit)?, play: (List<Track>, Track) -> Unit,
                     platforms: Map<String, String> = emptyMap(), target: String = activeSource,
-                    chooseTarget: (String) -> Unit = {}, saved: SavedLibraryModel? = null,
+                    chooseTarget: (String) -> Unit = {}, saved: SavedLibraryModel? = null, resourceSearch: PluginSource? = null,
                     playPages: ((List<Track>, Track, com.xtreeroot.mb.playback.PlaybackPages) -> Unit)? = null) {
     val pages = model.searchPages(SearchScope.Music)
     val result by pages.state.collectAsStateWithLifecycle()
@@ -193,14 +194,20 @@ internal fun Search(model: BrowseModel, activeSource: String, plugin: PluginSour
         "all" -> mb("全平台搜索", "All Platforms")
         else -> platforms[target] ?: target
     }
+    val platformPicker: @Composable () -> Unit = {
+        TextButton(onClick = { focus.clearFocus(); expanded = !expanded }, modifier = Modifier.widthIn(max = 130.dp)) {
+            Text("$targetName ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
     Column(Modifier.fillMaxSize()) {
-        SearchField(query, { query = it }, focused, { focused = it }, { focus.clearFocus() }, submit, platform = {
-            TextButton(onClick = { focus.clearFocus(); expanded = !expanded }, modifier = Modifier.widthIn(max = 130.dp)) {
-                Text("$targetName ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        })
+        if (resourceSearch == null) {
+            SearchField(query, { query = it }, focused, { focused = it }, { focus.clearFocus() }, submit, platform = platformPicker)
+        } else {
+            Box(Modifier.padding(start = 16.dp)) { platformPicker() }
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            Column {
+            if (resourceSearch != null) key(resourceSearch) { ResourceHubView(resourceSearch, initialQuery = query, play = play) }
+            else Column {
                 SearchSuggestions(plugin, query, focused, submit)
                 LazyColumn(Modifier.fillMaxSize().pointerInput(focus) {
                     awaitEachGesture { awaitFirstDown(requireUnconsumed = false); waitForUpOrCancellation(PointerEventPass.Final); focus.clearFocus() }
