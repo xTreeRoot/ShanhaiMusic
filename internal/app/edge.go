@@ -14,6 +14,7 @@ import (
 )
 
 type edgePanel struct {
+	showPreferences                         bool
 	devices                                 []edge.SettingsDevice
 	devicesError, previewKey, settingsGroup string
 	restoreDevices                          bool
@@ -78,6 +79,7 @@ func (a *app) activateNode(node *edge.Node) {
 	panel.deviceName, panel.confirmPlugin = "", ""
 	panel.confirmDeviceRestore = false
 	panel.backupPlugins, panel.pluginsLoaded = nil, false
+	a.fusion = fusionPanel{job: a.fusion.job + 1}
 	panel.node = node
 	panel.owner, panel.choices, panel.deleteFor = nil, nil, ""
 	panel.fresh = make(map[*library]edge.Ticket)
@@ -105,6 +107,9 @@ func (a *app) activateNode(node *edge.Node) {
 				if a.edge.service == service && ctx.Err() == nil {
 					a.syncPluginPreferences()
 					a.syncDiscoveryPreferences()
+					if a.route.page == pageFusion || a.fusion.pending {
+						a.refreshFusion()
+					}
 				}
 			})
 			select {

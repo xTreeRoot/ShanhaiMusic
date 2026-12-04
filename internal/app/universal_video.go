@@ -32,7 +32,7 @@ func (a *app) openUniversalVideo() {
 	}
 	state := &universalVideoState{view: newUniversalSurface(), rate: "1×", aspect: "Auto"}
 	a.universalVideo = state
-	win := mygo.NewWindow(mygo.WindowOptions{Title: T("Video Playback"), Width: 1080, Height: 720, MinWidth: 640, MinHeight: 480, BackgroundColor: "#141416", Content: ui.View(a.universalVideoView)})
+	win := mygo.NewWindow(mygo.WindowOptions{Title: T("Video Playback"), Width: 1080, Height: 720, MinWidth: 640, MinHeight: 480, BackgroundColor: "#141416", Content: a.desktopView(a.universalVideoView)})
 	state.win = win
 	win.OnClosed(func() {
 		if state.engine != nil && state.engine == a.pl.Universal() {

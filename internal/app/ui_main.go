@@ -92,6 +92,7 @@ func (a *app) view(c *ui.Context) {
 		a.pluginNameDialog(c, a.pal)
 		a.discoveryEditorView(c)
 	}
+	a.fusionDialog(c)
 	a.playlistNameDialog(c)
 	a.deletePlaylistDialog(c)
 	if a.toast != "" {
@@ -203,6 +204,10 @@ func (a *app) load(r route) {
 		if r.id != "" {
 			a.loadBrowse(lib, r.id, false)
 		}
+	case pageFusion:
+		if r.id == "" {
+			a.refreshFusion()
+		}
 	case pagePlugins:
 		if r.id == communityTab {
 			a.loadCommunity()
@@ -254,6 +259,7 @@ func (a *app) sidebar(c *ui.Context) {
 		}
 
 		ui.Scroll(c.Key("nav")).TrackScroll(&a.navScroll).Grow(1).Margin(0, -6).Padding(0, 6).Gap(4).Children(func() {
+			a.navItem(c, iconPlaylist, T("Library"), route{page: pageFusion})
 			for _, n := range a.sidebarItems() {
 				a.navItem(c, n.icon, n.label, n.route)
 			}
@@ -266,16 +272,35 @@ func (a *app) sidebar(c *ui.Context) {
 			}
 		})
 
-		// The plugins others made are the app's, whichever source is active.
-		a.navItem(c, iconPlug, T("Plugins"), route{page: pagePlugins})
-		a.accountTool(c, iconRefresh, T("Shanhai Service"), a.openEdgeSettings)
+		ui.Row(c.Key("sidebar-tools")).Gap(3).Children(func() {
+			a.sidebarTool(c, "settings", iconSettings, T("Settings"), false, a.openSettings)
+			a.sidebarTool(c, "service", iconRefresh, T("Service"), false, a.openEdgeSettings)
+			a.sidebarTool(c, "plugins", iconPlug, T("Plugins"), a.route.page == pagePlugins && !a.nowPlaying, a.openPlugins)
+		})
 		a.accountRow(c)
 	})
 }
 
+func (a *app) sidebarTool(c *ui.Context, key string, icon *ui.SVG, label string, selected bool, open func()) {
+	p := a.pal
+	b := ui.ButtonBase(c.Key(key)).Label(label).Height(34).Grow(1).Basis(0).MinWidth(0).
+		PaddingX(2).Gap(4).Radius(8).AlignItems(ui.Center).Justify(ui.Center).AccessSelected(selected)
+	color := p.text
+	if selected {
+		b.Background(p.press)
+		color = p.accent
+	} else if b.Hovered() {
+		b.Background(p.hover)
+	}
+	b.Children(func() {
+		ui.Icon(c, icon).Size(14, 14).Shrink(0).TextColor(color)
+		ui.Text(c, label).FontSize(12).FontWeight(500).TextColor(color).MaxLines(1)
+	}).OnClick(open)
+}
+
 func (a *app) navItem(c *ui.Context, icon *ui.SVG, label string, r route) {
 	p := a.pal
-	selected := a.route.page == r.page && !a.nowPlaying && (r.page != pageBrowse || a.route.id == r.id)
+	selected := (a.route.page == r.page || r.page == pageFusion && a.route.fromLibrary) && !a.nowPlaying && (r.page != pageBrowse || a.route.id == r.id)
 	b := ui.ButtonBase(c.Key(label)).Height(34).PaddingX(10).Gap(10).Radius(8).AlignItems(ui.Center).Justify(ui.Start).FocusRing(false)
 	bg := ui.Transparent
 	switch {
@@ -391,6 +416,38 @@ func (a *app) pageTop(c *ui.Context) {
 	edge.Opacity(edgeShown(edge, a.underTop || edge.Hovered()))
 	ui.Row(c.Key("page-toolbar")).Absolute().Top(0).Left(20).Right(max(24, c.TitleBar().Right+12)).Height(topBar(c)).
 		Gap(8).AlignItems(ui.Center).DragWindow().Children(func() {
+		if a.route.page == pageFusion || a.route.fromLibrary {
+			title := T("Library")
+			if a.route.id != "" {
+				iconButton(c.Key("library-back"), iconBack, 18, a.pal.muted, T("Back to Library")).OnClick(a.back)
+				title = T("Fusion Playlists")
+				if a.route.fromLibrary || a.route.query != "" {
+					title = T("Platform Playlists")
+					if a.route.fromLibrary && a.route.src == "local" {
+						title = T("Local Playlists")
+					}
+				}
+			}
+			ui.Text(c, title).FontSize(15).Bold().Grow(1)
+			if a.route.page == pageFusion && a.route.id == "" {
+				if a.libOf("local") != nil {
+					iconButton(c.Key("library-actions"), iconMore, 16, a.pal.muted, T("More")).Menu(func(m *ui.Menu) {
+						if m.Item(T("New Local Playlist")).Chosen() {
+							a.open(route{page: pageHome, src: "local"})
+							a.newPlaylist(nil)
+						}
+					})
+				}
+				if a.edge.service == nil {
+					label := T("Connect to Shanhai Service")
+					iconButton(c.Key("connect"), iconRefresh, 16, a.pal.muted, label).Tooltip(label).OnClick(a.openEdgeSettings)
+				} else {
+					iconButton(c.Key("refresh-library"), iconRefresh, 16, a.pal.muted, T("Refresh")).
+						Disabled(a.fusion.busy).OnClick(a.refreshFusion)
+				}
+			}
+			return
+		}
 		if len(a.history) > 0 || len(a.forward) > 0 {
 			back := iconButton(c.Key("back"), iconBack, 18, a.pal.muted, T("Back")).Disabled(len(a.history) == 0)
 			if len(a.history) == 0 {
@@ -451,6 +508,8 @@ func (a *app) content(c *ui.Context) {
 		a.resourcePage(c)
 	case pagePlugins:
 		a.pluginsPage(c)
+	case pageFusion:
+		a.fusionPage(c)
 	}
 }
 

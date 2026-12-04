@@ -22,6 +22,6 @@ case "$task_target" in
 esac
 python3 scripts/build-torrent.py
 python3 scripts/build-vlc.py
-go tool mygo build -o "$MB_TASK_TMP/desktop" "$@"
+MYGO_INSPECTOR=1 go tool mygo build -o "$MB_TASK_TMP/desktop" "$@"
 mv "$MB_TASK_TMP/desktop" "$MB_EVIDENCE/output"
 WORKER

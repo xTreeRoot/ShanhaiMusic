@@ -881,7 +881,13 @@ func TestSourceShowsAsItselfAtOnce(t *testing.T) {
 		if _, ok := tt.Find("Daily"); !ok {
 			t.Error("its own page isn't in the sidebar")
 		}
-		if tt.HasText("Sign in to plugin") || tt.HasText("Settings") {
+		settingsButtons := 0
+		for _, control := range tt.AccessAll() {
+			if control.Role == ui.RoleButton && control.Name == T("Settings") {
+				settingsButtons++
+			}
+		}
+		if tt.HasText("Sign in to plugin") || settingsButtons != 1 {
 			t.Error("the account's row says what isn't known yet")
 		}
 	}

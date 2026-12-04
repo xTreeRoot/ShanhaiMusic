@@ -63,7 +63,7 @@ func newNotch(a *app) *notch {
 		Y:             int(n.screenY),
 		Width:         int(n.winW),
 		Height:        int(n.winH),
-		Content:       ui.View(n.view),
+		Content:       a.desktopView(n.view),
 	})
 	// Escape and the like close a panel: this one stays, until the app quits.
 	n.win.OnClose(func(e *mygo.CloseEvent) {

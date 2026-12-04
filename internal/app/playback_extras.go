@@ -7,6 +7,9 @@ import (
 )
 
 func (a *app) updateTrayLyric() {
+	if a.refreshDockPlayback != nil {
+		a.refreshDockPlayback()
+	}
 	if a.menuBar == nil || a.quitting {
 		return
 	}

@@ -79,6 +79,10 @@ func TestEdgeCloudDeleteRequiresConfirmationAndCanBeCancelled(t *testing.T) {
 	a.edge.overview = &edge.Overview{Sessions: 1, Profile: edge.RecordMissing, PluginPreferences: edge.RecordStored, Discovery: edge.RecordStored}
 	tester := ui.NewTester(a.edgeView, 620, 900)
 	settled(tester)
+	if err := tester.Click(T("Preferences and Plugin Data")); err != nil {
+		t.Fatal(err)
+	}
+	settled(tester)
 	if dir := os.Getenv("MM_FRAMES"); dir != "" {
 		saveFrame(t, dir, "desktop-node-cloud.png", tester.Image())
 	}

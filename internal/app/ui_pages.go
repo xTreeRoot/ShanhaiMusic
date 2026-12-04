@@ -292,14 +292,26 @@ func (a *app) playlistPage(c *ui.Context) {
 		return
 	}
 	header := func(c *ui.Context) { a.playlistHeader(c, pl) }
+	tracks := pl.Tracks
+	if a.route.fromLibrary {
+		header = func(c *ui.Context) { a.librarySourceHeader(c, pl) }
+		if a.fusion.detailRoute == a.route && a.fusion.kind != "" {
+			tracks = nil
+			for _, track := range pl.Tracks {
+				if (track.ResourceType == "video") == (a.fusion.kind == "video") {
+					tracks = append(tracks, track)
+				}
+			}
+		}
+	}
 	if !pl.More {
-		a.trackRows(c, pl.Tracks, true, header)
+		a.trackRows(c, tracks, true, header)
 		return
 	}
 	lib := a.library
 	page := paged{more: true, loading: lib.loadingPl[id], err: lib.plErr[id]}
 	next := func() { a.loadPlaylistNext(lib, id, pl) }
-	a.trackRows(c, pl.Tracks, true, header, func(c *ui.Context) { a.pageFoot(c, &page, next) })
+	a.trackRows(c, tracks, true, header, func(c *ui.Context) { a.pageFoot(c, &page, next) })
 	if page.err == "" && a.trackList.AtEnd() {
 		next()
 	}
@@ -348,8 +360,7 @@ func (a *app) playlistHeader(c *ui.Context, pl *music.Playlist) {
 // playButtons are the buttons of a page that play what it lists, in order or
 // shuffled.
 func (a *app) playButtons(c *ui.Context, tracks []music.Track) {
-	p := a.pal
-	if pillButton(c.Key("play"), iconPlay, T("Play"), p.accent, p.onAccent).Clicked() {
+	if a.playbackAction(c.Key("play"), iconPlay, T("Play"), true).Clicked() {
 		if a.pl.Shuffle() {
 			a.pl.ToggleShuffle()
 		}
@@ -359,13 +370,24 @@ func (a *app) playButtons(c *ui.Context, tracks []music.Track) {
 			a.pl.PlayQueue(tracks, firstPlayable(tracks))
 		}
 	}
-	if pillButton(c.Key("shuffle"), iconShuffle, T("Shuffle"), p.hover.Over(p.bg), p.text).Clicked() {
+	if a.playbackAction(c.Key("shuffle"), iconShuffle, T("Shuffle"), false).Clicked() {
 		if trackListResumeKey(a.library, a.route) != "" {
 			a.playCatalogTrack(tracks, -1)
 		} else {
 			a.pl.PlayShuffled(tracks)
 		}
 	}
+}
+
+func (a *app) playbackAction(c *ui.Context, icon *ui.SVG, label string, primary bool) ui.Element {
+	if a.route.fromLibrary {
+		return libraryCoverButton(c, icon, label, primary)
+	}
+	p := a.pal
+	if primary {
+		return pillButton(c, icon, label, p.accent, p.onAccent)
+	}
+	return pillButton(c, icon, label, p.hover.Over(p.bg), p.text)
 }
 
 // likedPage lists the songs the listener likes, loaded a page at a time.

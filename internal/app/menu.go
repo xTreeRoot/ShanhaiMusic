@@ -79,4 +79,8 @@ func (a *app) setMenu() {
 			{Role: mygo.RoleFront, Label: T("Bring All to Front")},
 		}},
 	}))
+	if runtime.GOOS == "darwin" {
+		a.refreshDockPlayback = a.installDockPlayback()
+		a.refreshDockPlayback()
+	}
 }

@@ -303,3 +303,12 @@ func (c *catalog) resolve(ids []string) []music.Track {
 	}
 	return tracks
 }
+
+// TrackByID resolves a reference without accepting filesystem paths from callers.
+func (s *Source) TrackByID(id string) (music.Track, bool) {
+	it := s.cat.Load().byID[id]
+	if it == nil {
+		return music.Track{}, false
+	}
+	return publicTracks([]*item{it})[0], true
+}

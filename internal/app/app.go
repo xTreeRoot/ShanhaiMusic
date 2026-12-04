@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"mygo-music/internal/desktopmcp"
 	"mygo-music/internal/discoveryprefs"
 	"mygo-music/internal/i18n"
 	"mygo-music/internal/local"
@@ -42,6 +43,7 @@ const (
 	pageDiscoveryCollection
 	pagePlugins
 	pageResource
+	pageFusion
 )
 
 type route struct {
@@ -53,9 +55,11 @@ type route struct {
 	id string
 	// query and kind are what a search page searched for. On a section's page
 	// (pageSection), id is the browse page it's of, "" for Home, and query
-	// which of its sections.
-	query string
-	kind  music.SearchKind
+	// which of its sections. On pageFusion, query identifies a linked source
+	// that cannot open its own playlist page.
+	query       string
+	kind        music.SearchKind
+	fromLibrary bool
 }
 
 // app is the state both windows show. Everything in it is read and changed
@@ -68,6 +72,7 @@ type app struct {
 	win                     *mygo.Window
 	notch                   *notch
 	tray                    *mygo.Tray // the icon in the menu bar or notification area, while it shows
+	refreshDockPlayback     func()
 	art                     *artCache
 	pl                      *player.Player
 	pal                     palette
@@ -103,6 +108,7 @@ type app struct {
 	discoveryEditor                     discoveryEditor
 	discoverySyncing                    bool
 	edge                                edgePanel
+	fusion                              fusionPanel
 	// links are the app's links opened before its window was made, macOS
 	// handing over the one it was started with first.
 	links []string
@@ -201,6 +207,10 @@ type app struct {
 
 	settings    settings
 	settingsWin *mygo.Window
+	mcpConfig   desktopmcp.Config
+	mcpEnabled  bool
+	mcpActive   bool
+	mcpFeedback string
 	cacheUsed   int64 // the bytes the song cache takes, -1 until measured
 	updates     bool  // the update plugin is used (useUpdater)
 
@@ -230,6 +240,9 @@ func (a *app) post(fn func()) {
 }
 
 func (a *app) redraw() {
+	if a.refreshDockPlayback != nil {
+		a.refreshDockPlayback()
+	}
 	if a.win != nil {
 		a.win.Invalidate()
 	}
@@ -378,7 +391,7 @@ func (a *app) closeSources() {
 }
 
 // Run runs the app until it quits.
-func Run() error {
+func Run(mcpConfig desktopmcp.Config, mcpActive bool) error {
 	// Opening the app again shows the running one's window: Linux and
 	// Windows would start another, with a second tray icon. Asked before
 	// anything else, so the second one touches no data on its way out.
@@ -394,6 +407,9 @@ func Run() error {
 	}
 	http.DefaultTransport = network.Transport()
 	a := &app{
+		mcpConfig:   mcpConfig,
+		mcpEnabled:  mcpConfig.Enabled(),
+		mcpActive:   mcpActive,
 		signInOver:  new(atomic.Pointer[mygo.Window]),
 		settingText: map[string]*string{},
 		lyricAt:     -1,
@@ -455,12 +471,18 @@ func Run() error {
 			TrafficLightPosition: &mygo.Point{X: 20, Y: 20},
 			Vibrancy:             mygo.VibrancySidebar,
 			BackgroundColor:      "light-dark(#ffffff, #141416)",
-			Content:              ui.View(a.view),
+			Content:              a.desktopView(a.view),
 		})
 		a.restoreSkin()
 		a.setMenu()
 		a.boot()
+		if mcpActive {
+			if err := mcpConfig.StartFusion(edgeContext, a.fusionMCP); err != nil {
+				log.Printf("MCP library: %v", err)
+			}
+		}
 		a.refreshEdgeOverview()
+		a.refreshFusion()
 		// The notch player is macOS's, over its menu bar: elsewhere it would
 		// hang at the top of the screen as a black box.
 		if runtime.GOOS == "darwin" {

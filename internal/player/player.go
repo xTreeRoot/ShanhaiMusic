@@ -445,7 +445,14 @@ func (p *Player) ToggleShuffle() {
 	}
 }
 
-func (p *Player) CycleRepeat() { p.repeat = (p.repeat + 1) % 3 }
+func (p *Player) CycleRepeat() { p.SetRepeat((p.repeat + 1) % 3) }
+
+// SetRepeat selects the repeat mode without changing the current track.
+func (p *Player) SetRepeat(mode RepeatMode) {
+	if mode >= RepeatOff && mode <= RepeatOne {
+		p.repeat = mode
+	}
+}
 
 // Current returns the track playing or loading, or nil.
 func (p *Player) Current() *music.Track { return p.track }

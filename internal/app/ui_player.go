@@ -377,16 +377,18 @@ func (a *app) playerBar(c *ui.Context) {
 	edge := ui.Box(c.Key("bottom-edge")).Absolute().Left(0).Right(0).Bottom(0).Height(playerBarHeight).
 		Material(glass.ScrollEdge{Hard: true, Bottom: true, Background: p.bg})
 	edge.Opacity(edgeShown(edge, a.underBottom))
-	// The controls keep the middle, between sides that share what is left:
-	// narrower, the middle gives up to 140 DIPs, and what plays keeps room
-	// for its cover, some of its title and its heart.
+	// Let the transport shrink before squeezing the track information.
 	controls := float32(3*32 + 2*4) // lyrics, queue and the speaker
-	if a.canMV() {
-		controls += 36
+	video := a.canMV()
+	if video {
+		controls += 33 + 4
 	}
-	ui.Row(c).Absolute().Left(0).Right(0).Bottom(0).Height(playerBarHeight).PaddingX(20).Gap(20).AlignItems(ui.Center).Children(func() {
+	if tr != nil {
+		controls += 2 * (32 + 4) // like and track actions
+	}
+	ui.Row(c).Absolute().Left(0).Right(0).Bottom(0).Height(playerBarHeight).PaddingX(20).Gap(12).AlignItems(ui.Center).Children(func() {
 		// What plays.
-		ui.Row(c).Grow(1).Basis(0).MinWidth(150).Children(func() {
+		ui.Row(c).Grow(1).Basis(0).MinWidth(156).AlignItems(ui.Center).Children(func() {
 			if tr == nil {
 				ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 					ui.Box(c).Size(48, 48).Radius(8).Background(p.hover).Center().Children(func() {
@@ -396,7 +398,8 @@ func (a *app) playerBar(c *ui.Context) {
 				})
 				return
 			}
-			info := ui.ButtonBase(c.Key("info")).Gap(12).AlignItems(ui.Center).FocusRing(false).Shrink(1).MinWidth(0).Label(T("Open Now Playing"))
+			info := ui.ButtonBase(c.Key("info")).Gap(10).AlignItems(ui.Center).FocusRing(false).
+				Grow(1).Basis(0).MinWidth(0).Label(T("Open Now Playing"))
 			hovered := info.Hovered()
 			info.Children(func() {
 				// Now Playing grows out of the cover, which is gone from the
@@ -417,33 +420,37 @@ func (a *app) playerBar(c *ui.Context) {
 						})
 					}
 				})
-				ui.Column(c).Shrink(1).MinWidth(0).Gap(3).Children(func() {
-					ui.Text(c, tr.Name).FontSize(13.5).FontWeight(600).SingleLine()
-					// What it is waiting on shows in place of the artists.
-					var sub string
-					color := p.muted
+				ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(2).Children(func() {
+					ui.Text(c, tr.Name).FontSize(13.5).FontWeight(600).LineHeight(1.15).MaxLines(2).Tooltip(tr.Name)
+					if len(tr.Artists) != 0 {
+						a.artistLinks(c, tr, p.muted, p.text).FontSize(12).SingleLine().Tooltip(tr.ArtistNames())
+					}
+					detail, color := a.playbackSourceName(tr), p.muted
+					var status string
 					switch {
 					case pl.Loading():
-						sub = T("Buffering…")
+						status = T("Buffering…")
 					case pl.Err() != "":
-						sub, color = pl.Err(), p.accent
+						status, color = pl.Err(), p.accent
 					}
-					if sub == "" {
-						a.artistLinks(c, tr, p.muted, p.text).FontSize(12).SingleLine()
-					} else {
-						ui.Text(c, sub).FontSize(12).TextColor(color).SingleLine()
+					if status != "" {
+						if detail != "" {
+							detail += " · "
+						}
+						detail += status
+					}
+					if detail != "" {
+						ui.Text(c, detail).FontSize(11).TextColor(color).SingleLine().Tooltip(detail)
 					}
 				})
 			})
 			if info.Clicked() {
 				a.nowPlaying = true
 			}
-			a.likeButton(c.Key("like"), tr, 16, p.muted).Margin(0, 0, 0, 4).Shrink(0)
-			iconButton(c.Key("more"), iconMore, 16, p.muted, T("Current Track Actions")).Menu(a.songItems(tr, "")).Shrink(0)
 		})
 
 		// Controls over the progress.
-		ui.Column(c).Width(440).Shrink(1).MinWidth(300).Gap(0).AlignItems(ui.Stretch).Children(func() {
+		ui.Column(c).Width(320).Shrink(1).MinWidth(212).Gap(0).AlignItems(ui.Stretch).Children(func() {
 			a.transport(c, p.text, p.muted, p.accent, 18)
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Margin(-4, 0, 0, 0).Children(func() {
 				ui.Text(c, clock(pl.Position())).FontSize(10.5).FontFeatures("tnum").TextColor(p.faint).Width(34).TextAlign(ui.End)
@@ -452,9 +459,13 @@ func (a *app) playerBar(c *ui.Context) {
 			})
 		})
 
-		// Lyrics and volume.
+		// Track actions, lyrics and volume.
 		ui.Row(c).Grow(1).Basis(0).MinWidth(controls).Justify(ui.End).AlignItems(ui.Center).Gap(4).Children(func() {
-			if a.canMV() {
+			if tr != nil {
+				a.likeButton(c.Key("like"), tr, 16, p.muted).Shrink(0)
+				iconButton(c.Key("more"), iconMore, 16, p.muted, T("Current Track Actions")).Menu(a.songItems(tr, "")).Shrink(0)
+			}
+			if video {
 				label := T("Open MV Mini Player")
 				if a.settings.PlaybackMode == playbackVideo {
 					label = T("Video Playback")

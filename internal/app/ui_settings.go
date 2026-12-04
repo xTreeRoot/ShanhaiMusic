@@ -47,7 +47,7 @@ func (a *app) openSettings() {
 		// Windows it stays out of sight until Alt shows it.
 		AutoHideMenuBar: true,
 		BackgroundColor: "light-dark(#f4f4f6, #1c1c1f)",
-		Content:         ui.View(a.settingsView),
+		Content:         a.desktopView(a.settingsView),
 	})
 	a.settingsWin.OnClosed(func() {
 		if !a.installer.main {
@@ -474,6 +474,7 @@ func (a *app) settingsSections(c *ui.Context, p palette) []settingsSection {
 	})
 
 	add("plugins", T("Plugins"), iconPlug, func(row settingsRow, block settingsBlock) { a.sourceSettings(c, row, block, p) })
+	add("mcp", "MCP", iconRadio, func(row settingsRow, block settingsBlock) { a.mcpSettings(c, row, block, p) })
 	add("network", T("Network"), iconRadio, func(row settingsRow, block settingsBlock) { a.networkSettings(c, p, block) })
 
 	// Only on macOS, the one with a notch player.

@@ -386,6 +386,9 @@ func (a *app) moveTrack(lib *library, pid string, tr *music.Track, by int) {
 // listener's playlists, or take it out of pid or move it there, the one it is
 // listed in, if set.
 func (a *app) playlistItems(m *ui.Menu, tr *music.Track, pid string) {
+	if m.Item(T("Add to Fusion Playlist")).Chosen() {
+		a.fusionAddTrack(*tr)
+	}
 	lib := a.trackLib(tr)
 	if lib.signedOut() {
 		return

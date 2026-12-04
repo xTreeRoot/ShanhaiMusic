@@ -101,7 +101,7 @@ func (a *app) openMVWindow(large bool) {
 		MinWidth: 160, MinHeight: 90, StateKey: "mv-player",
 		Frameless: true, CornerRadius: 18, BackgroundColor: "#000000",
 		AlwaysOnTop: true, AutoHideMenuBar: true,
-		Content: ui.View(a.mvView),
+		Content: a.desktopView(a.mvView),
 	}
 	if large {
 		m.hideSidebar, m.detailTab, m.queueAt = false, videoTabQueue, -1
@@ -112,7 +112,7 @@ func (a *app) openMVWindow(large bool) {
 			TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 52,
 			TrafficLightPosition: &mygo.Point{X: 18, Y: 18},
 			BackgroundColor:      "#141416", AutoHideMenuBar: true,
-			Content: ui.View(a.videoWindowView),
+			Content: a.desktopView(a.videoWindowView),
 		}
 	}
 	win := mygo.NewWindow(opts)

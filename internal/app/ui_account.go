@@ -417,33 +417,25 @@ func (a *app) accountRow(c *ui.Context) {
 		})
 		return
 	}
+	if lib.account == nil && !lib.can("signIn") {
+		a.accountOpen = false
+		return
+	}
 	b := ui.ButtonBase(c.Key("account")).Height(40).PaddingX(8).Gap(10).Radius(10).AlignItems(ui.Center).Justify(ui.Start).FocusRing(false)
 	if b.Hovered() || a.accountOpen && lib.account != nil {
 		b.Background(p.hover)
 	}
 	if lib.account == nil {
 		a.accountOpen = false
-		if lib.can("signIn") {
-			label := Tf("Sign in to %s", lib.name())
-			b.Label(label).Children(func() {
-				ui.Box(c).Size(26, 26).Radius(13).Background(p.press).Center().Children(func() {
-					ui.Icon(c, iconUser).Size(14, 14).TextColor(p.muted)
-				})
-				ui.Text(c, label).FontSize(13).FontWeight(500).TextColor(p.muted).SingleLine().Shrink(1).MinWidth(0)
+		label := Tf("Sign in to %s", lib.name())
+		b.Label(label).Children(func() {
+			ui.Box(c).Size(26, 26).Radius(13).Background(p.press).Center().Children(func() {
+				ui.Icon(c, iconUser).Size(14, 14).TextColor(p.muted)
 			})
-			if b.Clicked() {
-				a.promptSignIn(lib)
-			}
-			return
-		}
-		b.Label(T("Settings")).Children(func() {
-			ui.Box(c).Size(26, 26).Center().Children(func() {
-				ui.Icon(c, iconSettings).Size(15, 15).TextColor(p.muted)
-			})
-			ui.Text(c, T("Settings")).FontSize(13).FontWeight(500).TextColor(p.muted)
+			ui.Text(c, label).FontSize(13).FontWeight(500).TextColor(p.muted).SingleLine().Shrink(1).MinWidth(0)
 		})
 		if b.Clicked() {
-			a.openSettings()
+			a.promptSignIn(lib)
 		}
 		return
 	}

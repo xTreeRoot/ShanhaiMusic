@@ -10,20 +10,6 @@ import (
 	"mygo-music/internal/local"
 )
 
-// accountTool gives plugins and the node service the same sidebar treatment.
-func (a *app) accountTool(c *ui.Context, icon *ui.SVG, label string, open func()) {
-	p := a.pal
-	button := ui.ButtonBase(c.Key(label)).Label(label).Height(34).PaddingX(10).Gap(10).Radius(8).AlignItems(ui.Center).Justify(ui.Start)
-	if button.Hovered() {
-		button.Background(p.hover)
-	}
-	button.Children(func() {
-		ui.Icon(c, icon).Size(17, 17).TextColor(p.muted)
-		ui.Text(c, label).FontSize(13.5).FontWeight(500).TextColor(p.text)
-	})
-	button.OnClick(open)
-}
-
 func (a *app) openEdgeSettings() {
 	if a.win == nil {
 		return
@@ -36,7 +22,7 @@ func (a *app) openEdgeSettings() {
 	}
 	a.edge.window = mygo.NewWindow(mygo.WindowOptions{
 		Title: T("Shanhai Service"), Width: 620, Height: 640, MinWidth: 540, MinHeight: 420,
-		StateKey: "shanhai-service", Content: ui.View(a.edgeView),
+		StateKey: "shanhai-service", Content: a.desktopView(a.edgeView),
 	})
 	a.edge.window.OnClosed(func() {
 		panel := &a.edge
@@ -72,8 +58,15 @@ func (a *app) edgeView(c *ui.Context) {
 			}
 		}
 		if authorized {
-			a.edgeDevicesView(c, p)
-			a.edgeCloud(c, p)
+			ui.Row(c.Key("service-tabs")).Gap(8).Children(func() {
+				ui.Button(c.Key("devices"), T("Devices and Backups")).Disabled(!panel.showPreferences).OnClick(func() { panel.showPreferences = false })
+				ui.Button(c.Key("preferences"), T("Preferences and Plugin Data")).Disabled(panel.showPreferences).OnClick(func() { panel.showPreferences = true })
+			})
+			if panel.showPreferences {
+				a.edgeCloud(c, p)
+			} else {
+				a.edgeDevicesView(c, p)
+			}
 		}
 		if !authorized {
 			a.edgeConnectionForm(c, p, connected)
@@ -127,7 +120,7 @@ func (a *app) edgeCloud(c *ui.Context, p palette) {
 			edgeRecordRow(c, p, T("Plugin Preferences"), edgeRecordText(overview.PluginPreferences))
 			edgeRecordRow(c, p, T("Discovery Preferences"), edgeRecordText(overview.Discovery))
 			for _, record := range overview.Records {
-				if record.Platform == "app" && record.Kind == "data" && record.Key != "discovery" && record.Key != "plugins" {
+				if record.Platform == "app" && record.Kind == "data" && record.Key != "discovery" && record.Key != "plugins" && record.Key != "fusion-library" {
 					edgeRecordRow(c, p, record.Key, T("Stored in Cloud"))
 				}
 			}

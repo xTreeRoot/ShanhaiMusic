@@ -51,6 +51,7 @@ type Sync struct {
 	epoch  map[string]uint64
 	serial uint64
 	flush  sync.Mutex
+	fusion sync.Mutex
 }
 
 func OpenSync(client *Client, directory string) (*Sync, error) {
