@@ -16,6 +16,10 @@ import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -24,7 +28,13 @@ import androidx.media3.session.SessionToken
 import androidx.test.platform.app.InstrumentationRegistry
 import com.xtreeroot.mb.MBApplication
 import com.xtreeroot.mb.MainActivity
+import com.xtreeroot.mb.edge.FusionLibrary
+import com.xtreeroot.mb.edge.FusionLink
+import com.xtreeroot.mb.edge.FusionPlaylist
+import com.xtreeroot.mb.edge.FusionRef
+import com.xtreeroot.mb.edge.FusionTrack
 import com.xtreeroot.mb.local.LocalTrack
+import com.xtreeroot.mb.ui.components.MBTheme
 import com.xtreeroot.mb.local.OfflineMediaStore
 import com.xtreeroot.mb.local.OfflineTransfers
 import com.xtreeroot.mb.local.localSourceId
@@ -81,6 +91,7 @@ class LocalLibrarySearchDeviceTest {
                 }
             }
             tap("资料库", "Library")
+            tap("搜索资料库", "Search Library")
             setQuery("Search stays here")
             expectQuery("Search stays here")
             withContext(Dispatchers.Main) { saved.download(testTrack) }
@@ -112,6 +123,7 @@ class LocalLibrarySearchDeviceTest {
         var imported: Track? = null
         try {
             tap("资料库", "Library")
+            tap("搜索资料库", "Search Library")
             setQuery(query)
             val empty = node("没有匹配的本地内容", "No Matching Library Items")
             imported = addTrack("Orbit Fixture Recording", "Fixture Artist", "", "")
@@ -125,6 +137,58 @@ class LocalLibrarySearchDeviceTest {
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
             imported?.let { app.local.delete(it.sourceTrackId) }
+        }
+    }
+
+    @Test fun fusionLibraryOpensFiltersAndShowsAnUnavailableLinkedPlaylist(): Unit = runBlocking {
+        val platform = FusionLink(FusionRef("Fixture Platform", "platform-list"), "Evening Station", count = 3)
+        val list = FusionPlaylist("fused-list", "Coastal Road", listOf(
+            FusionTrack(FusionRef("local", "clip", "other-device"), "Coastline", "Fixture Artist", "audio"),
+            FusionTrack(FusionRef(platform.ref.source, "video"), "Sunset Live", "Fixture Creator", "video")
+        ))
+        val fixture = FusionLibrary(playlists = listOf(list), links = listOf(platform))
+        val track = addTrack("Archive Recording", "Fixture Artist", "", "", artwork = albumArt())
+        val local = app.playlists.create("Archive Mix", listOf(track.id))
+        val activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        try {
+            withContext(Dispatchers.Main) {
+                val factory = viewModelFactory { initializer { SavedLibraryModel(app, app.offline) } }
+                val saved = ViewModelProvider(activity, factory)["fusion-layout", SavedLibraryModel::class.java]
+                val model = FusionLibraryModel(app, null, fixture)
+                activity.setContent {
+                    MBTheme(dark = false) {
+                        Surface(Modifier.fillMaxSize().safeDrawingPadding(), color = librarySurface()) {
+                            LocalLibraryView({ _, _ -> }, { _, _ -> }, saved, fusion = model)
+                        }
+                    }
+                }
+            }
+            node("Archive Mix")
+            node(platform.title)
+            assertNull(find { it.matchesLabel(arrayOf("专辑", "Albums", "最近播放", "Recently Played", "播放缓存", "Playback Cache")) })
+            capture("fusionScreenshot", "android-fusion-library.png")
+            openLocalContent()
+            node("专辑", "Albums")
+            node("最近播放", "Recently Played")
+            instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            tap(list.title)
+            node("源设备文件", "Source device file")
+            node("需要插件", "Plugin required")
+            capture("fusionScreenshot", "android-fusion-playlist.png")
+            tap("视频", "Videos")
+            withTimeout(5_000) {
+                while (find { it.text?.toString() == "Coastline" } != null) delay(50)
+            }
+            node("Sunset Live")
+            capture("fusionScreenshot", "android-fusion-video-filter.png")
+            instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            tap(platform.title)
+            node("此插件尚未安装或已停用")
+        } finally {
+            withContext(Dispatchers.Main) { activity.finish() }
+            app.playlists.delete(local)
+            app.local.delete(track.sourceTrackId)
         }
     }
 
@@ -154,6 +218,8 @@ class LocalLibrarySearchDeviceTest {
             val id = app.playlists.playlists.value.single { it.name == initial }.id
             playlistId = id
             tap(initial)
+            node("歌单条目", "Playlist Items")
+            capture("libraryHomeScreenshot", "android-local-playlist.png")
             node("歌单暂无歌曲", "This Playlist Is Empty")
             tap("添加歌曲", "Add Songs")
             tap(track.title)
@@ -180,8 +246,13 @@ class LocalLibrarySearchDeviceTest {
             }
             capture("playlistResumeScreenshot", "android-playlist-resume.png")
             withContext(Dispatchers.Main) { player.pause(); player.clearMediaItems() }
-            tap("返回资料库", "Back to Library")
-            node("我的歌单", "My Playlists")
+            node("返回资料库", "Back to Library")
+            automation.executeShellCommand("input keyevent KEYCODE_BACK").let {
+                ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() }
+            }
+            node("本机歌单", "Local Playlists")
+            capture("libraryHomeScreenshot", "android-library-home-playlists.png")
+            tap(initial)
             tap("操作歌单 $initial", "Playlist Actions $initial")
             tap("重命名歌单", "Rename Playlist")
             node("保存", "Save")
@@ -189,7 +260,6 @@ class LocalLibrarySearchDeviceTest {
             expectQuery(renamed)
             tap("保存", "Save")
             node(renamed)
-            capture("libraryHomeScreenshot", "android-library-home-playlists.png")
             tap("操作歌单 $renamed", "Playlist Actions $renamed")
             tap("删除歌单", "Delete Playlist")
             tap("取消", "Cancel")
@@ -235,6 +305,7 @@ class LocalLibrarySearchDeviceTest {
             activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             tap("资料库", "Library")
+            openLocalContent()
             tap("播放 ${downloaded.title}", "Play ${downloaded.title}")
             withTimeout(8_000) {
                 while (!withContext(Dispatchers.Main) {
@@ -262,6 +333,72 @@ class LocalLibrarySearchDeviceTest {
         }
     }
 
+    @Test fun swipingTheMiniPlayerLeftStopsPlaybackAndReselectingShowsItAgain(): Unit = runBlocking {
+        val track = addTrack("Mini Player Fixture", "Fixture Artist", "", "", addedAt = System.currentTimeMillis(), seconds = 30)
+        val future = withContext(Dispatchers.Main) {
+            MediaController.Builder(app, SessionToken(app, ComponentName(app, PlaybackService::class.java))).buildAsync()
+        }
+        var activity: MainActivity? = null
+        try {
+            val player = withContext(Dispatchers.IO) { future.get(10, TimeUnit.SECONDS) }
+            activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+            tap("资料库", "Library")
+            openLocalContent()
+            fun isMiniPlayer(item: AccessibilityNodeInfo) = item.actionList.any { action ->
+                action.label?.toString() in listOf("停止播放", "Stop Playback")
+            }
+            suspend fun startPlayback() {
+                tap("播放 ${track.title}", "Play ${track.title}")
+                withTimeout(8_000) {
+                    while (!withContext(Dispatchers.Main) { player.currentMediaItem?.mediaId == track.id && player.isPlaying }) delay(50)
+                }
+                tap("关闭播放器", "Close Player")
+                withTimeout(5_000) {
+                    while (find { it.matchesLabel(arrayOf("关闭播放器", "Close Player")) } != null) delay(50)
+                }
+            }
+            suspend fun drag(from: Float, to: Float) {
+                val mini = Rect().also(await("Mini player before dragging from $from", ::isMiniPlayer)::getBoundsInScreen)
+                val window = Rect().also(checkNotNull(automation.rootInActiveWindow)::getBoundsInScreen)
+                val start = window.left + (window.width() * from).toInt()
+                val end = window.left + (window.width() * to).toInt()
+                automation.executeShellCommand("input swipe $start ${mini.centerY()} $end ${mini.centerY()} 300")
+                    .let { ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
+            }
+            startPlayback()
+            capture("miniPlayerSwipeScreenshot", "android-mini-player-before-swipe.png")
+            drag(.52f, .44f)
+            drag(.28f, .78f)
+            withContext(Dispatchers.Main) { assertTrue(player.isPlaying) }
+            drag(.68f, .18f)
+            val stopped = withTimeoutOrNull(5_000) {
+                while (find(::isMiniPlayer) != null || withContext(Dispatchers.Main) { player.isPlaying || player.mediaItemCount != 0 }) delay(50)
+                true
+            }
+            if (stopped != true) {
+                val playback = withContext(Dispatchers.Main) { "playing=${player.isPlaying}, queue=${player.mediaItemCount}" }
+                error("Left swipe did not close the mini player: $playback, mini=${find(::isMiniPlayer) != null}")
+            }
+            capture("miniPlayerSwipeScreenshot", "android-mini-player-dismissed.png")
+            startPlayback()
+            await("Mini player after reselecting", ::isMiniPlayer)
+            capture("miniPlayerSwipeScreenshot", "android-mini-player-reselected.png")
+        } catch (failure: Throwable) {
+            runCatching { capture("miniPlayerSwipeScreenshot", "android-mini-player-swipe-failed.png") }
+            throw failure
+        } finally {
+            withContext(Dispatchers.Main) {
+                if (future.isDone) runCatching { future.get() }.getOrNull()?.let { player ->
+                    if (player.currentMediaItem?.mediaId == track.id) { player.pause(); player.clearMediaItems() }
+                }
+                MediaController.releaseFuture(future)
+                activity?.finish()
+            }
+            app.local.delete(track.sourceTrackId)
+        }
+    }
+
     @Test fun oneQueryFindsFourResultTypesAndKeepsResultsWhenReturningFromDetails() = runBlocking {
         val tracks = mutableListOf<Track>()
         var playlist: String? = null
@@ -273,6 +410,7 @@ class LocalLibrarySearchDeviceTest {
             activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             tap("资料库", "Library")
+            tap("搜索资料库", "Search Library")
             setQuery("Harbor")
             node("Harbor Overture")
             node("Harbor Sessions")
@@ -306,6 +444,7 @@ class LocalLibrarySearchDeviceTest {
             node("没有匹配的本地内容", "No Matching Library Items")
             tap("清空搜索", "Clear Search")
             expectQuery("")
+            openLocalContent()
             tap("作者", "Artists")
             node("Mountain Artist")
             tap("返回资料库", "Back to Library")
@@ -332,6 +471,7 @@ class LocalLibrarySearchDeviceTest {
             activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             tap("资料库", "Library")
+            openLocalContent()
             tap("专辑", "Albums")
             tap(album)
             node("3 首", "3 songs")
@@ -392,6 +532,7 @@ class LocalLibrarySearchDeviceTest {
             activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             tap("资料库", "Library")
+            openLocalContent()
             tap("专辑", "Albums")
             tap(album)
             tap(first.title)
@@ -457,6 +598,7 @@ class LocalLibrarySearchDeviceTest {
             activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             tap("资料库", "Library")
+            openLocalContent()
             tap("专辑", "Albums")
             tap(album)
             longPress(track.title)
@@ -498,6 +640,7 @@ class LocalLibrarySearchDeviceTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             instrumentation.addMonitor(monitor)
             tap("资料库", "Library")
+            tap("搜索资料库", "Search Library")
             setQuery(track.title)
             longPress(track.title)
             tap("分享音频", "Share Audio")
@@ -638,6 +781,11 @@ class LocalLibrarySearchDeviceTest {
         node(*labels)
         val node = await("Enabled ${labels.joinToString()}") { it.matchesLabel(labels) && clickable(it) != null }
         assertEquals("Expected to tap ${labels.joinToString()}", true, clickable(node)?.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+    }
+
+    private suspend fun openLocalContent() {
+        tap("添加到资料库", "Add to Library")
+        tap("本机内容", "Local Content")
     }
 
     private suspend fun searchField(): AccessibilityNodeInfo {

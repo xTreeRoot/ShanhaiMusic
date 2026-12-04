@@ -107,7 +107,8 @@ class UnifiedSearchDeviceTest {
             screenshot("android-search-results.png")
             tap("Actions for First music"); tap("Save to Library")
             withTimeout(5_000) { while (app.resourceBookmarks.tracks.value.none { it.title == "First music" }) delay(25) }
-            tap("Library"); await("Saved Resources"); await("First music")
+            tap("Library"); tap("Add to Library"); tap("Local Content")
+            await("Saved Resources"); await("First music")
             assertEquals("music", app.resourceBookmarks.tracks.value.first { it.title == "First music" }.resourceType)
         }
     }

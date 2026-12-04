@@ -305,6 +305,16 @@ internal class PluginSource(
         runtime.catalogCache.invalidate()
     }
 
+    suspend fun fusionPlaylistPage(id: String, offset: Int): Pair<List<Track>, Int?> {
+        val value = catalogInvoke("playlist", JSONObject().put("id", id).put("offset", offset)) as? JSONObject
+            ?: throw PluginException("平台歌单响应无效")
+        val rows = value.optJSONArray("tracks") ?: throw PluginException("平台歌单曲目无效")
+        val tracks = tracks(rows).map { if (value.optString("trackLayout") == "videos") it.copy(resourceType = "video") else it }
+        val next = if (value.optBoolean("more")) value.catalogNextOffset(offset, rows.length())
+            ?: throw PluginException("平台歌单分页无效") else null
+        return tracks to next
+    }
+
     suspend fun writablePlaylists(): List<PluginEntity> {
         if (!runtime.supports("playlists") || !runtime.supports("addToPlaylist")) throw PluginException("此插件尚未提供平台歌单写入接口")
         if (account() == null) throw PluginException("请先登录当前插件的平台账号")

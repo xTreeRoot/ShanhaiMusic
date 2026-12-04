@@ -36,8 +36,11 @@ class GroupedSettingsDeviceTest {
         val screen = instrumentation.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
         try {
             tap("资料库", "Library")
+            tap("添加到资料库", "Add to Library")
+            tap("本机内容", "Local Content")
             node("歌曲", "Songs")
             capture("android-library-grouped-light.png")
+            tap("我的", "Me")
             tap("设置", "Settings")
             node("检查版本", "App Updates")
             capture("android-settings-grouped-light.png")
@@ -64,6 +67,7 @@ class GroupedSettingsDeviceTest {
             node("代理域名", "Proxy Domains")
             tap("返回设置", "Back to Settings")
             tap("完成", "Done")
+            tap("资料库", "Library")
             tap("歌曲", "Songs")
             tap("返回资料库", "Back to Library")
             capture("android-library-grouped-dark.png")

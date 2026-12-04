@@ -50,6 +50,7 @@ internal fun NodeSettingsView(app: MBApplication, sourceNames: Map<String, Strin
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<NodeFailure?>(null) }
     var invalidAddress by remember { mutableStateOf(false) }
+    var showPreferences by remember(binding) { mutableStateOf(false) }
     var expanded by remember(binding) { mutableStateOf<String?>(null) }
     var publishing by remember(binding) { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
@@ -93,7 +94,7 @@ internal fun NodeSettingsView(app: MBApplication, sourceNames: Map<String, Strin
         }
     }
     Scaffold(containerColor = surface, topBar = {
-        MBTopAppBar(title = {}, actions = {
+        MBTopAppBar(title = { Text(mb("山海服务", "Shanhai Service")) }, actions = {
             TextButton(onClick = close) { Text(mb("完成", "Done")) }
         })
     }) { padding ->
@@ -105,14 +106,20 @@ internal fun NodeSettingsView(app: MBApplication, sourceNames: Map<String, Strin
                     onClick = { app.settings.setNodeBinding(null); password = ""; error = null; feedback = "unlinked" })
             }
             if (valid) {
-                binding?.let { node -> key(node) { DeviceSettingsSection(app, node, sourceNames, accounts, openAccount) } }
+                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!showPreferences, { showPreferences = false }, { Text(mb("设备与备份", "Devices & Backups")) })
+                    FilterChip(showPreferences, { showPreferences = true }, { Text(mb("偏好与插件资料", "Preferences & Plugin Data")) })
+                }
+                if (!showPreferences) {
+                    binding?.let { node -> key(node) { DeviceSettingsSection(app, node, sourceNames, accounts, openAccount) } }
+                } else {
                 fun stateOf(id: String, key: String): Boolean? = records?.any { it.platform == id && it.key == key && it.kind == "data" }
                 MBGroupedSection(mb("应用偏好", "App preferences")) {
                     MBFormRow(mb("插件偏好", "Plugin preferences"), detail = cloudStored(stateOf("app", "plugins")))
                     MBFormDivider()
                     MBFormRow(mb("发现栏目偏好", "Discovery preferences"), detail = cloudStored(stateOf("app", "discovery")))
                     MBFormDivider()
-                    records.orEmpty().filter { it.platform == "app" && it.kind == "data" && it.key !in setOf("plugins", "discovery") }.forEach {
+                    records.orEmpty().filter { it.platform == "app" && it.kind == "data" && it.key !in setOf("plugins", "discovery", "fusion-library") }.forEach {
                         MBFormRow(it.key.orEmpty(), detail = cloudStored(true))
                         MBFormDivider()
                     }
@@ -173,6 +180,7 @@ internal fun NodeSettingsView(app: MBApplication, sourceNames: Map<String, Strin
                         }
                         MBFormDivider()
                     } }
+                }
                 }
             }
             if (!valid) {

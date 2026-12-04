@@ -57,6 +57,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
@@ -268,6 +269,14 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
         val user by account.account.collectAsStateWithLifecycle()
         val pluginUser by pluginAccount.account.collectAsStateWithLifecycle()
         val nodeBinding by settings.nodeBinding.collectAsStateWithLifecycle()
+        val fusionLibrary = remember(nodeBinding) { FusionLibraryModel(app, nodeBinding) }
+        var fusionTrack by remember(nodeBinding) { mutableStateOf<com.xtreeroot.mb.music.Track?>(null) }
+        LaunchedEffect(fusionLibrary, tab, showService) {
+            if (tab == Tab.Library && !showService && nodeBinding != null) fusionLibrary.run { fusionLibrary.update() }
+        }
+        LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+            if (tab == Tab.Library && nodeBinding != null) scope.launch { fusionLibrary.run { fusionLibrary.update() } }
+        }
         val accountSource = activeSource as? AccountSource
         val selectedAccount = pluginAccount
         val visibleAccount = pluginUser
@@ -422,39 +431,41 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
             val atRoot = page == null && category == null && accountRoute == null && creatorRoute == null
             val discoverRoot = atRoot && tab == Tab.Discover
             Scaffold(
-                containerColor = surface,
+                containerColor = if (atRoot && tab == Tab.Library && surface != Color.Transparent) librarySurface() else surface,
                 contentColor = MaterialTheme.colorScheme.onBackground,
                 topBar = {
-                    val title = if (creatorRoute != null) creatorPage.value.title ?: creatorRoute.title()
-                        else if (page != null && pluginSource != null) catalogTitle(page, pluginSource)
-                        else category?.title() ?: accountRoute?.let { libraryPage.value.title ?: it.title() } ?: mb(tab.chinese, tab.english)
-                    TopAppBar(title = {
-                        if (!atRoot) Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        else if (discoverRoot && sourceId != null) MusicTabs(sourceNames, sourceId, discoveryPagePosition, switchSource)
-                    },
-                        largeTitle = false, expandedHeight = if (atRoot) 48.dp else 64.dp,
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = surface),
-                        navigationIcon = {
-                        if (!atRoot) IconButton(onClick = back) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, mb("返回", "Back"))
-                        }
-                    }, actions = {
-                        if (atRoot && tab == Tab.Account && sourceId != null) {
-                            SourceSwitcher(sourceNames, sourceId, switchSource)
-                        }
-                        if (creatorRoute == null && tab == Tab.Discover) {
-                            BrowsingModeSwitcher(preferences.playbackMode, compact = discoverRoot, choose = { mode ->
-                                choosePlaybackMode(mode)
-                                modeNotice = if (mode == PlaybackMode.Music) (if (english) "Music Mode" else "听歌模式") else (if (english) "Video Mode" else "视频模式")
-                            })
-                        }
-                        if (discoverRoot) {
-                            if (playback.current == null) DiscoverMore(refresh.takeIf { sourceId != null }, settings = { showSettings = true })
-                        } else if (creatorRoute == null) {
-                            if (page is CatalogDestination.Content) TextButton(onClick = refresh) { Text(mb("刷新", "Refresh")) }
-                            IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, mb("设置", "Settings")) }
-                        }
-                    })
+                    if (!atRoot || tab != Tab.Library) {
+                        val title = if (creatorRoute != null) creatorPage.value.title ?: creatorRoute.title()
+                            else if (page != null && pluginSource != null) catalogTitle(page, pluginSource)
+                            else category?.title() ?: accountRoute?.let { libraryPage.value.title ?: it.title() } ?: mb(tab.chinese, tab.english)
+                        TopAppBar(title = {
+                            if (!atRoot) Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            else if (discoverRoot && sourceId != null) MusicTabs(sourceNames, sourceId, discoveryPagePosition, switchSource)
+                        },
+                            largeTitle = false, expandedHeight = if (atRoot) 48.dp else 64.dp,
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = surface),
+                            navigationIcon = {
+                            if (!atRoot) IconButton(onClick = back) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, mb("返回", "Back"))
+                            }
+                        }, actions = {
+                            if (atRoot && tab == Tab.Account && sourceId != null) {
+                                SourceSwitcher(sourceNames, sourceId, switchSource)
+                            }
+                            if (creatorRoute == null && tab == Tab.Discover) {
+                                BrowsingModeSwitcher(preferences.playbackMode, compact = discoverRoot, choose = { mode ->
+                                    choosePlaybackMode(mode)
+                                    modeNotice = if (mode == PlaybackMode.Music) (if (english) "Music Mode" else "听歌模式") else (if (english) "Video Mode" else "视频模式")
+                                })
+                            }
+                            if (discoverRoot) {
+                                if (playback.current == null) DiscoverMore(refresh.takeIf { sourceId != null }, settings = { showSettings = true })
+                            } else if (creatorRoute == null) {
+                                if (page is CatalogDestination.Content) TextButton(onClick = refresh) { Text(mb("刷新", "Refresh")) }
+                                IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, mb("设置", "Settings")) }
+                            }
+                        })
+                    }
                 },
                 bottomBar = {
                     if (backgroundState.preview != null) BackgroundPreviewControls(backgroundState, background::setPreviewOpacity,
@@ -463,7 +474,13 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
                         playback.connectionIssue?.let { PlaybackConnectionNotice(it, player::retry) }
                         if (playback.current != null) {
                             MiniPlayer(playback, open = { showPlayer = true }, toggle = player::toggle,
-                                queue = { showQueue = true }, coverBounds = { miniCover = it })
+                                queue = { showQueue = true }, dismiss = {
+                                    showPlayer = false
+                                    showQueue = false
+                                    showVideo = false
+                                    floatingVideo = false
+                                    player.clear()
+                                }, coverBounds = { miniCover = it })
                         }
                         if (!isWide) MusicNavigation {
                             Tab.entries.forEach { item ->
@@ -506,7 +523,10 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
                                                         choosePlaybackMode(if (track.resourceType == "video") PlaybackMode.Video else PlaybackMode.Music)
                                                         player.play(tracks, track, pages = pages)
                                                     })
-                                                Tab.Library -> LocalLibraryView(select, selectGroup, saved)
+                                                Tab.Library -> LocalLibraryView({ tracks, track ->
+                                                    choosePlaybackMode(if (track.resourceType == "video") PlaybackMode.Video else PlaybackMode.Music)
+                                                    select(tracks, track)
+                                                }, selectGroup, saved, fusion = fusionLibrary, connect = { showService = true })
                                                 Tab.Account -> if (pluginSource != null) PluginPersonalContent(pluginSource, catalog, pluginAccount, pluginUser,
                                                     openSettings = { showSettings = true }, openPlugins = { showPlugins = true }, openService = { showService = true })
                                                 else Column { AccountTools({ showSettings = true }, { showPlugins = true }, { showService = true }); EmptyMessage(mb("请安装并启用插件", "Install and enable a plugin")) }
@@ -563,6 +583,9 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
                 PluginWebLinkView(link) { app.closePluginWebLink(link.id) }
             } else if (pluginSource != null && pluginUser.signingIn) SignInDialog(pluginUser, pluginAccount)
         }
+        fusionTrack?.let { track ->
+            FusionTrackPicker(fusionLibrary, track, track.sourceId == com.xtreeroot.mb.local.localSourceId) { fusionTrack = null }
+        }
         if (showQueue) QueueSheet(player, playback, close = { showQueue = false })
         actionTrack?.let { metadata ->
             val track = JSONObject(metadata).toTrackMetadata()
@@ -582,7 +605,11 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
                         } catch (cancelled: CancellationException) { throw cancelled }
                         catch (failure: Exception) { exportTrack = null; saved.report(failure) }
                     }
-                }, creator = showArtist.takeIf { track.sourceId == sourceId && app.playbackSource(track.sourceId) is LibrarySource })
+                }, creator = showArtist.takeIf { track.sourceId == sourceId && app.playbackSource(track.sourceId) is LibrarySource },
+                addToFusion = {
+                    actionTrack = null
+                    if (nodeBinding == null) showService = true else fusionTrack = track
+                })
         }
         modeNotice?.let { message -> androidx.compose.ui.window.Popup(alignment = Alignment.Center) {
             androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), shadowElevation = 4.dp,

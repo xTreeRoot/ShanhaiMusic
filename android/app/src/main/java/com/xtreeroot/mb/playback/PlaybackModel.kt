@@ -377,7 +377,10 @@ internal class PlaybackModel(application: Application) : AndroidViewModel(applic
     fun clear() {
         pendingRequest = null
         contentSelection = null
-        controller?.clearMediaItems()
+        controller?.run {
+            pause()
+            clearMediaItems()
+        }
     }
     fun seekCurrent(selection: PlaybackState, positionMs: Long) {
         val player = controller ?: return

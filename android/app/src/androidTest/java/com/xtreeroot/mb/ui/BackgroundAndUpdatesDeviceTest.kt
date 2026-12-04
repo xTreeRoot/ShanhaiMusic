@@ -70,7 +70,7 @@ class BackgroundAndUpdatesDeviceTest {
    assertEquals(style,SettingsStore(app).values.value.backgroundStyle)
    assertTrue(result.sameAs(checkNotNull(app.appearanceBackground.load())))
    tap("Search");awaitNode("Search songs or videos");capture("android-background-search")
-   tap("Library");awaitNode("Search Songs, Albums, Artists, Playlists");capture("android-background-library")
+   tap("Library");awaitNode("Local Playlists");capture("android-background-library")
    tap("Me");awaitNode("Install and enable a plugin");capture("android-background-account")
    tap("Settings");awaitNode("Video Windows");capture("android-background-settings")
    tap("Done")
@@ -86,7 +86,7 @@ class BackgroundAndUpdatesDeviceTest {
     tap("Close Player")
     await("player dismissed") {find("Close Player")==null}
     app.settings.update {it.copy(appearance=com.xtreeroot.mb.preferences.AppAppearance.Dark)}
-    tap("Library");awaitNode("Search Songs, Albums, Artists, Playlists");capture("android-background-library-dark")
+    tap("Library");awaitNode("Local Playlists");capture("android-background-library-dark")
     tap("Me");awaitNode("Install and enable a plugin");tap("Settings");awaitNode("Dark");capture("android-background-settings-dark")
    } finally {withContext(Dispatchers.Main) {player.clear()};app.local.delete(local.track.sourceTrackId);audio.delete()}
   }finally {

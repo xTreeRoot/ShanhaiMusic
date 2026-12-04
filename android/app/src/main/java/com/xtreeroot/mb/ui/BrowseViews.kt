@@ -347,9 +347,9 @@ internal fun Artwork(track: Track, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun Artwork(address: String?, headers: Map<String, String>, modifier: Modifier = Modifier) {
+internal fun Artwork(address: String?, headers: Map<String, String>, modifier: Modifier = Modifier, shape: RoundedCornerShape = RoundedCornerShape(8.dp)) {
     val context = LocalContext.current
-    Box(modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+    Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center) {
         Icon(painterResource(R.drawable.ic_music_note), null, Modifier.size(24.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant)

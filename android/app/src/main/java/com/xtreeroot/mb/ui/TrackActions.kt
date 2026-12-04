@@ -65,7 +65,7 @@ internal fun TrackActionsButton(track: Track, modifier: Modifier = Modifier, onA
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TrackActions(track: Track, saved: SavedLibraryModel, connected: Boolean, close: () -> Unit,
-                          enqueue: (Boolean) -> Unit, shareAudio: () -> Unit, export: () -> Unit, creator: ((String) -> Unit)?) {
+                          enqueue: (Boolean) -> Unit, shareAudio: () -> Unit, export: () -> Unit, creator: ((String) -> Unit)?, addToFusion: (() -> Unit)? = null) {
     val context = LocalContext.current
     val offline by saved.offline.collectAsStateWithLifecycle()
     val transfers by saved.transfers.collectAsStateWithLifecycle()
@@ -105,6 +105,7 @@ internal fun TrackActions(track: Track, saved: SavedLibraryModel, connected: Boo
                 TrackAction(mb("加入播放队列", "Add to Queue"), connected) { enqueue(false); close() }
                 TrackAction(mb("下一首播放", "Play Next"), connected) { enqueue(true); close() }
                 PlatformPlaylistAction(track)
+                addToFusion?.let { TrackAction(mb("加入融合歌单", "Add to Fusion Playlist"), action = it) }
                 if (offlineAvailable) {
                     val activity by saved.activity.collectAsStateWithLifecycle()
                     val liked = (activity[track.id]?.likedAt ?: 0L) > 0

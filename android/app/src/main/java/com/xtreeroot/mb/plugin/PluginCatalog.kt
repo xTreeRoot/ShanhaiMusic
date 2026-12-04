@@ -32,7 +32,7 @@ internal data class PluginImage(val url: String, val headers: Map<String, String
 
 internal data class PluginEntity(val kind: PluginEntityKind, val id: String, val title: String,
                                  val subtitle: String = "", val image: PluginImage? = null,
-                                 val saved: Boolean = false, val owned: Boolean = false, val fixed: Boolean = false, val addable: Boolean = false, val removable: Boolean = false) {
+                                 val saved: Boolean = false, val owned: Boolean = false, val fixed: Boolean = false, val addable: Boolean = false, val removable: Boolean = false, val trackCount: Int = 0) {
     val canRemoveTracks: Boolean get() = kind == PluginEntityKind.Playlist && owned && (!fixed || removable)
     val editable: Boolean get() = kind == PluginEntityKind.Playlist && owned && !fixed
     val saveMethod: String? get() = when (kind) {
@@ -208,7 +208,8 @@ internal class PluginCatalog(
                 ?: entity.list("artists").objects().mapNotNull { it.text("name") }.joinToString(", ")
             PluginEntity(kind, id, pluginPlainTitle(title), pluginPlainTitle(subtitle), readImage(entity.text("imageUrl")),
                 entity.optBoolean("saved") || entity.optBoolean("following") || entity.optBoolean("subscribed"),
-                entity.optBoolean("mine"), entity.optBoolean("fixed"), entity.optBoolean("addable"), entity.optBoolean("removable"))
+                entity.optBoolean("mine"), entity.optBoolean("fixed"), entity.optBoolean("addable"), entity.optBoolean("removable"),
+                entity.optInt("trackCount").coerceAtLeast(0))
         } }
         val links = value.list("links").objects().mapNotNull { link ->
             val title = link.text("title") ?: return@mapNotNull null
@@ -216,8 +217,11 @@ internal class PluginCatalog(
             PluginCatalogLink(title, link.text("subtitle").orEmpty(), PluginCatalogRequest.Browse(page, title), readImage(link.text("imageUrl")))
         }
         val more = value.text("morePage")?.let { PluginCatalogLink("", "", PluginCatalogRequest.Browse(it, "")) }
-        return PluginCatalogSection(value.text("title").orEmpty(), readTracks(value.list("tracks")), entities,
-            links, more, value.text("empty").orEmpty(), value.text("trackLayout") == "videos")
+        val videos = value.text("trackLayout") == "videos"
+        val tracks = readTracks(value.list("tracks"))
+        return PluginCatalogSection(value.text("title").orEmpty(),
+            if (videos) tracks.map { it.copy(resourceType = "video") } else tracks, entities,
+            links, more, value.text("empty").orEmpty(), videos)
     }
 
     /** 显式刷新同时绕过宿主缓存并告知插件，避免插件自己的首屏快照被当成新数据。 */

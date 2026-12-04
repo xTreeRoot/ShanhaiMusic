@@ -24,7 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import com.xtreeroot.mb.ui.components.MBAlertDialog as AlertDialog
@@ -48,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.xtreeroot.mb.R
 import com.xtreeroot.mb.local.LocalPlaylist
 import com.xtreeroot.mb.local.LocalMusicIndex
 import com.xtreeroot.mb.local.OfflineMediaStore
@@ -215,6 +220,8 @@ internal fun PlaylistsPage(saved: SavedLibraryModel, library: LocalMusicIndex,
     var query by rememberSaveable { mutableStateOf("") }
     var trackQuery by rememberSaveable(selected) { mutableStateOf("") }
     var sorting by rememberSaveable(selected) { mutableStateOf(false) }
+    var showTrackSearch by rememberSaveable(selected) { mutableStateOf(false) }
+    var itemKind by rememberSaveable(selected) { mutableStateOf(LibraryItemKind.All) }
     val current = playlists.firstOrNull { it.id == selected }
     val actions = LocalTrackActions.current
     fun closePlaylist() { if (initialPlaylistId == null) selected = null else back() }
@@ -223,7 +230,7 @@ internal fun PlaylistsPage(saved: SavedLibraryModel, library: LocalMusicIndex,
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 LibraryPageHeader(mb("本地歌单", "Local Playlists"), back) {
-                    TextButton(onClick = { create = true }) { Text(mb("新建歌单", "New Playlist")) }
+                    LibraryActionIcon(mb("新建歌单", "New Playlist"), rememberVectorPainter(Icons.Default.Add)) { create = true }
                 }
             }
             item {
@@ -240,17 +247,42 @@ internal fun PlaylistsPage(saved: SavedLibraryModel, library: LocalMusicIndex,
         val tracks = current.trackIds.mapNotNull(available::get)
         val resumeKey = "local/" + current.id
         val playlistPlayback = LocalPlaylistPlayback.current
-        val matching = library.filter(tracks, trackQuery)
-        val canSort = trackQuery.isBlank() && tracks.size > 1
+        val matching = library.filter(tracks.filter { itemKind.includes(it.isLibraryVideo) }, trackQuery)
+        val canSort = trackQuery.isBlank() && itemKind == LibraryItemKind.All && tracks.size > 1
+        val first = matching.firstOrNull { !it.isUnavailable }
+        fun playPlaylist(shuffle: Boolean) {
+            val track = first ?: return
+            if (playlistPlayback == null) playGroup(matching, shuffle)
+            else playlistPlayback(resumeKey, matching, track, null, 0, shuffle)
+        }
         val editing = canSort && sorting
         ReorderList(matching, Track::id, editing, { from, to -> saved.reorder(current.id, from, to, matching.map(Track::id)) },
             Modifier.fillMaxSize(), revealKey = current.id, revealTrackID = LocalMarkedTrack.current?.id, header = {
                 Column {
-                    LibraryPageHeader(null, back = ::closePlaylist) {
-                        if (canSort) TextButton(onClick = { sorting = !sorting }) {
-                            Text(if (editing) mb("完成排序", "Done Sorting") else mb("排序", "Sort"))
+                    LibraryPageHeader(mb("本机歌单", "Local Playlists"), back = ::closePlaylist)
+                    val artwork = tracks.firstOrNull { it.artworkUrl != null }
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        LibraryPlaylistBanner(current.name, libraryItemCount(tracks.size) + " · " + mb("本机文件", "On this device"),
+                            artwork?.artworkUrl, artwork?.artworkHeaders.orEmpty()) {
+                            if (matching.isNotEmpty()) {
+                                LibraryActionIcon(mb("播放全部", "Play All"), rememberVectorPainter(Icons.Default.PlayArrow),
+                                    LibraryActionTone.PrimaryCover, enabled = first != null) { playPlaylist(false) }
+                                LibraryActionIcon(mb("随机播放", "Shuffle Play"), painterResource(R.drawable.ic_shuffle),
+                                    LibraryActionTone.Cover, enabled = first != null) { playPlaylist(true) }
+                            }
+                            LibraryActionIcon(mb("添加歌曲", "Add Songs"), rememberVectorPainter(Icons.Default.Add),
+                                if (matching.isEmpty()) LibraryActionTone.PrimaryCover else LibraryActionTone.Cover) { chooseTracks = true }
+                            LibraryMoreMenu(mb("操作歌单 ${current.name}", "Playlist Actions ${current.name}"), banner = true) { close ->
+                                DropdownMenuItem(text = { Text(mb("重命名歌单", "Rename Playlist")) }, onClick = { close(); rename = true })
+                                DropdownMenuItem(text = { Text(mb("删除歌单", "Delete Playlist")) }, onClick = { close(); delete = true })
+                                DropdownMenuItem(text = { Text(mb("在此页面搜索", "Search This Page")) }, onClick = {
+                                    close(); showTrackSearch = !showTrackSearch; if (!showTrackSearch) trackQuery = ""
+                                })
+                                if (canSort) DropdownMenuItem(text = { Text(if (editing) mb("完成排序", "Done Sorting") else mb("排序", "Sort")) },
+                                    onClick = { close(); sorting = !sorting })
+                            }
                         }
-                        PlaylistMenu(current, { rename = true }, { delete = true })
+                        LibraryItemsHeading(itemKind) { itemKind = it; sorting = false }
                     }
                     PlaylistResumeRow(resumeKey) { saved ->
                         val track = tracks.firstOrNull { it.id == saved.trackID && !it.isUnavailable } ?: return@PlaylistResumeRow false
@@ -258,20 +290,13 @@ internal fun PlaylistsPage(saved: SavedLibraryModel, library: LocalMusicIndex,
                         playlistPlayback(resumeKey, tracks, track, null, saved.position, false)
                         true
                     }
-                    LocalCollectionHero(current.name, "", tracks)
-                    LocalMusicSearch(trackQuery, { trackQuery = it; sorting = false }, mb("在此页面搜索", "Search This Page"))
-                    if (tracks.isNotEmpty()) LocalPlaybackButtons(matching) { batch, shuffle ->
-                        val track = batch.firstOrNull { !it.isUnavailable } ?: return@LocalPlaybackButtons
-                        if (playlistPlayback == null) playGroup(batch, shuffle)
-                        else playlistPlayback(resumeKey, batch, track, null, 0, shuffle)
-                    }
-                    TextButton(onClick = { chooseTracks = true }) { Text(mb("添加歌曲", "Add Songs")) }
+                    if (showTrackSearch) LocalMusicSearch(trackQuery, { trackQuery = it; sorting = false }, mb("在此页面搜索", "Search This Page"))
                     if (tracks.isEmpty()) EmptyMessage(mb("歌单暂无歌曲", "This Playlist Is Empty"))
-                    else if (matching.isEmpty()) EmptyMessage(mb("没有匹配的歌曲", "No Matching Songs"))
+                    else if (matching.isEmpty()) EmptyMessage(mb("暂无条目", "No Playlist Items"))
                 }
             }) { visibleIndex, placement, lifted, dragging ->
             val track = matching[visibleIndex]
-            val index = if (trackQuery.isBlank()) visibleIndex else -1
+            val index = if (trackQuery.isBlank() && itemKind == LibraryItemKind.All) visibleIndex else -1
             val surface = if (lifted) Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 else Modifier
             Box(placement.then(surface)) {
@@ -281,7 +306,7 @@ internal fun PlaylistsPage(saved: SavedLibraryModel, library: LocalMusicIndex,
                         DropdownMenuItem(text = { Text(mb("上移", "Move Up")) }, enabled = trackQuery.isBlank() && index > 0, onClick = {
                             close(); saved.move(current.id, track.id, -1, available.keys)
                         })
-                        DropdownMenuItem(text = { Text(mb("下移", "Move Down")) }, enabled = trackQuery.isBlank() && index < tracks.lastIndex, onClick = {
+                        DropdownMenuItem(text = { Text(mb("下移", "Move Down")) }, enabled = index >= 0 && index < tracks.lastIndex, onClick = {
                             close(); saved.move(current.id, track.id, 1, available.keys)
                         })
                         DropdownMenuItem(text = { Text(mb("移出歌单", "Remove from Playlist")) }, onClick = { close(); saved.remove(current.id, track.id) })
@@ -310,18 +335,6 @@ internal fun LibraryPageHeader(title: String?, back: () -> Unit, actions: @Compo
         if (title != null) Text(title, Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.titleLarge)
         else Spacer(Modifier.weight(1f))
         actions()
-    }
-}
-
-@Composable
-internal fun PlaylistMenu(playlist: LocalPlaylist, rename: () -> Unit, delete: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, mb("操作歌单 ${playlist.name}", "Playlist Actions ${playlist.name}")) }
-        DropdownMenu(open, { open = false }) {
-            DropdownMenuItem(text = { Text(mb("重命名歌单", "Rename Playlist")) }, onClick = { open = false; rename() })
-            DropdownMenuItem(text = { Text(mb("删除歌单", "Delete Playlist")) }, onClick = { open = false; delete() })
-        }
     }
 }
 

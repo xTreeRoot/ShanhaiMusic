@@ -3,10 +3,14 @@ package com.xtreeroot.mb.ui
 import android.animation.ValueAnimator
 import android.content.res.Configuration
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,8 +55,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +69,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -70,10 +77,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -103,16 +112,40 @@ private fun PlaybackState.failureMessage(): String? =
 
 @Composable
 internal fun ColumnScope.MiniPlayer(state: PlaybackState, open: () -> Unit, toggle: () -> Unit, queue: () -> Unit,
-                                    coverBounds: (Rect) -> Unit) {
+                                    dismiss: () -> Unit, coverBounds: (Rect) -> Unit) {
     val track = state.current ?: return
     val failure = state.failureMessage()
     val colors = MaterialTheme.colorScheme
+    val latestDismiss by rememberUpdatedState(dismiss)
+    var dragDistance by remember(track.id) { mutableFloatStateOf(0f) }
+    var dragging by remember(track.id) { mutableStateOf(false) }
+    val dragOffset by animateFloatAsState(dragDistance.coerceAtMost(0f), if (dragging) snap() else spring(), label = "miniPlayerDrag")
+    val stopLabel = mb("停止播放", "Stop Playback")
     Surface(Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 12.dp, vertical = 6.dp)
-        .widthIn(max = 680.dp).fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = skinSurface(colors.surfaceContainer),
+        .widthIn(max = 680.dp).fillMaxWidth()
+        .pointerInput(track.id) {
+            detectHorizontalDragGestures(
+                onDragStart = { dragDistance = 0f; dragging = true },
+                onDragCancel = { dragging = false; dragDistance = 0f },
+                onDragEnd = {
+                    val shouldDismiss = dragDistance <= -72.dp.toPx()
+                    dragging = false
+                    dragDistance = 0f
+                    if (shouldDismiss) latestDismiss()
+                }
+            ) { _, delta -> dragDistance += delta }
+        }
+        .graphicsLayer {
+            translationX = dragOffset
+            alpha = (1f + dragOffset / 240.dp.toPx()).coerceAtLeast(.35f)
+        },
+        shape = RoundedCornerShape(14.dp), color = skinSurface(colors.surfaceContainer),
         shadowElevation = 2.dp, border = BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.65f))) {
         Column {
             Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).clickable(onClick = open).padding(8.dp),
+                Row(Modifier.weight(1f).clickable(onClick = open)
+                    .semantics { customActions = listOf(CustomAccessibilityAction(stopLabel) { latestDismiss(); true }) }
+                    .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Artwork(track, Modifier.size(40.dp).onGloballyPositioned { coverBounds(it.boundsInWindow()) })
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

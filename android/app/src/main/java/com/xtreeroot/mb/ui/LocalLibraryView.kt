@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
@@ -146,7 +147,7 @@ private enum class LibraryPage { Downloads, Playlists, DataLocation }
 
 @Composable
 internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (List<Track>, Boolean) -> Unit, saved: SavedLibraryModel,
-                              model: LocalLibraryModel = viewModel()) {
+                              model: LocalLibraryModel = viewModel(), fusion: FusionLibraryModel? = null, connect: () -> Unit = {}) {
     val state by model.library.collectAsStateWithLifecycle()
     val refreshing by saved.refreshing.collectAsStateWithLifecycle()
     val portable by saved.portable.status.collectAsStateWithLifecycle()
@@ -156,6 +157,8 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
     val playlists by saved.playlists.collectAsStateWithLifecycle()
     var category by rememberSaveable { mutableStateOf<Category?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var showLocalContent by rememberSaveable { mutableStateOf(false) }
     var collectionId by rememberSaveable { mutableStateOf<String?>(null) }
     var collectionCategory by rememberSaveable { mutableStateOf<Category?>(null) }
     var categoryQuery by rememberSaveable { mutableStateOf("") }
@@ -167,8 +170,6 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
     var addMenu by remember { mutableStateOf(false) }
     var clearCache by rememberSaveable { mutableStateOf(false) }
     var createPlaylist by rememberSaveable { mutableStateOf(false) }
-    var renamePlaylist by rememberSaveable { mutableStateOf<String?>(null) }
-    var deletePlaylist by rememberSaveable { mutableStateOf<String?>(null) }
     val importAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), model::import)
     val importFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree(), model::importFolder)
     val importLyrics = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -186,9 +187,11 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
     fun closeCollection() { collectionId = null; collectionCategory = null; collectionQuery = "" }
     fun openPlaylist(id: String? = null) { openedPlaylist = id; page = LibraryPage.Playlists }
     fun closePage() { page = null; openedPlaylist = null }
-    BackHandler(page != null || collectionId != null || category != null) {
+    BackHandler(page != null || collectionId != null || category != null || showLocalContent || showSearch) {
         when { page != null -> closePage(); collectionId != null -> closeCollection()
-            else -> { category = null; categoryQuery = "" } }
+            category != null -> { category = null; categoryQuery = "" }
+            showLocalContent -> showLocalContent = false
+            else -> { showSearch = false; query = "" } }
     }
     when (page) {
         LibraryPage.Downloads -> { DownloadsPage(saved, play) { page = null }; return }
@@ -197,7 +200,7 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
         null -> Unit
     }
     val home = category == null && collectionId == null
-    val searching = home && query.isNotBlank()
+    val searching = home && !showLocalContent && query.isNotBlank()
     val activeCategory = collectionCategory ?: category ?: Category.Songs
     val resumeKey = if (searching) "local//search/" + query.trim() else "local//category/" + activeCategory.name + "/" + collectionId.orEmpty()
     val playList = LocalPlaylistPlayback.current
@@ -218,7 +221,11 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
     val matchedArtists = if (searching) index.artists.filter { matchesLocalMusic(it.title, query) } else emptyList()
     val matchedPlaylists = if (searching) playlists.filter { matchesLocalMusic(it.name, query) } else emptyList()
     val songsById = remember(index) { index.songs.associateBy(Track::id) }
-    val listState = key(category, collectionId) { rememberLazyListState() }
+    if (fusion != null && (fusion.openedPlaylist != null || fusion.openedPlatform != null)) {
+        FusionLibraryDetail(fusion, songsById, play)
+        return
+    }
+    val listState = key(showLocalContent, category, collectionId) { rememberLazyListState() }
     RefreshableList(refreshing = refreshing || state.loading, refresh = { model.refresh(); saved.refresh() }, state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "local-controls") {
             Column {
@@ -231,12 +238,18 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
                     }
                     if (collections != null && collectionId == null) LocalMusicSearch(categoryQuery, { categoryQuery = it }, mb("在此页面搜索", "Search This Page"))
                     else LocalMusicSearch(collectionQuery, { collectionQuery = it }, mb("在此页面搜索", "Search This Page"))
+                } else if (showLocalContent) {
+                    LibraryPageHeader(mb("本机内容", "Local Content"), back = { showLocalContent = false })
                 } else {
-                    Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LocalMusicSearch(query, { query = it }, mb("搜索本地歌曲、专辑、作者、歌单", "Search Songs, Albums, Artists, Playlists"),
-                            Modifier.weight(1f))
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(mb("资料库", "Library"), Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        LibraryActionIcon(
+                            if (showSearch) mb("关闭资料库搜索", "Close Library Search") else mb("搜索资料库", "Search Library"),
+                            rememberVectorPainter(if (showSearch) Icons.Default.Close else Icons.Default.Search),
+                        ) { showSearch = !showSearch; if (!showSearch) query = "" }
                         Box {
-                            IconButton(onClick = { addMenu = true }) { Icon(Icons.Default.Add, mb("添加到资料库", "Add to Library")) }
+                            LibraryActionIcon(mb("添加到资料库", "Add to Library"), rememberVectorPainter(Icons.Default.Add)) { addMenu = true }
                             DropdownMenu(addMenu, { addMenu = false }) {
                                 DropdownMenuItem(text = { Text(mb("导入音频", "Import Audio")) }, enabled = !state.loading, onClick = {
                                     addMenu = false; importAudio.launch(arrayOf("audio/*", "application/ogg"))
@@ -247,55 +260,58 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
                                 DropdownMenuItem(text = { Text(mb("新建歌单", "New Playlist")) }, onClick = {
                                     addMenu = false; createPlaylist = true
                                 })
+                                DropdownMenuItem(text = { Text(mb("本机内容", "Local Content")) }, onClick = {
+                                    addMenu = false; showLocalContent = true
+                                })
                             }
                         }
                     }
-                    if (!searching) MBGroupedSection {
-                        Category.entries.forEachIndexed { position, item ->
-                            if (position > 0) MBFormDivider()
-                            val count = when (item) {
-                                Category.Songs -> index.songs.size; Category.Albums -> index.albums.size; Category.Artists -> index.artists.size
-                                Category.Favorites -> index.songs.count { (activity[it.id]?.likedAt ?: 0) > 0 }
-                                Category.Recent -> index.songs.count { (activity[it.id]?.playedAt ?: 0) > 0 }.coerceAtMost(100)
+                    if (showSearch) LocalMusicSearch(query, { query = it },
+                        mb("搜索本地歌曲、专辑、作者、歌单", "Search Songs, Albums, Artists, Playlists"))
+                }
+            }
+        }
+        if (home && !showLocalContent && !searching) {
+            item(key = "playlist-section") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LibraryShelfHeading(mb("本机歌单", "Local Playlists"))
+                        LibraryCards(playlists.map { playlist ->
+                            val tracks = playlist.trackIds.mapNotNull(songsById::get)
+                            LibraryCard(playlist.name, libraryItemCount(tracks.size), tracks.firstOrNull()?.artworkUrl) {
+                                openPlaylist(playlist.id)
                             }
-                            MBFormRow(mb(item.chinese, item.english), leading = { LibraryCategoryIcon(item) },
-                                trailing = { Text(count.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                disclosure = true, onClick = { categoryQuery = ""; collectionQuery = ""; category = item })
+                        })
+                    }
+                    if (fusion != null) FusionLibrarySections(fusion, connect)
+                }
+            }
+        }
+        if (home && showLocalContent) {
+            item(key = "local-categories") {
+                MBGroupedSection {
+                    Category.entries.forEachIndexed { position, item ->
+                        if (position > 0) MBFormDivider()
+                        val count = when (item) {
+                            Category.Songs -> index.songs.size; Category.Albums -> index.albums.size; Category.Artists -> index.artists.size
+                            Category.Favorites -> index.songs.count { (activity[it.id]?.likedAt ?: 0) > 0 }
+                            Category.Recent -> index.songs.count { (activity[it.id]?.playedAt ?: 0) > 0 }.coerceAtMost(100)
                         }
+                        MBFormRow(mb(item.chinese, item.english), leading = { LibraryCategoryIcon(item) },
+                            trailing = { Text(count.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            disclosure = true, onClick = { categoryQuery = ""; collectionQuery = ""; category = item })
                     }
                 }
             }
         }
-        if (home && !searching && resources.isNotEmpty()) {
+        if (home && showLocalContent && resources.isNotEmpty()) {
             item(key = "resource-heading") { LibrarySearchHeading(mb("已保存资源", "Saved Resources")) }
             items(resources, key = { "resource:${it.id}" }) { track -> ResourceRow(track, saved, inLibrary = true) { play(listOf(track), track) } }
         }
         state.error?.let { error -> item { Retry(error, model::refresh) } }
-        if (home) activeDownloadSection(transfers, saved::cancel)
-        if (home && !searching && index.recentAdditions.isNotEmpty()) {
+        if (home && (showLocalContent || searching)) activeDownloadSection(transfers, saved::cancel)
+        if (home && showLocalContent && index.recentAdditions.isNotEmpty()) {
             item(key = "recent-additions") { RecentAdditions(index.recentAdditions, play) }
-        }
-        if (home && !searching) {
-            item(key = "playlist-section") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val allPlaylistsLabel = mb("本地歌单", "Local Playlists")
-                    Text(mb("我的歌单", "My Playlists"), Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = { openPlaylist() }, modifier = Modifier.semantics {
-                        contentDescription = allPlaylistsLabel
-                    }) { Text(mb("全部", "See All")) }
-                }
-            }
-            items(playlists, key = { "home-playlist:${it.id}" }) { playlist ->
-                LocalGroupRow(playlist.name, "", playlist.trackIds.mapNotNull(songsById::get), actions = {
-                    PlaylistMenu(playlist, { renamePlaylist = playlist.id }, { deletePlaylist = playlist.id })
-                }) { openPlaylist(playlist.id) }
-            }
-            item(key = "create-playlist") {
-                TextButton(onClick = { createPlaylist = true }, modifier = Modifier.padding(horizontal = 16.dp)) {
-                    Text(mb("新建歌单", "New Playlist"))
-                }
-            }
         }
         if (!home && collections != null && collectionId == null) {
             val filteredCollections = collections.filter { matchesLocalMusic(it.title, categoryQuery) }
@@ -364,7 +380,7 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
                 item { EmptyMessage(mb("没有匹配的本地内容", "No Matching Library Items")) }
             }
         }
-        if (home) item(key = "library-storage") {
+        if (home && showLocalContent) item(key = "library-storage") {
             MBGroupedSection {
                 MBFormRow(mb("下载与缓存", "Downloads & Cache"), disclosure = true, onClick = { page = LibraryPage.Downloads })
                 MBFormDivider()
@@ -386,12 +402,6 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
     }
     if (createPlaylist) PlaylistNameDialog(mb("新建歌单", "New Playlist"), close = { createPlaylist = false }) { name ->
         createPlaylist = false; saved.create(name)
-    }
-    playlists.firstOrNull { it.id == renamePlaylist }?.let { playlist ->
-        RenameLocalPlaylist(playlist, saved) { renamePlaylist = null }
-    }
-    playlists.firstOrNull { it.id == deletePlaylist }?.let { playlist ->
-        DeleteLocalPlaylist(playlist, saved, { deletePlaylist = null })
     }
     deleting?.let { id ->
         AlertDialog(onDismissRequest = { deleting = null }, title = { Text(mb("删除本地音频？", "Delete Local Audio?")) },
