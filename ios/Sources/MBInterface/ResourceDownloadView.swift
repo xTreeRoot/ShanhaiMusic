@@ -24,6 +24,7 @@ struct ResourceDownloadView: View {
     let source: PluginSource
     @State private var snapshot: ResourceDownload?
     @State private var busy = false
+    @State private var transferRevision = 0
     @State private var favorite = false
     @State private var canFavorite = false
     @State private var error: String?
@@ -37,6 +38,9 @@ struct ResourceDownloadView: View {
         case "saveError": "文件已下载，保存失败"
         case "ready": "等待下载"
         case "downloading": "正在下载"
+        case "stalled": "等待资源节点"
+        case "waitingForWiFi": "等待 Wi-Fi"
+        case "waitingForApp": "待回到山海后继续"
         case "paused": "已暂停"
         case "complete": "下载完成"
         case "error": "下载出错"
@@ -83,7 +87,7 @@ struct ResourceDownloadView: View {
             while !Task.isCancelled && snapshot != nil {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
                 guard !Task.isCancelled else { return }
-                await update("status")
+                await update("status", polling: true)
             }
         }
         if let files = snapshot?.files, !files.isEmpty {
@@ -98,15 +102,16 @@ struct ResourceDownloadView: View {
             }
         }
     }
-    @MainActor private func update(_ action: String) async {
+    @MainActor private func update(_ action: String, polling: Bool = false) async {
         guard !busy else { return }
-        busy = true
-        defer { busy = false }
+        if !polling { transferRevision += 1; busy = true }
+        let revision = transferRevision
+        defer { if !polling { busy = false } }
         do {
-            let value = try await source.resourceAction(id: track.sourceTrackID, action: action)
-            if !Task.isCancelled { snapshot = value; error = nil }
+            let value = try await source.resourceAction(id: track.sourceTrackID, action: action, fileIndex: action == "start" ? track.resourceFileIndex : nil)
+            if !Task.isCancelled, revision == transferRevision { if snapshot != value { snapshot = value }; if !polling { error = nil } }
         } catch {
-            if !Task.isCancelled { self.error = error.localizedDescription }
+            if !polling, !Task.isCancelled { self.error = error.localizedDescription }
         }
     }
 }

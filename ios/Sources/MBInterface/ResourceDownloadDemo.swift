@@ -42,7 +42,7 @@ func resourceLibraryFixture(in folder: URL) throws -> URL {
     const downloadedVideo={id:'downloaded-video',name:'本地视频首帧验收',resourceParentId:'resource',resourceFileIndex:0,resourceType:'video'};
     const complete=clipPath?{id:'resource',state:'complete',transport:'torrent',progress:1,files:[{index:0,name:'surface-fixture.mp4',size:1,downloaded:1,mediaType:'video',path:clipPath}]}:null;
     let history=[{id:'file',resourceId:'resource',fileIndex:0,track:watched,position:42000,duration:90000,updatedAt:1796200000000}];
-    let removed=[],undo=false,state='downloading',taskExists=true,metadataMode=false,metadataInspects=0;
+    let removed=[],undo=false,state='ready',taskExists=false,selectedFiles=[],metadataMode=false,metadataInspects=0;
     let folders=[{id:'folder',name:'示例资源目录',resources:[track]}], favorites=[track];
     const pinnedVideo={id:'resource-file:resource:0',name:'未完成视频.mkv',resourceParentId:'resource',resourceFileIndex:0,resourceType:'video'};
     function snapshot(){return {searchHistory:[{id:'query',query:'历史关键词',label:'历史关键词'}],favorites,folders,playbackHistory:history,undoAvailable:undo,supportsFileSelection:true};}
@@ -57,6 +57,11 @@ func resourceLibraryFixture(in folder: URL) throws -> URL {
       if(input.action==='createFolder')folders.push({id:'new',name:input.name,resources:[]});
       const result=snapshot();
       if(input.action==='search'){
+        if(input.query==='paging-fixture') {
+          const items=input.offset ? [{...track,id:'page-end',name:'第二页验收条目'}] : Array.from({length:24},(_,i)=>({...track,id:'page-'+i,name:'分页验收条目 '+i}));
+          result.searchResult={tracks:items,total:25,more:!input.offset};
+          return result;
+        }
         metadataMode=String(input.query||'').startsWith('magnet:');metadataInspects=0;
         if(metadataMode)for(let i=0;i<12000;i++)await Promise.resolve();
         const tracks=input.query==='no-results'||(input.mediaType&&input.mediaType!=='mixed')?[]:[metadataMode?{...track,name:'正在解析磁力信息…'}:track];
@@ -64,11 +69,12 @@ func resourceLibraryFixture(in folder: URL) throws -> URL {
           {name:'Fixture A',state:'complete'},{name:'Fixture B',state:'complete'}
         ]};
       }
-      if(input.action==='downloads')result.downloads=taskExists?[{resource:track,state:complete||{id:'resource',state,progress:.5,downloadRate:1024,files:[]}}]:[];
+      if(input.action==='downloads')result.downloads=taskExists||complete?[{resource:track,state:complete||{id:'resource',state,progress:.5,downloadRate:state==='paused'?0:1024,files:[]}}]:[];
       if(input.action==='playFile'&&complete){result.playable=downloadedVideo;result.queue=[downloadedVideo];}
       return result;
     }
-    export function resourceAction({action}){
+    export function pauseResourceDownloads(){if(taskExists)state='paused';}
+    export function resourceAction({action,fileIndex}){
       if(complete)return complete;
       if(metadataMode){
         if(action==='start')throw new Error('仅解析时不能下载内容');
@@ -76,7 +82,13 @@ func resourceLibraryFixture(in folder: URL) throws -> URL {
         if(metadataInspects<2)return {id:'resource',name:'bare-hash',state:'metadata',files:[]};
         return {id:'resource',name:'真实资源名称',state:'ready',files:[{index:0,name:'解析后的视频.mkv',size:100,downloaded:0,mediaType:'video',streamable:true}]};
       }
-      if(action==='remove'){taskExists=false;return {id:'resource',state:'removed',files:[]};}if(action==='pause')state='paused';if(action==='resume'||action==='start')state='downloading';return {id:'resource',state,transport:'torrent',progress:.5,downloadRate:1024,files:[{index:0,name:'未完成视频.mkv',size:100,downloaded:50,mediaType:'video'},{index:1,name:'原声音乐.flac',mediaType:'music',size:50,downloaded:0},{index:2,name:'封面.jpg',mediaType:'image',size:10,downloaded:0}]};}
+      if(action==='remove'){taskExists=false;return {id:'resource',state:'removed',files:[]};}
+      if(action==='pause')state='paused';
+      if(action==='startFile'){if(fileIndex!==0)throw new Error('下载了错误的文件');selectedFiles=[fileIndex];}
+      if(action==='start')selectedFiles=[0,1,2];
+      if(['resume','start','startFile'].includes(action)){taskExists=true;state='downloading';}
+      const files=[{index:0,name:'未完成视频.mkv',size:100,downloaded:50,mediaType:'video'},{index:1,name:'原声音乐.flac',mediaType:'music',size:50,downloaded:0},{index:2,name:'封面.jpg',mediaType:'image',size:10,downloaded:0}];
+      return {id:'resource',state,transport:'torrent',transferRequested:taskExists,progress:.5,downloadRate:1024,files:files.map(file=>({...file,selected:selectedFiles.includes(file.index)}))};}
     """#
     let playback = clip == nil ? "" : #"""
     export function stream(){return {url:clipURL,type:'mp4',decoder:'universal'};}
@@ -84,7 +96,7 @@ func resourceLibraryFixture(in folder: URL) throws -> URL {
     """#
     try manifest.write(to: folder.appendingPathComponent("plugin.json"), atomically: true, encoding: .utf8)
     try ("const storagePath=" + encodedStorage + ";const clipURL=" + encodedClip + ";const clipPath=" + encodedClipPath + ";\n"
-         + script.replacingOccurrences(of: "progress:.5,downloadRate:1024", with: "savePath:storagePath,progress:.5,downloadRate:1024")
+         + script.replacingOccurrences(of: "progress:.5,downloadRate:", with: "savePath:storagePath,progress:.5,downloadRate:")
          + "\n" + playback).write(to: folder.appendingPathComponent("index.js"), atomically: true, encoding: .utf8)
     return folder
 }

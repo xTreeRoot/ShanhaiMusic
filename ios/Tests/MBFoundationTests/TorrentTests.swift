@@ -2,6 +2,14 @@ import Foundation
 import Testing
 @testable import MBFoundation
 
+@Test func torrentTextPreviewPreservesChineseWhenTheByteLimitSplitsACharacter() {
+    let utf8 = Data("中文预览".utf8)
+    #expect(decodeResourcePreview(utf8.dropLast(), truncated: true) == "中文预")
+    #expect(decodeResourcePreview(Data([0xD6, 0xD0, 0xCE, 0xC4]), truncated: false) == "中文")
+    let utf16 = Data([255, 254, 45, 78, 0x3D, 0xD8])
+    #expect(decodeResourcePreview(utf16, truncated: true) == "中")
+}
+
 @Test func torrentResourceLinksKeepValidHashesAndRejectLocalFiles() {
     #expect(ResourceLink.url("magnet:?xt=urn:btih:" + String(repeating: "a", count: 40)) != nil)
     #expect(ResourceLink.url("magnet:?xt=urn:btih:" + String(repeating: "A", count: 32)) != nil)
@@ -51,6 +59,8 @@ import Testing
     let state = try await source.resourceAction(id: hash, action: "inspect")
     #expect(state.state == "metadata")
     #expect(state.downloaded == 0)
+    #expect(state.transferRequested == false)
+    #expect(try await source.resourceLibrary("downloads").downloads?.isEmpty == true)
     #expect(try await source.resourceAction(id: hash, action: "pause").state == "paused")
     let payload = try #require(state.savePath).appending("/preserved.bin")
     try Data("keep this download".utf8).write(to: URL(fileURLWithPath: payload))
@@ -66,7 +76,7 @@ import Testing
     let state = root.appendingPathComponent("private/torrent"), downloads = root.appendingPathComponent("Documents/Downloads/source")
     let hash = String(repeating: "b", count: 40)
     let legacy = TorrentEngine(directory: state)
-    _ = try await legacy.request(.object(["action": .string("inspect"), "magnet": .string("magnet:?xt=urn:btih:" + hash)]))
+    _ = try await legacy.request(.object(["action": .string("start"), "magnet": .string("magnet:?xt=urn:btih:" + hash)]))
     _ = try await legacy.request(.object(["action": .string("pause"), "id": .string(hash)]))
     await legacy.close()
     let payload = state.appendingPathComponent("downloads/" + hash + "/content.bin")

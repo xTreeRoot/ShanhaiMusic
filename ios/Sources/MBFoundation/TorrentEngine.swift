@@ -1,41 +1,52 @@
 import Foundation
 import MBBTNative
+import Network
 
 /// 每个插件拥有独立的原生会话和目录；网络等待由 libtorrent 自身处理。
 actor TorrentEngine {
     private var session: NativeTorrentSession?
     private var streams: TorrentStreamServer?
-    private var exportMonitor: Task<Void, Never>?
+    private var transferMonitor: Task<Void, Never>?
+    private var networkMonitor: NWPathMonitor?
+    private var wifiOnly: Bool
+    private var networkBlocked: Bool?
+    private let activityID = UUID()
     private let directory: URL
     private let downloadDirectory: URL
+    private let payloadDirectory: URL
     let locations: ResourceDownloadLocation
-    init(directory: URL, downloadDirectory: URL? = nil) {
+    init(directory: URL, downloadDirectory: URL? = nil, wifiOnly: Bool = false, titledDownloads: Bool = false) {
         let downloads = downloadDirectory ?? directory.appendingPathComponent("downloads", isDirectory: true)
-        locations = ResourceDownloadLocation(directory: directory, downloads: downloads)
+        let payload = titledDownloads ? downloads.appendingPathComponent(".transfers", isDirectory: true) : downloads
+        locations = ResourceDownloadLocation(directory: directory, downloads: payload, presentation: titledDownloads ? downloads : nil)
         self.directory = directory; self.downloadDirectory = downloads
+        self.payloadDirectory = payload
+        self.wifiOnly = wifiOnly
     }
 
     func close() async {
-        exportMonitor?.cancel(); exportMonitor = nil
+        transferMonitor?.cancel(); transferMonitor = nil
+        networkMonitor?.cancel(); networkMonitor = nil; networkBlocked = nil
         if let streams { await streams.close(); self.streams = nil }
         session = nil
+        #if os(iOS)
+        await TorrentBackground.shared.finish(activityID, success: false)
+        #endif
     }
 
     func ownsStream(_ url: URL) async -> Bool { await streams?.owns(url) == true }
 
     func request(_ input: PluginJSON) async throws -> PluginJSON {
         let action = input["action"].string ?? ""
+        if action == "pauseAll" { try await pauseAll(); return .null }
         guard ["inspect", "status", "start", "pause", "resume", "remove", "list", "stream"].contains(action)
         else { throw PluginFailure.invalid("不支持的下载操作") }
-        if session == nil {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try TorrentStorage.prepare(state: directory, downloads: downloadDirectory)
-            session = try NativeTorrentSession(directory: directory, downloads: downloadDirectory)
-            try await locations.preserveExisting(try nativeRequest(.object(["action": .string("list")])).array)
-        }
+        if let index = input["index"].integer, index < 0 || index > Int32.max { throw PluginFailure.invalid("无效的 BT 文件") }
+        try await open()
+        try syncNetwork()
         if action == "stream" {
             let stream = try await openStream(input)
-            await monitorExportsIfNeeded()
+            monitorTransfers()
             return stream
         }
         if action == "resume", let id = input["id"].string, try await locations.retry(id) {
@@ -44,35 +55,102 @@ actor TorrentEngine {
         let value = try nativeRequest(input)
         if action == "remove", let id = input["id"].string { await streams?.remove(id) }
         if ["start", "resume"].contains(action), let id = value["id"].string { try await locations.bind(id) }
-        await monitorExportsIfNeeded()
+        if ["start", "resume"].contains(action) { await allowBackgroundTransfer(value) }
+        if ["start", "resume", "list"].contains(action) { monitorTransfers() }
         if case .array(let tasks) = value { var decorated: [PluginJSON] = []; for task in tasks { decorated.append(try await locations.decorate(task)) }; return .array(decorated) }
         return try await locations.decorate(value)
     }
 
-    // 保存由引擎继续跟进，离开下载页也能在系统允许运行时完成复制。
-    private func monitorExportsIfNeeded() async {
-        guard exportMonitor == nil, !(await locations.pendingExports()).isEmpty,
-              exportMonitor == nil, session != nil else { return }
-        exportMonitor = Task { [weak self] in
+    func restoreTransfers() async throws {
+        guard FileManager.default.fileExists(atPath: directory.appendingPathComponent("tasks.json").path) else { return }
+        try await open()
+        monitorTransfers()
+    }
+
+    func setWiFiOnly(_ enabled: Bool) {
+        wifiOnly = enabled
+        try? syncNetwork()
+    }
+
+    func pauseAll() async throws {
+        try await open()
+        _ = try nativeRequest(.object(["action": .string("pauseAll")]))
+    }
+
+    private func open() async throws {
+        guard session == nil else { return }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try TorrentStorage.prepare(state: directory, downloads: downloadDirectory)
+        #if os(iOS)
+        if networkMonitor == nil {
+            let monitor = NWPathMonitor()
+            monitor.pathUpdateHandler = { [weak self] _ in Task { try? await self?.syncNetwork() } }
+            networkMonitor = monitor
+            monitor.start(queue: DispatchQueue(label: "mb.torrent-network"))
+        }
+        #endif
+        let blocked = wifiOnly && !hasWiFi
+        session = try NativeTorrentSession(directory: directory, downloads: payloadDirectory, blocked: blocked)
+        networkBlocked = blocked
+        try await locations.preserveExisting(try nativeRequest(.object(["action": .string("list")])).array)
+    }
+
+    private var hasWiFi: Bool {
+        guard let path = networkMonitor?.currentPath else { return false }
+        return path.status == .satisfied && path.usesInterfaceType(.wifi)
+    }
+
+    private func syncNetwork() throws {
+        let blocked = wifiOnly && !hasWiFi
+        guard session != nil, blocked != networkBlocked else { return }
+        _ = try nativeRequest(.object(["action": .string("network"), "blocked": .bool(blocked)]))
+        networkBlocked = blocked
+    }
+
+    #if os(iOS)
+    func setBackgroundSuspended(_ blocked: Bool) {
+        guard session != nil else { return }
+        _ = try? nativeRequest(.object(["action": .string("execution"), "blocked": .bool(blocked)]))
+    }
+    #endif
+
+    // 独立于下载页轮询，继续保存续传数据、复制完成文件，并上报系统任务进度。
+    private func monitorTransfers() {
+        guard transferMonitor == nil, session != nil else { return }
+        transferMonitor = Task { [weak self] in
             while !Task.isCancelled {
+                if await self?.pollTransfers() != true { return }
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
-                if await self?.pollExports() != true { return }
             }
         }
     }
 
-    private func pollExports() async -> Bool {
-        let pending = await locations.pendingExports()
-        guard !Task.isCancelled else { return false }
-        var waiting = false
-        for id in pending {
-            guard let status = try? nativeRequest(.object(["action": .string("status"), "id": .string(id)])) else { continue }
-            if status["state"] == .string("complete") { _ = try? await locations.decorate(status) }
-            else if ["metadata", "restoring", "checking", "downloading"].contains(status["state"].string ?? "") { waiting = true }
+    private func pollTransfers() async -> Bool {
+        let snapshots = (try? nativeRequest(.object(["action": .string("list")])))?.array ?? []
+        var active: [PluginJSON] = []
+        var interrupted = false
+        for status in snapshots {
+            let decorated = (try? await locations.decorate(status)) ?? status
             if Task.isCancelled { return false }
+            let state = decorated["state"].string ?? ""
+            if ["metadata", "restoring", "checking", "saving", "downloading", "stalled", "waitingForWiFi", "waitingForApp"].contains(state) {
+                active.append(decorated)
+            } else if ["paused", "error", "saveError"].contains(state) { interrupted = true }
         }
-        if !waiting { exportMonitor = nil }
-        return waiting
+        if active.isEmpty { transferMonitor = nil }
+        #if os(iOS)
+        if active.isEmpty { await TorrentBackground.shared.finish(activityID, success: !interrupted) }
+        else { await TorrentBackground.shared.update(activityID, engine: self, tasks: active) }
+        #endif
+        return !active.isEmpty
+    }
+
+    private func allowBackgroundTransfer(_ snapshot: PluginJSON) async {
+        #if os(iOS)
+        if ["metadata", "restoring", "checking", "downloading", "stalled", "waitingForWiFi", "waitingForApp"].contains(snapshot["state"].string ?? "") {
+            await TorrentBackground.shared.update(activityID, engine: self, tasks: [snapshot], userInitiated: true)
+        }
+        #endif
     }
 
     private func openStream(_ input: PluginJSON) async throws -> PluginJSON {
@@ -84,7 +162,8 @@ actor TorrentEngine {
               let size = info["size"].integer, size > 0 else { throw PluginFailure.invalid("无效的 BT 文件") }
         if info["start"] == .bool(true) {
             try await locations.bind(id)
-            _ = try nativeRequest(.object(["action": .string("start"), "id": .string(id)]))
+            let snapshot = try nativeRequest(.object(args.merging(["action": .string("start")]) { _, new in new }))
+            await allowBackgroundTransfer(snapshot)
         }
         if streams == nil {
             let server = try TorrentStreamServer { [weak self] file, offset, limit in
@@ -103,7 +182,7 @@ actor TorrentEngine {
         let response = try nativeRequest(.object(["action": .string("streamRange"), "id": .string(file.id),
             "index": .number(Double(file.index)), "offset": .number(Double(offset))]))
         guard let length = response["length"].integer, length > 0 else { return Data() }
-        let root = downloadDirectory.resolvingSymlinksInPath()
+        let root = payloadDirectory.resolvingSymlinksInPath()
         let path = root.appendingPathComponent(file.relative).resolvingSymlinksInPath()
         guard path.path.hasPrefix(root.path + "/" + file.id + "/"),
               try path.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
@@ -131,8 +210,8 @@ actor TorrentEngine {
 
 private final class NativeTorrentSession: @unchecked Sendable {
     let pointer: UnsafeMutableRawPointer
-    init(directory: URL, downloads: URL) throws {
-        let pointer = directory.path.withCString { state in downloads.path.withCString { mb_torrent_open_with_downloads(state, $0) } }
+    init(directory: URL, downloads: URL, blocked: Bool) throws {
+        let pointer = directory.path.withCString { state in downloads.path.withCString { mb_torrent_open_with_network_gate(state, $0, blocked ? 1 : 0) } }
         guard let value = pointer else { throw PluginFailure.execution("无法初始化 BT 下载组件") }
         self.pointer = value
     }

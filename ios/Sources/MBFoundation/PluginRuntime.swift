@@ -80,15 +80,34 @@ public actor PluginRuntime {
         catalogCache = ResponseCache(directory: dataDirectory.appendingPathComponent("catalog-cache", isDirectory: true))
         host = try PluginHostState(root: directory, data: dataDirectory, manifest: manifest, settings: settings)
         torrentDownloads = downloadDirectory ?? dataDirectory.appendingPathComponent("torrent/downloads", isDirectory: true)
-        torrent = TorrentEngine(directory: dataDirectory.appendingPathComponent("torrent", isDirectory: true), downloadDirectory: torrentDownloads)
+        #if os(iOS)
+        let wifiOnly = settings[Self.torrentWiFiOnlySetting] != "false"
+        #else
+        let wifiOnly = false
+        #endif
+        torrent = TorrentEngine(directory: dataDirectory.appendingPathComponent("torrent", isDirectory: true), downloadDirectory: torrentDownloads, wifiOnly: wifiOnly, titledDownloads: downloadDirectory != nil)
         self.transport = transport; self.webSignIn = webSignIn; self.oauthSignIn = oauthSignIn; self.openURL = openURL
     }
     public func resourceDownloadLocationName() async -> String { await torrent.locations.name() }
     public func selectResourceDownloadLocation(_ url: URL?) async throws { try await torrent.locations.select(url) }
+    public static let torrentWiFiOnlySetting = "host.torrentWiFiOnly"
+    public func pauseTorrentDownloads() async throws {
+        guard host.manifest.permissions?.torrent == true else { throw PluginFailure.invalid("插件未声明 BT 下载权限") }
+        try await torrent.pauseAll()
+    }
+    func restoreTorrentDownloads() async throws { try await torrent.restoreTransfers() }
     func exportedResourceFolder(_ id: String) async -> URL? { await torrent.locations.exportedFolder(id) }
     func ownsTorrentStream(_ url: URL) async -> Bool {
         guard host.manifest.permissions?.torrent == true else { return false }
         return await torrent.ownsStream(url)
+    }
+    func openTorrentPreview(id: String, index: Int) async throws -> URL {
+        guard host.manifest.permissions?.torrent == true else { throw PluginFailure.invalid("插件未声明 BT 下载权限") }
+        let result = try await torrent.request(.object(["action": .string("stream"), "id": .string(id), "index": .number(Double(index))]))
+        guard let url = result["url"].string.flatMap(URL.init(string:)), await torrent.ownsStream(url) else {
+            throw PluginFailure.execution("无法打开文件预览")
+        }
+        return url
     }
     func localTorrentFile(_ path: String) -> URL? {
         guard host.manifest.permissions?.torrent == true else { return nil }
@@ -160,6 +179,9 @@ public actor PluginRuntime {
     public func updateSettings(_ settings: [String: String]) async {
         reset(playback)
         host.settings = settings
+        #if os(iOS)
+        if host.manifest.permissions?.torrent == true { await torrent.setWiFiOnly(settings[Self.torrentWiFiOnlySetting] != "false") }
+        #endif
         await catalogCache.invalidate()
     }
     public func setPrompt(_ prompt: (@Sendable (SignInPrompt) -> Void)?) { host.prompt = prompt }

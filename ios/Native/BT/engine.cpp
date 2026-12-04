@@ -14,9 +14,12 @@
 #include <libtorrent/read_resume_data.hpp>
 #include <libtorrent/write_resume_data.hpp>
 #include <libtorrent/alert_types.hpp>
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <optional>
+#include <set>
 #include <cstring>
 #include <cstdlib>
 #include <iostream>
@@ -51,6 +54,9 @@ struct Task {
     std::chrono::steady_clock::time_point saved_at{}, announced_at{};
     std::chrono::steady_clock::time_point added_at = std::chrono::steady_clock::now();
     std::map<lt::piece_index_t, std::chrono::steady_clock::time_point> stream_deadlines;
+    std::optional<std::set<int>> selection; // 无选择范围表示整条磁力，预览由 downloading 区分。
+    std::int64_t last_progress = -1;
+    std::chrono::steady_clock::time_point progress_at = std::chrono::steady_clock::now();
 };
 
 class Engine {
@@ -58,6 +64,8 @@ class Engine {
     fs::path downloads;
     lt::session session;
     std::map<std::string, Task> tasks;
+    bool network_blocked;
+    bool execution_suspended = false;
     std::chrono::steady_clock::time_point session_saved_at{};
     static bool matches(lt::info_hash_t const &expected, lt::info_hash_t const &actual) {
         if (expected.has_v1() && (!actual.has_v1() || expected.v1 != actual.v1)) return false;
@@ -83,6 +91,8 @@ class Engine {
         lt::settings_pack s;
         s.set_str(lt::settings_pack::listen_interfaces, "0.0.0.0:0,[::]:0");
         s.set_str(lt::settings_pack::user_agent, "Shanhai-BT/1.0");
+        // 短暂停止或 Wi-Fi 重连时，避免已知节点按默认间隔等待一分钟才重试。
+        s.set_int(lt::settings_pack::min_reconnect_time, 10);
         // 与 qBittorrent 使用同组公开引导节点，避免单一节点失效后无法冷启动。
         s.set_str(lt::settings_pack::dht_bootstrap_nodes, "dht.libtorrent.org:25401,dht.transmissionbt.com:6881,router.bt.ouinet.work:6881");
         s.set_int(lt::settings_pack::alert_mask, lt::alert_category::storage | lt::alert_category::status | lt::alert_category::error);
@@ -136,8 +146,12 @@ class Engine {
     }
     void save() {
         json data = json::array();
-        for (auto const &[id, task] : tasks)
-            data.push_back({{"magnet", task.magnet}, {"downloading", task.downloading}, {"paused", task.paused}});
+        for (auto const &[id, task] : tasks) {
+            if (!task.downloading) continue;
+            json entry = {{"magnet", task.magnet}, {"downloading", task.downloading}, {"paused", task.paused}};
+            if (task.selection) entry["selection"] = *task.selection;
+            data.push_back(std::move(entry));
+        }
         atomic_write(root / "tasks.json", data.dump());
     }
     void alerts() {
@@ -146,7 +160,16 @@ class Engine {
             if (std::getenv("MB_BT_TEST_DEBUG")) std::cerr << event->message() << std::endl;
         }
     }
-    std::string add(std::string const &magnet, bool downloading, bool paused) {
+    static std::vector<lt::download_priority_t> priorities(lt::torrent_info const &info, bool downloading,
+                                                         std::optional<std::set<int>> const &selection) {
+        std::vector<lt::download_priority_t> result(info.num_files(), lt::dont_download);
+        for (auto index : info.files().file_range()) {
+            if (downloading && !info.files().pad_file_at(index) && (!selection || selection->count(int(index))))
+                result[int(index)] = lt::default_priority;
+        }
+        return result;
+    }
+    std::string add(std::string const &magnet, bool downloading, bool paused, std::optional<std::set<int>> selection = {}) {
         if (magnet.size() > 65536 || magnet.rfind("magnet:?", 0) != 0)
             throw std::runtime_error("请输入完整的磁力链接");
         lt::error_code ec;
@@ -175,6 +198,13 @@ class Engine {
             } catch (...) { /* 无效缓存不覆盖真实文件；继续通过网络获取元数据。 */ }
         }
         auto destination = downloads / id;
+        if (downloads.filename() == ".transfers") {
+            auto previous = downloads.parent_path() / id;
+            if (!fs::exists(destination) && fs::is_directory(fs::symlink_status(previous))) {
+                fs::create_directories(downloads);
+                fs::rename(previous, destination);
+            }
+        }
         fs::create_directories(destination);
         p.save_path = destination.string();
         p.flags &= ~lt::torrent_flags::auto_managed;
@@ -182,10 +212,12 @@ class Engine {
         if (paused) p.flags |= lt::torrent_flags::paused;
         if (!downloading) p.flags |= lt::torrent_flags::default_dont_download;
         else p.flags &= ~lt::torrent_flags::default_dont_download;
-        if (p.ti) p.file_priorities.assign(p.ti->num_files(), downloading ? lt::default_priority : lt::dont_download);
+        if (selection && !p.ti) p.flags |= lt::torrent_flags::default_dont_download;
+        if (p.ti) p.file_priorities = priorities(*p.ti, downloading, selection);
         auto handle = session.add_torrent(std::move(p), ec);
         if (ec) throw std::runtime_error("无法添加下载：" + ec.message());
         auto &task = tasks.emplace(id, Task{magnet, handle, downloading, paused}).first->second;
+        task.selection = std::move(selection);
         task.local_bytes = local_bytes(destination);
         return id;
     }
@@ -208,7 +240,9 @@ class Engine {
             if (name.is_absolute()) throw std::runtime_error("种子包含不安全的文件路径");
             for (auto const &part : name) if (part == "..") throw std::runtime_error("种子包含不安全的文件路径");
             bool complete = !checking && task.handle.file_progress(lt::torrent_handle::piece_granularity).at(number) == length;
-            return {{"size", length}, {"file", (fs::path(id) / name).string()}, {"start", !complete && (!task.downloading || task.paused)}};
+            if (!complete && task.paused) throw std::runtime_error("下载已暂停，请先继续下载");
+            bool selected = task.downloading && (!task.selection || task.selection->count(number));
+            return {{"size", length}, {"file", (fs::path(id) / name).string()}, {"start", !complete && !selected}};
         }
         auto offset = input.at("offset").get<std::int64_t>();
         if (offset < 0 || offset >= length) throw std::runtime_error("播放请求超出文件范围");
@@ -218,6 +252,7 @@ class Engine {
         lt::piece_index_t piece(int(global / piece_size));
         if (task.handle.have_piece(piece)) return {{"length", std::min(length - offset, piece_size - global % piece_size)}};
         if (task.paused) throw std::runtime_error("下载已暂停");
+        if (network_blocked || execution_suspended) return {{"length", 0}};
         // 请求只提升眼前的分片，避免拖动以后继续优先获取旧位置的大段数据。
         auto now = std::chrono::steady_clock::now();
         for (auto it = task.stream_deadlines.begin(); it != task.stream_deadlines.end();) {
@@ -235,17 +270,27 @@ class Engine {
     json snapshot(std::string const &id) {
         auto &task = tasks.at(id);
         auto status = task.handle.status();
+        bool stopped = task.paused || network_blocked || execution_suspended;
         json result = {{"id", id}, {"magnet", task.magnet}, {"name", status.name},
-            {"downloaded", status.total_done}, {"downloadRate", status.download_payload_rate},
-            {"uploadRate", status.upload_payload_rate}, {"peers", status.num_peers},
+            {"downloaded", status.total_done}, {"downloadRate", stopped ? 0 : status.download_payload_rate},
+            {"uploadRate", stopped ? 0 : status.upload_payload_rate}, {"peers", status.num_peers},
+            {"transferRequested", task.downloading},
             {"savePath", status.save_path}, {"files", json::array()}};
+        if (task.selection) result["selection"] = *task.selection;
         bool checking = status.state == lt::torrent_status::checking_files || status.state == lt::torrent_status::checking_resume_data;
         std::string state = !status.has_metadata ? (task.local_bytes > 0 ? "restoring" : "metadata") : checking ? "checking" : task.downloading ? "downloading" : "ready";
         result["localBytes"] = task.local_bytes;
-        if (!status.has_metadata) result["metadataWaitSeconds"] = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - task.added_at).count();
+        if (!status.has_metadata) {
+            if (network_blocked && !task.downloading) result["message"] = "连接 Wi-Fi 后获取文件列表";
+            else result["metadataWaitSeconds"] = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - task.added_at).count();
+        }
         if (checking) result["checkProgress"] = status.progress;
         auto info = task.handle.torrent_file();
         if (info) {
+            if (task.selection && (task.handle.flags() & lt::torrent_flags::default_dont_download)) {
+                task.handle.unset_flags(lt::torrent_flags::default_dont_download);
+                task.handle.prioritize_files(priorities(*info, task.downloading, task.selection));
+            }
             auto const &files = info->files();
             auto progress = task.handle.file_progress(lt::torrent_handle::piece_granularity);
             std::int64_t complete = 0, total_size = 0;
@@ -256,31 +301,66 @@ class Engine {
                 if (relative.is_absolute()) throw std::runtime_error("种子包含不安全的文件路径");
                 for (auto const &part : relative) if (part == "..") throw std::runtime_error("种子包含不安全的文件路径");
                 auto done = progress.at(static_cast<int>(index));
-                complete += done; total_size += files.file_size(index);
+                bool selected = task.downloading && (!task.selection || task.selection->count(int(index)));
+                if (!task.downloading || selected) { complete += done; total_size += files.file_size(index); }
                 auto path = downloads / id / relative;
-                json file = {{"index", static_cast<int>(index)}, {"name", name}, {"size", files.file_size(index)}, {"downloaded", done}};
+                json file = {{"index", static_cast<int>(index)}, {"name", name}, {"size", files.file_size(index)}, {"downloaded", done}, {"selected", selected}};
                 bool regular = !(files.file_flags(index) & lt::file_storage::flag_symlink);
                 if (regular && files.file_size(index) > 0) file["streamable"] = true;
                 if (!checking && regular && done == files.file_size(index) && fs::is_regular_file(path)) file["path"] = path.string();
                 result["files"].push_back(file);
             }
             result["size"] = total_size;
+            result["downloaded"] = complete;
             result["progress"] = total_size > 0 ? double(complete) / total_size : 1.0;
             if (complete >= total_size && !checking) state = "complete";
             checkpoint(id, task);
         }
-        if (task.paused && state != "complete") state = "paused";
+        auto now = std::chrono::steady_clock::now();
+        if (task.last_progress != status.total_done || stopped || status.download_payload_rate > 0) {
+            task.last_progress = status.total_done;
+            task.progress_at = now;
+        }
+        if (state != "complete" && task.paused) state = "paused";
+        else if (state != "complete" && task.downloading && network_blocked) state = "waitingForWiFi";
+        else if (state != "complete" && task.downloading && execution_suspended) state = "waitingForApp";
+        else if (state == "downloading" && now - task.progress_at >= std::chrono::seconds(30)) {
+            state = "stalled";
+            result["message"] = status.num_peers == 0 ? "暂未连上资源节点，正在继续查找" : "暂未收到剩余分片，正在等待节点上传";
+            if (now - task.announced_at >= std::chrono::seconds(60)) {
+                task.handle.force_dht_announce(); task.handle.force_reannounce(); task.announced_at = now;
+            }
+        }
         if (status.errc) { state = "error"; result["error"] = status.errc.message(); }
         result["state"] = state;
         return result;
     }
 public:
-    explicit Engine(char const *directory, char const *download_directory = nullptr) : root(fs::absolute(directory)), downloads(download_directory ? fs::absolute(download_directory) : root / "downloads"), session(load_session(root)) {
+    explicit Engine(char const *directory, char const *download_directory = nullptr, bool blocked = false) : root(fs::absolute(directory)), downloads(download_directory ? fs::absolute(download_directory) : root / "downloads"), session(load_session(root)), network_blocked(blocked) {
+        if (network_blocked) session.pause();
         fs::create_directories(root);
         auto state = root / "tasks.json";
         if (fs::exists(state)) {
             std::ifstream input(state); auto data = json::parse(input);
-            for (auto const &item : data) add(item.at("magnet"), item.value("downloading", false), item.value("paused", false));
+            for (auto const &item : data) {
+                if (!item.value("downloading", false)) {
+                    // Old previews could leave empty hash folders in Files.
+                    if (downloads.filename() == ".transfers") {
+                        lt::error_code parse_error;
+                        auto params = lt::parse_magnet_uri(item.at("magnet").get<std::string>(), parse_error);
+                        if (!parse_error && (params.info_hashes.has_v1() || params.info_hashes.has_v2())) {
+                            auto previous = downloads.parent_path() / hash_string(params.info_hashes);
+                            std::error_code disk_error;
+                            if (fs::is_directory(fs::symlink_status(previous, disk_error)) && fs::is_empty(previous, disk_error))
+                                fs::remove(previous, disk_error);
+                        }
+                    }
+                    continue;
+                }
+                std::optional<std::set<int>> selection;
+                if (item.contains("selection")) selection = item.at("selection").get<std::set<int>>();
+                add(item.at("magnet"), true, item.value("paused", false), std::move(selection));
+            }
         }
     }
     ~Engine() {
@@ -291,44 +371,87 @@ public:
         alerts();
         save_session();
         auto action = input.at("action").get<std::string>();
+        if (action == "network" || action == "execution") {
+            if (action == "network") network_blocked = input.at("blocked").get<bool>();
+            else execution_suspended = input.at("blocked").get<bool>();
+            if (network_blocked || execution_suspended) {
+                session.pause();
+                (void)session.is_paused();
+                for (auto &[id, task] : tasks) {
+                    task.handle.clear_piece_deadlines(); task.stream_deadlines.clear();
+                    if (task.downloading) { try { checkpoint(id, task, true); } catch (...) {} }
+                }
+            } else session.resume();
+            return nullptr;
+        }
+        if (action == "pauseAll") {
+            for (auto &[id, task] : tasks) if (task.downloading) {
+                task.paused = true;
+                task.handle.clear_piece_deadlines(); task.stream_deadlines.clear();
+                task.handle.pause();
+            }
+            save();
+            for (auto &[id, task] : tasks) if (task.downloading) checkpoint(id, task, true);
+            return nullptr;
+        }
         if (action == "list") {
             json result = json::array();
-            for (auto const &[id, task] : tasks) result.push_back(snapshot(id));
+            for (auto const &[id, task] : tasks) if (task.downloading) result.push_back(snapshot(id));
             return result;
         }
         std::string id = input.value("id", "");
         if (action == "inspect" || action == "start") {
-            if (input.contains("magnet")) id = add(input.at("magnet"), action == "start", false);
+            if (input.contains("magnet")) id = add(input.at("magnet"), action == "start" && !input.contains("index"), false);
         }
         if (!tasks.count(id)) throw std::runtime_error("下载任务不存在");
         auto &task = tasks.at(id);
         if (action == "streamInfo" || action == "streamRange") return stream_request(id, task, action, input);
         if (action == "start" || action == "resume") {
+            auto metadata = task.handle.torrent_file();
+            auto selected = task.selection;
+            if (input.contains("index")) {
+                int index = input.at("index").get<int>();
+                if (!metadata || index < 0 || index >= metadata->num_files() || metadata->files().pad_file_at(lt::file_index_t(index))
+                    || (metadata->files().file_flags(lt::file_index_t(index)) & lt::file_storage::flag_symlink))
+                    throw std::runtime_error("没有找到要下载的文件");
+                if (!task.downloading) selected.emplace();
+                if (selected) selected->insert(index);
+            } else if (action == "start") selected.reset();
             if (!task.downloading) {
                 // 元数据任务会被 peer 标记为不需要内容；重建传输句柄，清掉旧的 finished/peer 退避状态。
                 lt::error_code restart_error;
                 auto parameters = lt::parse_magnet_uri(task.magnet, restart_error);
                 if (restart_error) throw std::runtime_error(restart_error.message());
-                if (auto metadata = task.handle.torrent_file()) parameters.ti = std::make_shared<lt::torrent_info>(*metadata);
+                if (metadata) {
+                    parameters.ti = std::make_shared<lt::torrent_info>(*metadata);
+                    auto available = task.handle.get_resume_data();
+                    parameters.peers.insert(parameters.peers.end(), available.peers.begin(), available.peers.end());
+                    if (parameters.peers.size() > 128) parameters.peers.resize(128);
+                }
                 parameters.save_path = (downloads / id).string();
                 parameters.flags &= ~(lt::torrent_flags::auto_managed | lt::torrent_flags::paused | lt::torrent_flags::default_dont_download);
-                if (parameters.ti) parameters.file_priorities.assign(parameters.ti->num_files(), lt::default_priority);
+                if (metadata) parameters.file_priorities = priorities(*metadata, true, selected);
                 session.remove_torrent(task.handle);
                 task.handle = session.add_torrent(std::move(parameters), restart_error);
                 if (restart_error) throw std::runtime_error(restart_error.message());
             }
+            bool change_priorities = task.downloading && task.selection != selected;
+            task.selection = std::move(selected);
             task.downloading = true; task.paused = false;
-            task.handle.unset_flags(lt::torrent_flags::default_dont_download);
-            if (auto info = task.handle.torrent_file()) task.handle.prioritize_files(std::vector<lt::download_priority_t>(info->num_files(), lt::default_priority));
+            task.progress_at = std::chrono::steady_clock::now();
+            if (metadata && change_priorities) task.handle.prioritize_files(priorities(*metadata, true, task.selection));
             task.handle.resume();
             lt::error_code peer_error;
             auto parameters = lt::parse_magnet_uri(task.magnet, peer_error);
             if (!peer_error) for (auto const &peer : parameters.peers) task.handle.connect_peer(peer);
-            task.handle.force_reannounce();
+            if (!network_blocked && !execution_suspended) {
+                task.handle.force_dht_announce();
+                task.handle.force_reannounce();
+            }
             save();
         } else if (action == "pause") {
             task.paused = true; task.handle.clear_piece_deadlines(); task.stream_deadlines.clear();
-            task.handle.pause(); save();
+            task.handle.pause(); save(); checkpoint(id, task, true);
         }
         else if (action == "remove") {
             session.remove_torrent(task.handle);
@@ -336,10 +459,9 @@ public:
             return {{"removed", true}};
         } else if (action != "status" && action != "inspect") throw std::runtime_error("不支持的下载操作");
         if (action == "inspect") {
-            if (!task.paused && !task.handle.status().has_metadata && std::chrono::steady_clock::now() - task.announced_at >= std::chrono::seconds(15)) {
+            if (!network_blocked && !execution_suspended && !task.paused && !task.handle.status().has_metadata && std::chrono::steady_clock::now() - task.announced_at >= std::chrono::seconds(15)) {
                 task.handle.force_dht_announce(); task.handle.force_reannounce(); task.announced_at = std::chrono::steady_clock::now();
             }
-            save();
         }
         return snapshot(id);
     }
@@ -350,6 +472,9 @@ extern "C" void *mb_torrent_open(char const *directory) {
 }
 extern "C" void *mb_torrent_open_with_downloads(char const *directory, char const *downloads) {
     try { return new Engine(directory, downloads); } catch (...) { return nullptr; }
+}
+extern "C" void *mb_torrent_open_with_network_gate(char const *directory, char const *downloads, int blocked) {
+    try { return new Engine(directory, downloads, blocked != 0); } catch (...) { return nullptr; }
 }
 extern "C" char *mb_torrent_request(void *engine, char const *request) {
     try { return strdup(json({{"value", static_cast<Engine *>(engine)->request(json::parse(request))}}).dump().c_str()); }

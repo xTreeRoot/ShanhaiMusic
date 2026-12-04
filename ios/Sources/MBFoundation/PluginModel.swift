@@ -51,8 +51,15 @@ public enum PluginPreparation: Equatable {
             presentation = try await installer.presentation()
             installed = presentation.sorted(try await installer.installed())
             disabled = try await installer.disabled()
-            sources = sources.filter { !disabled.contains($0.key) }
-            for plugin in installed where sources[plugin.id] == nil && !disabled.contains(plugin.id) { sources[plugin.id] = try await source(plugin) }
+            for id in disabled {
+                if let runtime = sources.removeValue(forKey: id)?.runtime { await runtime.retireForDataRestore() }
+            }
+            for plugin in installed where sources[plugin.id] == nil && !disabled.contains(plugin.id) {
+                let value = try await source(plugin)
+                guard sources[plugin.id] == nil, !disabled.contains(plugin.id) else { continue }
+                sources[plugin.id] = value
+                if plugin.manifest.permissions?.torrent == true { try? await value.runtime.restoreTorrentDownloads() }
+            }
             revision += 1
         } catch { errorMessage = error.localizedDescription }
     }
@@ -265,8 +272,15 @@ public enum PluginPreparation: Equatable {
 
     private func apply(_ pending: PendingPlugin, requireSameRepository: Bool = false) async throws {
         let plugin = try await installer.install(pending, requireSameRepository: requireSameRepository)
+        await sources[plugin.id]?.runtime.retireForDataRestore()
         sources[plugin.id] = nil
-        if !disabled.contains(plugin.id) { sources[plugin.id] = try await source(plugin) }
+        if !disabled.contains(plugin.id) {
+            let value = try await source(plugin)
+            if sources[plugin.id] == nil {
+                sources[plugin.id] = value
+                if plugin.manifest.permissions?.torrent == true { try? await value.runtime.restoreTorrentDownloads() }
+            }
+        }
         updates[plugin.id] = nil; updateIssues[plugin.id] = nil
     }
 
@@ -276,6 +290,7 @@ public enum PluginPreparation: Equatable {
         defer { installing = false }
         do {
             try await installer.remove(plugin)
+            await sources[plugin.id]?.runtime.retireForDataRestore()
             sources[plugin.id] = nil; installed.removeAll { $0.id == plugin.id }; revision += 1
             updates[plugin.id] = nil; updateIssues[plugin.id] = nil
             return true
@@ -290,7 +305,8 @@ public enum PluginPreparation: Equatable {
         try LegacyPluginStorage.migrate(plugin)
         let settings = try await installer.settings(for: plugin)
         let downloads = await installer.resourceDownloads(for: plugin.id)
-        return PluginSource(manifest: plugin.manifest, runtime: try PluginRuntime(directory: plugin.directory, dataDirectory: plugin.dataDirectory, manifest: plugin.manifest, downloadDirectory: downloads, settings: settings, webSignIn: { [ui] request in try await ui.show(request) }, oauthSignIn: { [ui] request in try await ui.authorize(request) }, openURL: { [ui] url, title in await ui.open(url, title: title) }))
+        let runtime = try PluginRuntime(directory: plugin.directory, dataDirectory: plugin.dataDirectory, manifest: plugin.manifest, downloadDirectory: downloads, settings: settings, webSignIn: { [ui] request in try await ui.show(request) }, oauthSignIn: { [ui] request in try await ui.authorize(request) }, openURL: { [ui] url, title in await ui.open(url, title: title) })
+        return PluginSource(manifest: plugin.manifest, runtime: runtime)
     }
 }
 

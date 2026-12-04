@@ -1,8 +1,14 @@
 #if os(iOS)
+import MBFoundation
 import UIKit
 
 /// 手机允许横竖屏，全屏视频优先横屏；平板始终随设备方向和窗口尺寸布局。
 @MainActor public final class MBMobileAppDelegate: NSObject, UIApplicationDelegate {
+    public func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        TorrentBackground.shared.register()
+        return true
+    }
+
     public func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         UIDevice.current.userInterfaceIdiom == .pad ? .all : MobileOrientation.mask
     }

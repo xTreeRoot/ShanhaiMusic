@@ -183,6 +183,7 @@ final class MBiOSUITests: XCTestCase {
         let transfer = app.buttons["resource-inline-transfer"]
         XCTAssertTrue(transfer.isHittable)
         XCTAssertLessThan(transfer.frame.maxY, app.staticTexts["文件列表"].frame.minY)
+        XCTAssertEqual(transfer.label, "下载全部")
         capture("资源详情-行内下载操作", app: app)
         capture("资源库-文件详情-合成数据", app: app)
         app.buttons["选择文件"].tap()
@@ -202,11 +203,24 @@ final class MBiOSUITests: XCTestCase {
         XCTAssertFalse(app.buttons["全部"].exists)
         app.buttons["resource-tab-1"].tap()
         XCTAssertTrue(app.buttons["示例资源目录 · 1"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["搜索目录里的文件"].exists)
         app.buttons["示例资源目录 · 1"].tap()
         XCTAssertTrue(app.staticTexts["未完成视频.mkv"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["原声音乐.flac"].exists)
         XCTAssertTrue(app.staticTexts["封面.jpg"].exists)
         capture("资源库-目录全部文件-合成数据", app: app)
+        app.buttons["resource-tab-3"].tap()
+        XCTAssertTrue(app.staticTexts["暂无下载任务"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["在下载中搜索"].exists)
+        app.buttons["resource-tab-2"].tap()
+        app.buttons["未完成视频.mkv"].tap()
+        let downloadFile = app.buttons["resource-download-file-0"]
+        XCTAssertTrue(downloadFile.waitForExistence(timeout: 5))
+        if !downloadFile.isHittable { app.swipeUp() }
+        downloadFile.tap()
+        XCTAssertTrue(app.staticTexts["resource-download-toast"].waitForExistence(timeout: 3))
+        XCTAssertFalse(downloadFile.isEnabled)
+        app.buttons["完成"].tap()
         app.buttons["resource-tab-3"].tap()
         XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5)); app.buttons["暂停"].tap()
         XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5)); app.buttons["继续"].tap()
@@ -267,6 +281,29 @@ final class MBiOSUITests: XCTestCase {
         files.activate()
         XCTAssertTrue(storedFile.waitForExistence(timeout: 5))
 
+    }
+
+    @MainActor func testResourceSearchLoadsNextPageAfterScrolling() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--plugin-demo", "--resource-library-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        selectTab("设置", app: app); app.buttons["settings-plugins"].tap()
+        XCTAssertTrue(app.buttons["安装"].waitForExistence(timeout: 10)); app.buttons["安装"].tap()
+        selectTab("发现", app: app)
+        let plugin = app.buttons["source-tab-fixture"]
+        XCTAssertTrue(plugin.waitForExistence(timeout: 10)); plugin.tap()
+        let field = app.textFields["resource-search-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("paging-fixture\n")
+        XCTAssertTrue(app.buttons["分页验收条目 0"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["加载更多"].exists)
+        let list = app.scrollViews["resource-hub-list"], next = app.buttons["第二页验收条目"]
+        for _ in 0..<9 {
+            if next.exists { break }
+            list.swipeUp()
+        }
+        XCTAssertTrue(next.waitForExistence(timeout: 8))
+        capture("磁力搜索-自动加载下一页", app: app)
     }
 
     @MainActor func testResourceDownloadsExposeFilesAndPauseResume() {

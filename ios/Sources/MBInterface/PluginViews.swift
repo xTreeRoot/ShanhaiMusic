@@ -223,6 +223,15 @@ private struct PluginSettingsView: View {
                             .textSelection(.enabled).accessibilityIdentifier("plugin-install-location")
                     }
                 }
+                #if os(iOS)
+                if plugin.manifest.permissions?.torrent == true {
+                    Section {
+                        let key = PluginRuntime.torrentWiFiOnlySetting
+                        Toggle("仅 Wi-Fi 下载", isOn: Binding(get: { values[key] != "false" }, set: { values[key] = $0 ? "true" : "false" }))
+                            .disabled(!loaded || saving)
+                    } footer: { Text("离开 Wi-Fi 时暂停 BT，连回 Wi-Fi 后继续。") }
+                }
+                #endif
                 ForEach(plugin.manifest.settings ?? []) { setting in
                     Section {
                         switch setting.type {

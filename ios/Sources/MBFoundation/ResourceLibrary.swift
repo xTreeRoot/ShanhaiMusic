@@ -20,7 +20,7 @@ public struct ResourcePlaybackEntry: Identifiable, Sendable {
     public let updatedAt: Date
     public var resumePosition: Int64 { duration > 0 && Double(position) / Double(duration) >= 0.97 ? 0 : position }
 }
-public struct ResourceDownloadEntry: Identifiable, Sendable {
+public struct ResourceDownloadEntry: Equatable, Identifiable, Sendable {
     public let resource: Track
     public let state: ResourceDownload
     public var id: String { resource.id }

@@ -15,7 +15,8 @@ import Testing
     try await locations.bind("old")
     try await locations.select(chosen)
     try await locations.bind("new")
-    let snapshot: PluginJSON = .object(["id": .string("new"), "state": .string("complete"), "files": .array([.object(["name": .string("bundle/payload.bin"), "path": .string(source.path), "size": .number(Double(payload.count))])])])
+    try fm.createDirectory(at: chosen.appendingPathComponent("bundle"), withIntermediateDirectories: true)
+    let snapshot: PluginJSON = .object(["id": .string("new"), "state": .string("complete"), "name": .string("bundle"), "files": .array([.object(["name": .string("bundle/payload.bin"), "path": .string(source.path), "size": .number(Double(payload.count))])])])
     var result = try await locations.decorate(snapshot)
     #expect(result["state"] == .string("saving"))
     for _ in 0..<200 {
@@ -23,7 +24,8 @@ import Testing
         if result["savedFolderURL"].string != nil { break }
     }
     let folder = try #require(await locations.exportedFolder("new"))
-    #expect(try Data(contentsOf: folder.appendingPathComponent("bundle/payload.bin")) == payload)
+    #expect(folder.lastPathComponent == "bundle (2)")
+    #expect(try Data(contentsOf: folder.appendingPathComponent("payload.bin")) == payload)
     #expect(try Data(contentsOf: chosen.appendingPathComponent("existing.txt")) == Data("keep".utf8))
     #expect(await locations.exportedFolder("old") == nil)
     try await locations.select(nil)
@@ -67,17 +69,15 @@ import Testing
     let fm = FileManager.default, root = fm.temporaryDirectory.appendingPathComponent("bk-export-" + UUID().uuidString)
     defer { try? fm.removeItem(at: root) }
     let hash = "3aa1809532a83cdf644795b16a4c760b5320011b"
-    let state = root.appendingPathComponent("state"), chosen = root.appendingPathComponent("chosen")
+    let state = root.appendingPathComponent("state")
     let storage = state.appendingPathComponent("downloads/" + hash)
     let payload = Data("recovery fixture payload\n".utf8)
     try fm.createDirectory(at: storage, withIntermediateDirectories: true)
-    try fm.createDirectory(at: chosen, withIntermediateDirectories: true)
     try payload.write(to: storage.appendingPathComponent("fixture.bin"))
     try #require(Data(base64Encoded: "ZDQ6aW5mb2Q2Omxlbmd0aGkyNWU0Om5hbWUxMTpmaXh0dXJlLmJpbjEyOnBpZWNlIGxlbmd0aGkxNjM4NGU2OnBpZWNlczIwOme4P8p78e5zSkegHWQO5857URNLZWU=")).write(to: state.appendingPathComponent(hash + ".torrent"))
     try Data("[{\"magnet\":\"magnet:?xt=urn:btih:\(hash)\",\"downloading\":true,\"paused\":false}]".utf8)
         .write(to: state.appendingPathComponent("tasks.json"))
-    let engine = TorrentEngine(directory: state)
-    try await engine.locations.select(chosen)
+    let engine = TorrentEngine(directory: state, downloadDirectory: state.appendingPathComponent("downloads"), titledDownloads: true)
     try await engine.locations.bind(hash)
     _ = try await engine.request(.object(["action": .string("list")]))
     for _ in 0..<120 {
@@ -85,7 +85,10 @@ import Testing
         try await Task.sleep(for: .milliseconds(50))
     }
     let folder = try #require(await engine.locations.exportedFolder(hash))
+    #expect(folder.lastPathComponent == "fixture.bin")
     #expect(try Data(contentsOf: folder.appendingPathComponent("fixture.bin")) == payload)
-    #expect(try Data(contentsOf: storage.appendingPathComponent("fixture.bin")) == payload)
+    #expect(!fm.fileExists(atPath: storage.path))
+    let hidden = state.appendingPathComponent("downloads/.transfers/\(hash)/fixture.bin")
+    #expect(try Data(contentsOf: hidden) == payload)
     await engine.close()
 }
