@@ -2,9 +2,10 @@ package app
 
 import (
 	"fmt"
+	"strings"
+
 	"github.com/egoist/mygo/ui"
 	"mygo-music/internal/music"
-	"strings"
 )
 
 func (a *app) resourceFolderTiles(c *ui.Context, lib *library, folders []music.ResourceFolder) {
@@ -15,9 +16,6 @@ func (a *app) resourceFolderTiles(c *ui.Context, lib *library, folders []music.R
 	}
 	ui.Grid(c).Columns(cols).GapX(12).GapY(12).Children(func() {
 		for _, folder := range folders {
-			if !strings.Contains(strings.ToLower(folder.Name), strings.ToLower(lib.resourceHub.filter)) {
-				continue
-			}
 			b := ui.ButtonBase(c.Key(folder.ID)).Padding(16).Radius(12).Border(1, a.pal.hairline).Background(a.pal.bg).Label(folder.Name)
 			b.OnClick(func() { a.openResourceFolder(lib, folder) }).Children(func() {
 				ui.Column(c).Grow(1).AlignItems(ui.Start).Gap(10).MinWidth(0).Children(func() {
@@ -64,21 +62,15 @@ func (a *app) resourceFolders(c *ui.Context, lib *library) {
 				a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "removeFolder", ID: folder.ID}, 0)
 			})
 		})
-		a.resourceTypeFilters(c, lib, false)
-		count := 0
 		for _, track := range folder.Resources {
-			if track.ResourceParentID != "" && (!resourceMatches(track, h.filter) || !resourceFileTypeMatches(track.ResourceType, h.media)) {
-				continue
-			}
 			ui.Column(c.Key(track.ID)).Margin(12, 0).Gap(6).Children(func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 					ui.ButtonBase(c).Grow(1).MinWidth(0).Justify(ui.Start).Label(track.Name).OnClick(func() { a.openResource(track) }).Children(func() { ui.Text(c, track.Name).FontSize(13).FontWeight(600).MaxLines(2) })
-					iconButton(c, iconX, 16, a.pal.muted, T("Remove from folder")).Disabled(h.busy).OnClick(func() {
+					ui.Button(c, T("Remove from folder")).Disabled(h.busy).OnClick(func() {
 						a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "removeFromFolder", ID: folder.ID, ResourceID: track.ID}, 0)
 					})
 				})
 				if track.ResourceParentID != "" {
-					count++
 					return
 				}
 				d := lib.resources[track.ID]
@@ -86,7 +78,7 @@ func (a *app) resourceFolders(c *ui.Context, lib *library) {
 					if d != nil && d.err != "" {
 						ui.Text(c, d.err).TextColor(a.pal.accent).MaxLines(3)
 					}
-					ui.Button(c, T("Refresh progress")).Disabled(d != nil && d.busy).OnClick(func() {
+					ui.Button(c, T("Fetch file list")).Disabled(d != nil && d.busy).OnClick(func() {
 						if d == nil {
 							lib.resources[track.ID] = &resourceData{track: track}
 						}
@@ -95,10 +87,6 @@ func (a *app) resourceFolders(c *ui.Context, lib *library) {
 					return
 				}
 				for _, file := range d.state.Files {
-					if !resourceMatches(music.Track{Name: file.Name}, h.filter) || !resourceFileTypeMatches(file.MediaType, h.media) {
-						continue
-					}
-					count++
 					a.resourceFileRow(c.Key(file.Index), lib, track, file, nil)
 				}
 				if len(d.state.Files) == 0 {
@@ -106,7 +94,7 @@ func (a *app) resourceFolders(c *ui.Context, lib *library) {
 				}
 			})
 		}
-		if count == 0 {
+		if len(folder.Resources) == 0 {
 			ui.Text(c, T("No matching files")).FontSize(13).TextColor(a.pal.muted).Margin(12, 0)
 		}
 		return

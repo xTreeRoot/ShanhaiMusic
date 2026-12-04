@@ -32,7 +32,9 @@ func (a *app) resourceHubPage(c *ui.Context) {
 					iconButton(c.Key("watch-history"), iconCalendar, 18, a.pal.muted, T("Watch history")).OnClick(func() { a.resourceTab(lib, 4) })
 					iconButton(c.Key("new-folder"), iconPlus, 18, a.pal.muted, T("Create folder")).OnClick(func() { a.resourceFolderEditor(lib, nil, nil) })
 				})
-				a.resourceSearchBar(c, lib)
+				if h.tab != 1 && h.tab != 3 {
+					a.resourceSearchBar(c, lib)
+				}
 				if h.busy {
 					ui.Spinner(c)
 				}
@@ -174,8 +176,16 @@ func (a *app) resourceDiscover(c *ui.Context, lib *library) {
 		}
 		ui.Text(c, fmt.Sprintf("%d / %d", len(h.result.Tracks), h.result.Total)).FontSize(12).TextColor(a.pal.muted).Margin(10, 0)
 		a.resourceTrackList(c, lib, h.result.Tracks)
-		if h.result.More {
-			ui.Button(c, T("Load more")).Disabled(h.busy).OnClick(func() { a.searchResources(lib, true) })
+		if h.result.More && !h.busy && len(h.result.Tracks) > 0 {
+			count := len(h.result.Tracks)
+			if a.pageScroll.Y > 0 && a.pageScroll.MaxY-a.pageScroll.Y <= 100 {
+				if h.nextPageOffset != count {
+					h.nextPageOffset = count
+					a.searchResources(lib, true)
+				}
+			} else if h.nextPageOffset == count {
+				h.nextPageOffset = 0
+			}
 		}
 		return
 	}
@@ -254,6 +264,10 @@ func resourceKind(kind string) string {
 		return T("Mixed")
 	case "image":
 		return T("Image")
+	case "book":
+		return T("Books")
+	case "text":
+		return T("Text file")
 	default:
 		return T("Other")
 	}

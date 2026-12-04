@@ -28,9 +28,6 @@ func (a *app) resourceDownloads(c *ui.Context, lib *library) {
 		})
 	})
 	for _, entry := range h.downloads {
-		if !resourceMatches(entry.Resource, h.filter) {
-			continue
-		}
 		ui.Row(c.Key(entry.Resource.ID)).Gap(12).Padding(14, 0).AlignItems(ui.Center).Border(1, a.pal.hairline).BorderWidth(0, 0, 1, 0).Children(func() {
 			ui.Icon(c, resourceIcon(entry.Resource.ResourceType)).Size(24, 24).TextColor(a.pal.muted)
 			ui.Column(c).Grow(1).MinWidth(0).Gap(8).Children(func() {

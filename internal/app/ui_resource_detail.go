@@ -2,8 +2,11 @@ package app
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
+	"strings"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"mygo-music/internal/music"
 )
@@ -180,6 +183,22 @@ func (a *app) resourceFileRow(c *ui.Context, lib *library, track music.Track, fi
 				label = T("Play while downloading")
 			}
 			iconButton(c, iconPlay, 18, a.pal.accent, label).Disabled(lib.resourceHub.busy).OnClick(func() { a.playResourceFile(lib, track.ID, file.Index, 0) })
+		}
+		if opener, ok := lib.src.(interface{ ResourcePreviewPath(string) (string, error) }); ok && !av && file.Path != "" {
+			switch strings.ToLower(filepath.Ext(file.Path)) {
+			case ".pdf", ".epub", ".txt", ".md", ".csv", ".log", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic":
+				ui.Button(c, T("Open file")).OnClick(func() {
+					go func() {
+						path, err := opener.ResourcePreviewPath(file.Path)
+						if err == nil {
+							err = mygo.Shell.OpenPath(path)
+						}
+						if err != nil {
+							a.post(func() { lib.resourceHub.err = T("Could not open this file") })
+						}
+					}()
+				})
+			}
 		}
 		if !ready {
 			iconButton(c, iconDown, 18, a.pal.accent, T("Download locally")).OnClick(func() { a.beginResourceDownload(lib, track) })

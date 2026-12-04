@@ -130,9 +130,14 @@ func TestMenuBarNativeVideo(t *testing.T) {
 	out.SetVolume(0)
 	a.pl.Attach(out)
 	defer out.Close()
+	a.syncMenuBarVideo()
+	if !p.Playing() {
+		t.Fatal("a playing track left its preview paused while waiting for a first frame")
+	}
 	// Start paused so the first output can be compared against a later seek.
 	a.pl.TogglePlay()
 	out.Pause()
+	a.syncMenuBarVideo()
 	deadline := time.Now().Add(6 * time.Second)
 	for !p.Ready() {
 		pumpMVRunLoop()

@@ -20,6 +20,7 @@ type resourceLibraryFixture struct {
 	searchTrack      *music.Track
 	searchWait       <-chan struct{}
 	searchStarted    chan<- struct{}
+	searchPages      map[int][]music.Track
 	actions          []string
 	fileSelection    []int
 	states           map[string]*music.ResourceState
@@ -64,6 +65,11 @@ func (s *resourceLibraryFixture) ResourceLibrary(request music.ResourceLibraryRe
 		result.SearchResult = &music.SearchResult{Tracks: []music.Track{{ID: "resource", Name: "Example resource", Source: s.Info().ID, ResourceType: "mixed", ResourceURL: "magnet:?xt=urn:btih:1111111111111111111111111111111111111111"}}, Total: 1}
 		if s.searchTrack != nil {
 			result.SearchResult.Tracks = []music.Track{*s.searchTrack}
+		}
+		if s.searchPages != nil {
+			page := s.searchPages[request.Offset]
+			total := len(s.searchPages[0]) + len(s.searchPages[len(s.searchPages[0])])
+			result.SearchResult = &music.SearchResult{Tracks: page, Total: total, More: request.Offset+len(page) < total}
 		}
 	case "favoriteFiles":
 		s.fileSelection = append([]int(nil), request.FileIndices...)
@@ -169,6 +175,33 @@ func TestResourceLibrarySearchRetainsContextInFileDetails(t *testing.T) {
 		saveFrame(t, dir, "resource-search-details.png", tt.Image())
 	}
 }
+func TestResourceLibrarySearchLoadsNextPageAtScrollEnd(t *testing.T) {
+	a, lib := resourceTestApp()
+	source := lib.src.(*resourceLibraryFixture)
+	first := make([]music.Track, 24)
+	for i := range first {
+		first[i] = music.Track{ID: fmt.Sprintf("item-%d", i), Name: fmt.Sprintf("Result %d", i), Source: lib.id}
+	}
+	source.searchPages = map[int][]music.Track{0: first, len(first): {{ID: "second-page", Name: "Result from next page", Source: lib.id}}}
+	ch := posts(a)
+	tt := ui.NewTester(a.view, 1400, 900)
+	settled(tt)
+	if err := tt.Click("Old keyword"); err != nil {
+		t.Fatal(err)
+	}
+	until(t, ch, func() bool { return lib.resourceHub.result != nil })
+	settled(tt)
+	if len(lib.resourceHub.result.Tracks) != len(first) {
+		t.Fatal("search paged before scrolling")
+	}
+	tt.Scroll(700, 450, 0, 3000)
+	settled(tt)
+	until(t, ch, func() bool { return len(lib.resourceHub.result.Tracks) == len(first)+1 })
+	if lib.resourceHub.result.More {
+		t.Fatal("the last page left paging enabled")
+	}
+}
+
 func TestResourceLibraryCanFavoriteOnlySelectedFiles(t *testing.T) {
 	a, lib := resourceTestApp()
 	ch := posts(a)
@@ -278,7 +311,7 @@ func populatedResourceLibrary(t *testing.T) (*app, *library) {
 	return a, lib
 }
 
-func TestResourceLibraryFolderBrowsesAllFilesAndFiltersFileNames(t *testing.T) {
+func TestResourceLibraryFolderBrowsesAllFilesWithoutSearch(t *testing.T) {
 	a, lib := populatedResourceLibrary(t)
 	ch := posts(a)
 	tt := ui.NewTester(a.view, 1400, 900)
@@ -303,13 +336,8 @@ func TestResourceLibraryFolderBrowsesAllFilesAndFiltersFileNames(t *testing.T) {
 	if dir := os.Getenv("MM_FRAMES"); dir != "" {
 		saveFrame(t, dir, "resource-folder-files.png", tt.Image())
 	}
-	if err := tt.Click("Search folder files"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Type("原声")
-	settled(tt)
-	if !tt.HasText("原声音乐.flac") || tt.HasText("第一集 · 海洋.mkv") {
-		t.Fatal("folder search did not filter actual file names")
+	if err := tt.Click("Search folder files"); err == nil {
+		t.Fatal("an additional search field is still present in the folder")
 	}
 	if a.pl.Current() != nil {
 		t.Fatal("reading a folder started playback")

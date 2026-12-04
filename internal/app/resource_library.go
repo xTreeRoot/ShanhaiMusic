@@ -24,6 +24,8 @@ type resourceHubData struct {
 	refreshing                                                             bool
 	searching                                                              bool
 	searchRevision                                                         uint64
+	submittedQuery                                                         string
+	nextPageOffset                                                         int
 	downloadRevision                                                       uint64
 	downloadTimer                                                          *time.Timer
 	removeID                                                               string
@@ -143,17 +145,24 @@ func (a *app) resourceLibraryAction(lib *library, request music.ResourceLibraryR
 
 func (a *app) searchResources(lib *library, more bool) {
 	h := lib.resourceHub
-	if h.busy || strings.TrimSpace(h.query) == "" {
+	term := strings.TrimSpace(h.query)
+	if more {
+		term = h.submittedQuery
+	}
+	if h.busy || term == "" {
 		return
 	}
 	h.searchRevision++
 	offset := 0
 	if more && h.result != nil {
 		offset = len(h.result.Tracks)
+	} else {
+		h.submittedQuery, h.nextPageOffset = term, 0
+		a.pageScroll.Y = 0
 	}
 	types := []string{"", "music", "video", "mixed", "other"}
 	sorts := []string{"seeders", "size", "name"}
-	a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "search", Query: h.query, Offset: offset, MediaType: types[h.media], Sort: sorts[h.sort], Source: h.source, HideNoSeeders: h.hideEmpty}, 0)
+	a.resourceLibraryAction(lib, music.ResourceLibraryRequest{Action: "search", Query: term, Offset: offset, MediaType: types[h.media], Sort: sorts[h.sort], Source: h.source, HideNoSeeders: h.hideEmpty}, 0)
 }
 
 func (a *app) playResourceFile(lib *library, id string, index int, position int64) {

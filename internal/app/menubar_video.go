@@ -76,6 +76,16 @@ func (a *app) syncMenuBarVideo() {
 		return
 	}
 	playing := a.pl.Playing() && !a.pl.Loading()
+	// Some streams produce their first picture only after the muted decoder
+	// starts. Waiting for Ready before Play leaves that preview black forever.
+	if playing != m.video.Playing() {
+		m.refreshUntil = time.Now().Add(time.Second)
+		if playing {
+			m.video.Play()
+		} else {
+			m.video.Pause()
+		}
+	}
 	if m.video.Ready() {
 		seek, rate := mvSync(a.pl.Position(), m.video.Position(), playing, m.video.Buffering())
 		if seek && time.Since(m.lastSeek) >= time.Second {
@@ -87,14 +97,6 @@ func (a *app) syncMenuBarVideo() {
 		if m.video.Rate() != rate {
 			m.video.SetRate(rate)
 		}
-		if playing != m.video.Playing() {
-			m.refreshUntil = time.Now().Add(time.Second)
-			if playing {
-				m.video.Play()
-			} else {
-				m.video.Pause()
-			}
-		}
 	}
 	if !playing && !m.needsFrames() && m.video.Ready() && m.picture != nil && m.renderedPosition == m.video.Position() {
 		return
@@ -102,10 +104,13 @@ func (a *app) syncMenuBarVideo() {
 	if time.Since(m.renderedAt) < 100*time.Millisecond {
 		return
 	}
-	m.picture = ui.Render(func(c *ui.Context) {
+	frame := ui.Render(func(c *ui.Context) {
 		c.Root().Background(ui.RGB(0, 0, 0))
 		ui.Video(c, m.video).Fill().Fit(ui.Contain)
 	}, menuBarVideoPoints, menuBarHeightPoints, menuBarScale)
+	if m.video.Ready() {
+		m.picture = frame
+	}
 	m.renderedAt = time.Now()
 	m.renderedPosition = m.video.Position()
 }
@@ -145,7 +150,9 @@ func (a *app) loadMenuBarVideo(key string) {
 				return
 			}
 			m.proxy, m.video = proxy, player.SetMuted(true)
-			m.video.Pause()
+			if !a.pl.Playing() || a.pl.Loading() {
+				m.video.Pause()
+			}
 			m.video.Seek(a.pl.Position())
 			m.refreshUntil = time.Now().Add(time.Second)
 			a.syncPlaybackExtras()

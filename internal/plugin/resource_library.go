@@ -42,6 +42,18 @@ func (p *Plugin) stampOne(track *music.Track) {
 	*track = tracks[0]
 }
 
+// ResourcePreviewPath resolves a downloaded file before handing it to the OS.
+func (p *Plugin) ResourcePreviewPath(path string) (string, error) {
+	if !p.manifest.Permissions.Torrent || !filepath.IsAbs(path) {
+		return "", errors.New("Invalid resource preview path")
+	}
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", err
+	}
+	return resolved, p.authorizeResourceStream((&url.URL{Scheme: "file", Path: resolved}).String())
+}
+
 // A plugin may play only files in its own torrent download directory. Normal
 // network streams keep the existing source contract and request-header handling.
 func (p *Plugin) authorizeResourceStream(address string) error {
