@@ -7,8 +7,13 @@ struct LocalLibraryPage: View {
     let library: LocalLibraryModel
     let downloads: DownloadModel
     let playback: PlaybackModel
+    @Environment(\.dismiss) private var dismiss
     @State private var adding = false
+    @State private var renaming = false
+    @State private var deleting = false
+    @State private var playlistName = ""
     @State private var query = ""
+    @State private var itemKind = LibraryItemKind.all
     var body: some View {
         PlaylistTrackScroll(tracks: filtered, current: playback.queue.current, enabled: playlistID != nil) {
         List {
@@ -19,6 +24,32 @@ struct LocalLibraryPage: View {
                     }
                     if collections.isEmpty { ContentUnavailableView(LocalizedStringKey(page == .albums ? "暂无专辑" : "暂无作者"), systemImage: page == .albums ? "square.stack" : "person", description: Text("导入带标签的音频后会自动整理")) }
                 } else {
+                    if playlistID != nil {
+                        LibraryPlaylistBanner(title: title, subtitle: libraryCount(tracks.count) + " · 本机文件", artwork: tracks.first { $0.artworkURL != nil }) {
+                            HStack(spacing: 8) {
+                                if !filtered.isEmpty {
+                                    Button { playPlaylist() } label: { LibraryActionGlyph(icon: "play.fill", tone: .primaryCover) }
+                                        .buttonStyle(.plain).accessibilityLabel("播放全部")
+                                }
+                                Button { adding = true } label: {
+                                    LibraryActionGlyph(icon: "plus", tone: filtered.isEmpty ? .primaryCover : .cover)
+                                }.buttonStyle(.plain).accessibilityLabel("添加歌曲")
+                                Menu {
+                                    if !filtered.isEmpty {
+                                        Button("随机播放", systemImage: "shuffle") {
+                                            playPlaylist()
+                                            if !playback.queue.shuffled { playback.toggleShuffle() }
+                                        }
+                                    }
+                                    Button("重命名", systemImage: "pencil") { playlistName = title; renaming = true }
+                                    Button("删除歌单", systemImage: "trash", role: .destructive) { deleting = true }
+                                } label: {
+                                    LibraryActionGlyph(icon: "ellipsis", tone: .cover)
+                                }.buttonStyle(.plain).accessibilityLabel("歌单操作")
+                            }
+                        }.listRowSeparator(.hidden)
+                        LibraryItemsHeader(kind: $itemKind).listRowSeparator(.hidden)
+                    }
                     if let key = resumeKey, !tracks.isEmpty {
                         let resume = playback.playlistResume(key)
                         PlaylistResumeRow(resume: resume) {
@@ -28,7 +59,7 @@ struct LocalLibraryPage: View {
                             return true
                         }.id(key)
                     }
-                    if !tracks.isEmpty {
+                    if playlistID == nil && !tracks.isEmpty {
                         Section {
                             if let track = tracks.first {
                                 HStack(spacing: 16) {
@@ -58,23 +89,40 @@ struct LocalLibraryPage: View {
                                 if let playlistID { Task { await library.move(in: playlistID, offsets: offsets, to: destination) } }
                             }
                             .deleteDisabled(playlistID == nil && page != .favorites)
-                            .moveDisabled(playlistID == nil || !query.isEmpty)
+                            .moveDisabled(playlistID == nil || !query.isEmpty || itemKind != .all)
                         if tracks.isEmpty { ContentUnavailableView("暂无歌曲", systemImage: "music.note", description: Text(LocalizedStringKey(playlistID == nil ? "在曲目菜单添加喜欢，或导入音频" : "点添加歌曲选择资料库里的音频"))) }
-                        else if filtered.isEmpty { ContentUnavailableView.search(text: query) }
+                        else if filtered.isEmpty {
+                            if query.isEmpty { Text("暂无条目").foregroundStyle(.secondary) }
+                            else { ContentUnavailableView.search(text: query) }
+                        }
                     }
-                    if playlistID != nil { Section { Button("添加歌曲", systemImage: "plus") { adding = true } } }
                 }
                 if let error = library.errorMessage { Text(LocalizedStringKey(error)).font(.caption).foregroundStyle(.red) }
 
             }.modifier(SkinRow())
         }
         .listStyle(.plain).modifier(SkinSurface(defaultColor: MBTheme.background, list: true))
-        .navigationTitle(Text(LocalizedStringKey(title)))
+        .modifier(LocalLibraryNavigation(title: title, isPlaylist: playlistID != nil))
         .searchable(text: $query, prompt: "在此页面搜索")
         #if os(iOS)
         .toolbar { if playlistID != nil { ToolbarItem(placement: .primaryAction) { EditButton() } } }
         #endif
         .sheet(isPresented: $adding) { if let playlistID { LocalPlaylistAddView(playlistID: playlistID, library: library) } }
+        .alert("重命名歌单", isPresented: $renaming) {
+            TextField("歌单名称", text: $playlistName)
+            Button("取消", role: .cancel) {}
+            Button("保存") { if let playlistID { Task { await library.renamePlaylist(playlistID, name: playlistName) } } }
+                .disabled(playlistName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .confirmationDialog("删除歌单“\(title)”？", isPresented: $deleting, titleVisibility: .visible) {
+            Button("删除歌单", role: .destructive) {
+                guard let playlistID else { return }
+                Task {
+                    await library.deletePlaylist(playlistID)
+                    if !library.snapshot.playlists.contains(where: { $0.id == playlistID }) { dismiss() }
+                }
+            }
+        } message: { Text("音频文件会保留在资料库里。") }
     }
     }
     private func playPlaylist() {
@@ -88,7 +136,12 @@ struct LocalLibraryPage: View {
         default: return "local//" + String(describing: page)
         }
     }
-    private var filtered: [Track] { tracks.filter { LocalCatalog.matches($0.title + "\n" + $0.artist + "\n" + ($0.localMetadata?.album ?? ""), query: query) } }
+    private var filtered: [Track] {
+        tracks.filter {
+            (playlistID == nil || itemKind.includes(video: $0.resourceType == "video" || ($0.videoWidth ?? 0) > 0)) &&
+                LocalCatalog.matches($0.title + "\n" + $0.artist + "\n" + ($0.localMetadata?.album ?? ""), query: query)
+        }
+    }
     private var playlistID: String? { if case .playlist(let id) = page { id } else { nil } }
     private var collections: [LocalCollection] { page == .albums ? library.catalog.albums : library.catalog.artists }
     private var tracks: [Track] {
@@ -112,6 +165,22 @@ struct LocalLibraryPage: View {
         case .album(let id): library.catalog.albums.first { $0.id == id }?.title ?? "专辑"
         case .artist(let id): library.catalog.artists.first { $0.id == id }?.title ?? "作者"
         case .playlist(let id): library.snapshot.playlists.first { $0.id == id }?.name ?? "歌单"
+        }
+    }
+}
+
+private struct LocalLibraryNavigation: ViewModifier {
+    let title: String
+    let isPlaylist: Bool
+
+    func body(content: Content) -> some View {
+        if isPlaylist {
+            content.modifier(LibraryDetailNavigation(title: "本机歌单", nativeBar: true))
+        } else {
+            content.navigationTitle(Text(LocalizedStringKey(title)))
+                #if os(iOS)
+                .toolbar(.visible, for: .navigationBar)
+                #endif
         }
     }
 }

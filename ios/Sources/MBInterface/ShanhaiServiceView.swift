@@ -14,6 +14,7 @@ struct ShanhaiServiceView: View {
     let providers: [String: any MusicSource]
     let openAccount: (String) -> Void
     @State private var expanded: String?
+    @State private var showPreferences = false
     @Environment(\.dismiss) private var dismiss
     @State private var passwordVisible = false
     @State private var joinTask: Task<Void, Never>?
@@ -29,9 +30,16 @@ struct ShanhaiServiceView: View {
                         Button("解除此设备绑定", role: .destructive) { Task { await model.unlink(); expanded = nil } }.disabled(model.busy || model.sessionBusy)
                     }
                     if model.authorized {
-                        NodeDeviceSettingsView(model: model, preferences: preferences, plugins: plugins, downloads: downloads, library: library, playback: playback, names: names, accounts: accounts, openAccount: openAccount).id(model.revision)
-                        cloudOverview
-                        sourceRows
+                        Picker("山海服务", selection: $showPreferences) {
+                            Text("设备与备份").tag(false)
+                            Text("偏好与插件资料").tag(true)
+                        }.pickerStyle(.segmented).labelsHidden()
+                        if showPreferences {
+                            cloudOverview
+                            sourceRows
+                        } else {
+                            NodeDeviceSettingsView(model: model, preferences: preferences, plugins: plugins, downloads: downloads, library: library, playback: playback, names: names, accounts: accounts, openAccount: openAccount).id(model.revision)
+                        }
                     }
                 }
                 if !model.authorized {
@@ -95,7 +103,7 @@ struct ShanhaiServiceView: View {
         Section {
             LabeledContent("插件偏好", value: stored("app", "plugins"))
             LabeledContent("发现栏目偏好", value: stored("app", "discovery"))
-            ForEach((model.cloudRecords ?? []).filter { $0.platform == "app" && $0.kind == "data" && $0.key != "plugins" && $0.key != "discovery" }) { record in
+            ForEach((model.cloudRecords ?? []).filter { $0.platform == "app" && $0.kind == "data" && $0.key != "plugins" && $0.key != "discovery" && $0.key != "fusion-library" }) { record in
                 LabeledContent(record.key ?? "", value: "已存云端")
             }
             if let status = model.cloudStatus { Text(status).font(.callout) }

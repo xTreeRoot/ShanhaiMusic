@@ -369,18 +369,22 @@ public:
     }
     json request(json const &input) {
         alerts();
-        save_session();
         auto action = input.at("action").get<std::string>();
+        if (action != "execution") save_session();
         if (action == "network" || action == "execution") {
             if (action == "network") network_blocked = input.at("blocked").get<bool>();
             else execution_suspended = input.at("blocked").get<bool>();
             if (network_blocked || execution_suspended) {
                 session.pause();
                 (void)session.is_paused();
+                bool checkpoint_failed = false;
                 for (auto &[id, task] : tasks) {
                     task.handle.clear_piece_deadlines(); task.stream_deadlines.clear();
-                    if (task.downloading) { try { checkpoint(id, task, true); } catch (...) {} }
+                    if (task.downloading && (action == "network" || !task.paused)) {
+                        try { checkpoint(id, task, true); } catch (...) { checkpoint_failed = true; }
+                    }
                 }
+                if (action == "execution" && checkpoint_failed) throw std::runtime_error("无法保存后台下载进度");
             } else session.resume();
             return nullptr;
         }

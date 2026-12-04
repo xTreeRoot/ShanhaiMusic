@@ -248,6 +248,21 @@ struct PlatformDataClient: Sendable {
             case "/v1/sync/devices":
                 body = Data(#"{"devices":[{"key":"abcd01","name":"书房 Mac","platform":"desktop","current":false,"updated_at":1795518000}]}"#.utf8)
             case "/v1/sync/overview": body = Data(#"{"records":[]}"#.utf8)
+            case "/v1/data/app/fusion-library":
+                let payload = Data(#"""
+                    {"value":{"version":1,"playlists":[
+                      {"id":"preview-fusion","title":"沿海公路","tracks":[
+                        {"source":"preview-source","id":"example","title":"沿海夜风","artist":"迟岸","kind":"audio"},
+                        {"source":"local","device":"abcd01","id":"local-audio","title":"海岸线","artist":"林岸","kind":"audio"},
+                        {"source":"preview-video","id":"live","title":"日落之前 · Live","artist":"旷野放映室","kind":"video"}
+                      ]},
+                      {"id":"preview-dawn","title":"天亮前","tracks":[]}
+                    ],"links":[
+                      {"source":"preview-source","id":"playlist","title":"夜间电台","count":3},
+                      {"source":"preview-video","id":"screen","title":"现场放映室","count":2}
+                    ]}}
+                    """#.utf8)
+                body = try JSONEncoder().encode(PlatformDataCodec.seal(payload, recovery: recovery, space: space, platform: "app", key: "fusion-library"))
             case "/v1/data/device-settings/abcd01":
                 let payload = Data(#"{"value":{"version":1,"app":{"quality":"lossless","smoke":"true"},"plugins":{"missing":{"mode":"auto"}},"accounts":{"missing":"试听账号"}}}"#.utf8)
                 body = try JSONEncoder().encode(PlatformDataCodec.seal(payload, recovery: recovery, space: space, platform: "device-settings", key: "abcd01"))

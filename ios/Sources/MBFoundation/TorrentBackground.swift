@@ -23,6 +23,7 @@ public enum ResourceBackgroundDownloadStatus: Equatable, Sendable {
         var totalBytes: Int64 = 0
         var downloadedBytes: Int64 = 0
         var waitingForWiFi = false
+        var batch = TorrentBackgroundBatch()
         init(engine: TorrentEngine) { self.engine = engine }
     }
 
@@ -45,10 +46,16 @@ public enum ResourceBackgroundDownloadStatus: Equatable, Sendable {
         return activities[id]?.status
     }
 
-    func update(_ id: UUID, engine: TorrentEngine, tasks: [PluginJSON], userInitiated: Bool = false) {
+    func update(_ id: UUID, engine: TorrentEngine, tasks: [PluginJSON], snapshots: [PluginJSON]? = nil, userInitiated: Bool = false) {
         for stale in activities.keys.filter({ activities[$0]?.engine == nil }) { finish(stale, success: false) }
+        guard !tasks.isEmpty || activities[id] != nil else { return }
         let activity = activities[id] ?? Activity(engine: engine)
         let isNew = activities[id] == nil
+        activity.batch.update(active: tasks, snapshots: snapshots)
+        if tasks.isEmpty {
+            finish(id, success: activity.batch.succeeded, completedAll: activity.batch.completedAll)
+            return
+        }
         activities[id] = activity
         activity.taskCount = tasks.count
         activity.totalBytes = tasks.reduce(0) { $0 + Int64($1["size"].integer ?? 0) }
@@ -115,17 +122,23 @@ public enum ResourceBackgroundDownloadStatus: Equatable, Sendable {
         activity.request = nil
         activity.status = .systemUnavailable
         log.info("iOS ended the continued download")
+        var checkpointSucceeded = true
         if UIApplication.shared.applicationState == .background {
-            await updateExecution(activity, suspended: true).value
+            checkpointSucceeded = await updateExecution(activity, suspended: true).value
         }
-        task.setTaskCompleted(success: false)
+        let success = checkpointSucceeded && activity.batch.succeeded
+        if #available(iOS 26.0, *), success, let continued = task as? BGContinuedProcessingTask {
+            continued.updateTitle("后台下载已暂停", subtitle: "回到山海继续下载")
+        }
+        task.setTaskCompleted(success: success)
     }
 
-    func finish(_ id: UUID, success: Bool) {
+    func finish(_ id: UUID, success: Bool, completedAll: Bool = false) {
         guard let activity = activities.removeValue(forKey: id) else { return }
         if let request = activity.request, activity.task == nil { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: request) }
-        if #available(iOS 26.0, *), success, let task = activity.task as? BGContinuedProcessingTask {
-            task.progress.completedUnitCount = task.progress.totalUnitCount
+        if #available(iOS 26.0, *), let task = activity.task as? BGContinuedProcessingTask {
+            if completedAll { task.progress.completedUnitCount = task.progress.totalUnitCount }
+            else if success { task.updateTitle("后台下载已结束", subtitle: "可在山海查看下载任务") }
         }
         activity.task?.setTaskCompleted(success: success)
         endLegacy(activity)
@@ -157,17 +170,20 @@ public enum ResourceBackgroundDownloadStatus: Equatable, Sendable {
     private func expireLegacy(_ id: UUID, token: UUID) async {
         guard let activity = activities[id], activity.legacyToken == token else { return }
         if activity.task == nil, UIApplication.shared.applicationState == .background {
-            await updateExecution(activity, suspended: true).value
+            _ = await updateExecution(activity, suspended: true).value
         }
         if activity.legacyToken == token { endLegacy(activity) }
     }
 
-    @discardableResult private func updateExecution(_ activity: Activity, suspended: Bool) -> Task<Void, Never> {
+    @discardableResult private func updateExecution(_ activity: Activity, suspended: Bool) -> Task<Bool, Never> {
         executionRevision += 1
         let revision = executionRevision
         let engine = activity.engine
         return Task {
-            if let engine { await engine.setBackgroundSuspended(suspended, revision: revision) }
+            guard let engine else { return true }
+            let saved = await engine.setBackgroundSuspended(suspended, revision: revision)
+            if !saved { log.error("Could not update the torrent background execution gate") }
+            return saved
         }
     }
 

@@ -3,14 +3,35 @@ import SwiftUI
 
 struct MiniPlayerView: View {
     @Environment(\.skinAccent) private var skinAccent
+    @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.28, dampingFraction: 0.82)))
+    private var dragOffset: CGFloat = 0
     let playback: PlaybackModel
     var systemContainer = false
     var transitionEnabled = false
     let transitionNamespace: Namespace.ID
     let openQueue: () -> Void
+    let dismissPlayback: () -> Void
     let open: () -> Void
 
     var body: some View {
+        card
+            .contentShape(Rectangle())
+            .highPriorityGesture(DragGesture(minimumDistance: 14, coordinateSpace: .global)
+                .updating($dragOffset) { value, offset, _ in
+                    if value.translation.width < -abs(value.translation.height) { offset = value.translation.width }
+                    else { offset = 0 }
+                }
+                .onEnded { value in
+                    if value.translation.width <= -72, value.translation.width < -abs(value.translation.height) {
+                        dismissPlayback()
+                    }
+                })
+            .offset(x: dragOffset)
+            .opacity(max(0.35, 1 + dragOffset / 240))
+            .accessibilityAction(named: Text("停止播放")) { dismissPlayback() }
+    }
+
+    @ViewBuilder private var card: some View {
         if systemContainer {
             controls.padding(.horizontal, 12).padding(.vertical, 8)
         } else {

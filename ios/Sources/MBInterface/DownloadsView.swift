@@ -5,61 +5,100 @@ import UniformTypeIdentifiers
 
 enum LocalPage: Hashable { case songs, favorites, recent, albums, artists, album(String), artist(String), playlist(String) }
 
+private enum LocalContentRoute: Hashable { case overview }
+
 struct DownloadsView: View {
     @Environment(\.skinAccent) private var skinAccent
     let model: DownloadModel
     let library: LocalLibraryModel
     let playback: PlaybackModel
+    let fusion: FusionLibraryModel
+    let node: PlatformDataModel
+    let plugins: PluginModel
+    let playFusion: ([Track], Int) -> Void
+    let connect: () -> Void
+    @State private var path = NavigationPath()
+    @State private var namingFusion = false
+    @State private var addingPlatform = false
+    @State private var mergedID: String?
+    @State private var fusionName = ""
     @State private var importing = false
     @State private var importingFolder = false
     @State private var creating = false
-    @State private var renaming = false
-    @State private var deleting = false
-    @State private var playlist: LocalPlaylist?
     @State private var name = ""
     @State private var query = ""
-    @State private var clearingCache = false
+    @State private var showingSearch = false
+    @FocusState private var focusingSearch: Bool
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
-                Group {
-                    if let progress = model.importProgress { HStack { ProgressView(); Text("正在导入 \(progress)").lineLimit(1) } }
-                    if !model.downloading.isEmpty {
-                        Section("正在下载") {
-                            ForEach(model.downloading.keys.sorted(), id: \.self) { id in
-                                HStack { ProgressView(); Text(model.downloading[id] ?? ""); Spacer(); Button("取消") { model.cancel(id) } }
-                            }
-                        }
+                if showingSearch {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField("搜索本地歌曲、专辑、作者、歌单", text: $query).focused($focusingSearch)
+                        Button {
+                            query = ""; showingSearch = false
+                        } label: {
+                            LibraryActionGlyph(icon: "xmark")
+                        }.buttonStyle(.plain).accessibilityLabel("关闭资料库搜索")
                     }
-                    if query.isEmpty { navigation; ResourceLibrarySection(library: library, playback: playback); recentAdditions; playlists }
-                    else { results }
-                    Section {
-                        HStack { Text("播放缓存"); Spacer(); Text(ByteCountFormatter.string(fromByteCount: model.cacheBytes, countStyle: .file)).foregroundStyle(.secondary) }
-                        Button("清空播放缓存", role: .destructive) { clearingCache = true }.disabled(model.cacheBytes == 0)
+                }
+                if query.isEmpty {
+                    VStack(alignment: .leading, spacing: 18) {
+                        playlists
+                        FusionLibrarySections(model: fusion, plugins: plugins, create: {
+                            if node.authorized { fusionName = ""; namingFusion = true } else { connect() }
+                        }, addPlatform: {
+                            if node.authorized { addingPlatform = true } else { connect() }
+                        }, open: { path.append($0) })
                     }
-                    if let error = model.errorMessage ?? library.errorMessage { Text(LocalizedStringKey(error)).font(.caption).foregroundStyle(.red) }
-
-                }.modifier(SkinRow())
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
+                if !query.isEmpty { results.modifier(SkinRow()) }
+                if let progress = model.importProgress {
+                    HStack { ProgressView(); Text("正在导入 \(progress)").lineLimit(1) }.listRowBackground(Color.clear)
+                }
+                if let error = model.errorMessage ?? library.errorMessage {
+                    Text(LocalizedStringKey(error)).font(.caption).foregroundStyle(.red).listRowBackground(Color.clear)
+                }
             }
-            .modifier(MusicGroupedList())
-            .navigationTitle("")
-            .modifier(CompactRootNavigation())
-            .confirmationDialog("清空播放缓存？", isPresented: $clearingCache, titleVisibility: .visible) {
-                Button("清空播放缓存", role: .destructive) { Task { await model.clearCache() } }
-            } message: { Text("已下载和导入的音频会保留。") }
-            .searchable(text: $query, prompt: "搜索本地歌曲、专辑、作者、歌单")
+            .listStyle(.plain)
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .contentMargins(.top, 12, for: .scrollContent)
+            .modifier(LibrarySurface(list: true))
+            .modifier(LibraryBarHidden())
+            .safeAreaInset(edge: .top, spacing: 0) { header }
+            .navigationDestination(for: LocalContentRoute.self) { _ in
+                LocalContentView(model: model, library: library, playback: playback)
+            }
             .navigationDestination(for: LocalPage.self) { page in LocalLibraryPage(page: page, library: library, downloads: model, playback: playback) }
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button("导入音频", systemImage: "square.and.arrow.down") { importingFolder = false; importing = true }
-                        Button("导入文件夹", systemImage: "folder") { importingFolder = true; importing = true }
-                        Button("新建歌单", systemImage: "text.badge.plus") { name = ""; creating = true }
-                    } label: { Label("添加到资料库", systemImage: "plus") }
+            .navigationDestination(for: FusionLibraryRoute.self) { route in
+                switch route {
+                case .fusion(let id):
+                    FusionPlaylistDetail(id: id, model: fusion, node: node, plugins: plugins, library: library, media: model.library, select: playFusion)
+                case .platform(let link):
+                    FusionPlatformDetail(link: link, model: fusion, node: node, plugins: plugins, select: playFusion)
+                }
+            }
+            .alert("新建融合歌单", isPresented: $namingFusion) {
+                TextField("歌单名称", text: $fusionName)
+                Button("取消", role: .cancel) {}
+                Button("新建") { Task { if let id = await fusion.create(fusionName, node: node) { path.append(FusionLibraryRoute.fusion(id)) } } }
+                    .disabled(fusionName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || fusion.isBusy)
+            }
+            .sheet(isPresented: $addingPlatform, onDismiss: {
+                if let id = mergedID { mergedID = nil; path.append(FusionLibraryRoute.fusion(id)) }
+            }) {
+                FusionPlatformPicker(model: fusion, node: node, plugins: plugins) { id in
+                    mergedID = id
+                    addingPlatform = false
                 }
             }
             .task { await model.refresh() }
-            .refreshable { await model.refresh() }
+            .task(id: node.revision) { await fusion.refresh(node) }
+            .refreshable { await model.refresh(); await fusion.refresh(node) }
             .fileImporter(isPresented: $importing, allowedContentTypes: importingFolder ? [.folder] : [.audio], allowsMultipleSelection: !importingFolder) { result in
                 switch result {
                 case .success(let urls): Task { if importingFolder, let folder = urls.first { await model.importFolder(folder) } else { await model.importFiles(urls) } }
@@ -71,68 +110,43 @@ struct DownloadsView: View {
                 Button("取消", role: .cancel) {}
                 Button("创建") { Task { await library.createPlaylist(name) } }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .alert("重命名歌单", isPresented: $renaming) {
-                TextField("歌单名称", text: $name)
-                Button("取消", role: .cancel) {}
-                Button("保存") { if let playlist { Task { await library.renamePlaylist(playlist.id, name: name) } } }
-                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            .confirmationDialog("删除歌单“\(playlist?.name ?? "")”？", isPresented: $deleting, titleVisibility: .visible) {
-                Button("删除歌单", role: .destructive) { if let playlist { Task { await library.deletePlaylist(playlist.id) } } }
-            } message: { Text("音频文件会保留在资料库里。") }
         }
     }
-    private var navigation: some View {
-        Section {
-            link("歌曲", systemImage: "music.note", page: .songs, count: library.catalog.tracks.count)
-            link("专辑", systemImage: "square.stack", page: .albums, count: library.catalog.albums.count)
-            link("作者", systemImage: "person.2", page: .artists, count: library.catalog.artists.count)
-            link("喜欢", systemImage: "heart", page: .favorites, count: library.favorites.count)
-            link("最近播放", systemImage: "clock", page: .recent, count: library.recent.count)
+
+    private var header: some View {
+        LibraryTopBar(title: "资料库") {
+            Button {
+                showingSearch = true
+                focusingSearch = true
+            } label: {
+                LibraryActionGlyph(icon: "magnifyingglass")
+            }.buttonStyle(.plain).accessibilityLabel("搜索资料库")
+            Menu {
+                Button("导入音频", systemImage: "square.and.arrow.down") { importingFolder = false; importing = true }
+                Button("导入文件夹", systemImage: "folder") { importingFolder = true; importing = true }
+                Button("新建歌单", systemImage: "text.badge.plus") { name = ""; creating = true }
+                    .accessibilityIdentifier("new-local-playlist")
+                Divider()
+                Button("本机内容", systemImage: "music.note.list") { path.append(LocalContentRoute.overview) }
+            } label: {
+                LibraryActionGlyph(icon: "plus")
+            }.buttonStyle(.plain).accessibilityLabel("添加到资料库")
         }
     }
-    @ViewBuilder private var recentAdditions: some View {
-        if !model.items.isEmpty {
-            Section("最近添加") {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 14) {
-                        ForEach(Array(model.items.prefix(8).enumerated()), id: \.element.id) { index, item in
-                            Button { playback.select(Array(model.items.prefix(8)).map(\.track), index: index) } label: {
-                                VStack(alignment: .leading, spacing: 7) {
-                                    ArtworkView(track: item.track, size: 116)
-                                    Text(item.track.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                                    Text(item.track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                }.frame(width: 116, alignment: .leading)
-                            }.buttonStyle(.plain).accessibilityLabel("播放 \(item.track.title)")
-                        }
-                    }.padding(.vertical, 8)
+
+    private var playlists: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            LibraryShelfHeader(title: "本机歌单")
+            LazyVGrid(columns: libraryPlaylistColumns, alignment: .leading, spacing: 8) {
+                ForEach(library.snapshot.playlists) { item in
+                    let tracks = library.resolve(item.trackIDs)
+                    Button { path.append(LocalPage.playlist(item.id)) } label: {
+                        LibraryPlaylistCard(title: item.name, subtitle: libraryCount(tracks.count),
+                                            artwork: tracks.first { $0.artworkURL != nil })
+                    }.buttonStyle(.plain).accessibilityLabel(item.name)
                 }
             }
         }
-    }
-    private var playlists: some View {
-        Section("我的歌单") {
-            ForEach(library.snapshot.playlists) { item in
-                HStack {
-                    NavigationLink(value: LocalPage.playlist(item.id)) {
-                        HStack(spacing: 12) {
-                            if let track = library.resolve(item.trackIDs).first { ArtworkView(track: track) }
-                            else { Image(systemName: "music.note.list").font(.title2).frame(width: 52, height: 52).background(skinAccent.opacity(0.08), in: RoundedRectangle(cornerRadius: 8)) }
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(item.name).font(.headline)
-                                Text("\(library.resolve(item.trackIDs).count) 首").font(.caption).foregroundStyle(.secondary)
-                            }
-                        }.padding(.vertical, 4)
-                    }
-                    Menu { playlistActions(item) } label: { Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44) }.accessibilityLabel("歌单操作 \(item.name)")
-                }.contextMenu { playlistActions(item) }
-            }
-            Button("新建歌单", systemImage: "plus") { name = ""; creating = true }
-        }
-    }
-    @ViewBuilder private func playlistActions(_ item: LocalPlaylist) -> some View {
-        Button("重命名", systemImage: "pencil") { playlist = item; name = item.name; renaming = true }
-        Button("删除歌单", systemImage: "trash", role: .destructive) { playlist = item; deleting = true }
     }
     private var results: some View {
         Group {
@@ -161,6 +175,79 @@ struct DownloadsView: View {
                             }
                         }.padding(.vertical, 4)
                     }
+                }
+            }
+        }
+    }
+
+}
+
+private struct LocalContentView: View {
+    let model: DownloadModel
+    let library: LocalLibraryModel
+    let playback: PlaybackModel
+    @State private var clearingCache = false
+
+    var body: some View {
+        List {
+            Group {
+                navigation
+                if !model.downloading.isEmpty {
+                    Section("正在下载") {
+                        ForEach(model.downloading.keys.sorted(), id: \.self) { id in
+                            HStack {
+                                ProgressView()
+                                Text(model.downloading[id] ?? "")
+                                Spacer()
+                                Button("取消") { model.cancel(id) }
+                            }
+                        }
+                    }
+                }
+                ResourceLibrarySection(library: library, playback: playback)
+                recentAdditions
+                Section {
+                    HStack {
+                        Text("播放缓存")
+                        Spacer()
+                        Text(ByteCountFormatter.string(fromByteCount: model.cacheBytes, countStyle: .file)).foregroundStyle(.secondary)
+                    }
+                    Button("清空播放缓存", role: .destructive) { clearingCache = true }.disabled(model.cacheBytes == 0)
+                }
+            }.modifier(SkinRow())
+        }
+        .modifier(MusicGroupedList())
+        .modifier(LibraryDetailNavigation(title: "本机内容"))
+        .refreshable { await model.refresh() }
+        .confirmationDialog("清空播放缓存？", isPresented: $clearingCache, titleVisibility: .visible) {
+            Button("清空播放缓存", role: .destructive) { Task { await model.clearCache() } }
+        } message: { Text("已下载和导入的音频会保留。") }
+    }
+
+    private var navigation: some View {
+        Section {
+            link("歌曲", systemImage: "music.note", page: .songs, count: library.catalog.tracks.count)
+            link("专辑", systemImage: "square.stack", page: .albums, count: library.catalog.albums.count)
+            link("作者", systemImage: "person.2", page: .artists, count: library.catalog.artists.count)
+            link("喜欢", systemImage: "heart", page: .favorites, count: library.favorites.count)
+            link("最近播放", systemImage: "clock", page: .recent, count: library.recent.count)
+        }
+    }
+    @ViewBuilder private var recentAdditions: some View {
+        if !model.items.isEmpty {
+            Section("最近添加") {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(Array(model.items.prefix(8).enumerated()), id: \.element.id) { index, item in
+                            Button { playback.select(Array(model.items.prefix(8)).map(\.track), index: index) } label: {
+                                VStack(alignment: .leading, spacing: 7) {
+                                    ArtworkView(track: item.track, size: 116)
+                                    Text(item.track.title).font(.subheadline.weight(.medium)).lineLimit(1)
+                                    Text(item.track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }.frame(width: 116, alignment: .leading)
+                            }.buttonStyle(.plain).accessibilityLabel("播放 \(item.track.title)")
+                        }
+                    }.padding(.vertical, 8)
                 }
             }
         }
@@ -194,9 +281,11 @@ struct TrackContextMenu: View {
     var addToPlatformPlaylist: (() -> Void)? = nil
     var platformPlaylistLabel = "添加到平台歌单"
     @Environment(\.offlineLibrary) private var library
+    @Environment(\.addToFusion) private var addToFusion
     var body: some View {
         Button("加入播放队列", systemImage: "text.badge.plus") { playback.enqueue(track) }
         Button("下一首播放", systemImage: "text.line.first.and.arrowtriangle.forward") { playback.enqueue(track, next: true) }
+        if let addToFusion { Button("加入融合歌单", systemImage: "plus") { addToFusion(track) } }
         if let addToPlatformPlaylist {
             Button(platformPlaylistLabel, systemImage: "text.badge.plus", action: addToPlatformPlaylist)
         }

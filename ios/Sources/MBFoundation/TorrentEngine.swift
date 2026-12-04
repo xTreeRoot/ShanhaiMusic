@@ -128,10 +128,10 @@ actor TorrentEngine {
         return await backgroundStatus()
     }
 
-    func setBackgroundSuspended(_ blocked: Bool, revision: UInt64) {
-        guard revision > executionRevision, session != nil else { return }
+    func setBackgroundSuspended(_ blocked: Bool, revision: UInt64) -> Bool {
+        guard revision > executionRevision, session != nil else { return true }
         executionRevision = revision
-        _ = try? nativeRequest(.object(["action": .string("execution"), "blocked": .bool(blocked)]))
+        return (try? nativeRequest(.object(["action": .string("execution"), "blocked": .bool(blocked)]))) != nil
     }
     #endif
 
@@ -156,20 +156,21 @@ actor TorrentEngine {
         // A temporary write or file-provider failure must not end the system's background task.
         guard let snapshots = try? nativeRequest(.object(["action": .string("list")])).array else { return true }
         var active: [PluginJSON] = []
-        var interrupted = false
+        #if os(iOS)
+        var decoratedSnapshots: [PluginJSON] = []
+        #endif
         for status in snapshots {
             let decorated = (try? await locations.decorate(status)) ?? status
             if Task.isCancelled || self.session !== session { return false }
             if transferRevision != revision { return true }
-            let state = decorated["state"].string ?? ""
-            if Self.isActive(state) {
-                active.append(decorated)
-            } else if ["paused", "error", "saveError"].contains(state) { interrupted = true }
+            if Self.isActive(decorated["state"].string) { active.append(decorated) }
+            #if os(iOS)
+            decoratedSnapshots.append(decorated)
+            #endif
         }
         if active.isEmpty { transferMonitor = nil }
         #if os(iOS)
-        if active.isEmpty { await TorrentBackground.shared.finish(activityID, success: !interrupted) }
-        else { await TorrentBackground.shared.update(activityID, engine: self, tasks: active) }
+        await TorrentBackground.shared.update(activityID, engine: self, tasks: active, snapshots: decoratedSnapshots)
         #endif
         return !active.isEmpty
     }
@@ -235,6 +236,25 @@ actor TorrentEngine {
         return response["value"]
     }
 
+}
+
+/// Tracks the downloads covered by one system activity across polls of the persistent list.
+struct TorrentBackgroundBatch {
+    private var states: [String: String] = [:]
+
+    mutating func update(active: [PluginJSON], snapshots: [PluginJSON]? = nil) {
+        for task in active {
+            if let id = task["id"].string, let state = task["state"].string { states[id] = state }
+        }
+        guard let snapshots else { return }
+        let observed = snapshots.reduce(into: [String: String]()) { states, task in
+            if let id = task["id"].string, let state = task["state"].string { states[id] = state }
+        }
+        for id in states.keys { states[id] = observed[id] ?? "removed" }
+    }
+
+    var succeeded: Bool { !states.values.contains { $0 == "error" || $0 == "saveError" } }
+    var completedAll: Bool { !states.isEmpty && states.values.allSatisfy { $0 == "complete" } }
 }
 
 private final class NativeTorrentSession: @unchecked Sendable {

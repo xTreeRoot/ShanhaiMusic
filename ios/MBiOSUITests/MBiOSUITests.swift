@@ -604,6 +604,51 @@ final class MBiOSUITests: XCTestCase {
         XCTAssertTrue(app.buttons["音质, 无损"].waitForExistence(timeout: 5) || app.staticTexts["无损"].exists)
     }
 
+    @MainActor func testFusionPlaylistsOpenInLibraryAndStayOutOfService() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--demo-device-settings", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        selectTab("资料库", app: app)
+        let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "沿海公路")).firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["本机歌单"].exists)
+        XCTAssertFalse(app.staticTexts["专辑"].exists)
+        XCTAssertFalse(app.staticTexts["最近播放"].exists)
+        XCTAssertFalse(app.staticTexts["播放缓存"].exists)
+        capture("本机与融合歌单", app: app)
+        app.buttons["添加到资料库"].tap()
+        app.buttons["本机内容"].tap()
+        XCTAssertTrue(app.staticTexts["专辑"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["最近播放"].exists)
+        app.staticTexts["专辑"].tap()
+        let albumsBar = app.navigationBars["专辑"]
+        XCTAssertTrue(albumsBar.waitForExistence(timeout: 5))
+        albumsBar.buttons.firstMatch.tap()
+        app.buttons["返回资料库"].tap()
+        list.tap()
+        XCTAssertTrue(app.buttons["fusion-track-preview-source-example"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["fusion-track-preview-source-example"].label.contains("需要插件"))
+        capture("融合歌单曲目与来源状态", app: app)
+        app.buttons["视频"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["fusion-track-preview-video-live"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["fusion-track-preview-source-example"].exists)
+        app.buttons["返回资料库"].tap()
+        let linked = app.buttons["夜间电台"]
+        if !linked.isHittable { app.swipeUp() }
+        XCTAssertTrue(linked.waitForExistence(timeout: 5))
+        linked.tap()
+        XCTAssertTrue(app.staticTexts["此插件尚未安装或已停用"].waitForExistence(timeout: 6))
+        capture("平台歌单来源不可用", app: app)
+        app.buttons["返回资料库"].tap()
+        selectTab("我的", app: app)
+        let service = app.buttons["open-shanhai-service"]
+        if !service.isHittable { app.swipeUp() }
+        service.tap()
+        XCTAssertTrue(app.buttons["restore-other-device"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.staticTexts["融合歌单"].exists)
+    }
+
     @MainActor func testRestoreOtherDeviceSettings() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -1779,7 +1824,8 @@ final class MBiOSUITests: XCTestCase {
         let playlist = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "晚间散步 · 示例")).firstMatch
         XCTAssertTrue(playlist.waitForExistence(timeout: 10))
         capture("资料库-演示数据", app: app)
-        app.buttons["新建歌单"].tap()
+        app.buttons["添加到资料库"].tap()
+        app.buttons["new-local-playlist"].tap()
         let field = app.alerts.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap(); field.typeText("UI 回归歌单")
@@ -1801,22 +1847,23 @@ final class MBiOSUITests: XCTestCase {
         capture("歌单-曲目菜单-演示数据", app: app)
         app.buttons["从歌单移除"].tap()
         XCTAssertTrue(app.staticTexts["暂无歌曲"].waitForExistence(timeout: 5))
-        app.navigationBars["UI 回归歌单"].buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(created.waitForExistence(timeout: 5))
-        app.buttons["歌单操作 UI 回归歌单"].tap()
+        app.buttons["歌单操作"].tap()
         app.buttons["重命名"].tap()
         capture("歌单-重命名弹窗-演示数据", app: app)
         let rename = app.alerts.textFields.firstMatch
         XCTAssertTrue(rename.waitForExistence(timeout: 5))
-        rename.tap(); rename.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "UI 回归歌单".count) + "已重命名")
+        XCTAssertEqual(rename.value as? String, "UI 回归歌单")
+        rename.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        rename.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "UI 回归歌单".count) + "已重命名")
+        XCTAssertEqual(rename.value as? String, "已重命名")
         app.alerts.buttons["保存"].tap()
-        let renamed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "已重命名")).firstMatch
-        XCTAssertTrue(renamed.waitForExistence(timeout: 5))
-        app.buttons["歌单操作 已重命名"].tap()
+        XCTAssertTrue(app.staticTexts["已重命名"].waitForExistence(timeout: 5))
+        app.buttons["歌单操作"].tap()
         app.buttons["删除歌单"].tap()
         capture("歌单-删除确认-演示数据", app: app)
         app.buttons["删除歌单"].tap()
-        XCTAssertTrue(renamed.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(playlist.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["已重命名"].exists)
     }
 
     @MainActor func testLocalPlaylistResumesLastTrack() {
@@ -1995,6 +2042,8 @@ final class MBiOSUITests: XCTestCase {
         app.buttons["曲目操作 music · 插件结果"].press(forDuration: 0.15)
         app.buttons["保存到资料库"].press(forDuration: 0.15)
         selectTab("资料库", app: app)
+        app.buttons["添加到资料库"].tap()
+        app.buttons["本机内容"].tap()
         XCTAssertTrue(app.staticTexts["已保存资源"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["music · 插件结果"].exists)
         selectTab("搜索", app: app)
@@ -2171,6 +2220,47 @@ final class MBiOSUITests: XCTestCase {
         app.buttons["video-open-music"].tap()
         XCTAssertTrue(controls.buttons["播放"].waitForExistence(timeout: 5))
         capture("真实游客-切回封面并暂停", app: app)
+    }
+
+    @MainActor func testMiniPlayerCanBeSwipedAwayAndReturnsAfterSelectingATrack() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let more = app.buttons["查看更多为你推荐"]
+        XCTAssertTrue(more.waitForExistence(timeout: 15))
+        more.tap()
+        let track = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "播放 晚风里的片刻")).firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 5))
+        let mini = app.otherElements["mini-player"].firstMatch
+        let open = app.buttons["打开播放页，晚风里的片刻"]
+        let close = app.buttons["收起"]
+        func selectTrack() {
+            track.tap()
+            XCTAssertTrue(close.waitForExistence(timeout: 5))
+            close.tap()
+            let visible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in open.isHittable }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 5), .completed)
+        }
+        selectTrack()
+        func drag(from start: CGFloat, to end: CGFloat) {
+            let origin = mini.coordinate(withNormalizedOffset: CGVector(dx: start, dy: 0.5))
+            let target = mini.coordinate(withNormalizedOffset: CGVector(dx: end, dy: 0.5))
+            origin.press(forDuration: 0.1, thenDragTo: target)
+        }
+        drag(from: 0.50, to: 0.44)
+        XCTAssertTrue(open.isHittable)
+        drag(from: 0.28, to: 0.76)
+        XCTAssertTrue(open.isHittable)
+        drag(from: 0.79, to: 0.20)
+        XCTAssertTrue(mini.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(track.isHittable)
+        capture("当前播放-左滑收起", app: app)
+        selectTrack()
+        capture("当前播放-重新选曲", app: app)
+        open.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
     }
 
     @MainActor func testAccessiblePlayerAndNavigationCapture() throws {

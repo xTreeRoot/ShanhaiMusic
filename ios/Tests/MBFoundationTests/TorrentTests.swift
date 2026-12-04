@@ -2,6 +2,29 @@ import Foundation
 import Testing
 @testable import MBFoundation
 
+@Test func torrentBackgroundBatchIgnoresHistoricalFailuresAndKeepsCurrentErrors() {
+    func task(_ id: String, _ state: String) -> PluginJSON {
+        .object(["id": .string(id), "state": .string(state)])
+    }
+    let history = [task("older-pause", "paused"), task("older-error", "error")]
+    var completed = TorrentBackgroundBatch()
+    completed.update(active: [task("new", "downloading")])
+    completed.update(active: [], snapshots: history + [task("new", "complete")])
+    #expect(completed.succeeded && completed.completedAll)
+
+    var interrupted = TorrentBackgroundBatch()
+    let first = task("first", "downloading"), second = task("second", "saving")
+    interrupted.update(active: [first, second])
+    interrupted.update(active: [second], snapshots: history + [task("first", "error"), second])
+    interrupted.update(active: [], snapshots: history + [task("first", "error"), task("second", "paused")])
+    #expect(!interrupted.succeeded && !interrupted.completedAll)
+
+    var stopped = TorrentBackgroundBatch()
+    stopped.update(active: [first, second])
+    stopped.update(active: [], snapshots: history + [task("second", "paused")])
+    #expect(stopped.succeeded && !stopped.completedAll)
+}
+
 @Test func torrentTextPreviewPreservesChineseWhenTheByteLimitSplitsACharacter() {
     let utf8 = Data("中文预览".utf8)
     #expect(decodeResourcePreview(utf8.dropLast(), truncated: true) == "中文预")

@@ -56,6 +56,8 @@ public struct MBRootView: View {
     @State private var selectedSourceID: String
     @State private var plugins: PluginModel
     @State private var platformData = PlatformDataModel()
+    @State private var fusion = FusionLibraryModel()
+    @State private var fusionTrack: Track?
     @State private var currentInteractions: (any InteractionSource)?
     @State private var interactionTrackID: String?
     @State private var currentLibrarySource: (any LibrarySource)?
@@ -139,7 +141,8 @@ public struct MBRootView: View {
                 .tabItem { Label("发现", systemImage: "safari") }.tag(MBTab.discover)
             searchNavigation.safeAreaInset(edge: .bottom, spacing: 0) { legacyMiniPlayer(for: .search) }
                 .tabItem { Label("搜索", systemImage: "magnifyingglass") }.tag(MBTab.search)
-            DownloadsView(model: downloads, library: localLibrary, playback: playback)
+            DownloadsView(model: downloads, library: localLibrary, playback: playback, fusion: fusion,
+                          node: platformData, plugins: plugins, playFusion: playFromFusion, connect: { showingService = true })
                 .safeAreaInset(edge: .bottom, spacing: 0) { legacyMiniPlayer(for: .library) }
                 .tabItem { Label("资料库", systemImage: "music.note.list") }.tag(MBTab.library)
             AccountLibraryView(account: account, plugin: source as? PluginSource, source: source as? any LibrarySource, playback: playback, downloads: downloads, select: select, openSettings: { if isTablet { selectedTab = .settings } else { showingAppSettings = true } }, openPlugins: { showingPlugins = true }, openService: { showingService = true }, showsSettingsButton: !isTablet)
@@ -214,11 +217,24 @@ public struct MBRootView: View {
 
     @ViewBuilder private func miniPlayer(systemContainer: Bool = false) -> some View {
         if playback.queue.current != nil && !video.isVisible {
-            MiniPlayerView(playback: playback, systemContainer: systemContainer, transitionEnabled: preferences.values.growFromCover, transitionNamespace: playerTransition, openQueue: { showingQueue = true }) {
+            MiniPlayerView(playback: playback, systemContainer: systemContainer, transitionEnabled: preferences.values.growFromCover,
+                           transitionNamespace: playerTransition, openQueue: { showingQueue = true }, dismissPlayback: dismissMiniPlayer) {
                 if video.presentationMode == .video { video.open(); showVideo() }
                 else { showingPlayer = true }
             }
         }
+    }
+
+    private func dismissMiniPlayer() {
+        pendingVideoFromPlayer = false
+        showingPlayer = false
+        showingQueue = false
+        #if os(iOS)
+        pictureInPicture.stop()
+        #endif
+        playback.clear()
+        video.handleSelection(nil, intent: .transport, positionMilliseconds: 0, playing: false)
+        video.invalidatePreload()
     }
 
     private var tabs: some View {
@@ -259,6 +275,7 @@ public struct MBRootView: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("完成") { resourceDetail = nil } } }
                 }
             }
+            .sheet(item: $fusionTrack) { track in FusionTrackPicker(track: track, model: fusion, node: platformData) }
             .sheet(item: $platformPlaylistTrack) { track in
                 PlatformPlaylistPicker(track: track, source: plugins.sources[track.sourceID])
             }
@@ -537,6 +554,9 @@ public struct MBRootView: View {
             .environment(\.pluginUI, plugins.ui)
             .modifier(PluginLinkPresentation(service: plugins.ui))
             .environment(\.offlineLibrary, localLibrary)
+            .environment(\.addToFusion, { track in
+                if platformData.authorized { fusionTrack = track } else { showingService = true }
+            })
             .environment(\.stationPlayback, playback)
             .environment(\.videoQualityPreference, $preferences.values.videoQuality)
             .environment(\.lyricSparks, preferences.values.stageSparks)
@@ -888,6 +908,12 @@ public struct MBRootView: View {
         else { selectedTab = .discover; if path.last != .video { path.append(.video) } }
     }
     private func select(_ tracks: [Track], _ index: Int) { playback.select(tracks, index: index, autoplay: !playbackIsDemo) }
+    private func playFromFusion(_ tracks: [Track], _ index: Int) {
+        Task {
+            await video.choose(tracks[index].resourceType == "video" ? .video : .music)
+            select(tracks, index)
+        }
+    }
     private func trackMenu(_ track: Track) -> AnyView {
         AnyView(TrackContextMenu(track: track, playback: playback, downloads: downloads,
             openCreator: source is any LibrarySource && track.sourceID == selectedSourceID ? { id in
