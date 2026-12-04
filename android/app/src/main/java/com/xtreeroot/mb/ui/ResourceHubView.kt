@@ -75,6 +75,7 @@ import java.util.Date
     var warnings by remember(source) { mutableStateOf(emptyList<String>()) }
     var downloads by remember(source) { mutableStateOf(emptyList<ResourceDownloadEntry>()) }
     var selected by remember(source) { mutableStateOf<Track?>(null) }
+    var initialPreviewIndex by remember(source) { mutableStateOf<Int?>(null) }
     var folder by remember(source) { mutableStateOf<String?>(null) }
     var folderName by remember(source) { mutableStateOf("") }
     var folderUrl by remember(source) { mutableStateOf("") }
@@ -110,7 +111,7 @@ import java.util.Date
             if (action in listOf("createFolder", "renameFolder")) { editFolder = false; folderResource = null; renameId = null; tab = 1; filter = "" }
             if (action == "removeFolder") folder = null
             value.searchTracks?.let { results = if (append) results.orEmpty() + it else it
-                total = value.searchTotal; more = value.searchMore; searchSources = value.searchSources; completedSources = value.completedSearchSources; warnings = value.warnings
+                total = value.searchTotal; more = value.searchMore && it.isNotEmpty(); searchSources = value.searchSources; completedSources = value.completedSearchSources; warnings = value.warnings
                 val term = values.optString("query")
                 if (tab == 0 && openDirectLink && it.size == 1 && (term.startsWith("magnet:", ignoreCase = true) ||
                         term.startsWith("https://", ignoreCase = true) && it[0].resourceTransport == "stream")) selected = it[0]
@@ -207,7 +208,7 @@ import java.util.Date
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
         Spacer(Modifier.height(8.dp))
-        OutlinedTextField(value = if (tab == 0) query else filter, onValueChange = { if (tab == 0) query = it else filter = it },
+        if (tab != 1 && tab != 3) OutlinedTextField(value = if (tab == 0) query else filter, onValueChange = { if (tab == 0) query = it else filter = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), singleLine = true,
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .035f),
@@ -288,7 +289,10 @@ import java.util.Date
                                 OutlinedButton(onClick = { clearSearch() }) { Text("清除筛选") }
                             }
                         }
-                        if (more) item { TextButton(onClick = { search(true) }, enabled = !busy) { Text("加载更多") } }
+                        if (more && !results.isNullOrEmpty()) item(key = "next-page-${results?.size}") {
+                            LaunchedEffect(Unit) { search(true) }
+                            Spacer(Modifier.height(2.dp))
+                        }
                     } else {
                         item {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -315,7 +319,7 @@ import java.util.Date
                 }
                 1 -> {
                     val current = library.folders.firstOrNull { it.id == folder }
-                    if (current == null) item { ResourceFolderGrid(library.folders.filter { matches(it.name) }) { folder = it.id; filter = "" } }
+                    if (current == null) item { ResourceFolderGrid(library.folders) { folder = it.id; filter = "" } }
                     else {
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -326,14 +330,12 @@ import java.util.Date
                             }
                             Text(current.name, style = MaterialTheme.typography.titleLarge)
                         }
-                        item { ResourceChoice("类型", mediaType, listOf("" to "全部", "music" to "音乐", "video" to "视频", "image" to "图片", "other" to "其他")) { mediaType = it } }
-                        val visible = current.resources.filter {
-                            it.resourceParentId == null || (matches(it.title) && (mediaType.isEmpty() || it.resourceType == mediaType))
-                        }
-                        items(visible, key = { it.id }) { track ->
+                        items(current.resources, key = { it.id }) { track ->
                             if (track.resourceParentId != null) row(track)
-                            else ResourceFolderFiles(source, track, filter, mediaType, busy, { selected = track },
-                                { playFile(track.sourceTrackId, it, 0) }, { change("removeFromFolder", JSONObject().put("id", current.id).put("resourceId", track.sourceTrackId)) })
+                            else ResourceFolderFiles(source, track, busy, { selected = track },
+                                { playFile(track.sourceTrackId, it, 0) },
+                                { index -> initialPreviewIndex = index; selected = track },
+                                { change("removeFromFolder", JSONObject().put("id", current.id).put("resourceId", track.sourceTrackId)) })
                         }
                         if (current.resources.isEmpty()) item { Text("目录还是空的，可在资源详情中整理到此目录", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
@@ -358,7 +360,7 @@ import java.util.Date
                             }
                         }
                     }
-                    items(downloads.filter { matches(it.resource.title) }, key = { it.resource.id }) { entry ->
+                    items(downloads, key = { it.resource.id }) { entry ->
                         ResourceTaskRow(source, entry, { selected = entry.resource }, change = { action -> updateTask(entry.resource, action) })
                     }
                     if (downloads.isEmpty()) item { Text("暂无下载任务") }
@@ -401,11 +403,12 @@ import java.util.Date
             item { TextButton(onClick = { change("clearSearchHistory") }, enabled = !busy) { Text("清空搜索历史") } }
         }
     }
-    selected?.let { track -> ModalBottomSheet(onDismissRequest = { selected = null }) {
+    fun closeDetail() { selected = null; initialPreviewIndex = null }
+    selected?.let { track -> ModalBottomSheet(onDismissRequest = ::closeDetail) {
         ResourceHubDetail(track, source, busy, { index -> playFile(track.sourceTrackId, index, 0) }, library.favorites.any { it.id == track.id }, library.folders,
-            library.supportsFileSelection, close = { selected = null }, favorite = { scope.launch { try { source.resourceFavorite(track.sourceTrackId, library.favorites.none { it.id == track.id }); perform() } catch (error: Exception) { failure = error.message } } },
+            library.supportsFileSelection, initialPreviewIndex, close = ::closeDetail, favorite = { scope.launch { try { source.resourceFavorite(track.sourceTrackId, library.favorites.none { it.id == track.id }); perform() } catch (error: Exception) { failure = error.message } } },
             add = { value -> change("addToFolder", JSONObject().put("id", value.id).put("resourceId", track.sourceTrackId)) },
-            create = { name -> selected = null; renameId = null; folderName = name; folderUrl = ""; folderResource = track.sourceTrackId; editFolder = true },
+            create = { name -> closeDetail(); renameId = null; folderName = name; folderUrl = ""; folderResource = track.sourceTrackId; editFolder = true },
             collectionChanged = { change("snapshot") },
             resolved = { state ->
                 if ((state.optJSONArray("files")?.length() ?: 0) > 0 && state.optString("name").isNotBlank()) {

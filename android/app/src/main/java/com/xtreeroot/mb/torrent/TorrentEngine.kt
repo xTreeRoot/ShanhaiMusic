@@ -27,13 +27,15 @@ import java.nio.file.StandardCopyOption
 import android.os.SystemClock
 import org.libtorrent4j.TorrentFlags
 import org.libtorrent4j.TorrentHandle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** 使用 libtorrent4j 的隔离会话；不含资源站点或搜索业务。 */
 internal class TorrentEngine(directory: File, private val onDownloadStarted: () -> Unit = TorrentEngines::startService) {
     private val directory = directory.canonicalFile
     val destinations = TorrentDestinations(this.directory, TorrentEngines.context)
     private data class Task(val id: String, val magnet: String, var downloading: Boolean, var paused: Boolean,
-        var handle: TorrentHandle, val localBytes: Long, val addedAt: Long = SystemClock.elapsedRealtime(),
+        var handle: TorrentHandle, val localBytes: Long, var selection: Set<Int>? = null, val addedAt: Long = SystemClock.elapsedRealtime(),
         var metadataSaved: Boolean = false, var savedAt: Long = 0, var savedDone: Long = -1, var announcedAt: Long = 0,
         val streamDeadlines: MutableMap<Int, Long> = mutableMapOf())
     private val session = SessionManager(false)
@@ -60,13 +62,14 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
             val entries = JSONArray(state.readText())
             for (i in 0 until entries.length()) {
                 val item = entries.getJSONObject(i)
-                val restored = add(item.getString("magnet"), item.optBoolean("downloading"), item.optBoolean("paused"))
+                val selection = item.optJSONArray("selection")?.let { array -> (0 until array.length()).map(array::getInt).toSet() }
+                val restored = add(item.getString("magnet"), item.optBoolean("downloading"), item.optBoolean("paused"), selection)
                 if (restored.downloading) destinations.preserveExisting(restored.id)
             }
         }
     }
 
-    private fun add(magnet: String, downloading: Boolean, paused: Boolean): Task {
+    private fun add(magnet: String, downloading: Boolean, paused: Boolean, selection: Set<Int>? = null): Task {
         require(magnet.startsWith("magnet:?") && magnet.length <= 65536) { "请输入完整的磁力链接" }
         val original = AddTorrentParams.parseMagnetUri(magnet)
         val hash = original.infoHashes.best
@@ -88,16 +91,21 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
         parameters.savePath = destination.absolutePath
         parameters.flags = parameters.flags.and_(TorrentFlags.AUTO_MANAGED.or_(TorrentFlags.PAUSED).or_(TorrentFlags.UPLOAD_MODE).or_(TorrentFlags.DEFAULT_DONT_DOWNLOAD).inv())
         if (paused) parameters.flags = parameters.flags.or_(TorrentFlags.PAUSED)
-        if (!downloading) parameters.flags = parameters.flags.or_(TorrentFlags.DEFAULT_DONT_DOWNLOAD)
-        parameters.torrentInfo?.let { info -> parameters.filePriorities(Array(info.numFiles()) { if (downloading) Priority.DEFAULT else Priority.IGNORE }) }
+        if (!downloading || (selection != null && parameters.torrentInfo == null)) {
+            parameters.flags = parameters.flags.or_(TorrentFlags.DEFAULT_DONT_DOWNLOAD)
+        }
+        parameters.torrentInfo?.let { info -> parameters.filePriorities(priorities(info, downloading, selection)) }
         val error = error_code()
         val handle = TorrentHandle(session.swig().add_torrent(parameters.swig(), error))
         require(error.value() == 0) { "无法添加下载：" + error.message() }
         val bytes = destination.walkTopDown().filter { it.isFile && !Files.isSymbolicLink(it.toPath()) }.take(10000).sumOf { it.length() }
-        return Task(id, magnet, downloading, paused, handle, bytes).also { tasks[id] = it }
+        return Task(id, magnet, downloading, paused, handle, bytes, selection).also { tasks[id] = it }
     }
 
     private fun handle(task: Task): TorrentHandle? = task.handle.takeIf { it.isValid }
+
+    private fun priorities(info: TorrentInfo, downloading: Boolean, selection: Set<Int>?) =
+        Array(info.numFiles()) { index -> if (downloading && (selection == null || index in selection)) Priority.DEFAULT else Priority.IGNORE }
 
     private fun writeBytes(file: File, bytes: ByteArray) {
         val temporary = File(file.parentFile, file.name + ".tmp")
@@ -119,7 +127,7 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
         val status = handle.status(true)
         if (checking(status)) return // 核对期间不能用空位图覆盖已有分片。
         val now = SystemClock.elapsedRealtime()
-        if (!force && !(status.isSeeding && task.savedDone != status.totalDone()) && now - task.savedAt < 5000) return
+        if (!force && !(status.isFinished && task.savedDone != status.totalDone()) && now - task.savedAt < 5000) return
         if (!force && task.savedDone == status.totalDone() && now - task.savedAt < 30000) return
         val params = AddTorrentParams(handle.swig().get_resume_data(TorrentHandle.SAVE_INFO_DICT))
         writeBytes(File(directory, "${task.id}.resume"), AddTorrentParams.writeResumeDataBuf(params))
@@ -135,6 +143,7 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
 
     private fun save() = writeAtomic(File(directory, "tasks.json"), JSONArray(tasks.values.map {
         JSONObject().put("magnet", it.magnet).put("downloading", it.downloading).put("paused", it.paused)
+            .put("selection", it.selection?.let { selected -> JSONArray(selected.sorted()) })
     }).toString())
 
     private fun snapshot(task: Task): JSONObject {
@@ -144,6 +153,7 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
             .put("name", status?.name() ?: task.id).put("downloaded", status?.totalDone() ?: 0)
             .put("downloadRate", status?.downloadPayloadRate() ?: 0).put("uploadRate", status?.uploadPayloadRate() ?: 0)
             .put("peers", status?.numPeers() ?: 0).put("savePath", File(directory, "downloads/${task.id}").absolutePath)
+            .put("transferRequested", task.downloading).put("selection", task.selection?.let { JSONArray(it.sorted()) })
         val files = JSONArray()
         val info = handle?.torrentFile()
         val checking = status?.let(::checking) == true
@@ -152,6 +162,10 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
         if (info == null) result.put("metadataWaitSeconds", (SystemClock.elapsedRealtime() - task.addedAt) / 1000)
         if (checking) result.put("checkProgress", status?.progress())
         if (info != null) {
+            if (task.downloading && task.selection != null && handle.getFlags().and_(TorrentFlags.DEFAULT_DONT_DOWNLOAD).non_zero()) {
+                handle.unsetFlags(TorrentFlags.DEFAULT_DONT_DOWNLOAD)
+                handle.prioritizeFiles(priorities(info, true, task.selection))
+            }
             val storage = info.files()
             val progress = handle.fileProgress(TorrentHandle.PIECE_GRANULARITY)
             var done = 0L
@@ -164,14 +178,16 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
                 require(file.toPath().startsWith(parent.toPath())) { "种子包含不安全的文件路径" }
                 val length = storage.fileSize(index)
                 val complete = progress.getOrElse(index) { 0L }
-                done += complete; size += length
-                val item = JSONObject().put("index", index).put("name", relative).put("size", length).put("downloaded", complete)
+                val selected = task.downloading && (task.selection?.contains(index) != false)
+                if (!task.downloading || selected) { done += complete; size += length }
+                val item = JSONObject().put("index", index).put("name", relative).put("size", length)
+                    .put("downloaded", complete).put("selected", selected)
                 val regular = !storage.fileFlags(index).and_(FileStorage.FLAG_SYMLINK).non_zero()
                 if (regular && length > 0) item.put("streamable", true)
                 if (!checking && regular && complete == length && file.isFile) item.put("path", file.absolutePath)
                 files.put(item)
             }
-            result.put("size", size).put("progress", if (size > 0) done.toDouble() / size else 1.0)
+            result.put("size", size).put("downloaded", done).put("progress", if (size > 0) done.toDouble() / size else 1.0)
             if (done >= size && !checking) state = "complete"
             checkpoint(task)
         }
@@ -180,22 +196,26 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
         return destinations.decorate(result.put("files", files).put("state", state))
     }
 
-    private fun start(task: Task) {
+    private fun start(task: Task, selection: Set<Int>?) {
+        val metadata = task.handle.torrentFile()
         if (!task.downloading) {
             // 元数据会话可能已被 peer 标为 finished，恢复完整传输时重建相同任务的句柄。
             val params = AddTorrentParams.parseMagnetUri(task.magnet)
-            task.handle.torrentFile()?.let { params.torrentInfo = it }
+            metadata?.let { params.torrentInfo = it }
             params.savePath = File(directory, "downloads/${task.id}").absolutePath
             params.flags = params.flags.and_(TorrentFlags.AUTO_MANAGED.or_(TorrentFlags.PAUSED)
                 .or_(TorrentFlags.UPLOAD_MODE).or_(TorrentFlags.DEFAULT_DONT_DOWNLOAD).inv())
-            params.torrentInfo?.let { params.filePriorities(Array(it.numFiles()) { Priority.DEFAULT }) }
+            metadata?.let { params.filePriorities(priorities(it, true, selection)) }
             session.remove(task.handle)
             val error = error_code()
             task.handle = TorrentHandle(session.swig().add_torrent(params.swig(), error))
             check(error.value() == 0) { "无法开始下载：" + error.message() }
             task.streamDeadlines.clear()
+        } else if (task.selection != selection && metadata != null) {
+            task.handle.prioritizeFiles(priorities(metadata, true, selection))
         }
         destinations.bind(task.id)
+        task.selection = selection
         task.downloading = true
         task.paused = false
         task.handle.resume()
@@ -205,16 +225,29 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
         onDownloadStarted()
     }
 
-    private fun openStream(task: Task, index: Int): JSONObject {
-        val info = task.handle.torrentFile() ?: error("文件列表尚未就绪，请稍后刷新")
-        val storage = info.files()
+    private fun selectFile(task: Task, index: Int): FileStorage {
+        val storage = task.handle.torrentFile()?.files() ?: error("文件列表尚未就绪，请稍后刷新")
         require(index in 0 until storage.numFiles() && !storage.padFileAt(index)
-            && !storage.fileFlags(index).and_(FileStorage.FLAG_SYMLINK).non_zero()) { "无效的 BT 文件" }
+            && !storage.fileAbsolutePath(index) && !storage.fileFlags(index).and_(FileStorage.FLAG_SYMLINK).non_zero()) { "无效的 BT 文件" }
+        return storage
+    }
+
+    private fun includingFile(task: Task, index: Int): Set<Int>? = when {
+        !task.downloading -> setOf(index)
+        else -> task.selection?.plus(index)
+    }
+
+    private fun openStream(task: Task, index: Int): JSONObject {
+        val storage = selectFile(task, index)
         val size = storage.fileSize(index)
-        require(size > 0 && !storage.fileAbsolutePath(index)) { "无效的 BT 文件" }
+        require(size > 0) { "无效的 BT 文件" }
         val status = task.handle.status(true)
         val complete = !checking(status) && task.handle.fileProgress(TorrentHandle.PIECE_GRANULARITY)[index] == size
-        if (!complete && (!task.downloading || task.paused)) start(task)
+        if (!complete) {
+            check(!task.paused) { "下载已暂停，请先继续下载" }
+            val selection = includingFile(task, index)
+            if (!task.downloading || selection != task.selection) start(task, selection)
+        }
         val file = StreamFile(task.id, index, storage.filePath(index), size)
         streams.entries.firstOrNull { it.value == file }?.let { return JSONObject().put("url", it.key.toString()) }
         if (streams.size >= 128) streams.remove(streams.keys.first())
@@ -261,6 +294,24 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
 
     @Synchronized fun ownsStream(url: URI): Boolean = url in streams
 
+    suspend fun previewText(id: String, index: Int, limit: Int): ByteArray {
+        val input = JSONObject().put("action", "stream").put("id", id).put("index", index)
+        val url = URI((request(input) as JSONObject).getString("url"))
+        val size = synchronized(this) { streams.getValue(url).size }
+        val bytes = ByteArray(minOf(size, limit.toLong()).toInt())
+        val complete = withTimeoutOrNull(25_000) {
+            var position = 0
+            while (position < bytes.size) {
+                val piece = readStream(url, position.toLong(), bytes.size - position)
+                if (piece.isEmpty()) delay(120)
+                else { piece.copyInto(bytes, position); position += piece.size }
+            }
+            true
+        }
+        check(complete == true) { "暂未取得文本分片，请稍后重试" }
+        return bytes
+    }
+
     @Synchronized fun openPlayback(context: Context, url: URI): TorrentPlaybackInput {
         val file = streams[url] ?: error("播放资源已关闭")
         return TorrentPlaybackInput(context, file.size) { offset, count -> readStream(url, offset, count) }
@@ -272,15 +323,20 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
         initialize()
         saveSession()
         val action = input.getString("action")
+        if (action == "pauseAll") { pauseAll(); return JSONObject.NULL }
         if (action == "list") return JSONArray(tasks.values.map(::snapshot))
-        val task = if (action in setOf("inspect", "start") && input.has("magnet")) add(input.getString("magnet"), action == "start", false)
+        val index = if (input.has("index")) input.getInt("index") else null
+        val task = if (action in setOf("inspect", "start") && input.has("magnet")) add(input.getString("magnet"), action == "start" && index == null, false)
             else tasks[input.getString("id")] ?: error("下载任务不存在")
         when (action) {
             "stream" -> return openStream(task, input.getInt("index"))
-            "start" -> start(task)
+            "start" -> {
+                if (index != null) selectFile(task, index)
+                start(task, index?.let { includingFile(task, it) })
+            }
             "resume" -> {
                 if (destinations.retry(task.id)) return snapshot(task)
-                start(task)
+                start(task, task.selection)
             }
             "pause" -> { pause(task); checkpoint(task, true) }
             "remove" -> {
@@ -305,8 +361,8 @@ internal class TorrentEngine(directory: File, private val onDownloadStarted: () 
         var transferring = false
         for (task in tasks.values) {
             checkpoint(task)
-            val complete = handle(task)?.status(true)?.isSeeding == true
-            if (complete && destinations.needsExport(task.id)) snapshot(task)
+            val complete = handle(task)?.status(true)?.let { !checking(it) && if (task.selection == null) it.isSeeding else it.isFinished } == true
+            if (complete && destinations.needsExport(task.id, task.selection)) snapshot(task)
             if (task.downloading && !task.paused && !complete) transferring = true
         }
         saveSession()

@@ -57,6 +57,10 @@ class ResourceLibraryDeviceTest {
                     favorites=[track,pinnedVideo];
                   }
                   const result={searchHistory:[{id:'query',query:'历史关键词',label:'历史关键词'}],favorites,folders,playbackHistory:history,undoAvailable:undo,supportsFileSelection:true};
+                  if(input.action==='search'&&input.query==='paging-fixture'){
+                    const tracks=input.offset?[{...track,id:'page-end',name:'第二页验收条目'}]:Array.from({length:24},(_,i)=>({...track,id:'page-'+i,name:'分页验收条目 '+i}));
+                    return {...result,searchResult:{tracks,total:25,more:!input.offset}};
+                  }
                   if(input.action==='search'){metadataMode=String(input.query||'').startsWith('magnet:');metadataInspects=0;const tracks=input.query==='no-results'||(input.mediaType&&input.mediaType!=='mixed')?[]:[metadataMode?{...track,name:'正在解析磁力信息…'}:track];
                     result.searchResult={tracks,total:tracks.length,more:false,resourceSources:metadataMode?[]:[
                       {name:'Fixture A',state:'complete'},{name:'Fixture B',state:'complete'}
@@ -113,9 +117,11 @@ class ResourceLibraryDeviceTest {
             assertTrue(nodes("原声音乐.flac").isEmpty())
             assertTrue(nodes("全部").isEmpty())
             tapResourceTab("目录"); await("示例资源目录"); tap("示例资源目录"); await("未完成视频.mkv")
+            assertFalse(allNodes().any { it.isEditable && it.isVisibleToUser })
             capture("android-resource-folder-files.png")
             await("原声音乐.flac"); await("封面.jpg")
             tapResourceTab("下载"); await("暂停"); tap("暂停"); await("继续"); tap("继续"); await("暂停")
+            assertFalse(allNodes().any { it.isEditable && it.isVisibleToUser })
             tap("全部暂停"); await("继续")
             val expected = android.graphics.Rect().also { await("混合资源验收").getBoundsInScreen(it) }
             repeat(15) {
@@ -158,6 +164,20 @@ class ResourceLibraryDeviceTest {
             assertTrue(nodes("清空搜索").isEmpty())
             assertTrue(nodes("搜索结果 · 1 条").isEmpty())
             capture("android-resource-search-cleared.png")
+            val paging = android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "paging-fixture") }
+            assertTrue(allNodes().first { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, paging))
+            tapOnScreen("搜索资源")
+            await("分页验收条目 0")
+            assertTrue(nodes("第二页验收条目").isEmpty())
+            repeat(12) {
+                if (nodes("第二页验收条目").isEmpty()) {
+                    allNodes().firstOrNull { it.isVisibleToUser && it.isScrollable }
+                        ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+                    delay(350)
+                }
+            }
+            await("第二页验收条目")
+            capture("android-resource-next-page.png")
         } catch (error: Throwable) {
             capture("android-resource-failure.png")
             File(app.cacheDir, "android-resource-failure-nodes.txt").writeText(allNodes().joinToString("\n") { "${it.className} | ${it.text} | ${it.contentDescription}" })

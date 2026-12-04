@@ -30,6 +30,56 @@ import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
 
 class TorrentRecoveryDeviceTest {
+    @Test fun textPreviewDownloadsOnlyItsFile(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = File(context.cacheDir, "bt-preview-" + UUID.randomUUID()).apply { mkdirs() }
+        val folder = File(root, "seed/Book").apply { mkdirs() }
+        val text = "测试文本\n".toByteArray()
+        File(folder, "sample.txt").writeBytes(text)
+        File(folder, "unselected.bin").writeBytes(ByteArray(256 * 1024) { (it % 251).toByte() })
+        val info = TorrentInfo(TorrentBuilder().path(folder).pieceSize(16 * 1024).flags(create_torrent.v1_only).generate().entry().bencode())
+        val seed = SessionManager(false)
+        val engine = TorrentEngine(File(root, "client")) {}
+        try {
+            seed.start(SessionParams(SettingsPack().listenInterfaces("127.0.0.1:0").apply { setEnableDht(false) }))
+            val error = error_code()
+            val params = AddTorrentParams().apply {
+                torrentInfo = info
+                savePath = folder.parent!!
+                flags = flags.and_(TorrentFlags.AUTO_MANAGED.or_(TorrentFlags.PAUSED).inv()).or_(TorrentFlags.SEED_MODE)
+            }
+            val handle = org.libtorrent4j.TorrentHandle(seed.swig().add_torrent(params.swig(), error))
+            assertEquals(0, error.value())
+            val port = withTimeout(10_000) {
+                while (!handle.status().isSeeding || seed.swig().listen_port() == 0) delay(50)
+                seed.swig().listen_port()
+            }
+            val id = info.infoHashes().best.toHex()
+            val magnet = "magnet:?xt=urn:btih:$id&x.pe=127.0.0.1:$port"
+            fun action(name: String) = engine.request(JSONObject().put("action", name).put("id", id).put("magnet", magnet)) as JSONObject
+            action("inspect")
+            val files = withTimeout(12_000) {
+                var value = action("status").getJSONArray("files")
+                while (value.length() == 0) { delay(80); value = action("status").getJSONArray("files") }
+                (0 until value.length()).map(value::getJSONObject)
+            }
+            val index = files.first { it.getString("name").endsWith("/sample.txt") }.getInt("index")
+            assertArrayEquals(text, engine.previewText(id, index, 64 * 1024))
+            val state = action("status")
+            assertEquals("complete", state.getString("state"))
+            assertEquals(index, state.getJSONArray("selection").getInt(0))
+            val remaining = state.getJSONArray("files").let { array -> (0 until array.length()).map(array::getJSONObject) }
+                .first { it.getString("name").endsWith("/unselected.bin") }
+            assertFalse(remaining.getBoolean("selected"))
+            assertFalse(remaining.has("path"))
+            assertTrue(remaining.getLong("downloaded") < 16 * 1024)
+        } finally {
+            engine.close()
+            seed.stop()
+            root.deleteRecursively()
+        }
+    }
+
     @Test fun playRangeFromRateLimitedSeedBeforeDownloadFinishes(): Unit = runBlocking {
         val root = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "bt-stream-" + UUID.randomUUID()).apply { mkdirs() }
         // 延长样本并给解码器预读留出带宽，仍然必须在有限速的完整下载结束前开播。

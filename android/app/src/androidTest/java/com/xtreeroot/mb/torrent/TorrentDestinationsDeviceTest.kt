@@ -92,7 +92,10 @@ class TorrentDestinationsDeviceTest {
             }
             assertNotNull(folder)
             exportFolder = folder
-            val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, DocumentsContract.getDocumentId(folder!!))
+            val folderName = resolver.query(folder!!, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            assertEquals("fixture.bin", folderName)
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, DocumentsContract.getDocumentId(folder))
             val document = resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
                 assertTrue(cursor.moveToFirst())

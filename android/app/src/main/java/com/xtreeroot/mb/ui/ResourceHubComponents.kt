@@ -29,7 +29,7 @@ import org.json.JSONObject
     "music" -> painterResource(R.drawable.ic_music_note); "video" -> painterResource(R.drawable.ic_watch_video); "image" -> painterResource(R.drawable.ic_library_album); else -> painterResource(R.drawable.ic_description)
 }
 internal fun resourceMediaName(kind: String?) = when (kind) {
-    "music" -> "音乐"; "video" -> "视频"; "image" -> "图片"; "mixed" -> "混合"; "subtitle" -> "字幕"; "software" -> "软件"; "book" -> "图书"; else -> "其他"
+    "music" -> "音乐"; "video" -> "视频"; "image" -> "图片"; "mixed" -> "混合"; "subtitle" -> "字幕"; "software" -> "软件"; "book" -> "图书"; "text" -> "文本"; else -> "其他"
 }
 internal fun resourceStateLabel(state: String) = when (state) {
     "saving" -> "正在保存到所选目录"; "saveError" -> "文件已下载，保存失败"; "metadata" -> "获取文件列表"; "restoring" -> "正在恢复本地文件"; "checking" -> "正在核对本地文件"; "ready" -> "等待下载"; "downloading" -> "正在下载"; "paused" -> "已暂停"; "complete" -> "下载完成"; "error" -> "下载失败"; else -> state
@@ -74,7 +74,7 @@ internal fun resourceStateLabel(state: String) = when (state) {
     }
 }
 @Composable internal fun ResourceFileLine(file: JSONObject, busy: Boolean, play: (Int) -> Unit,
-    checked: Boolean? = null, select: () -> Unit = {}, download: () -> Unit) {
+    checked: Boolean? = null, select: () -> Unit = {}, open: (() -> Unit)? = null, download: (() -> Unit)? = null) {
     val context = LocalContext.current
     val kind = file.optString("mediaType")
     val ready = file.optString("path").let { it.isNotBlank() && it != "null" } || file.optString("url").let { it.isNotBlank() && it != "null" }
@@ -84,7 +84,7 @@ internal fun resourceStateLabel(state: String) = when (state) {
         Icon(resourceMediaIcon(kind), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(file.optString("name"), maxLines = 3, style = MaterialTheme.typography.bodyMedium)
-            val status = if (ready) "已下载" else if (av && streaming) "可边下边播" else "未下载"
+            val status = if (ready) "已下载" else if (file.optBoolean("selected")) "已加入下载" else if (av && streaming) "可边下边播" else "未下载"
             Text("${resourceMediaName(kind)} · ${android.text.format.Formatter.formatShortFileSize(context, file.optLong("size"))} · $status", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (checked != null) {
@@ -93,45 +93,45 @@ internal fun resourceStateLabel(state: String) = when (state) {
                 modifier = Modifier.semantics { contentDescription = label })
         } else if (av) IconButton(onClick = { play(file.getInt("index")) }, enabled = (ready || streaming) && !busy) {
             Icon(Icons.Outlined.PlayArrow, if (ready) "在山海播放" else if (streaming) "边下边播" else "下载完成后可播放")
+        } else if (open != null) TextButton(onClick = open, enabled = !busy) { Text(if (ready) "打开" else "预览") }
+        if (checked == null && !ready && !file.optBoolean("selected") && download != null) {
+            IconButton(onClick = download, enabled = !busy) { Icon(painterResource(R.drawable.ic_download), "下载") }
         }
-        if (checked == null && !ready) IconButton(onClick = download, enabled = !busy) { Icon(painterResource(R.drawable.ic_download), "下载") }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
 }
-@Composable internal fun ResourceFolderFiles(source: PluginSource, track: Track, query: String, kind: String, libraryBusy: Boolean, open: () -> Unit, play: (Int) -> Unit, remove: () -> Unit) {
+@Composable internal fun ResourceFolderFiles(source: PluginSource, track: Track, libraryBusy: Boolean, open: () -> Unit, play: (Int) -> Unit,
+    preview: (Int) -> Unit, remove: () -> Unit) {
     var state by remember(source, track.id) { mutableStateOf<JSONObject?>(null) }
     var busy by remember(source, track.id) { mutableStateOf(false) }
     var error by remember(source, track.id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    suspend fun update(action: String) {
+    suspend fun update(action: String, polling: Boolean = false) {
         if (busy) return
-        busy = true
+        if (!polling) busy = true
         try { state = source.resourceAction(track.sourceTrackId, action); error = null }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { error = failure.message }
-        finally { busy = false }
+        finally { if (!polling) busy = false }
     }
     LaunchedEffect(source, track.id) {
         update("inspect")
-        while (true) { delay(2000); if (state?.optString("state") in listOf("metadata", "restoring", "checking", "saving", "downloading")) update("status") }
+        while (true) { delay(2000); if (state?.optString("state") in listOf("metadata", "restoring", "checking", "saving", "downloading")) update("status", polling = true) }
     }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(track.title, Modifier.weight(1f).clickable(onClick = open), style = MaterialTheme.typography.titleSmall)
-            IconButton(onClick = remove, enabled = !libraryBusy) { Icon(Icons.Outlined.Close, "从目录移除") }
+            TextButton(onClick = open) { Text("查看文件") }
+            TextButton(onClick = remove, enabled = !libraryBusy) { Text("移出目录") }
         }
         val files = state?.optJSONArray("files")
-        var count = 0
         for (index in 0 until (files?.length() ?: 0)) {
             val file = files!!.getJSONObject(index)
-            if (file.optString("name").contains(query, true) && (kind.isEmpty() || file.optString("mediaType") == kind)) {
-                count++
-                ResourceFileLine(file, busy || libraryBusy, play) { scope.launch { update("start") } }
-            }
+            ResourceFileLine(file, busy || libraryBusy, play, open = if (source.manifest.torrent) ({ preview(file.getInt("index")) }) else null)
         }
         if (busy && state == null) LinearProgressIndicator(Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = { scope.launch { update("inspect") } }) { Text("重试") } }
-        if (state != null && count == 0) Text(if ((files?.length() ?: 0) == 0) "正在获取文件列表" else "没有匹配的文件", style = MaterialTheme.typography.bodySmall)
+        if (state != null && (files?.length() ?: 0) == 0) Text("正在获取文件列表", style = MaterialTheme.typography.bodySmall)
     }
 }
 @Composable internal fun ResourceTaskRow(source: PluginSource, entry: ResourceDownloadEntry, open: () -> Unit, change: suspend (String) -> Unit) {

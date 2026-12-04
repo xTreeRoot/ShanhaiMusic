@@ -7,7 +7,6 @@ import android.provider.DocumentsContract
 import com.xtreeroot.mb.local.writeAtomic
 import java.io.File
 import java.security.MessageDigest
-import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,7 +38,7 @@ internal class TorrentDestinations(private val directory: File, private val cont
     @Synchronized fun preserveExisting(id: String) { if (!bindings.has(id)) { bindings.put(id, JSONObject()); save() } }
     @Synchronized fun bind(id: String) {
         if (bindings.has(id)) return
-        bindings.put(id, JSONObject().put("tree", document.optString("tree")).put("token", UUID.randomUUID().toString())); save()
+        bindings.put(id, JSONObject().put("tree", document.optString("tree"))); save()
     }
     @Synchronized fun retry(id: String): Boolean {
         val binding = bindings.optJSONObject(id) ?: return false
@@ -47,9 +46,12 @@ internal class TorrentDestinations(private val directory: File, private val cont
         try { save() } catch (error: Exception) { binding.put("issue", issue); throw error }
         return true
     }
-    @Synchronized fun needsExport(id: String): Boolean {
+    @Synchronized fun needsExport(id: String, selection: Set<Int>?): Boolean {
         val binding = bindings.optJSONObject(id) ?: return false
-        return binding.optString("tree").isNotBlank() && !binding.optBoolean("completed") && !binding.has("issue") && id !in jobs
+        val selected = selection?.sorted()?.let { org.json.JSONArray(it).toString() }.orEmpty()
+        val changed = binding.optString("selection") != selected
+        return binding.optString("tree").isNotBlank() && id !in jobs &&
+            (changed || (!binding.optBoolean("completed") && !binding.has("issue")))
     }
     @Synchronized fun exported(id: String): Uri? = bindings.optJSONObject(id)?.takeIf { it.optBoolean("completed") }?.optString("folder")?.takeIf(String::isNotBlank)?.let(Uri::parse)
     @Synchronized fun active(): Boolean = jobs.isNotEmpty()
@@ -57,6 +59,15 @@ internal class TorrentDestinations(private val directory: File, private val cont
         val id = snapshot.optString("id")
         val binding = bindings.optJSONObject(id) ?: return snapshot
         val tree = binding.optString("tree").takeIf(String::isNotBlank) ?: return snapshot
+        val selection = snapshot.optJSONArray("selection")?.toString().orEmpty()
+        if (binding.optString("selection") != selection) {
+            if (id in jobs) return snapshot
+            val previous = JSONObject(binding.toString())
+            binding.put("selection", selection).remove("completed")
+            binding.remove("issue")
+            binding.remove("folder")
+            try { save() } catch (error: Exception) { bindings.put(id, previous); throw error }
+        }
         if (binding.optBoolean("completed")) binding.optString("folder").takeIf(String::isNotBlank)?.let { snapshot.put("savedFolderURI", it) }
         else if (snapshot.optString("state") == "complete") {
             if (binding.has("issue")) snapshot.put("state", "saveError").put("message", binding.getString("issue"))
@@ -64,9 +75,10 @@ internal class TorrentDestinations(private val directory: File, private val cont
                 snapshot.put("state", "saving").put("message", "下载完成，正在保存到所选文件夹")
                 if (jobs.add(id)) {
                     val files = snapshot.getJSONArray("files").let { array -> (0 until array.length()).map { JSONObject(array.getJSONObject(it).toString()) } }
-                    val token = binding.getString("token")
+                        .filter { selection.isEmpty() || it.optBoolean("selected") }
+                    val title = snapshot.optString("name").ifBlank { files.firstOrNull()?.optString("name")?.substringBefore('/') ?: "下载的资源" }
                     scope.launch {
-                        try { val folder = export(id, Uri.parse(tree), token, files); finish(id, folder, null) }
+                        try { val folder = export(id, Uri.parse(tree), title, files); finish(id, folder, null) }
                         catch (_: Exception) { finish(id, null, "下载已完成，但保存到所选目录失败，请检查目录权限和空间后重试") }
                     }
                 }
@@ -85,14 +97,18 @@ internal class TorrentDestinations(private val directory: File, private val cont
         try { save() } catch (_: Exception) { bindings.put(id, prior.put("issue", "保存记录失败，原下载文件仍保留，可重试")) }
         jobs.remove(id)
     }
-    private fun export(id: String, tree: Uri, token: String, files: List<JSONObject>): Uri {
+    private fun export(id: String, tree: Uri, title: String, files: List<JSONObject>): Uri {
         require(files.isNotEmpty()) { "下载文件尚未就绪" }
         val resolver = checkNotNull(context).contentResolver
         // working 只记录本任务自行创建的目录，失败和重启重试均不触碰用户的已有文件。
         previousWorking(id)?.let { require(DocumentsContract.deleteDocument(resolver, it)) { "无法清理上次未完成的保存" }; clearWorking(id) }
         val root = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         fun create(parent: Uri, name: String, mime: String): Uri = DocumentsContract.createDocument(resolver, parent, mime, name) ?: error("无法创建文件")
-        val folder = create(root, "山海-$token", DocumentsContract.Document.MIME_TYPE_DIR)
+        val label = title.map { if (it.isISOControl() || it in "/\\:") '-' else it }.joinToString("")
+            .trim { it.isWhitespace() || it == '.' }.take(60).ifBlank { "下载的资源" }
+        val availableName = (1..999).asSequence().map { if (it == 1) label else "$label ($it)" }
+            .firstOrNull { subdirectory(tree, root, it) == null } ?: error("下载文件夹重名过多")
+        val folder = create(root, availableName, DocumentsContract.Document.MIME_TYPE_DIR)
         try {
             working(id, folder)
             val allowed = File(File(directory, "downloads").canonicalFile, id)
@@ -100,8 +116,9 @@ internal class TorrentDestinations(private val directory: File, private val cont
                 val source = File(file.getString("path")).canonicalFile
                 val expected = file.getLong("size")
                 require(source.isFile && source.length() == expected && source.toPath().startsWith(allowed.toPath())) { "原下载文件缺失或大小有变化" }
-                val parts = file.getString("name").split('/', '\\')
-                require(parts.isNotEmpty() && parts.none { it.isBlank() || it == "." || it == ".." }) { "文件路径无效" }
+                val raw = file.getString("name").split('/', '\\')
+                require(raw.isNotEmpty() && raw.none { it.isBlank() || it == "." || it == ".." }) { "文件路径无效" }
+                val parts = if (raw.size > 1 && raw.first() == title) raw.drop(1) else raw
                 var parent = folder
                 for (part in parts.dropLast(1)) {
                     // 多个文件共享层级时，复用本次导出创建的目录。
