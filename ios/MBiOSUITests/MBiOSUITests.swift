@@ -283,6 +283,39 @@ final class MBiOSUITests: XCTestCase {
 
     }
 
+    @MainActor func testRestoredResourceDownloadCanRequestBackgroundExecution() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--plugin-demo", "--resource-background-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        selectTab("设置", app: app); app.buttons["settings-plugins"].tap()
+        XCTAssertTrue(app.buttons["安装"].waitForExistence(timeout: 10)); app.buttons["安装"].tap()
+        selectTab("发现", app: app)
+        let plugin = app.buttons["source-tab-fixture"]
+        XCTAssertTrue(plugin.waitForExistence(timeout: 10)); plugin.tap()
+        let downloads = app.buttons["resource-tab-3"]
+        XCTAssertTrue(downloads.waitForExistence(timeout: 10)); downloads.tap()
+        let request = app.buttons["resource-request-background-download"]
+        XCTAssertTrue(request.waitForExistence(timeout: 10))
+        XCTAssertEqual(request.label, "锁屏后继续下载")
+        request.tap()
+        let running = app.staticTexts["后台下载已启动，可锁屏"]
+        let pending = app.staticTexts["等待 iOS 启动后台下载"]
+        let retry = app.buttons["重试后台下载"]
+        let result = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in running.exists || pending.exists || retry.exists }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [result], timeout: 10), .completed)
+        capture("磁力下载-后台申请反馈", app: app)
+        XCUIDevice.shared.press(.home)
+        let background = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            app.state == .runningBackground || app.state == .runningBackgroundSuspended
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [background], timeout: 8), .completed)
+        app.activate()
+        XCTAssertTrue(app.buttons["恢复的下载任务"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 10))
+        capture("磁力下载-切回山海", app: app)
+    }
+
     @MainActor func testResourceSearchLoadsNextPageAfterScrolling() {
         continueAfterFailure = false
         let app = XCUIApplication()

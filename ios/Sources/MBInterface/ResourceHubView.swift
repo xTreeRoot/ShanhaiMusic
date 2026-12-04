@@ -8,6 +8,7 @@ struct ResourceHubView: View {
     let select: ([Track], Int) -> Void
     @Environment(\.stationPlayback) private var playback
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
     @State private var library = ResourceLibrarySnapshot()
     @State private var tab = 0
     @State private var query = ""
@@ -45,6 +46,10 @@ struct ResourceHubView: View {
     @State private var refreshing = false
     @State private var downloadRevision = 0
     @State private var pausingAll = false
+    #if os(iOS)
+    @State private var backgroundDownload: ResourceBackgroundDownloadStatus?
+    @State private var requestingBackgroundDownload = false
+    #endif
     @State private var downloadToast: String?
     @State private var pendingRemoval: Track?
     @State private var busy = false
@@ -86,9 +91,12 @@ struct ResourceHubView: View {
                 search()
             }
         }
-        .task(id: tab) {
-            while tab == 3, !Task.isCancelled {
+        .task(id: tab == 3 && scenePhase == .active) {
+            while tab == 3, scenePhase == .active, !Task.isCancelled {
                 await perform("downloads", background: true)
+                #if os(iOS)
+                if !Task.isCancelled { backgroundDownload = await source.resourceBackgroundDownloadStatus() }
+                #endif
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
         }
@@ -334,6 +342,11 @@ struct ResourceHubView: View {
             Button("全部暂停") { Task { await pauseAllDownloads() } }
                 .disabled(pausingAll || !working.isEmpty || !downloads.contains { $0.state.canPauseTransfer })
         }
+        #if os(iOS)
+        if let backgroundDownload, downloads.contains(where: { $0.state.canPauseTransfer || $0.state.state == "saving" }) {
+            backgroundDownloadControl(backgroundDownload)
+        }
+        #endif
         ForEach(downloads) { entry in
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -355,6 +368,34 @@ struct ResourceHubView: View {
         }
         if downloads.isEmpty { Text("暂无下载任务").foregroundStyle(.secondary) }
     }
+    #if os(iOS)
+    @ViewBuilder private func backgroundDownloadControl(_ state: ResourceBackgroundDownloadStatus) -> some View {
+        switch state {
+        case .running:
+            Label("后台下载已启动，可锁屏", systemImage: "checkmark.circle")
+                .font(.caption).foregroundStyle(.secondary)
+        case .waitingForSystem:
+            Label("等待 iOS 启动后台下载", systemImage: "clock")
+                .font(.caption).foregroundStyle(.secondary)
+        case .available, .systemUnavailable:
+            Button(state == .available ? "锁屏后继续下载" : "重试后台下载", systemImage: "arrow.down.circle") {
+                Task { await requestBackgroundDownload() }
+            }
+            .buttonStyle(.bordered).font(.caption)
+            .disabled(requestingBackgroundDownload || pausingAll || !working.isEmpty)
+            .accessibilityIdentifier("resource-request-background-download")
+        }
+    }
+
+    @MainActor private func requestBackgroundDownload() async {
+        guard !requestingBackgroundDownload else { return }
+        requestingBackgroundDownload = true
+        defer { requestingBackgroundDownload = false }
+        do {
+            backgroundDownload = try await source.continueResourceDownloadsInBackground()
+        } catch is CancellationError {} catch { self.error = error.localizedDescription }
+    }
+    #endif
     @ViewBuilder private var history: some View {
         HStack { Button("返回发现") { switchTab(0) }; Spacer(); Button("清空观看历史", role: .destructive) { change("clearPlaybackHistory") }.disabled(busy || library.playbackHistory.isEmpty) }
         typeFilters

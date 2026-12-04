@@ -1,6 +1,29 @@
 #if DEBUG
 import Foundation
 
+/// 预先写入一笔下载，覆盖系统从存盘恢复后用户续用后台下载的路径。
+func resourceBackgroundFixture(in folder: URL, data: URL) throws -> URL {
+    let magnet = "magnet:?xt=urn:btih:" + String(repeating: "d", count: 40)
+    let state = data.appendingPathComponent("torrent")
+    try FileManager.default.createDirectory(at: state, withIntermediateDirectories: true)
+    let tasks: [[String: Any]] = [["magnet": magnet, "downloading": true, "paused": false]]
+    try JSONSerialization.data(withJSONObject: tasks).write(to: state.appendingPathComponent("tasks.json"), options: .atomic)
+    setenv("MB_BT_TEST_OFFLINE", "1", 1)
+    let manifest = #"{"id":"fixture","name":"后台下载验收","version":"1.0.0","permissions":{"torrent":true}}"#
+    let script = #"""
+    const resource={id:'sample',name:'恢复的下载任务',resourceType:'other'};
+    export function home(){return {sections:[]};}
+    export async function resourceLibrary(input){
+        if(input.action!=='downloads')return {};
+        const tasks=await host.torrent({action:'list'});
+        return {downloads:tasks.map(state=>({resource,state}))};
+    }
+    """#
+    try manifest.write(to: folder.appendingPathComponent("plugin.json"), atomically: true, encoding: .utf8)
+    try script.write(to: folder.appendingPathComponent("index.js"), atomically: true, encoding: .utf8)
+    return folder
+}
+
 /// UI 回归专用的合成资源，不连接 BT 网络、不携带真实信息源。
 func resourceDownloadFixture(in folder: URL) throws -> URL {
     let manifest = #"{"id":"fixture","name":"资源验收插件","version":"1.0.0","permissions":{"torrent":true},"navigation":[{"title":"资源列表","page":"resources"}]}"#

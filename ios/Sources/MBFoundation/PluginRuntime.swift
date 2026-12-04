@@ -96,6 +96,16 @@ public actor PluginRuntime {
         try await torrent.pauseAll()
     }
     func restoreTorrentDownloads() async throws { try await torrent.restoreTransfers() }
+    #if os(iOS)
+    func torrentBackgroundStatus() async -> ResourceBackgroundDownloadStatus? {
+        guard host.manifest.permissions?.torrent == true else { return nil }
+        return await torrent.backgroundStatus()
+    }
+    func continueTorrentInBackground() async throws -> ResourceBackgroundDownloadStatus? {
+        guard host.manifest.permissions?.torrent == true else { throw PluginFailure.invalid("插件未声明 BT 下载权限") }
+        return try await torrent.continueInBackground()
+    }
+    #endif
     func exportedResourceFolder(_ id: String) async -> URL? { await torrent.locations.exportedFolder(id) }
     func ownsTorrentStream(_ url: URL) async -> Bool {
         guard host.manifest.permissions?.torrent == true else { return false }

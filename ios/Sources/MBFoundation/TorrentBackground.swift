@@ -1,58 +1,90 @@
 #if os(iOS)
 @preconcurrency import BackgroundTasks
+import OSLog
 import UIKit
+
+public enum ResourceBackgroundDownloadStatus: Equatable, Sendable {
+    case available, waitingForSystem, running, systemUnavailable
+}
 
 /// 向系统登记用户启动的 BT 传输。续传进度仍由原生引擎持久化。
 @MainActor public final class TorrentBackground: NSObject {
     public static let shared = TorrentBackground()
+    private let log = Logger(subsystem: "com.xtreeroot.mb.ios", category: "torrent-background")
 
     private final class Activity {
         weak var engine: TorrentEngine?
         var request: String?
         var task: BGTask?
         var legacy: UIBackgroundTaskIdentifier = .invalid
-        var userInitiated = false
-        var attempted = false
+        var legacyToken: UUID?
+        var status = ResourceBackgroundDownloadStatus.available
+        var taskCount = 0
+        var totalBytes: Int64 = 0
+        var downloadedBytes: Int64 = 0
+        var waitingForWiFi = false
         init(engine: TorrentEngine) { self.engine = engine }
     }
 
     private var activities: [UUID: Activity] = [:]
     private var prefix: String?
+    private var executionRevision: UInt64 = 0
+    private var registered = false
 
     public func register() {
+        guard !registered else { return }
+        registered = true
         NotificationCenter.default.addObserver(self, selector: #selector(enteredBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         guard #available(iOS 26.0, *), let bundle = Bundle.main.bundleIdentifier else { return }
         prefix = bundle + ".torrent."
     }
 
+    func status(_ id: UUID) -> ResourceBackgroundDownloadStatus? {
+        guard #available(iOS 26.0, *) else { return nil }
+        return activities[id]?.status
+    }
+
     func update(_ id: UUID, engine: TorrentEngine, tasks: [PluginJSON], userInitiated: Bool = false) {
         for stale in activities.keys.filter({ activities[$0]?.engine == nil }) { finish(stale, success: false) }
         let activity = activities[id] ?? Activity(engine: engine)
+        let isNew = activities[id] == nil
         activities[id] = activity
-        activity.userInitiated = activity.userInitiated || userInitiated
-        if userInitiated, activity.request == nil { activity.attempted = false }
-        if #available(iOS 26.0, *), let task = activity.task as? BGContinuedProcessingTask {
-            let total = tasks.reduce(Int64(0)) { $0 + Int64($1["size"].integer ?? 0) }
-            let done = tasks.reduce(Int64(0)) { $0 + Int64($1["downloaded"].integer ?? 0) }
-            task.progress.totalUnitCount = max(1, total)
-            task.progress.completedUnitCount = min(done, max(0, total - 1))
-            let waiting = tasks.allSatisfy { $0["state"].string == "waitingForWiFi" }
-            task.updateTitle("磁力下载", subtitle: waiting ? "等待 Wi-Fi" : "\(tasks.count) 个下载任务")
-        } else if UIApplication.shared.applicationState == .active { submit(id, activity) }
+        activity.taskCount = tasks.count
+        activity.totalBytes = tasks.reduce(0) { $0 + Int64($1["size"].integer ?? 0) }
+        activity.downloadedBytes = tasks.reduce(0) { $0 + Int64($1["downloaded"].integer ?? 0) }
+        activity.waitingForWiFi = tasks.allSatisfy { $0["state"].string == "waitingForWiFi" }
+        // 先取得短时执行窗口，用户点完下载立即锁屏时也能等系统接手。
+        if isNew { beginLegacy(id, activity) }
+        if userInitiated, activity.request == nil { submit(activity) }
+        reportProgress(activity)
     }
 
-    private func submit(_ id: UUID, _ activity: Activity) {
-        guard #available(iOS 26.0, *), let prefix, activity.userInitiated, !activity.attempted else { return }
-        activity.attempted = true
+    private func submit(_ activity: Activity) {
+        guard #available(iOS 26.0, *), let prefix else { return }
+        guard UIApplication.shared.applicationState != .background else {
+            activity.status = .systemUnavailable
+            return
+        }
         let identifier = prefix + UUID().uuidString
         guard BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main, launchHandler: { task in
             MainActor.assumeIsolated { self.accept(task) }
-        }) else { return }
+        }) else {
+            activity.status = .systemUnavailable
+            log.error("iOS refused to register the continued download")
+            return
+        }
         let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "磁力下载", subtitle: "正在处理下载任务")
+        request.strategy = .queue
         activity.request = identifier
+        activity.status = .waitingForSystem
         do { try BGTaskScheduler.shared.submit(request) }
-        catch { if activities[id]?.request == identifier { activity.request = nil } }
+        catch {
+            activity.request = nil
+            activity.status = .systemUnavailable
+            let issue = error as NSError
+            log.error("iOS refused the continued download request: \(issue.domain, privacy: .public) \(issue.code)")
+        }
     }
 
     private func accept(_ task: BGTask) {
@@ -60,23 +92,33 @@ import UIKit
             task.setTaskCompleted(success: false); return
         }
         activity.task = task
-        task.expirationHandler = { Task { @MainActor in await self.expire(id, request: task.identifier) } }
+        activity.status = .running
+        log.info("iOS started the continued download")
+        let request = task.identifier
+        task.expirationHandler = { Task { @MainActor in await self.expireContinued(id, request: request) } }
         endLegacy(activity)
-        if let engine = activity.engine { Task { await engine.setBackgroundSuspended(false) } }
+        reportProgress(activity)
+        updateExecution(activity, suspended: false)
     }
 
-    private func expire(_ id: UUID, request: String?) async {
-        guard let activity = activities[id], request == nil || activity.request == request else { return }
-        if UIApplication.shared.applicationState != .active { await activity.engine?.setBackgroundSuspended(true) }
-        guard activities[id] === activity else { return }
-        if request != nil {
-            activity.task?.setTaskCompleted(success: false)
-            activity.task = nil; activity.request = nil
+    private func reportProgress(_ activity: Activity) {
+        if #available(iOS 26.0, *), let task = activity.task as? BGContinuedProcessingTask {
+            task.progress.totalUnitCount = max(1, activity.totalBytes)
+            task.progress.completedUnitCount = min(activity.downloadedBytes, task.progress.totalUnitCount - 1)
+            task.updateTitle("磁力下载", subtitle: activity.waitingForWiFi ? "等待 Wi-Fi" : "\(activity.taskCount) 个下载任务")
         }
-        endLegacy(activity)
-        if UIApplication.shared.applicationState == .active || request == nil && activity.task != nil {
-            await activity.engine?.setBackgroundSuspended(false)
+    }
+
+    private func expireContinued(_ id: UUID, request: String) async {
+        guard let activity = activities[id], activity.request == request, let task = activity.task else { return }
+        activity.task = nil
+        activity.request = nil
+        activity.status = .systemUnavailable
+        log.info("iOS ended the continued download")
+        if UIApplication.shared.applicationState == .background {
+            await updateExecution(activity, suspended: true).value
         }
+        task.setTaskCompleted(success: false)
     }
 
     func finish(_ id: UUID, success: Bool) {
@@ -87,28 +129,50 @@ import UIKit
         }
         activity.task?.setTaskCompleted(success: success)
         endLegacy(activity)
+        updateExecution(activity, suspended: false)
     }
 
     @objc private func enteredBackground() {
-        for (id, activity) in activities where activity.task == nil && activity.legacy == .invalid {
-            activity.legacy = UIApplication.shared.beginBackgroundTask(withName: "磁力下载") {
-                Task { @MainActor in
-                    if self.activities[id]?.task == nil { await self.expire(id, request: nil) }
-                }
-            }
-            if activity.legacy == .invalid { Task { await self.expire(id, request: nil) } }
+        for (id, activity) in activities where activity.task == nil && activity.legacyToken == nil {
+            beginLegacy(id, activity)
         }
     }
 
     @objc private func becameActive() {
         for (id, activity) in activities {
-            endLegacy(activity)
-            if activity.request == nil { activity.attempted = false; submit(id, activity) }
-            if let engine = activity.engine { Task { await engine.setBackgroundSuspended(false) } }
+            updateExecution(activity, suspended: false)
+            if activity.task == nil, activity.legacyToken == nil { beginLegacy(id, activity) }
+        }
+    }
+
+    private func beginLegacy(_ id: UUID, _ activity: Activity) {
+        let token = UUID()
+        activity.legacyToken = token
+        activity.legacy = UIApplication.shared.beginBackgroundTask(withName: "磁力下载") {
+            Task { @MainActor in await self.expireLegacy(id, token: token) }
+        }
+        if activity.legacy == .invalid { Task { await expireLegacy(id, token: token) } }
+    }
+
+    private func expireLegacy(_ id: UUID, token: UUID) async {
+        guard let activity = activities[id], activity.legacyToken == token else { return }
+        if activity.task == nil, UIApplication.shared.applicationState == .background {
+            await updateExecution(activity, suspended: true).value
+        }
+        if activity.legacyToken == token { endLegacy(activity) }
+    }
+
+    @discardableResult private func updateExecution(_ activity: Activity, suspended: Bool) -> Task<Void, Never> {
+        executionRevision += 1
+        let revision = executionRevision
+        let engine = activity.engine
+        return Task {
+            if let engine { await engine.setBackgroundSuspended(suspended, revision: revision) }
         }
     }
 
     private func endLegacy(_ activity: Activity) {
+        activity.legacyToken = nil
         guard activity.legacy != .invalid else { return }
         UIApplication.shared.endBackgroundTask(activity.legacy)
         activity.legacy = .invalid

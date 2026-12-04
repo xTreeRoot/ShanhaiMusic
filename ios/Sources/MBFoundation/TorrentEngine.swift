@@ -11,6 +11,10 @@ actor TorrentEngine {
     private var wifiOnly: Bool
     private var networkBlocked: Bool?
     private let activityID = UUID()
+    private var transferRevision: UInt64 = 0
+    #if os(iOS)
+    private var executionRevision: UInt64 = 0
+    #endif
     private let directory: URL
     private let downloadDirectory: URL
     private let payloadDirectory: URL
@@ -42,6 +46,7 @@ actor TorrentEngine {
         guard ["inspect", "status", "start", "pause", "resume", "remove", "list", "stream"].contains(action)
         else { throw PluginFailure.invalid("不支持的下载操作") }
         if let index = input["index"].integer, index < 0 || index > Int32.max { throw PluginFailure.invalid("无效的 BT 文件") }
+        if ["start", "pause", "resume", "remove", "stream"].contains(action) { transferRevision += 1 }
         try await open()
         try syncNetwork()
         if action == "stream" {
@@ -54,8 +59,8 @@ actor TorrentEngine {
         }
         let value = try nativeRequest(input)
         if action == "remove", let id = input["id"].string { await streams?.remove(id) }
-        if ["start", "resume"].contains(action), let id = value["id"].string { try await locations.bind(id) }
         if ["start", "resume"].contains(action) { await allowBackgroundTransfer(value) }
+        if ["start", "resume"].contains(action), let id = value["id"].string { try await locations.bind(id) }
         if ["start", "resume", "list"].contains(action) { monitorTransfers() }
         if case .array(let tasks) = value { var decorated: [PluginJSON] = []; for task in tasks { decorated.append(try await locations.decorate(task)) }; return .array(decorated) }
         return try await locations.decorate(value)
@@ -75,6 +80,7 @@ actor TorrentEngine {
     func pauseAll() async throws {
         try await open()
         _ = try nativeRequest(.object(["action": .string("pauseAll")]))
+        transferRevision += 1
     }
 
     private func open() async throws {
@@ -108,11 +114,30 @@ actor TorrentEngine {
     }
 
     #if os(iOS)
-    func setBackgroundSuspended(_ blocked: Bool) {
-        guard session != nil else { return }
+    func backgroundStatus() async -> ResourceBackgroundDownloadStatus? {
+        await TorrentBackground.shared.status(activityID)
+    }
+
+    func continueInBackground() async throws -> ResourceBackgroundDownloadStatus? {
+        try await open()
+        let snapshots = try nativeRequest(.object(["action": .string("list")])).array
+        let active = snapshots.filter { Self.isActive($0["state"].string) }
+        guard !active.isEmpty else { return nil }
+        await TorrentBackground.shared.update(activityID, engine: self, tasks: active, userInitiated: true)
+        monitorTransfers()
+        return await backgroundStatus()
+    }
+
+    func setBackgroundSuspended(_ blocked: Bool, revision: UInt64) {
+        guard revision > executionRevision, session != nil else { return }
+        executionRevision = revision
         _ = try? nativeRequest(.object(["action": .string("execution"), "blocked": .bool(blocked)]))
     }
     #endif
+
+    private static func isActive(_ state: String?) -> Bool {
+        ["metadata", "restoring", "checking", "saving", "downloading", "stalled", "waitingForWiFi", "waitingForApp"].contains(state ?? "")
+    }
 
     // 独立于下载页轮询，继续保存续传数据、复制完成文件，并上报系统任务进度。
     private func monitorTransfers() {
@@ -126,14 +151,18 @@ actor TorrentEngine {
     }
 
     private func pollTransfers() async -> Bool {
-        let snapshots = (try? nativeRequest(.object(["action": .string("list")])))?.array ?? []
+        guard let session, !Task.isCancelled else { return false }
+        let revision = transferRevision
+        // A temporary write or file-provider failure must not end the system's background task.
+        guard let snapshots = try? nativeRequest(.object(["action": .string("list")])).array else { return true }
         var active: [PluginJSON] = []
         var interrupted = false
         for status in snapshots {
             let decorated = (try? await locations.decorate(status)) ?? status
-            if Task.isCancelled { return false }
+            if Task.isCancelled || self.session !== session { return false }
+            if transferRevision != revision { return true }
             let state = decorated["state"].string ?? ""
-            if ["metadata", "restoring", "checking", "saving", "downloading", "stalled", "waitingForWiFi", "waitingForApp"].contains(state) {
+            if Self.isActive(state) {
                 active.append(decorated)
             } else if ["paused", "error", "saveError"].contains(state) { interrupted = true }
         }
@@ -147,7 +176,7 @@ actor TorrentEngine {
 
     private func allowBackgroundTransfer(_ snapshot: PluginJSON) async {
         #if os(iOS)
-        if ["metadata", "restoring", "checking", "downloading", "stalled", "waitingForWiFi", "waitingForApp"].contains(snapshot["state"].string ?? "") {
+        if Self.isActive(snapshot["state"].string) {
             await TorrentBackground.shared.update(activityID, engine: self, tasks: [snapshot], userInitiated: true)
         }
         #endif

@@ -52,6 +52,14 @@ extension ResourceDownload {
 }
 
 extension PluginSource {
+    #if os(iOS)
+    public func resourceBackgroundDownloadStatus() async -> ResourceBackgroundDownloadStatus? {
+        await runtime.torrentBackgroundStatus()
+    }
+    public func continueResourceDownloadsInBackground() async throws -> ResourceBackgroundDownloadStatus? {
+        try await runtime.continueTorrentInBackground()
+    }
+    #endif
     public func resourcePreviewFile(_ file: ResourceDownload.File) async -> URL? {
         guard let path = file.path else { return nil }
         return await runtime.localTorrentFile(path)

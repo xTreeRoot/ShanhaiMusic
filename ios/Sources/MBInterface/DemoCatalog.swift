@@ -116,6 +116,9 @@ enum DemoCatalog {
         let folder = directory.appendingPathComponent("plugin")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--resource-background-fixture") {
+            return try resourceBackgroundFixture(in: folder, data: pluginDirectory.appendingPathComponent("data/fixture"))
+        }
         if ProcessInfo.processInfo.arguments.contains("--resource-library-fixture") {
             setenv("MB_PLUGIN_RUNTIME_TRACE", "1", 1)
             return try resourceLibraryFixture(in: folder)
