@@ -16,8 +16,8 @@
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
-      "sha256": "cda8e443bd5920cdac3b57a4130b5395623173a02bee6e00b8ec8b09629b52e4",
-      "bytes": 183509
+      "sha256": "0d65317272c53cc432603758441140fac2208054102ae7367eeabca013ab07cb",
+      "bytes": 184186
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
@@ -68,5 +68,6 @@
     "BASELINE": "go list ./cmd/shanhai-nas -> directory not found, exit 1",
     "MODIFIED": "go list ./cmd/shanhai-nas -> mygo-music/cmd/shanhai-nas, exit 0",
     "ROLLBACK": "same probe -> directory not found, exit 1; pristine hashes restored; GOAL reapplied"
-  }
+  },
+  "candidateTransactionReport": "/Users/xugenyin/file/MB/work/nas-integration/candidate-transaction-0.1.6.json"
 }

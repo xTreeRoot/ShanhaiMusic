@@ -1,0 +1,111 @@
+{
+  "version": "0.1.6",
+  "type": "verified development candidate, not full desktop-equivalent release",
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "changedBranchField": "callSource.home and plugin operation discovery; user.discoveryDoc uses desktop discoveryprefs",
+  "sourceCommit": "12fdd2f008500165fce043262450c0be0272a23a",
+  "sourcePushVerified": true,
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.6-darwin-amd64.tar.gz",
+      "sha256": "8a76ad50a1d418d8f78482f4c861f4cd57a0bd5196bd711299750eae47ec8d02",
+      "bytes": 6814270,
+      "arch": "amd64",
+      "sourceFiles": 100,
+      "sourceAllMatch": true,
+      "manifestAllMatch": true
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.6-darwin-arm64.tar.gz",
+      "sha256": "a3cdf72d1b890f431691001f9f587419ff48e3d4ed3a9a0c3fc9963544e0fe10",
+      "bytes": 6271880,
+      "arch": "arm64",
+      "sourceFiles": 100,
+      "sourceAllMatch": true,
+      "manifestAllMatch": true
+    }
+  ],
+  "reports": {
+    "browser-0.1.6.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/browser-0.1.6.json",
+      "sha256": "fe94f04805be24ff0aa8f89bec8cba6b02a80a401e15ee61eb54f54f8c2f6dc0",
+      "bytes": 1802
+    },
+    "native-discovery-0.1.6.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/native-discovery-0.1.6.json",
+      "sha256": "1745604c7eef985487a9290716d78325946d1ab1c474258f3836c6ce71bd1e8e",
+      "bytes": 703
+    },
+    "cross-repository-0.1.6.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/cross-repository-0.1.6.json",
+      "sha256": "d54495ab126e0e1374fa9b31e0c00c9e950a0e80e2730b680d18f8ee3d582a0e",
+      "bytes": 7724
+    },
+    "candidate-transaction-0.1.6.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/candidate-transaction-0.1.6.json",
+      "sha256": "8f563eee916f541125c0784af6439fe338adeda8e24f97cdf3afde1efe7ad437",
+      "bytes": 3228
+    },
+    "package-verification-0.1.6.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/package-verification-0.1.6.json",
+      "sha256": "afd3e76670ec7b632715c635827616bf571fe85fec2a74eb17b2ba82dca2a323",
+      "bytes": 647
+    },
+    "cleanup-0.1.6.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/cleanup-0.1.6.json",
+      "sha256": "efd69c14a999be9e900521ec6bf72f97f8224d12daf8079a61dd7a4282601dca",
+      "bytes": 457
+    },
+    "PUBLICATION-0.1.6.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/PUBLICATION-0.1.6.json",
+      "sha256": "a6dbc48edd29eea957bbb4458439192a15019d4c779407af6a93800f8da5b76a",
+      "bytes": 616
+    }
+  },
+  "roles": {
+    "MODIFIED_FILE.tar.gz": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "sha256": "73e557afe011d34e30c846eeb5479310063a44e003b9d34e4e73896896cf96cf",
+      "bytes": 82726
+    },
+    "DIFF_FILE.patch": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "sha256": "086e98b2683468d36702237ef88a8a938e8db5fa87de104f9ea3510f2f2c00f5",
+      "bytes": 296805
+    },
+    "VERIFICATION.txt": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "sha256": "0d65317272c53cc432603758441140fac2208054102ae7367eeabca013ab07cb",
+      "bytes": 184186
+    },
+    "ROLLBACK.sh": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "sha256": "b7847c03fa8d1f2cf5515fe06d6b0be3daa7459eb6576c513961e30435e25b14",
+      "bytes": 124566
+    }
+  },
+  "observedTransaction": {
+    "BASELINE": "HTTP400 / home[Unfiltered]",
+    "MODIFIED": "HTTP200 / home[Two]",
+    "ROLLBACK": "HTTP400 / home[Unfiltered]; baseline hashes restored",
+    "REAPPLIED": "HTTP200 / home[Two]",
+    "eachGoProbeExitStatus": 0
+  },
+  "productionDeployed": false,
+  "productionVersion": "0.1.2",
+  "knownGaps": [
+    "Legacy plugins exporting only whole Home cannot split its internal groups without independently declared routes",
+    "Real source login, entitled playback and external remote devices remain unverified",
+    "GitHub direct asset download failed on actual Intel host this round; official ZIP upload works",
+    "No native cookie bridge/BT/VLC/node sync/device backup/MCP full parity",
+    "No generic opt-in app proxy implemented; host environment variables alone do not enable application proxy"
+  ],
+  "disk": {
+    "newFrozenPackageBytes": 13086150,
+    "ownTemporaryFileBytesCleaned": 15335128,
+    "freeBytesNow": 8477945856,
+    "retainedDirectory": "/Users/xugenyin/file/MB/work/nas-integration",
+    "reason": "frozen candidate+prior rollback packages and referenced acceptance/failure evidence"
+  }
+}

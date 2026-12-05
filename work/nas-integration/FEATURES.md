@@ -11,7 +11,7 @@
 | 插件 ZIP 安装/权限确认 | 复用 plugin.Open/Pending/Load/Discover | 实装、错误权限摘要拒绝、源码升级和移除重装；不删除独立 host.storage |
 | 插件社区/GitHub 更新 | 复用 plugin.Community/FetchContext，社区搜索/分页/重试、GitHub与ZIP入口 | 0.1.3–0.1.5真Intel MacBook直接抓取安装Soda/Ximalaya；公开首页/搜索/详情实测；同origin官方ZIP升级保DATA。社区502保留，未伪报每次网络可达 |
 | 插件本地名称与顺序 | 复用 desktop pluginprefs，稳定插件id | 0.1.5真Intel重启后保留；空名恢复原名，不复制桌面账号 |
-| 首页栏目显隐/排序 | 0.1.6复用 desktop discoveryprefs；首页及插件中心均可编辑 | 真实ZIP/JS VM、IAB：关闭One仅Two、重启保留、恢复默认、取消不写、Two/One重排；全关无栏目和img。关闭独立路由无调用/新封面grant；旧home整体加载不可拆其内部子栏目 |
+| 首页栏目显隐/排序 | 0.1.6复用 desktop discoveryprefs；首页及插件中心均可编辑 | 真实ZIP/JS VM、IAB：关闭One仅Two、重启保留、恢复默认、取消不写、Two/One重排；全关无栏目和img。真Intel同包实际Ximalaya六栏目显隐/排序、全关无imageURL/句柄、重启同SHA已验。关闭独立路由无调用/新封面grant；旧home整体加载不可拆其内部子栏目 |
 | 插件账号/设置/QR/取消 | 复用隔离 host.storage、SignInPrompt/CancelSignIn，尝试ID取消与迟到响应抑制 | 契约账户/设置持久化、0.1.5 IAB取消后后端canceled；真实Soda liked409需登录，不是远程平台登录成功 |
 | 本地音频 | internal/local.Source 扫描/索引/播放 | 原创 CC0 WAV 上传→索引→浏览器解码播放已测 |
 | NAS 文件夹 | 仅管理员显式 --media-root，只读根、os.Root 打开 | 默认不授权 NAS 磁盘；不是自动继承 OpenList 文件 ACL |

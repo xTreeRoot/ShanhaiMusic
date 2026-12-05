@@ -1,0 +1,14 @@
+{
+  "version": "0.1.6",
+  "sourceCommit": "12fdd2f008500165fce043262450c0be0272a23a",
+  "sourceRemoteCommit": "12fdd2f008500165fce043262450c0be0272a23a",
+  "branch": "nas",
+  "remote": "https://github.com/xTreeRoot/ShanhaiMusic.git",
+  "owner": "xTreeRoot",
+  "sourcePushVerified": true,
+  "frozenPackageCompileInputsMatchSourceCommit": true,
+  "packageBaseCommit": "79eaa55c9c516969902c396fd37ada6f56edde85",
+  "note": "SOURCE.json baseCommit is pre-change HEAD; exact per-file compile hashes match sourceCommit. Frozen archives not overwritten.",
+  "productionDeployed": false,
+  "formalReleasePublished": false
+}

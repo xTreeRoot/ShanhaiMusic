@@ -1,0 +1,206 @@
+{
+  "version": "0.1.6",
+  "coordinatorReopenedEvidence": true,
+  "scope": "Intel NAS isolated backend plus real public-plugin discovery HTTP/preferences/restart; not browser re-test",
+  "package": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.6-darwin-amd64.tar.gz",
+    "sha256": "8a76ad50a1d418d8f78482f4c861f4cd57a0bd5196bd711299750eae47ec8d02",
+    "bytes": 6814270,
+    "NASBinarySHA256": "397c82346b5407aa11c5f5e41bf5f15619c30a66fbd1130371af2b08a7bb4ef1",
+    "binaryMatchesActualPackage": true,
+    "runtimeUser": "xugenyin",
+    "runtimeUID": 501,
+    "runtimeArch": "x86_64"
+  },
+  "publicPluginChecks": {
+    "sodaHomeSections": 3,
+    "sodaHomeContentItems": 22,
+    "sodaHomeEmptyOrErrors": [
+      {
+        "title": "喜欢的歌曲",
+        "empty": "sign in first: 请先登录汽水音乐"
+      }
+    ],
+    "sodaLoginRequirement": "sign in first: 请先登录汽水音乐",
+    "ximalayaHomeShows": 12,
+    "ximalayaSearchShows": 30,
+    "ximalayaShowEpisodes": 5,
+    "initialOrder": [
+      "local",
+      "soda",
+      "ximalaya"
+    ],
+    "renamedOrder": [
+      "local",
+      "ximalaya",
+      "soda"
+    ],
+    "alias": "验收来源",
+    "nameAndOrderPersistedAcrossAppRestart": true,
+    "restartPIDs": {
+      "before": 15383,
+      "after": 15485
+    },
+    "pluginSettingReadAfterRestart": true,
+    "pluginOwnHostStorageReadAfterRestart": true,
+    "pluginSettingsStorageByteHashesUnchanged": true,
+    "emptyNameRestoresOriginal": "喜马拉雅",
+    "disabledHTTP": 404
+  },
+  "discoveryChecks": {
+    "declaredSections": [
+      "discover",
+      "subscriptions",
+      "purchases",
+      "recent",
+      "local-recent",
+      "viewed"
+    ],
+    "initialSelection": {
+      "order": [
+        "discover",
+        "subscriptions",
+        "purchases",
+        "recent",
+        "local-recent",
+        "viewed"
+      ],
+      "enabled": {
+        "discover": true,
+        "local-recent": true,
+        "purchases": true,
+        "recent": true,
+        "subscriptions": true,
+        "viewed": true
+      }
+    },
+    "staleEditorOrderPreservesVisibility": true,
+    "onlyEnabledRealRouteReturned": {
+      "title": "浏览过的专辑",
+      "shows": 1
+    },
+    "restartPIDs": {
+      "before": 15485,
+      "after": 15506
+    },
+    "discoveryPreferenceFileHashesUnchangedAcrossRestart": true,
+    "fileHashes": [
+      "c314d79c72385c6787ab035f76feaaf2d278b073a565f396cb1174558db1a01f  /tmp/shanhai-016-plugin-20261205.MzSRJA/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/discovery-preferences/recovery/preferences.json",
+      "c314d79c72385c6787ab035f76feaaf2d278b073a565f396cb1174558db1a01f  /tmp/shanhai-016-plugin-20261205.MzSRJA/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/discovery-preferences/preferences.json"
+    ],
+    "realPluginDiscoverySurvivesRestart": true,
+    "allDisabledOutput": {
+      "sections": 0,
+      "noMediaHandleOrImageURLInResponse": true
+    },
+    "restoreDefaults": {
+      "selection": {
+        "order": [
+          "discover",
+          "subscriptions",
+          "purchases",
+          "recent",
+          "local-recent",
+          "viewed"
+        ],
+        "enabled": {
+          "discover": true,
+          "local-recent": true,
+          "purchases": true,
+          "recent": true,
+          "subscriptions": true,
+          "viewed": true
+        }
+      },
+      "homeSectionTitles": [
+        "发现专辑",
+        "我的订阅",
+        "已购专辑",
+        "最近收听",
+        "本机记录",
+        "浏览过的专辑"
+      ]
+    },
+    "undeclaredRouteRejectedHTTP": 400
+  },
+  "NASDirectGitHubFetchPassed": false,
+  "directDownloadFailure": {
+    "label": "api/plugins",
+    "HTTP": 400,
+    "seconds": 31.044,
+    "bytes": 152,
+    "sha256": "9bd645ab0336c8e4c612ec9de34094611148138ac3c0bb7c3a674c75f74ac275",
+    "error": "Get \"https://github.com/xTreeRoot/mygo-music-soda/releases/download/v0.4.7/plugin-universal.zip\": dial tcp 20.247.166.64:443: i/o timeout"
+  },
+  "installationPath": "actual official unmodified public ZIP upload fallback after retained direct GitHub asset timeout",
+  "applicationProxyConfigured": false,
+  "processPermissionGranted": false,
+  "sourceLoginAttempted": false,
+  "productionDeployed": false,
+  "cleanup": {
+    "cleaned": true,
+    "temporaryRoot": "/tmp/shanhai-016-plugin-20261205.MzSRJA",
+    "hostPID": 15378,
+    "appPID": 15506,
+    "NASHostStopped": true,
+    "NASAppStopped": true,
+    "NASRootRemoved": true,
+    "temporaryForwardCancelled": true,
+    "localPort18796Closed": true,
+    "productionBinaryRegistryUserDataByteHashesUnchanged": true,
+    "productionHostPID": 9411,
+    "productionVersion": "0.1.2"
+  },
+  "evidence": {
+    "FINAL.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.6-plugin-test/FINAL.json",
+      "sha256": "5a9e0feac653b21adec1e2e2898a11b8ea3930e5cabb3c8f8fdc6d794c72b49b",
+      "bytes": 8224
+    },
+    "temp-host.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.6-plugin-test/temp-host.json",
+      "sha256": "561697a3fc61995d4c8e3a29e69f90464b74cfbc423a77f4553b91a428a4bbf6",
+      "bytes": 5411
+    },
+    "public-plugin-0.1.6.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.6-plugin-test/public-plugin-0.1.6.json",
+      "sha256": "acff3f6dc64b851a21216f642de96770c422e14e5b03d040f5b0cc137769055b",
+      "bytes": 17802
+    },
+    "discovery-0.1.6.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.6-plugin-test/discovery-0.1.6.json",
+      "sha256": "5e31b6df13a537ccd17696999a48bb4c2037d2ec8ac2643310341c2af70fb79f",
+      "bytes": 7571
+    },
+    "public-plugin-direct-fetch-failure.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.6-plugin-test/public-plugin-direct-fetch-failure.json",
+      "sha256": "f0bbe624348252f6e6d6518b7f2491f208eced344d2f513b6174fa860dc39bef",
+      "bytes": 1083
+    },
+    "official-zip-fallback-review.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.6-plugin-test/official-zip-fallback-review.json",
+      "sha256": "b363b79741092e51794d788db882a5e31ef0de3a1869f1e65672b0b3161a0b96",
+      "bytes": 5601
+    },
+    "discovery-prerequisite-error.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.6-plugin-test/discovery-prerequisite-error.json",
+      "sha256": "85859e09f4fcb38c1d5c5f2fb1570e44cc7d1e4a65196a5f4f5b90a15a14520b",
+      "bytes": 319
+    },
+    "cleanup-and-production.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.6-plugin-test/cleanup-and-production.json",
+      "sha256": "e0c1c62d63d04ca996584f8f28720c1a5bb07602f55b317cb8b68c7a9b708f07",
+      "bytes": 6834
+    },
+    "host-regression.txt": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.6-plugin-test/host-regression.txt",
+      "sha256": "af98058db6f94caaf95611a0af57fff8625c34e0bfdf5653e17f250ee489d5f3",
+      "bytes": 9648
+    },
+    "preserved-four-role-check.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.6-plugin-test/preserved-four-role-check.json",
+      "sha256": "defb612373cda0618b08dc9d5fac1d2e17e4ec0626afcabb2f81ecd6f4d8922e",
+      "bytes": 3500
+    }
+  }
+}

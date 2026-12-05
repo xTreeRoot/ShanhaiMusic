@@ -1,24 +1,24 @@
 {
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
-  "version": "0.1.5",
-  "LAST_CONFIRMED_RESULT": "0.1.5 plugin/navigation/login/remote batch verified in native Intel public-plugin tests and independent Codex IAB; source8a725a0889906ee2047bbf455a699dc21372566e pushed to origin/nas and exact compile hashes match frozen packages; production0.1.2 unchanged; own temporary DATA/processes cleaned",
-  "NEXT_EXECUTABLE_ACTION": "Run a targeted desktop discovery-section preferences regression, then reuse internal/discoveryprefs for Web home section visibility/order without introducing environment or source-specific business logic",
+  "version": "0.1.6",
+  "LAST_CONFIRMED_RESULT": "0.1.6 discoveryprefs wired to Web: actual IAB toggles/order/default/cancel/restart plus same Intel package real public-plugin six-section preferences/restart passed; GitHub direct asset timeout retained and official ZIP fallback verified; source pushed; production0.1.2 unchanged; own temporary processes/DATA cleaned",
+  "NEXT_EXECUTABLE_ACTION": "Run CGO_ENABLED=0 go test ./internal/lyrics ./internal/player ./internal/nas -count=1, then compare actual desktop list-detail/quality/subtitle behavior with Web and implement the next concrete parity gap without NAS environment or role logic",
   "INPUT_PATHS": [
-    "/Users/xugenyin/file/MB/work/nas-integration/FINAL-0.1.5.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/STATUS.md",
+    "/Users/xugenyin/file/MB/work/nas-integration/FINAL-0.1.6.json",
     "/Users/xugenyin/file/MB/work/nas-integration/FEATURES.md",
-    "/Users/xugenyin/file/MB/work/nas-integration/browser-0.1.5.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/cross-repository-0.1.5.json",
-    "/Users/xugenyin/file/MB/internal/discoveryprefs/document.go",
-    "/Users/xugenyin/file/MB/internal/app/discovery_preferences.go",
-    "/Users/xugenyin/file/MB/internal/nas/source.go"
+    "/Users/xugenyin/file/MB/work/nas-integration/STATUS.md",
+    "/Users/xugenyin/file/MB/internal/nas/web/views.mjs",
+    "/Users/xugenyin/file/MB/internal/nas/web/player.mjs",
+    "/Users/xugenyin/file/MB/internal/nas/source.go",
+    "/Users/xugenyin/file/MB/internal/music/music.go"
   ],
-  "ACCEPTANCE_EVENT": "Actual declared discovery sections can be disabled/reordered, persist across restart and make no calls or artwork prefetch for disabled sections",
+  "ACCEPTANCE_EVENT": "Next concrete desktop capability is exposed in the Web UI using existing Source contracts and is exercised with actual actions, persistence where relevant and same four-role rollback evidence",
   "ROLE_PATHS": {
     "MODIFIED_FILE.tar.gz": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
     "DIFF_FILE.patch": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
     "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
     "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
-  }
+  },
+  "sourceCommit": "12fdd2f008500165fce043262450c0be0272a23a"
 }
