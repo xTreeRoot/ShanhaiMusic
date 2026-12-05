@@ -1,0 +1,17 @@
+{
+  "beforeSource": "/Users/xugenyin/file/MB/work/nas-integration/revisions/browse-pages-0.1.13/focus-before.mjs",
+  "beforeSHA256": "d1364f5a2f6c6ab5e0712ab8cc3e536d6eee8104dc118a35a3ab7b543824e8ac",
+  "afterSource": "/Users/xugenyin/file/MB/internal/nas/web/views.mjs",
+  "afterSHA256": "8611b4be3c3bb2abd1c5d0d661150c9b6210ad4a88a077e1b930e5be95e93a28",
+  "beforeObserved": "BROWSE_FOCUS_RETAINED=false",
+  "afterObserved": "BROWSE_FOCUS_RETAINED=true",
+  "actualBrowserBefore": "BODY/null aria-label after real End key caused auto-pagination",
+  "actualBrowserAfter": {
+    "label": "更多 目录20",
+    "tag": "BUTTON"
+  },
+  "actualBrowserTabAfter": {
+    "label": "播放 目录21",
+    "tag": "BUTTON"
+  }
+}

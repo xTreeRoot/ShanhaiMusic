@@ -18,6 +18,7 @@ import {
 } from "./api.mjs";
 import { editDiscovery } from "./discovery.mjs";
 import { createTrackPageFeed } from "./catalog-pages.mjs";
+import { createBrowseCollection, createBrowseTrackPageFeed, browseTracks } from "./browse-pages.mjs";
 export const createViews = (ctx, target, epoch) => {
   let activeSource = ctx.source;
   const info = (id) =>
@@ -25,13 +26,13 @@ export const createViews = (ctx, target, epoch) => {
   const can = (name, id) => info(id)?.enabled !== false && info(id)?.can.includes(name);
   const call = (method, args = {}) => sourceApi(activeSource, method, args);
   const heading = (title) => target.append(el("h1", "page-title", title));
-  const section = (title, action) => {
+  const section = (title, action, parent = target) => {
     const wrap = el("section", "section"),
       head = el("div", "section-heading");
-    head.append(el("h2", "", title));
+    if (title) head.append(el("h2", "", title));
     if (action) head.append(action);
-    wrap.append(head);
-    target.append(wrap);
+    if (title || action) wrap.append(head);
+    parent.append(wrap);
     return wrap;
   };
   const empty = (message) => target.append(el("div", "empty", message));
@@ -174,7 +175,7 @@ export const createViews = (ctx, target, epoch) => {
         () =>
           track.resourceUrl
             ? navigate({ view: "resource-detail", source: track.source, track })
-            : ctx.player.play(tracks, index, options.pages),
+            : ctx.player.play(options.queueTracks || tracks, (options.queueOffset || 0) + index, options.pages),
         "track-main",
       );
       main.setAttribute("aria-label", `播放 ${track.name}`);
@@ -283,10 +284,11 @@ export const createViews = (ctx, target, epoch) => {
         button("返回第一页", () => navigate({ ...route, offset: 0 })),
       );
   };
-  const browse = (data) => {
+  const browse = (data, options = {}, parent = target) => {
+    let offset = 0;
     for (const part of data.sections || []) {
       const wrap = section(
-        part.title || "内容",
+        part.title || "",
         part.morePage
           ? button("更多 →", () =>
               navigate({
@@ -300,8 +302,10 @@ export const createViews = (ctx, target, epoch) => {
                 navigate({ method: part.moreBuiltin, source: activeSource }),
               )
             : null,
+        parent,
       );
-      if (part.tracks) trackList(part.tracks, wrap);
+      if (part.tracks) trackList(part.tracks, wrap, {...options, queueOffset: offset});
+      offset += part.tracks?.length || 0;
       cards(part.albums, "album", wrap);
       cards(part.artists, "artist", wrap);
       cards(part.playlists, "playlist", wrap);
@@ -311,6 +315,54 @@ export const createViews = (ctx, target, epoch) => {
       if (part.empty && !part.tracks?.length && !part.playlists?.length)
         wrap.append(el("p", "empty-inline", "暂无内容"));
     }
+  };
+  const browseDetail = (data, route, context) => {
+    const pageSource = activeSource;
+    const current = () => ctx.epoch === epoch && (!context || info(pageSource)?.context === context && info(pageSource)?.enabled !== false);
+    const collection = createBrowseCollection({source: pageSource, context, page: route.page || "", initial: data, load: sourceApi, current});
+    const body = el("div", "browse-content"), footer = el("div", "actions");
+    let busy = false, error = "", stale = false, observer, action;
+    target.append(body, footer);
+    const pages = () => createBrowseTrackPageFeed({source: pageSource, context, collection, load: sourceApi});
+    const read = async () => {
+      if (busy || !current()) return;
+      const focused = document.activeElement === action;
+      busy = true; error = ""; paintFooter();
+      try { await collection.read(); }
+      catch (failure) { error = failure.message; stale = failure.details?.code === "catalog_context_changed"; }
+      finally { busy = false; if (current()) { paint(); if (focused) action?.focus({preventScroll: true}); } }
+    };
+    const paintFooter = () => {
+      observer?.disconnect(); footer.replaceChildren(); action = null;
+      if (error) footer.append(el("div", "inline-error", error));
+      if (!collection.next) return;
+      action = button(busy ? "…" : error ? "重试" : "更多", () => stale ? events.dispatchEvent(new Event("refresh")) : read());
+      action.setAttribute("aria-label", error ? "重试读取目录" : "读取后续目录"); action.disabled = busy; footer.append(action);
+      if (!busy && !error && typeof IntersectionObserver !== "undefined") {
+        observer = new IntersectionObserver(entries => {
+          if (!current()) { observer.disconnect(); return; }
+          if (entries.some(entry => entry.isIntersecting)) void read();
+        }, {root: document.querySelector("main"), rootMargin: "100px 0px"});
+        observer.observe(action);
+      }
+    };
+    const paint = () => {
+      const active = document.activeElement;
+      const key = node => JSON.stringify([node.tagName, node.getAttribute("aria-label") || node.textContent]);
+      const focusKey = body.contains?.(active) ? key(active) : null;
+      const matching = () => [...body.querySelectorAll("button, a, input, select, textarea, [tabindex]")].filter(node => key(node) === focusKey);
+      const focusIndex = focusKey ? matching().indexOf(active) : -1;
+      body.replaceChildren();
+      const paged = collection.next || collection.visited.length > 1;
+      const tracks = browseTracks(collection.data).map(track => ({...track, source: track.source || pageSource}));
+      if (paged && tracks.length) {
+        const play = button("播放", () => ctx.player.play(tracks, 0, pages), "primary"); play.setAttribute("aria-label", "播放当前列表"); body.append(play);
+      }
+      browse(collection.data, paged ? {pages, queueTracks: tracks} : {}, body);
+      paintFooter();
+      if (focusIndex >= 0) matching()[focusIndex]?.focus({preventScroll: true});
+    };
+    paint();
   };
   const linkLists = async () => {
     const openedAt = ctx.epoch;
@@ -679,7 +731,7 @@ export const createViews = (ctx, target, epoch) => {
           ["id", "page", "query", "kind", "offset"].includes(key),
         ),
       ),
-      ...(["search", "liked", "playlist", "artist", "show"].includes(method) && pageContext ? {context: pageContext} : {}),
+      ...(["search", "liked", "playlist", "artist", "show", "browse"].includes(method) && pageContext ? {context: pageContext} : {}),
     });
     if (method === "comments") return comments(route, data);
     if (method === "home" || method === "browse") {
@@ -691,6 +743,7 @@ export const createViews = (ctx, target, epoch) => {
         target.append(button("首页栏目",()=>editDiscovery(info())));
         if (!data.sections?.length) empty("暂无内容");
       }
+      if (method === "browse") { browseDetail(data, route, pageContext); return; }
       browse(data);
       if (activeSource === "local" && ctx.boot.localCount === 0) {
         empty(

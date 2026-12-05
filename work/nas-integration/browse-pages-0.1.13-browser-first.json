@@ -1,0 +1,121 @@
+{
+  "scope": "real opaque IAB authoredJS/WAV",
+  "initialQueue": {
+    "count": "20",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.209278
+    }
+  },
+  "beforeReload": {
+    "name": "目录20",
+    "count": "21",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.190871
+    },
+    "sourceReads": "2"
+  },
+  "afterReload": {
+    "name": "目录20",
+    "count": "22",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.190871
+    },
+    "sourceReads": "3",
+    "queue": [
+      "目录1",
+      "目录2",
+      "目录3",
+      "目录4",
+      "目录5",
+      "目录6",
+      "目录7",
+      "目录8",
+      "目录9",
+      "目录10",
+      "目录11",
+      "目录12",
+      "目录13",
+      "目录14",
+      "目录15",
+      "目录16",
+      "目录17",
+      "目录18",
+      "目录19",
+      "目录20",
+      "目录21",
+      "目录22"
+    ],
+    "futureButtonCount": 0
+  },
+  "beforeScroll": {
+    "rowCount": 20,
+    "sourceReads": "4",
+    "main": {
+      "clientHeight": 564,
+      "scrollHeight": 1337,
+      "scrollTop": 0
+    }
+  },
+  "scrollObservation": {
+    "rowCount": 20,
+    "sourceReads": "4",
+    "more": 1,
+    "main": {
+      "clientHeight": 564,
+      "scrollHeight": 1337,
+      "scrollTop": 0
+    },
+    "body": "目录验收播放1♫目录1未知作者0:24♡+⋯2♫目录2未知作者0:24♡+⋯3♫目录3未知作者0:24♡+⋯4♫目录4未知作者0:24♡+⋯5♫目录5未知作者0:24♡+⋯6♫目录6未知作者0:24♡+⋯7♫目录7未知作者0:24♡+⋯8♫目录8未知作者0:24♡+⋯9♫目录9未知作者0:24♡+⋯10♫目录10未知作者0:24♡+⋯11♫目录11未知作者0:24♡+⋯12♫目录12未知作者0:24♡+⋯13♫目录13未知作者0:24♡+⋯14♫目录14未知作者0:24♡+⋯15♫目录15未知作者0:24♡+⋯16♫目录16未知作者0:24♡+⋯17♫目录17未知作者0:24♡+⋯18♫目录18未知作者0:24♡+⋯19♫目录19未知作者0:24♡+⋯20♫目录20未知作者0:24♡+⋯更多"
+  },
+  "keyboardScroll": {
+    "clientHeight": 564,
+    "scrollHeight": 1411,
+    "scrollTop": 773
+  },
+  "afterScroll": {
+    "rowCount": 22,
+    "sourceReads": "6",
+    "moreCount": 0,
+    "names": [
+      "目录1",
+      "目录2",
+      "目录3",
+      "目录4",
+      "目录5",
+      "目录6",
+      "目录7",
+      "目录8",
+      "目录9",
+      "目录10",
+      "目录11",
+      "目录12",
+      "目录13",
+      "目录14",
+      "目录15",
+      "目录16",
+      "目录17",
+      "目录18",
+      "目录19",
+      "目录20",
+      "目录21",
+      "目录22"
+    ],
+    "focus": {
+      "label": null,
+      "tag": "BODY"
+    }
+  },
+  "notes": [
+    "coordinate tab.scroll had no effect (main.scrollTop0), so its subsequent wait timed out; focused real row+End then moved main to773 and automatic IO loaded remaining2pages",
+    "Actual focused row was replaced during append; focus observed BODY, to be corrected before acceptance"
+  ]
+}

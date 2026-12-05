@@ -40,7 +40,11 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 	}
 	if req.Context != "" {
 		switch req.Method {
-		case "search", "liked", "playlist", "artist", "show":
+		case "search", "liked", "playlist", "artist", "show", "browse":
+			if req.Method == "browse" && len(req.Page) > 4096 {
+				problem(w, 400, "catalog page token too long")
+				return
+			}
 		default:
 			problem(w, 400, "source context is only valid for catalog reads")
 			return

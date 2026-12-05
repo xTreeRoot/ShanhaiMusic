@@ -1,0 +1,138 @@
+{
+  "scope": "current source, actual Go installer/JS and authored24sWAV in Codex opaque IAB; not frozen native package or external platform account",
+  "desktopMain": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "initialQueue": {
+    "count": "20",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.204985
+    }
+  },
+  "beforeReload": {
+    "name": "目录20",
+    "count": "21",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.21184
+    },
+    "sourceReads": "2"
+  },
+  "afterReload": {
+    "name": "目录20",
+    "count": "22",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.21184
+    },
+    "queue": [
+      "目录1",
+      "目录2",
+      "目录3",
+      "目录4",
+      "目录5",
+      "目录6",
+      "目录7",
+      "目录8",
+      "目录9",
+      "目录10",
+      "目录11",
+      "目录12",
+      "目录13",
+      "目录14",
+      "目录15",
+      "目录16",
+      "目录17",
+      "目录18",
+      "目录19",
+      "目录20",
+      "目录21",
+      "目录22"
+    ],
+    "futureButtonCount": 0
+  },
+  "beforeScroll": {
+    "rowCount": 20,
+    "readMore": 1
+  },
+  "afterScroll": {
+    "rowCount": 22,
+    "sourceReads": "6",
+    "moreCount": 0,
+    "names": [
+      "目录1",
+      "目录2",
+      "目录3",
+      "目录4",
+      "目录5",
+      "目录6",
+      "目录7",
+      "目录8",
+      "目录9",
+      "目录10",
+      "目录11",
+      "目录12",
+      "目录13",
+      "目录14",
+      "目录15",
+      "目录16",
+      "目录17",
+      "目录18",
+      "目录19",
+      "目录20",
+      "目录21",
+      "目录22"
+    ],
+    "main": {
+      "clientHeight": 564,
+      "scrollHeight": 1411,
+      "scrollTop": 847
+    },
+    "focusAfterAppend": {
+      "label": "更多 目录20",
+      "tag": "BUTTON"
+    },
+    "focusAfterTab": {
+      "label": "播放 目录21",
+      "tag": "BUTTON"
+    }
+  },
+  "appendedPlayback": {
+    "name": "目录22",
+    "audio": {
+      "duration": 24,
+      "error": null,
+      "paused": true,
+      "ready": 4,
+      "time": 0.212988
+    }
+  },
+  "console": [],
+  "productionTouched": false,
+  "realAccountDATAWrites": 0,
+  "notes": [
+    "Queue feed and visible directory pager independently follow browse-root->browse-next->browse-last and reject returned root cycle.",
+    "Source home fallback also calls Browse(root) internally; final actualGo token trace records those extra home calls separately from the6 direct Browse RPCs.",
+    "First coordinate scroll had no effect; real focused-row End key moved main scrollTop and triggered actual IntersectionObserver.",
+    "Before-focus-fix browser BODY focus loss retained in first report; final same End keeps More directory20 and Tab reaches play directory21.",
+    "Only real Browse pages use continuation; Home/multi-column more/moreBuiltin remain navigation.",
+    "Opaque plugin page tokens remain private user data, only returned to the same Source; not treated as browser URLs."
+  ],
+  "actualJSBrowseTokenTrace": [
+    "browse-root",
+    "browse-root",
+    "browse-next",
+    "browse-last",
+    "browse-root",
+    "browse-root",
+    "browse-next",
+    "browse-last"
+  ],
+  "directBrowseRPCs": 6,
+  "savedQueueCountAfterStop": 22
+}

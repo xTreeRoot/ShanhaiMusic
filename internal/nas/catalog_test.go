@@ -22,6 +22,7 @@ func installCatalogFixture(t *testing.T, s *Server, subject, version string) {
 	z := zip.NewWriter(&b)
 	script := `export function home(){return {sections:[]}};export function account(){return {id:host.storage.get('who')||'owner-a',name:String(host.storage.get('reads')||0)}};
  export async function search({query,offset=0}){host.storage.set('reads',(host.storage.get('reads')||0)+1);if(query==='late'){host.storage.set('started',true);await new Promise(r=>setTimeout(r,250))};return {tracks:[{id:'item-'+offset,name:'Owned '+offset}],more:offset<1400,nextOffset:offset<1400?1400:0}};
+ export async function browse({page}){const pages=host.storage.get('pages')||[];pages.push(page);host.storage.set('pages',pages);if(page==='late-token'){host.storage.set('browseStarted',true);await new Promise(r=>setTimeout(r,250))};return {title:'Owned page',sections:[{tracks:[{id:'page-item',name:'Owned item'}],morePage:page==='next-token'?'last-token':''}]}};
  export function liked({offset=0}){return search({offset})};export function playlist({id,offset=0}){return search({offset})};export function artist({id,offset=0}){return search({offset})};export function show({id,offset=0}){return {episodes:[{id:'episode-'+offset,name:'Owned episode'}],more:false}};
  export async function signIn(){await new Promise(r=>setTimeout(r,100));host.storage.set('who','owner-b');return account()};export function signOut(){host.storage.set('who','signed-out')};`
 	for name, data := range map[string]string{"plugin.json": fmt.Sprintf(`{"id":"catalog-owned","name":"Owned catalog","version":%q,"permissions":{"network":[]},"settings":[{"key":"greeting","label":"Greeting"}]}`, version), "index.js": script} {
@@ -79,7 +80,7 @@ func TestCatalogContinuationActualJSRestartValidationAndIsolation(t *testing.T) 
 	s.Close()
 	s = testServer(t, dir)
 	state := catalogState(t, s, "alice")
-	if state.Continuation == nil || *state.Continuation != p || state.Position != 6.5 || !reflect.DeepEqual(state.Order, []int{2, 0, 1}) {
+	if state.Continuation == nil || !reflect.DeepEqual(*state.Continuation, p) || state.Position != 6.5 || !reflect.DeepEqual(state.Order, []int{2, 0, 1}) {
 		t.Fatal(state)
 	}
 	after, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))

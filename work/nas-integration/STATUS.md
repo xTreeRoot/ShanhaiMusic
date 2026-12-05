@@ -1,3 +1,15 @@
+# 0.1.13目录令牌续页与滚动交互（源码候选，未封包）
+
+- 按main97dfab5真实browseContinuation：仅单栏目且有内容的详情使用未访问MorePage续页；首页/多栏目更多仍导航，MoreBuiltin绝不冒充下一页。7种栏目内容按桌面身份规则合并去重，空/重复页和令牌循环结束，不添“内容”等假标题。
+- 浏览目录滚到底自动读下一页，失败显式重试；队列独立持有Page/Visited并恢复。令牌只交回同一Source，不当浏览器URL打开；按私有用户DATA保存，继承账号/代码revision隔离。4096UTF8字节/令牌、2000已访问、128KiB总量与原2000曲队列限制明确保留。
+- 真实Codex opaque IAB + Go安装器/JS/24秒自有WAV：目录队列20→21→整页刷新22，仍暂停在0.21184秒ready4；新第22项实际播放到0.212988秒/ready4再手动暂停。6次直接Browse RPC，8次实际JS调用（多2次首页导航回退root），没有跟回root循环。
+- 真实End键触发目录自动追加20→22、末页无更多按钮；首次追加丢焦点到BODY已保留。修正后仍焦于“更多目录20”，再Tab准确到“播放目录21”，不跳回页面头；console=[]。最初坐标scroll未移动inner main的超时也保留，不报通过。
+- 新旧16组前端各5轮、真实Browse/Catalog JS/重启/隔离count5、完整Go/插件/MyGo vet/race通过。原四角色同输入restoredBrowseQueue3→4→rollback3→reapply4，原字节hash恢复、累计binarypatch重建通过。
+- 仍缺电台future feed跨刷新/重启、极速卸载未完成保存的可靠性；剪贴板最终读回/真实HTML平台登录/VIP/四端真机全验仍按原边界。013只是源码，012冻结包不覆盖；本轮没访问真实账号DATA/18796或生产/NAS环境。两轮自有测试DATA与端口均已清理。
+- 入口browse-pages-0.1.13-{browser,final-validation,transaction,focus-fix,cleanup}.json，滚动/焦点前后截图与原四角色均保留。
+
+---
+
 # 0.1.13刷新后的目录续队列与来源代际（源码候选，未封包）
 
 - search/liked/playlist/artist/show保存只读游标source/method/id/query/kind/offset与不透明revision；已加载曲目/固定播放顺序/位置一起保存。恢复时按全部已加载曲目去重，遵守非连续游标；失败保游标并显式重试，不保存Cookie、账号ID、请求头或媒体原地址。

@@ -11118,12 +11118,129 @@ index 0000000..53761c7
 +	}
 +	t.Log("real portable ZIP roundtrip, exact digest confirmation, cross-user denial, merge restore, retained prior bytes and restored media passed")
 +}
+diff --git a/internal/nas/browse_test.go b/internal/nas/browse_test.go
+new file mode 100644
+index 0000000..c87f015
+--- /dev/null
++++ b/internal/nas/browse_test.go
+@@ -0,0 +1,111 @@
++package nas
++
++import (
++	"bytes"
++	"encoding/json"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"reflect"
++	"strings"
++	"testing"
++	"time"
++
++	"mygo-music/internal/music"
++)
++
++func TestBrowseTokenActualJSRestartAndValidation(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	installCatalogFixture(t, s, "alice", "1.0.0")
++	state := catalogState(t, s, "alice")
++	page := queueContinuation{Source: "catalog-owned", Context: state.SourceContexts["catalog-owned"], Method: "browse", Page: "next-token", Visited: []string{"root"}}
++	input := map[string]any{"operation": "session", "queue": orderFixture(), "index": 2, "position": 4.25, "continuation": page}
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", input))
++	result := unpack[music.Browse](t, rpc(t, s, "alice", map[string]any{"source": page.Source, "method": "browse", "page": page.Page, "context": page.Context}))
++	if len(result.Sections) != 1 || result.Sections[0].MorePage != "last-token" || result.Sections[0].Tracks[0].ID != "page-item" {
++		t.Fatal(result)
++	}
++	u, _ := s.user("alice")
++	pristine, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++	s.Close()
++	s = testServer(t, dir)
++	restored := catalogState(t, s, "alice")
++	if !reflect.DeepEqual(restored.Continuation, &page) || restored.Index != 2 || restored.Position != 4.25 {
++		t.Fatal(restored)
++	}
++	after, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++	if !bytes.Equal(pristine, after) {
++		t.Fatal("restart rewrote opaque token or source context")
++	}
++	bad := []queueContinuation{page, page, page, page, page, page, page}
++	bad[0].Page = "root"
++	bad[1].Visited = []string{"root", "root"}
++	bad[2].Visited = nil
++	bad[3].Page = strings.Repeat("x", 4097)
++	bad[4].Offset = 1
++	bad[5].ID = "wrong-variant"
++	bad[6].Visited = []string{strings.Repeat("x", 4097)}
++	for _, p := range bad {
++		input["continuation"] = p
++		res := request(t, s, "alice", "POST", "api/state", input)
++		if res.Code != 400 {
++			t.Fatal("invalid Browse cursor accepted", res.Code, p.Method)
++		}
++		raw, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++		if !bytes.Equal(raw, pristine) {
++			t.Fatal("rejected cursor changed state")
++		}
++	}
++	page.Visited = make([]string, 34)
++	for i := range page.Visited {
++		page.Visited[i] = strings.Repeat("x", 4094) + string(rune('a'+i))
++	}
++	input["continuation"] = page
++	if res := request(t, s, "alice", "POST", "api/state", input); res.Code != 400 {
++		t.Fatal("visited byte budget not enforced", res.Code)
++	}
++	unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": page.Source, "method": "signOut"}))
++	assertCatalogConflict(t, rpc(t, s, "alice", map[string]any{"source": page.Source, "method": "browse", "page": "next-token", "context": page.Context}))
++	if catalogState(t, s, "alice").Continuation != nil {
++		t.Fatal("sign-out retained Browse token")
++	}
++	t.Log("actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409")
++}
++func TestBrowseLatePageAfterAccountChange(t *testing.T) {
++	s := testServer(t, "")
++	installCatalogFixture(t, s, "alice", "1.0.0")
++	state := catalogState(t, s, "alice")
++	context := state.SourceContexts["catalog-owned"]
++	u, _ := s.user("alice")
++	done := make(chan *httptest.ResponseRecorder, 1)
++	go func() {
++		done <- rpc(t, s, "alice", map[string]any{"source": "catalog-owned", "method": "browse", "page": "late-token", "context": context})
++	}()
++	started := false
++	deadline := time.Now().Add(5 * time.Second)
++	for time.Now().Before(deadline) {
++		raw, _ := os.ReadFile(filepath.Join(u.dir, "plugin-data", "catalog-owned", "storage.json"))
++		var storage map[string]any
++		_ = json.Unmarshal(raw, &storage)
++		if storage["browseStarted"] == true {
++			started = true
++			break
++		}
++		time.Sleep(5 * time.Millisecond)
++	}
++	if !started {
++		t.Fatal("actual JS did not start Browse")
++	}
++	unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": "catalog-owned", "method": "signOut"}))
++	select {
++	case res := <-done:
++		assertCatalogConflict(t, res)
++		if bytes.Contains(res.Body.Bytes(), []byte("page-item")) {
++			t.Fatal("retired Browse page exposed")
++		}
++	case <-time.After(5 * time.Second):
++		t.Fatal("actual JS did not finish")
++	}
++	t.Log("actual delayed Browse completes after sign-out:409 JSON/no old item returned")
++}
 diff --git a/internal/nas/catalog.go b/internal/nas/catalog.go
 new file mode 100644
-index 0000000..f777b05
+index 0000000..bbebab5
 --- /dev/null
 +++ b/internal/nas/catalog.go
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,130 @@
 +package nas
 +
 +import (
@@ -11147,7 +11264,8 @@ index 0000000..f777b05
 +}
 +
 +// A continuation contains only a read operation and an opaque source revision.
-+// It never contains account IDs, cookies, headers or upstream media URLs.
++// It has no credential fields. Plugin-owned opaque page tokens stay private
++// and are only passed back to the same Source, never opened as browser URLs.
 +type queueContinuation struct {
 +	Source  string           `json:"source"`
 +	Context string           `json:"context"`
@@ -11156,10 +11274,30 @@ index 0000000..f777b05
 +	Query   string           `json:"query,omitempty"`
 +	Kind    music.SearchKind `json:"kind,omitempty"`
 +	Offset  int              `json:"offset"`
++	Page    string           `json:"page,omitempty"`
++	Visited []string         `json:"visited,omitempty"`
 +}
 +
 +func (page *queueContinuation) valid() bool {
 +	if len(page.Source) == 0 || len(page.Source) > 128 || !validCatalogContext(page.Context) || len(page.ID) > 4096 || len(page.Query) > 8192 || page.Offset < 0 || page.Offset > 10000000 {
++		return false
++	}
++	if page.Method == "browse" {
++		if page.Page == "" || len(page.Page) > 4096 || len(page.Visited) == 0 || len(page.Visited) > 2000 || page.ID != "" || page.Query != "" || page.Kind != "" || page.Offset != 0 {
++			return false
++		}
++		seen := map[string]bool{}
++		total := 0
++		for _, token := range page.Visited {
++			total += len(token)
++			if len(token) > 4096 || seen[token] || token == page.Page || total > 131072 {
++				return false
++			}
++			seen[token] = true
++		}
++		return true
++	}
++	if page.Page != "" || len(page.Visited) != 0 {
 +		return false
 +	}
 +	switch page.Method {
@@ -11235,10 +11373,10 @@ index 0000000..f777b05
 +}
 diff --git a/internal/nas/catalog_test.go b/internal/nas/catalog_test.go
 new file mode 100644
-index 0000000..1de23d5
+index 0000000..bf1c819
 --- /dev/null
 +++ b/internal/nas/catalog_test.go
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,236 @@
 +package nas
 +
 +import (
@@ -11263,6 +11401,7 @@ index 0000000..1de23d5
 +	z := zip.NewWriter(&b)
 +	script := `export function home(){return {sections:[]}};export function account(){return {id:host.storage.get('who')||'owner-a',name:String(host.storage.get('reads')||0)}};
 + export async function search({query,offset=0}){host.storage.set('reads',(host.storage.get('reads')||0)+1);if(query==='late'){host.storage.set('started',true);await new Promise(r=>setTimeout(r,250))};return {tracks:[{id:'item-'+offset,name:'Owned '+offset}],more:offset<1400,nextOffset:offset<1400?1400:0}};
++ export async function browse({page}){const pages=host.storage.get('pages')||[];pages.push(page);host.storage.set('pages',pages);if(page==='late-token'){host.storage.set('browseStarted',true);await new Promise(r=>setTimeout(r,250))};return {title:'Owned page',sections:[{tracks:[{id:'page-item',name:'Owned item'}],morePage:page==='next-token'?'last-token':''}]}};
 + export function liked({offset=0}){return search({offset})};export function playlist({id,offset=0}){return search({offset})};export function artist({id,offset=0}){return search({offset})};export function show({id,offset=0}){return {episodes:[{id:'episode-'+offset,name:'Owned episode'}],more:false}};
 + export async function signIn(){await new Promise(r=>setTimeout(r,100));host.storage.set('who','owner-b');return account()};export function signOut(){host.storage.set('who','signed-out')};`
 +	for name, data := range map[string]string{"plugin.json": fmt.Sprintf(`{"id":"catalog-owned","name":"Owned catalog","version":%q,"permissions":{"network":[]},"settings":[{"key":"greeting","label":"Greeting"}]}`, version), "index.js": script} {
@@ -11320,7 +11459,7 @@ index 0000000..1de23d5
 +	s.Close()
 +	s = testServer(t, dir)
 +	state := catalogState(t, s, "alice")
-+	if state.Continuation == nil || *state.Continuation != p || state.Position != 6.5 || !reflect.DeepEqual(state.Order, []int{2, 0, 1}) {
++	if state.Continuation == nil || !reflect.DeepEqual(*state.Continuation, p) || state.Position != 6.5 || !reflect.DeepEqual(state.Order, []int{2, 0, 1}) {
 +		t.Fatal(state)
 +	}
 +	after, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
@@ -14956,10 +15095,10 @@ index 2eeeed0..403ba0c 100644
  }
 diff --git a/internal/nas/queue_browser_test.go b/internal/nas/queue_browser_test.go
 new file mode 100644
-index 0000000..3a119bc
+index 0000000..1362354
 --- /dev/null
 +++ b/internal/nas/queue_browser_test.go
-@@ -0,0 +1,151 @@
+@@ -0,0 +1,153 @@
 +package nas
 +
 +import (
@@ -14990,6 +15129,8 @@ index 0000000..3a119bc
 +	s := testServer(t, "")
 +	script := `const tracks=[{id:'a',name:'清晨',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'b',name:'海岸线',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'c',name:'夜航',duration:24000}];
 + export function home(){return {sections:[]}};
++ const directory=Array.from({length:20},(_,i)=>({id:'directory-'+(i+1),name:'目录'+(i+1),duration:24000}));
++ export function browse({page}){const seen=host.storage.get('browsePages')||[];seen.push(page);host.storage.set('browsePages',seen);if(page==='browse-root')return{title:'目录验收',sections:[{tracks:directory,morePage:'browse-next'}]};if(page==='browse-next')return{title:'Later title',sections:[{tracks:[directory[19],{id:'directory-21',name:'目录21',duration:24000}],morePage:'browse-last'}]};if(page==='browse-last')return{sections:[{tracks:[{id:'directory-21',name:'目录21',duration:24000},{id:'directory-22',name:'目录22',duration:24000}],morePage:'browse-root'}]};throw Error('unexpected browse token')};
 + export function search({offset=0,query}){const seen=host.storage.get('offsets')||[];seen.push(offset);host.storage.set('offsets',seen);if(query==='resume'){if(offset===0)return{tracks,more:true,nextOffset:990};if(offset===990)return{tracks:[tracks[2],{id:'d',name:'雨后',duration:24000}],more:true,nextOffset:1400};if(offset===1400)return{tracks:[{id:'d',name:'雨后',duration:24000},{id:'e',name:'山间',duration:24000}],more:false};throw Error('unexpected resume cursor')};if(offset===0)return{tracks:tracks.slice(0,1),more:true,nextOffset:707};if(offset===707)return{tracks,more:false};throw Error('unexpected cursor')};
 + export async function stream({id}){if(id==='c')await new Promise(resolve=>setTimeout(resolve,1600));return{url:'file://'+host.dir+'/owned.wav',type:'wav'}};
 + export function lyrics({id}){return{lines:[{start:0,text:'歌词-'+id}]}};
@@ -15000,7 +15141,7 @@ index 0000000..3a119bc
 +	binary.LittleEndian.PutUint32(wave[40:], uint32(len(wave)-44))
 +	var buffer bytes.Buffer
 +	z := zip.NewWriter(&buffer)
-+	for name, data := range map[string][]byte{"plugin.json": []byte(`{"id":"queue-owned","name":"分页验收","version":"1.0.0","permissions":{"network":[]}}`), "index.js": []byte(script), "owned.wav": wave} {
++	for name, data := range map[string][]byte{"plugin.json": []byte(`{"id":"queue-owned","name":"分页验收","version":"1.0.0","navigation":[{"page":"browse-root","title":"目录验收"}],"permissions":{"network":[]}}`), "index.js": []byte(script), "owned.wav": wave} {
 +		f, err := z.Create(name)
 +		if err != nil {
 +			t.Fatal(err)
@@ -15049,7 +15190,7 @@ index 0000000..3a119bc
 +			r.Body = io.NopCloser(bytes.NewReader(body))
 +			var input sourceCall
 +			_ = json.Unmarshal(body, &input)
-+			catalogRead = input.Method == "search"
++			catalogRead = input.Method == "search" || input.Method == "browse"
 +		}
 +		recorder := httptest.NewRecorder()
 +		s.ServeHTTP(recorder, r)
@@ -15099,7 +15240,7 @@ index 0000000..3a119bc
 +				offsets, _ := os.ReadFile(filepath.Join(u.dir, "plugin-data", "queue-owned", "storage.json"))
 +				var storage map[string]any
 +				_ = json.Unmarshal(offsets, &storage)
-+				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
++				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
 +				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
 +					t.Fatal(err)
 +				}
@@ -15683,7 +15824,7 @@ index 0000000..b7cd996
 +	}
 +}
 diff --git a/internal/nas/source.go b/internal/nas/source.go
-index f3c60a2..3ce9318 100644
+index f3c60a2..36693a7 100644
 --- a/internal/nas/source.go
 +++ b/internal/nas/source.go
 @@ -11,6 +11,7 @@ import (
@@ -15694,13 +15835,17 @@ index f3c60a2..3ce9318 100644
  	ID       string                       `json:"id,omitempty"`
  	Query    string                       `json:"query,omitempty"`
  	Kind     music.SearchKind             `json:"kind,omitempty"`
-@@ -37,13 +38,35 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -37,13 +38,39 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
  		problem(w, 400, "invalid source request")
  		return
  	}
 +	if req.Context != "" {
 +		switch req.Method {
-+		case "search", "liked", "playlist", "artist", "show":
++		case "search", "liked", "playlist", "artist", "show", "browse":
++			if req.Method == "browse" && len(req.Page) > 4096 {
++				problem(w, 400, "catalog page token too long")
++				return
++			}
 +		default:
 +			problem(w, 400, "source context is only valid for catalog reads")
 +			return
@@ -15730,7 +15875,7 @@ index f3c60a2..3ce9318 100644
  	var out any
  	// Stream URLs and credentials deliberately have no generic RPC route.
  	switch req.Method {
-@@ -128,7 +151,7 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -128,7 +155,7 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
  	case "lyrics":
  		var raw *music.Lyrics
  		raw, err = src.Lyrics(req.ID)
@@ -15739,7 +15884,7 @@ index f3c60a2..3ce9318 100644
  			normalized := &music.Lyrics{LRC: raw.LRC, Translation: raw.Translation}
  			for _, line := range lyrics.FromSource(raw) {
  				normalized.Lines = append(normalized.Lines, music.LyricLine{Start: int64(line.At / time.Millisecond), End: int64(line.End / time.Millisecond), Text: line.Text, Translation: line.Translation})
-@@ -139,6 +162,9 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -139,6 +166,9 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
  		out, err = src.Account()
  	case "signOut":
  		err = src.SignOut()
@@ -15749,7 +15894,7 @@ index f3c60a2..3ce9318 100644
  	case "setting":
  		out = src.Setting(req.Key)
  	case "setSetting":
-@@ -185,6 +211,10 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -185,6 +215,10 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
  	default:
  		err = music.ErrUnsupported
  	}
@@ -16907,13 +17052,110 @@ index 55aec2a..18c9a63 100644
    }
    return result;
  };
+diff --git a/internal/nas/web/browse-pages.mjs b/internal/nas/web/browse-pages.mjs
+new file mode 100644
+index 0000000..1f39894
+--- /dev/null
++++ b/internal/nas/web/browse-pages.mjs
+@@ -0,0 +1,90 @@
++/** 对齐桌面Browse：单栏目详情才续页，多栏目“更多”保持导航；令牌只交回插件。 */
++const fields = ['tracks', 'albums', 'artists', 'playlists', 'shows', 'stations', 'links'];
++const bytes = text => new TextEncoder().encode(text).length;
++const validToken = value => typeof value === 'string' && bytes(value) <= 4096;
++const count = section => fields.reduce((sum, field) => sum + (section[field]?.length || 0), 0);
++export const browseTracks = data => (data?.sections || []).flatMap(section => section.tracks || []);
++export const browseContinuation = (data, visited) => {
++  if (data?.sections?.length !== 1 || visited.size >= 2000 || [...visited].some(token => !validToken(token)) || [...visited].reduce((total, token) => total + bytes(token), 0) > 131072) return '';
++  const section = data.sections[0], next = section.morePage;
++  return count(section) > 0 && validToken(next) && next && !visited.has(next) ? next : '';
++};
++const consume = (data, visited) => ({
++  next: browseContinuation(data, visited),
++  data: {...data, sections: (data?.sections || []).map(section => data.sections.length === 1 ? {...section, morePage: ''} : {...section})},
++});
++const itemKey = (field, item) => field === 'tracks' ? JSON.stringify([item.source || '', item.id, item.device || '']) : field === 'links' ? item.page : item.id;
++const appendItems = (previous, incoming, field) => {
++  const result = [...(previous || [])], seen = new Set(result.map(item => itemKey(field, item)));
++  for (const item of incoming || []) { const key = itemKey(field, item); if (!seen.has(key)) { seen.add(key); result.push(item); } }
++  return result;
++};
++/** 保留栏目身份和原顺序；只有两边唯一的同名同布局栏目才跨位置合并。 */
++export const appendBrowseSections = (previous, incoming) => {
++  const result = previous.map(section => ({...section})); let added = false;
++  for (const [index, section] of incoming.entries()) {
++    const matches = candidate => (candidate.title || '') === (section.title || '') && (candidate.trackLayout || '') === (section.trackLayout || '');
++    let at = -1;
++    if (previous.length === 1 && incoming.length === 1) at = 0;
++    else if (index < previous.length && matches(previous[index])) at = index;
++    else if (previous.filter(matches).length === 1 && incoming.filter(matches).length === 1) at = previous.findIndex(matches);
++    if (at < 0) { result.push({...section}); added ||= count(section) > 0; continue; }
++    const before = count(result[at]);
++    for (const field of fields) if (section[field]?.length) result[at][field] = appendItems(result[at][field], section[field], field);
++    added ||= count(result[at]) > before;
++  }
++  return {sections: result, added};
++};
++export const createBrowseCollection = ({source, context, page = '', initial, load, current = () => true}) => {
++  const visited = new Set([page]); let {data, next} = consume(initial, visited), pending;
++  return {
++    get data() { return data; },
++    get next() { return next; },
++    get visited() { return [...visited]; },
++    read() {
++      if (pending) return pending;
++      if (!next || !current()) return Promise.resolve(false);
++      const token = next;
++      pending = Promise.resolve().then(() => load(source, 'browse', {page: token, ...(context ? {context} : {})})).then(reply => {
++        if (!current()) return false;
++        visited.add(token);
++        const incoming = consume(reply, visited), combined = appendBrowseSections(data.sections, incoming.data.sections);
++        data = {...data, sections: combined.sections}; next = combined.added ? incoming.next : '';
++        return true;
++      }).finally(() => { pending = null; });
++      return pending;
++    },
++  };
++};
++const descriptorValid = page => page && page.method === 'browse' && typeof page.source === 'string' && page.source.length > 0 && page.source.length <= 128 &&
++  typeof page.context === 'string' && /^[a-f0-9]{64}$/.test(page.context) && validToken(page.page) && page.page.length > 0 &&
++  Array.isArray(page.visited) && page.visited.length > 0 && page.visited.length <= 2000 && page.visited.every(validToken) && new Set(page.visited).size === page.visited.length &&
++  page.visited.reduce((total, value) => total + bytes(value), 0) <= 131072 && !page.visited.includes(page.page) &&
++  (page.id === undefined || page.id === '') && (page.query === undefined || page.query === '') && (page.kind === undefined || page.kind === '') && (page.offset === undefined || page.offset === 0);
++const normalize = (tracks, source) => tracks.filter(track => track?.id && typeof track.id === 'string').map(track => ({...track, source: track.source || source}));
++const trackKey = track => JSON.stringify([track.source, track.id, track.device || '']);
++const makeFeed = (descriptor, tracks, load) => {
++  const {source, context} = descriptor, visited = new Set(descriptor.visited), known = new Set(normalize(tracks, source).map(trackKey));
++  let next = descriptor.page, pending;
++  const read = () => {
++    if (pending) return pending;
++    pending = (async () => {
++      for (let empty = 0; next && empty < 8; empty++) {
++        const token = next, data = await load(source, 'browse', {page: token, ...(context ? {context} : {})});
++        visited.add(token); next = browseContinuation(data, visited);
++        const fresh = normalize(browseTracks(data), source).filter(track => { const key = trackKey(track); if (known.has(key)) return false; known.add(key); return true; });
++        if (fresh.length || !next) return {tracks: fresh, more: Boolean(next)};
++      }
++      next = ''; return {tracks: [], more: false};
++    })().finally(() => { pending = null; });
++    return pending;
++  };
++  read.snapshot = () => {
++    const page = {source, context, method: 'browse', page: next, visited: [...visited]};
++    return next && descriptorValid(page) ? page : null;
++  };
++  return read;
++};
++export const createBrowseTrackPageFeed = ({source, context, collection, load}) => collection.next
++  ? makeFeed({source, context, page: collection.next, visited: collection.visited}, browseTracks(collection.data), load) : null;
++export const restoreBrowseTrackPageFeed = (descriptor, tracks, load) => descriptorValid(descriptor) ? makeFeed(descriptor, tracks, load) : null;
 diff --git a/internal/nas/web/catalog-pages.mjs b/internal/nas/web/catalog-pages.mjs
 new file mode 100644
-index 0000000..25588a9
+index 0000000..6c937fc
 --- /dev/null
 +++ b/internal/nas/web/catalog-pages.mjs
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,53 @@
 +/** 通用曲目分页续队列：固定来源/账号代际，保存安全游标，去重及有限跳空页。 */
++import { restoreBrowseTrackPageFeed } from './browse-pages.mjs';
 +const methods = ['search', 'liked', 'playlist', 'artist', 'show'];
 +const tracksOf = (page, method) => method === 'show' ? page.episodes || [] : page.tracks || [];
 +const key = track => JSON.stringify([track.source, track.id, track.device || '']);
@@ -16960,6 +17202,7 @@ index 0000000..25588a9
 +  return makeFeed({source, method, context, query, offset}, tracksOf(initial, method), load, offset > (params.offset || 0));
 +};
 +export const restoreTrackPageFeed = (page, tracks, load) => {
++  if (page?.method === 'browse') return restoreBrowseTrackPageFeed(page, tracks, load);
 +  if (!validDescriptor(page)) return null;
 +  const query = Object.fromEntries(Object.entries(page).filter(([name]) => ['id', 'query', 'kind'].includes(name)));
 +  return makeFeed({source: page.source, method: page.method, context: page.context, offset: page.offset, query}, tracks, load);
@@ -19891,10 +20134,10 @@ index 0000000..5123bda
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 +THE SOFTWARE.
 diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
-index 64a59cb..fdc6668 100644
+index 64a59cb..6129770 100644
 --- a/internal/nas/web/views.mjs
 +++ b/internal/nas/web/views.mjs
-@@ -14,21 +14,17 @@ import {
+@@ -14,28 +14,25 @@ import {
    showModal,
    ask,
    confirmAction,
@@ -19902,6 +20145,7 @@ index 64a59cb..fdc6668 100644
  } from "./api.mjs";
  import { editDiscovery } from "./discovery.mjs";
 +import { createTrackPageFeed } from "./catalog-pages.mjs";
++import { createBrowseCollection, createBrowseTrackPageFeed, browseTracks } from "./browse-pages.mjs";
  export const createViews = (ctx, target, epoch) => {
    let activeSource = ctx.source;
    const info = (id) =>
@@ -19916,11 +20160,22 @@ index 64a59cb..fdc6668 100644
 -    );
 -    if (subtitle) target.append(el("p", "subtitle", subtitle));
 -  };
+-  const section = (title, action) => {
 +  const heading = (title) => target.append(el("h1", "page-title", title));
-   const section = (title, action) => {
++  const section = (title, action, parent = target) => {
      const wrap = el("section", "section"),
        head = el("div", "section-heading");
-@@ -43,7 +39,7 @@ export const createViews = (ctx, target, epoch) => {
+-    head.append(el("h2", "", title));
++    if (title) head.append(el("h2", "", title));
+     if (action) head.append(action);
+-    wrap.append(head);
+-    target.append(wrap);
++    if (title || action) wrap.append(head);
++    parent.append(wrap);
+     return wrap;
+   };
+   const empty = (message) => target.append(el("div", "empty", message));
+@@ -43,7 +40,7 @@ export const createViews = (ctx, target, epoch) => {
    const portable = (track) => ({
      source: track.source,
      id: track.id,
@@ -19929,7 +20184,7 @@ index 64a59cb..fdc6668 100644
      title: track.name,
      artist: artists(track),
      kind: track.resourceType === "video" ? "video" : "audio",
-@@ -52,7 +48,6 @@ export const createViews = (ctx, target, epoch) => {
+@@ -52,7 +49,6 @@ export const createViews = (ctx, target, epoch) => {
    const addFusion = async (track) => {
      ctx.state = await requestApi("state");
      const content = el("div");
@@ -19937,7 +20192,7 @@ index 64a59cb..fdc6668 100644
      for (const list of ctx.state.fusion.playlists) {
        content.append(
          button(list.title, async () => {
-@@ -89,46 +84,37 @@ export const createViews = (ctx, target, epoch) => {
+@@ -89,46 +85,37 @@ export const createViews = (ctx, target, epoch) => {
    };
    const moreTrack = async (track) => {
      const content = el("div");
@@ -20009,16 +20264,16 @@ index 64a59cb..fdc6668 100644
            for (const list of lists.filter(
              (item) => item.mine || item.addable,
            )) {
-@@ -188,7 +174,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -188,7 +175,7 @@ export const createViews = (ctx, target, epoch) => {
          () =>
            track.resourceUrl
              ? navigate({ view: "resource-detail", source: track.source, track })
 -            : ctx.player.play(tracks, index),
-+            : ctx.player.play(tracks, index, options.pages),
++            : ctx.player.play(options.queueTracks || tracks, (options.queueOffset || 0) + index, options.pages),
          "track-main",
        );
        main.setAttribute("aria-label", `播放 ${track.name}`);
-@@ -215,6 +201,25 @@ export const createViews = (ctx, target, epoch) => {
+@@ -215,6 +202,25 @@ export const createViews = (ctx, target, epoch) => {
          button("⋯", () => moreTrack(track)),
        );
        actions.lastChild.setAttribute("aria-label", `更多 ${track.name}`);
@@ -20044,7 +20299,7 @@ index 64a59cb..fdc6668 100644
        if (options.remove)
          actions.append(button("移除", () => options.remove(track, index)));
        row.append(
-@@ -235,9 +240,8 @@ export const createViews = (ctx, target, epoch) => {
+@@ -235,9 +241,8 @@ export const createViews = (ctx, target, epoch) => {
          "",
          async () => {
            if (method === "stationNext") {
@@ -20055,7 +20310,7 @@ index 64a59cb..fdc6668 100644
            } else
              navigate({
                method,
-@@ -251,18 +255,14 @@ export const createViews = (ctx, target, epoch) => {
+@@ -251,18 +256,14 @@ export const createViews = (ctx, target, epoch) => {
        );
        const cover = el("div", "cover", method === "artist" ? "◉" : "♫");
        if (item.imageUrl) cover.replaceChildren(image(item.imageUrl));
@@ -20078,7 +20333,7 @@ index 64a59cb..fdc6668 100644
      cards(result.albums, "album");
      cards(result.artists, "artist");
      cards(result.playlists, "playlist");
-@@ -274,7 +274,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -274,7 +275,7 @@ export const createViews = (ctx, target, epoch) => {
      if (!data.more) return;
      const next = data.nextOffset || (route.offset || 0) + count;
      if (next <= (route.offset || 0)) {
@@ -20087,15 +20342,34 @@ index 64a59cb..fdc6668 100644
        return;
      }
      target.append(button("下一页", () => navigate({ ...route, offset: next })));
-@@ -301,7 +301,6 @@ export const createViews = (ctx, target, epoch) => {
+@@ -283,10 +284,11 @@ export const createViews = (ctx, target, epoch) => {
+         button("返回第一页", () => navigate({ ...route, offset: 0 })),
+       );
+   };
+-  const browse = (data) => {
++  const browse = (data, options = {}, parent = target) => {
++    let offset = 0;
+     for (const part of data.sections || []) {
+       const wrap = section(
+-        part.title || "内容",
++        part.title || "",
+         part.morePage
+           ? button("更多 →", () =>
+               navigate({
+@@ -300,9 +302,10 @@ export const createViews = (ctx, target, epoch) => {
+                 navigate({ method: part.moreBuiltin, source: activeSource }),
                )
              : null,
++        parent,
        );
 -      if (part.subtitle) wrap.append(el("p", "subtitle", part.subtitle));
-       if (part.tracks) trackList(part.tracks, wrap);
+-      if (part.tracks) trackList(part.tracks, wrap);
++      if (part.tracks) trackList(part.tracks, wrap, {...options, queueOffset: offset});
++      offset += part.tracks?.length || 0;
        cards(part.albums, "album", wrap);
        cards(part.artists, "artist", wrap);
-@@ -310,35 +309,43 @@ export const createViews = (ctx, target, epoch) => {
+       cards(part.playlists, "playlist", wrap);
+@@ -310,35 +313,91 @@ export const createViews = (ctx, target, epoch) => {
        cards(part.stations, "stationNext", wrap);
        cards(part.links, "browse", wrap);
        if (part.empty && !part.tracks?.length && !part.playlists?.length)
@@ -20103,6 +20377,54 @@ index 64a59cb..fdc6668 100644
 +        wrap.append(el("p", "empty-inline", "暂无内容"));
      }
    };
++  const browseDetail = (data, route, context) => {
++    const pageSource = activeSource;
++    const current = () => ctx.epoch === epoch && (!context || info(pageSource)?.context === context && info(pageSource)?.enabled !== false);
++    const collection = createBrowseCollection({source: pageSource, context, page: route.page || "", initial: data, load: sourceApi, current});
++    const body = el("div", "browse-content"), footer = el("div", "actions");
++    let busy = false, error = "", stale = false, observer, action;
++    target.append(body, footer);
++    const pages = () => createBrowseTrackPageFeed({source: pageSource, context, collection, load: sourceApi});
++    const read = async () => {
++      if (busy || !current()) return;
++      const focused = document.activeElement === action;
++      busy = true; error = ""; paintFooter();
++      try { await collection.read(); }
++      catch (failure) { error = failure.message; stale = failure.details?.code === "catalog_context_changed"; }
++      finally { busy = false; if (current()) { paint(); if (focused) action?.focus({preventScroll: true}); } }
++    };
++    const paintFooter = () => {
++      observer?.disconnect(); footer.replaceChildren(); action = null;
++      if (error) footer.append(el("div", "inline-error", error));
++      if (!collection.next) return;
++      action = button(busy ? "…" : error ? "重试" : "更多", () => stale ? events.dispatchEvent(new Event("refresh")) : read());
++      action.setAttribute("aria-label", error ? "重试读取目录" : "读取后续目录"); action.disabled = busy; footer.append(action);
++      if (!busy && !error && typeof IntersectionObserver !== "undefined") {
++        observer = new IntersectionObserver(entries => {
++          if (!current()) { observer.disconnect(); return; }
++          if (entries.some(entry => entry.isIntersecting)) void read();
++        }, {root: document.querySelector("main"), rootMargin: "100px 0px"});
++        observer.observe(action);
++      }
++    };
++    const paint = () => {
++      const active = document.activeElement;
++      const key = node => JSON.stringify([node.tagName, node.getAttribute("aria-label") || node.textContent]);
++      const focusKey = body.contains?.(active) ? key(active) : null;
++      const matching = () => [...body.querySelectorAll("button, a, input, select, textarea, [tabindex]")].filter(node => key(node) === focusKey);
++      const focusIndex = focusKey ? matching().indexOf(active) : -1;
++      body.replaceChildren();
++      const paged = collection.next || collection.visited.length > 1;
++      const tracks = browseTracks(collection.data).map(track => ({...track, source: track.source || pageSource}));
++      if (paged && tracks.length) {
++        const play = button("播放", () => ctx.player.play(tracks, 0, pages), "primary"); play.setAttribute("aria-label", "播放当前列表"); body.append(play);
++      }
++      browse(collection.data, paged ? {pages, queueTracks: tracks} : {}, body);
++      paintFooter();
++      if (focusIndex >= 0) matching()[focusIndex]?.focus({preventScroll: true});
++    };
++    paint();
++  };
 +  const linkLists = async () => {
 +    const openedAt = ctx.epoch;
 +    const content = el("div"), choices = [];
@@ -20163,7 +20485,7 @@ index 64a59cb..fdc6668 100644
      const input = el("input", "hidden");
      input.id = "media-file";
      input.type = "file";
-@@ -353,11 +360,14 @@ export const createViews = (ctx, target, epoch) => {
+@@ -353,11 +412,14 @@ export const createViews = (ctx, target, epoch) => {
      });
      actions.append(input);
      target.append(actions);
@@ -20183,7 +20505,7 @@ index 64a59cb..fdc6668 100644
      cards(
        ctx.state.fusion.playlists.map((item) => ({
          id: item.id,
-@@ -367,6 +377,16 @@ export const createViews = (ctx, target, epoch) => {
+@@ -367,6 +429,16 @@ export const createViews = (ctx, target, epoch) => {
        "fusion",
        grid,
      );
@@ -20200,7 +20522,7 @@ index 64a59cb..fdc6668 100644
      trackList(ctx.state.favorites, section("资料库收藏"));
      trackList(ctx.state.history, section("最近播放"));
    };
-@@ -391,6 +411,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -391,6 +463,7 @@ export const createViews = (ctx, target, epoch) => {
      );
      const tracks = list.tracks.map((item) => ({
        source: item.source,
@@ -20208,7 +20530,7 @@ index 64a59cb..fdc6668 100644
        id: item.id,
        name: item.title,
        artists: [{ name: item.artist }],
-@@ -398,6 +419,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -398,6 +471,9 @@ export const createViews = (ctx, target, epoch) => {
        duration: item.duration,
        resourceType: item.kind,
      }));
@@ -20218,7 +20540,7 @@ index 64a59cb..fdc6668 100644
      trackList(tracks, target, {
        remove: async (track) => {
          ctx.state = await stateApi({
-@@ -459,13 +483,29 @@ export const createViews = (ctx, target, epoch) => {
+@@ -459,13 +535,29 @@ export const createViews = (ctx, target, epoch) => {
      const track = ctx.player.current();
      if (!track) {
        heading("正在播放");
@@ -20251,7 +20573,7 @@ index 64a59cb..fdc6668 100644
        button("评论", () =>
          navigate({
            method: "comments",
-@@ -479,12 +519,18 @@ export const createViews = (ctx, target, epoch) => {
+@@ -479,12 +571,18 @@ export const createViews = (ctx, target, epoch) => {
      );
      if (can("video", track.source))
        actions.append(button("打开视频", () => ctx.player.toggleVideo()));
@@ -20273,7 +20595,7 @@ index 64a59cb..fdc6668 100644
      const lines = data.lines || [];
      const lyrics = el("div", "lyrics");
      if (!lines.length)
-@@ -497,7 +543,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -497,7 +595,7 @@ export const createViews = (ctx, target, epoch) => {
        lyrics.append(row);
        return row;
      });
@@ -20282,7 +20604,7 @@ index 64a59cb..fdc6668 100644
      const listener = (event) => {
        if (ctx.epoch !== epoch) {
          events.removeEventListener("time", listener);
-@@ -620,18 +666,20 @@ export const createViews = (ctx, target, epoch) => {
+@@ -620,18 +718,20 @@ export const createViews = (ctx, target, epoch) => {
      if (!method) throw new Error("未知页面");
      if (!can(method)) {
        heading(info()?.info.name || "信息源");
@@ -20300,17 +20622,18 @@ index 64a59cb..fdc6668 100644
            ["id", "page", "query", "kind", "offset"].includes(key),
          ),
        ),
-+      ...(["search", "liked", "playlist", "artist", "show"].includes(method) && pageContext ? {context: pageContext} : {}),
++      ...(["search", "liked", "playlist", "artist", "show", "browse"].includes(method) && pageContext ? {context: pageContext} : {}),
      });
      if (method === "comments") return comments(route, data);
      if (method === "home" || method === "browse") {
-@@ -641,18 +689,18 @@ export const createViews = (ctx, target, epoch) => {
+@@ -641,18 +741,19 @@ export const createViews = (ctx, target, epoch) => {
        );
        if (method === "home" && info()?.discovery?.sections?.length) {
          target.append(button("首页栏目",()=>editDiscovery(info())));
 -        if (!data.sections?.length) empty(Object.values(info().discovery.selection.enabled).some(Boolean) ? "首页暂无内容。" : "首页栏目已全部关闭，可在“首页栏目”中重新开启。");
 +        if (!data.sections?.length) empty("暂无内容");
        }
++      if (method === "browse") { browseDetail(data, route, pageContext); return; }
        browse(data);
        if (activeSource === "local" && ctx.boot.localCount === 0) {
          empty(
@@ -20327,7 +20650,7 @@ index 64a59cb..fdc6668 100644
              () => navigate({ view: "library" }),
              "primary",
            ),
-@@ -692,6 +740,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -692,6 +793,9 @@ export const createViews = (ctx, target, epoch) => {
            "primary",
          ),
        );
@@ -20337,7 +20660,7 @@ index 64a59cb..fdc6668 100644
      if (method === "playlist" && data.mine) {
        const actions = el("div", "actions");
        if (can("renamePlaylist"))
-@@ -754,16 +805,23 @@ export const createViews = (ctx, target, epoch) => {
+@@ -754,16 +858,23 @@ export const createViews = (ctx, target, epoch) => {
        if (!data.length) empty("这里还没有内容");
        return;
      }
@@ -20365,7 +20688,7 @@ index 64a59cb..fdc6668 100644
                remove: async (track, index) => {
                  await call("removeFromPlaylist", {
                    id: route.id,
-@@ -772,9 +830,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -772,9 +883,9 @@ export const createViews = (ctx, target, epoch) => {
                  refresh();
                },
              }
@@ -20377,7 +20700,7 @@ index 64a59cb..fdc6668 100644
      const count = [
        "tracks",
        "albums",
-@@ -786,5 +844,5 @@ export const createViews = (ctx, target, epoch) => {
+@@ -786,5 +897,5 @@ export const createViews = (ctx, target, epoch) => {
      pagination(data, route, count);
      if (!count) empty("这页没有内容");
    };
@@ -21662,6 +21985,111 @@ index 0000000..a8e13f6
 + if path.is_symlink():raise SystemExit('Native input symlinks must be flattened by the owner build entrypoint')
 + if path.is_file():files[path.relative_to(root).as_posix()]=hashlib.sha256(path.read_bytes()).hexdigest()
 +print(json.dumps({'root':str(root),'arch':args.arch,'bytes':sum(p.stat().st_size for p in root.rglob('*')if p.is_file()),'files':files},indent=2))
+diff --git a/scripts/test-nas-browse-pages.mjs b/scripts/test-nas-browse-pages.mjs
+new file mode 100644
+index 0000000..84ebcbe
+--- /dev/null
++++ b/scripts/test-nas-browse-pages.mjs
+@@ -0,0 +1,23 @@
++/** 对照桌面单栏目续页与栏目合并，回归真实令牌/去重/循环/失败/重载边界。 */
++import assert from 'node:assert/strict';
++import {createBrowseCollection, createBrowseTrackPageFeed, restoreBrowseTrackPageFeed, browseContinuation, appendBrowseSections} from '../internal/nas/web/browse-pages.mjs';
++const source='owned',context='a'.repeat(64),track=id=>({id,name:id}),page=(token,tracks)=>({sections:[{tracks:tracks.map(track),morePage:token}]});
++const multi={sections:[{tracks:[track('a')],morePage:'not-a-next'},{tracks:[track('b')],morePage:'also-not-next'}]};
++assert.equal(browseContinuation(multi,new Set(['root'])),'');assert.equal(browseContinuation(page('next',[]),new Set(['root'])),'');assert.equal(browseContinuation(page('root',['a']),new Set(['root'])),'');assert.equal(browseContinuation(page('x'.repeat(4097),['a']),new Set()),'');
++let calls=[],fail=true;
++const initial={title:'Original',sections:[{title:'Old section',tracks:['a','b'].map(track),albums:[{id:'al'}],artists:[{id:'ar'}],playlists:[{id:'pl'}],shows:[{id:'sh'}],stations:[{id:'st'}],links:[{page:'ln'}],morePage:'next',moreBuiltin:'liked'}]};
++const load=async(s,m,args)=>{calls.push({s,m,args});if(fail){fail=false;throw Error('owned failure');}if(args.page==='next')return {sections:[{title:'Different title',tracks:['b','c'].map(track),albums:[{id:'al'},{id:'al2'}],artists:[{id:'ar'},{id:'ar2'}],playlists:[{id:'pl'},{id:'pl2'}],shows:[{id:'sh'},{id:'sh2'}],stations:[{id:'st'},{id:'st2'}],links:[{page:'ln'},{page:'ln2'}],morePage:'last'}]};return {sections:[{tracks:['a','b','c'].map(track),morePage:'must-not-read'}]};};
++const collection=createBrowseCollection({source,context,page:'root',initial,load});
++assert.equal(initial.sections[0].morePage,'next','consuming UI continuation does not mutate the caller response');assert.equal(collection.data.sections[0].morePage,'');assert.equal(collection.data.sections[0].moreBuiltin,'liked');
++await assert.rejects(collection.read(),/owned failure/);assert.equal(collection.next,'next');assert.deepEqual(collection.visited,['root']);
++await collection.read();assert.equal(collection.next,'last');assert.deepEqual(collection.data.sections[0].tracks.map(t=>t.id),['a','b','c']);for(const field of ['albums','artists','playlists','shows','stations','links'])assert.equal(collection.data.sections[0][field].length,2);assert.equal(collection.data.sections[0].title,'Old section');
++await collection.read();assert.equal(collection.next,'','no newly added item terminates repeated-content pages');assert.deepEqual(calls.map(c=>c.args.page),['next','next','last']);assert.ok(calls.every(c=>c.s===source&&c.m==='browse'&&c.args.context===context));
++const layout=appendBrowseSections([{title:'One',tracks:[track('a')]},{title:'Two',tracks:[track('b')]}],[{title:'Two',tracks:[track('c')]},{title:'One',tracks:[track('d')]}]);assert.deepEqual(layout.sections.map(s=>s.tracks.map(t=>t.id)),[['a','d'],['b','c']]);
++let finish,reads=0;const shared=createBrowseCollection({source,context,page:'root',initial:page('next',['a']),load:()=>{reads++;return new Promise(r=>finish=r);}});const a=shared.read(),b=shared.read();await Promise.resolve();assert.equal(a,b);assert.equal(reads,1);finish(page('', ['b']));await a;
++let current=true;const stale=createBrowseCollection({source,context,page:'root',initial:page('next',['a']),current:()=>current,load:()=>new Promise(r=>finish=r)});const pending=stale.read();await Promise.resolve();current=false;finish(page('', ['stale']));assert.equal(await pending,false);assert.deepEqual(stale.data.sections[0].tracks.map(t=>t.id),['a']);
++const feedCollection=createBrowseCollection({source,context,page:'root',initial:page('next',['a']),load});let feedReads=0;
++const feed=createBrowseTrackPageFeed({source,context,collection:feedCollection,load:async(_,__,args)=>{feedReads++;return args.page==='next'?page('last',['a','b']):page('root',['b','c']);}});assert.deepEqual(feed.snapshot().visited,['root']);const first=await feed();assert.equal(first.tracks[0].id,'b');const descriptor=feed.snapshot();assert.equal(descriptor.page,'last');
++const restored=restoreBrowseTrackPageFeed(descriptor,[{...track('a'),source},{...track('b'),source}],async()=>{feedReads++;return page('root',['b','c']);});const last=await restored();assert.deepEqual(last.tracks.map(t=>t.id),['c']);assert.equal(last.more,false);assert.equal(restored.snapshot(),null);assert.equal(feedReads,2);
++for(const bad of [{...descriptor,page:'root'},{...descriptor,visited:['root','root']},{...descriptor,page:'x'.repeat(4097)},{...descriptor,offset:2},{...descriptor,id:'unexpected'},{...descriptor,visited:[4]},{...descriptor,visited:Array.from({length:34},(_,i)=>String(i).padEnd(4096,'x'))}])assert.equal(restoreBrowseTrackPageFeed(bad,[],load),null);
++let empty=0;const bound=createBrowseTrackPageFeed({source,context,collection:feedCollection,load:async()=>{empty++;return{sections:[{albums:[{id:'album-'+empty}],morePage:'token-'+empty}]};}});assert.equal((await bound()).more,false);assert.equal(empty,8);
++console.log('PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit');
+diff --git a/scripts/test-nas-browse-queue.mjs b/scripts/test-nas-browse-queue.mjs
+new file mode 100644
+index 0000000..13f840e
+--- /dev/null
++++ b/scripts/test-nas-browse-queue.mjs
+@@ -0,0 +1,43 @@
++/** 真实createPlayer恢复插件目录令牌、循环拒绝和独立目录分页，不借助平台账号。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import vm from 'node:vm';
++import {fileURLToPath} from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++class Node{
++ constructor(){Object.assign(this,{children:[],handlers:{},value:'',src:'',currentTime:0,duration:24,paused:true});this.classList={add(){},remove(){},toggle(){}};}
++ append(...nodes){this.children.push(...nodes);}replaceChildren(...nodes){this.children=nodes;}setAttribute(k,v){this[k]=v;}removeAttribute(k){if(k==='src')this.src='';else delete this[k];}
++ addEventListener(k,fn,options){(this.handlers[k]||=[]).push({fn,once:options?.once});}removeEventListener(k,fn){this.handlers[k]=(this.handlers[k]||[]).filter(n=>n.fn!==fn);}async fire(k,event={}){for(const n of [...this.handlers[k]||[]]){if(n.once)this.removeEventListener(k,n.fn);await n.fn(event);}}
++ pause(){if(!this.paused){this.paused=true;void this.fire('pause');}}load(){this.currentTime=0;}async play(){this.paused=false;await this.fire('playing');}
++}
++const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
++const dom=new Map(),$=key=>{if(!dom.has(key))dom.set(key,new Node());return dom.get(key);};
++const flat=node=>[node,...node.children.flatMap(flat)];
++let state={settings:{},queue:[],index:-1,position:0},deferred,saveGate,requests=[],saved=[],notices=[],sourceReply,rejectCursorSave=false;
++const api={requestApi:async(route,input)=>{requests.push({route,input});if(deferred){const result=deferred;deferred=undefined;return result;}return{url:'./media/owned-'+input.id};},sourceApi:async(source,method,args)=>{requests.push({source,method,args});if(sourceReply&&method==='browse')return sourceReply(source,method,args);return {sections:[{tracks:[track("resumed")]}]};},stateApi:async input=>{saved.push(input);if(rejectCursorSave&&input.continuation){rejectCursorSave=false;const e=Error('source revision retired');e.details={code:'catalog_context_changed'};throw e;}if(saveGate){const gate=saveGate;saveGate=null;await gate;}if(input.operation==='session')state={...state,queue:input.queue,index:input.index,position:input.position,order:input.order,continuation:input.continuation,settings:{...state.settings,...input.settings}};state=structuredClone(state);return structuredClone(state);},events:new EventTarget(),el:()=>new Node(),button:(label,fn)=>{const n=new Node();n.textContent=label;n.addEventListener('click',fn);return n;},toast:text=>notices.push(text),artists:t=>t.artists?.map(a=>a.name).join(', ')||'',formatTime:s=>String(s),image:()=>new Node(),navigate(){}};
++const context=vm.createContext({console,TextEncoder,URL,Date,Math,Number,Promise,Event,setTimeout,clearTimeout,CustomEvent:class extends Event{constructor(k,o){super(k);this.detail=o.detail;}},document:{querySelector:$,baseURI:'https://fixture.test/apps/shanhai/',activeElement:null},navigator:{mediaSession:{setActionHandler(){}}},MediaMetadata:class{}});
++const modules=new Map();
++async function load(name){if(modules.has(name))return modules.get(name);const mod=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web',name),'utf8'),{context});modules.set(name,mod);await mod.link(spec=>{if(spec==='./api.mjs'){if(!modules.has('api'))modules.set('api',new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}));return modules.get('api');}return load(spec.slice(2));});return mod;}
++const mod=await load('player.mjs');await mod.evaluate();const ctx={state,boot:{sources:[{info:{id:'owned',playback:'stream'},context:'a'.repeat(64),enabled:true,can:['browse']}]}};
++const track=id=>({id,source:'owned',name:id,duration:24000});let player=mod.namespace.createPlayer(ctx);
++const remove=(at)=>{const row=$('#queue-list').children[at];return flat(row).find(n=>n.textContent==='×'||String(n['aria-label']||'').startsWith('移除队列'))?.fire('click');};
++try{
++ player.dispose();dom.clear();ctx.state={settings:{},queue:['a','b','c'].map(track),index:0,position:7,continuation:{source:'owned',context:'a'.repeat(64),method:'browse',page:'cursor-two',visited:['root']}};
++ player=mod.namespace.createPlayer(ctx);await player.restore();await $('#audio').fire('loadedmetadata');await $('#next').fire('click');await wait();await wait();
++ if(process.argv.includes('--probe'))console.log('RESTORED_BROWSE_QUEUE_LENGTH='+ctx.queue.length);
++ else{
++  assert.equal(ctx.queue.length,4);assert.equal(state.continuation,null);assert.equal(requests.find(r=>r.method==='browse').args.page,'cursor-two');
++  const browse=await load('browse-pages.mjs');await browse.evaluate();const {createBrowseCollection,createBrowseTrackPageFeed}=browse.namespace;
++  const collection=createBrowseCollection({source:'owned',context:'a'.repeat(64),page:'root',initial:{sections:[{tracks:['a','b','c'].map(track),morePage:'next-token'}]},load:api.sourceApi});
++  const factory=()=>createBrowseTrackPageFeed({source:'owned',context:'a'.repeat(64),collection,load:api.sourceApi});
++  sourceReply=async(_,__,args)=>args.page==='next-token'?{sections:[{tracks:[track('c'),track('d')],morePage:'last-token'}]}:{sections:[{tracks:[track('d'),track('e')],morePage:'root'}]};
++  await player.play(['a','b','c'].map(track),0,factory);await $('#audio').fire('loadedmetadata');await player.seekTo(8);await player.save();assert.equal(state.continuation.page,'next-token');
++  player.dispose();dom.clear();ctx.state=state;player=mod.namespace.createPlayer(ctx);await player.restore();await $('#audio').fire('loadedmetadata');assert.equal($('#audio').paused,true);assert.equal($('#audio').currentTime,8);
++  await $('#next').fire('click');await wait();await wait();assert.equal(ctx.queue.length,4);assert.equal(state.continuation.page,'last-token');assert.equal(JSON.stringify(state.continuation.visited),'["root","next-token"]');
++  await player.save();player.dispose();dom.clear();ctx.state=state;player=mod.namespace.createPlayer(ctx);await player.restore();await $('#audio').fire('loadedmetadata');await $('#next').fire('click');await wait();await wait();
++  assert.equal(ctx.queue.length,5);assert.equal(state.continuation,null,'cycle back to root terminates instead of repeating requests');assert.equal(new Set(ctx.queue.map(t=>t.id)).size,5);assert.equal(player.current().id,'c','append never remounts a different current selection');
++  const before=requests.filter(r=>r.method==='browse').length;player.dispose();dom.clear();ctx.state={settings:{},queue:['a','b','c'].map(track),index:0,position:0,continuation:{source:'owned',context:'a'.repeat(64),method:'browse',page:'last-token',visited:['root','next-token']}};ctx.boot.sources[0].context='b'.repeat(64);player=mod.namespace.createPlayer(ctx);await player.restore();await $('#next').fire('click');await wait();assert.equal(requests.filter(r=>r.method==='browse').length,before);
++  console.log('PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token');
++ }
++}finally{player.dispose();}
+diff --git a/scripts/test-nas-browse-views.mjs b/scripts/test-nas-browse-views.mjs
+new file mode 100644
+index 0000000..4cef44d
+--- /dev/null
++++ b/scripts/test-nas-browse-views.mjs
+@@ -0,0 +1,21 @@
++/** 从真实views操作目录续页、分栏导航和队列工厂；跨页/换来源迟到结果不得改旧视图。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import vm from 'node:vm';
++const documentModel={querySelector:()=>null,activeElement:null};
++class Node {constructor(tag='',className='',text=''){Object.assign(this,{tag,className,textContent:text,children:[],handlers:{}});this.classList={add(){},remove(){}};}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this[k]=v;}addEventListener(k,f){this.handlers[k]=f;}getAttribute(k){return this[k]??null;}contains(n){return flat(this).includes(n);}querySelectorAll(){return flat(this).filter(n=>n.tag==='button');}focus(){documentModel.activeElement=this;}get tagName(){return this.tag.toUpperCase();}get firstChild(){return this.children[0];}get lastChild(){return this.children.at(-1);}}
++const flat=n=>[n,...n.children.flatMap(flat)],track=id=>({id,name:id}),page=(next,ids)=>({title:'Owned detail',sections:[{tracks:ids.map(track),morePage:next}]});
++const calls=[],played=[],routes=[],api={sourceApi:async(source,method,args)=>{calls.push({source,method,args});return reply(source,method,args);},requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate:r=>routes.push(r),el:(...args)=>new Node(...args),button:(label,click)=>Object.assign(new Node('button','',label),{click}),toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node(),showModal(){},ask(){},confirmAction(){},copyText(){}};
++let reply=async(_,__,args)=>args.page==='next'?page('last',['b','c']):page('next',['a','b']);
++const context=vm.createContext({console,TextEncoder,Event,document:documentModel}),mods=new Map();
++async function load(name){if(mods.has(name))return mods.get(name);const mod=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/'+name,import.meta.url),'utf8'),{context});mods.set(name,mod);await mod.link(spec=>spec==='./api.mjs'?new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}):spec==='./discovery.mjs'?new vm.SyntheticModule(['editDiscovery'],function(){this.setExport('editDiscovery',()=>{});},{context}):load(spec.slice(2)));return mod;}
++const mod=await load('views.mjs');await mod.evaluate();
++const make=async(route={method:'browse',source:'owned',page:'root'})=>{const ctx={source:'owned',epoch:1,boot:{sources:[{info:{id:'owned',name:'Owned'},enabled:true,context:'a'.repeat(64),can:['browse','home','liked']}]},state:{favorites:[]},player:{play:(tracks,index,factory)=>played.push({tracks,index,factory})}},target=new Node();await mod.namespace.createViews(ctx,target,1).render(route);return{ctx,target};};
++let {ctx,target}=await make();let nodes=flat(target);assert.equal(nodes.some(n=>n.textContent==='更多 →'),false,'single detail continuation is not a separate collection link');assert.equal(nodes.some(n=>n.textContent==='内容'),false,'no invented generic subheading');
++await nodes.find(n=>n['aria-label']==='播放 b').click();assert.deepEqual(played.at(-1).tracks.map(t=>t.id),['a','b']);assert.equal(played.at(-1).index,1);assert.equal(played.at(-1).factory().snapshot().page,'next');
++const next=nodes.find(n=>n['aria-label']==='读取后续目录');documentModel.activeElement=nodes.find(n=>n['aria-label']==='播放 b');await next.click();nodes=flat(target);const retained=documentModel.activeElement?.['aria-label']==='播放 b'&&nodes.includes(documentModel.activeElement);if(process.argv.includes('--focus-probe'))console.log('BROWSE_FOCUS_RETAINED='+retained);else assert.equal(retained,true,'appending a page must retain the active row control');await nodes.find(n=>n['aria-label']==='播放 c').click();assert.deepEqual(played.at(-1).tracks.map(t=>t.id),['a','b','c']);assert.equal(played.at(-1).index,2);assert.equal(played.at(-1).factory().snapshot().page,'last');assert.equal(calls.at(-1).args.context,'a'.repeat(64));
++let finish;reply=()=>new Promise(resolve=>finish=resolve);const oldNext=nodes.find(n=>n['aria-label']==='读取后续目录');const waiting=oldNext.click();await Promise.resolve();const before=calls.length;const same=oldNext.click();assert.equal(calls.length,before,'two clicks share one pending view load');ctx.epoch=2;finish(page('end',['late']));await waiting;await same;assert.equal(flat(target).some(n=>n['aria-label']==='播放 late'),false);
++let attempts=0;reply=async(_,__,args)=>{if(args.page==='root')return page('next',['a']);attempts++;if(attempts===1)throw Error('owned view failure');return page('', ['a','recovered']);};({ctx,target}=await make());await flat(target).find(n=>n['aria-label']==='读取后续目录').click();assert.ok(flat(target).some(n=>n.textContent==='owned view failure'));await flat(target).find(n=>n['aria-label']==='重试读取目录').click();assert.ok(flat(target).some(n=>n['aria-label']==='播放 recovered'));assert.equal(attempts,2);assert.equal(flat(target).some(n=>n['aria-label']==='读取后续目录'),false);
++reply=async()=>({sections:[{title:'A',tracks:[track('a')],morePage:'category-a'},{title:'B',tracks:[track('b')],morePage:'category-b'}]});({ctx,target}=await make());nodes=flat(target);assert.equal(nodes.filter(n=>n.textContent==='更多 →').length,2);assert.equal(nodes.some(n=>n['aria-label']==='读取后续目录'),false);await nodes.filter(n=>n.textContent==='更多 →')[1].click();assert.equal(routes.at(-1).page,'category-b');await nodes.find(n=>n['aria-label']==='播放 b').click();assert.deepEqual(played.at(-1).tracks.map(t=>t.id),['b']);
++reply=async()=>page('home-more',['home']);({ctx,target}=await make({view:'discover',source:'owned'}));nodes=flat(target);assert.ok(nodes.some(n=>n.textContent==='更多 →'));await nodes.find(n=>n['aria-label']==='播放 home').click();assert.equal(played.at(-1).factory,undefined,'home more is navigation, not a queue feed');
++console.log('PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation');
 diff --git a/scripts/test-nas-browser.mjs b/scripts/test-nas-browser.mjs
 index 2b5a3a7..86606b5 100644
 --- a/scripts/test-nas-browser.mjs
@@ -21762,7 +22190,7 @@ index 0000000..951f8e7
 +console.log('PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored');
 diff --git a/scripts/test-nas-now.mjs b/scripts/test-nas-now.mjs
 new file mode 100644
-index 0000000..ce2e445
+index 0000000..b91c93e
 --- /dev/null
 +++ b/scripts/test-nas-now.mjs
 @@ -0,0 +1,40 @@
@@ -21783,7 +22211,7 @@ index 0000000..ce2e445
 +const api={requestApi:async()=>{},sourceApi:async()=>{lyricCalls++;if(lyricResult instanceof Error)throw lyricResult;return lyricResult;},stateApi:async input=>{saved.push(input);return {settings:input.settings};},events,navigate:route=>navigated.push(route),el:(...args)=>new Node(...args),button:(title,fn)=>{const n=new Node('button','',title);n.handlers.click=fn;return n;},toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node('img'),showModal(){},copyText:async()=>{},ask:async()=>'',confirmAction:async()=>false};
 +const context=vm.createContext({console,CustomEvent:class extends Event{constructor(name,init){super(name);this.detail=init.detail;}},document:{querySelector:()=>null}});
 +const source=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/views.mjs'),'utf8'),{context});
-+await source.link(spec=>{const exports=spec==='./api.mjs'?api:spec==='./catalog-pages.mjs'?{createTrackPageFeed:()=>null}:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[key,value]of Object.entries(exports))this.setExport(key,value);},{context});});await source.evaluate();
++await source.link(spec=>{const exports=spec==='./api.mjs'?api:spec==='./catalog-pages.mjs'?{createTrackPageFeed:()=>null}:spec==='./browse-pages.mjs'?{createBrowseCollection(){},createBrowseTrackPageFeed(){},browseTracks(){}}:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[key,value]of Object.entries(exports))this.setExport(key,value);},{context});});await source.evaluate();
 +const make=async(capabilities,result)=>{
 +  lyricResult=result;const target=new Node(),ctx={source:'fixture',epoch:1,boot:{sources:[{info:{id:'fixture'},can:capabilities}]},state:{settings:{}},player:{current:()=>({source:'fixture',id:'owned',name:'Owned'}),toggleVideo:()=>toggled++,seekTo:value=>seek=value}};
 +  await source.namespace.createViews(ctx,target,1).render({view:'now'});return {target,ctx,nodes:flatten(target)};
@@ -22199,7 +22627,7 @@ index 0000000..2e16db7
 +console.log('PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query');
 diff --git a/scripts/test-nas-song-menu.mjs b/scripts/test-nas-song-menu.mjs
 new file mode 100644
-index 0000000..527f67c
+index 0000000..6d499a9
 --- /dev/null
 +++ b/scripts/test-nas-song-menu.mjs
 @@ -0,0 +1,55 @@
@@ -22224,7 +22652,7 @@ index 0000000..527f67c
 +const api={requestApi:async()=>({fusion:{playlists:[]}}),sourceApi:async(source,method,args)=>{calls.push({source,method,args});return {tracks:rows};},stateApi:async()=>({}),events:new EventTarget(),navigate:route=>routes.push(route),el:(...args)=>new Node(...args),button:(label,fn)=>{const n=new Node('button','',label);n.addEventListener('click',fn);return n;},toast(){},artists:t=>(t.artists||[]).map(a=>a.name).join(' / ')||'未知作者',formatTime:()=>'',image:()=>new Node('img'),showModal:node=>modal=node,ask:async()=>null,confirmAction:async()=>false,copyText:async text=>{if(copyDeferred)await copyDeferred.promise;if(copyError)throw copyError;copied.push(text);}};
 +const context=vm.createContext({console,document:{querySelector:selector=>selector==='#modal-content'?{firstChild:modal}:{close(){closed++;}}}});
 +const source=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/views.mjs'),'utf8'),{context});
-+await source.link(spec=>{const exports=spec==='./api.mjs'?api:spec==='./catalog-pages.mjs'?{createTrackPageFeed:()=>null}:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[k,v]of Object.entries(exports))this.setExport(k,v);},{context});});await source.evaluate();
++await source.link(spec=>{const exports=spec==='./api.mjs'?api:spec==='./catalog-pages.mjs'?{createTrackPageFeed:()=>null}:spec==='./browse-pages.mjs'?{createBrowseCollection(){},createBrowseTrackPageFeed(){},browseTracks(){}}:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[k,v]of Object.entries(exports))this.setExport(k,v);},{context});});await source.evaluate();
 +const make=async(capabilities=[],track=owned)=>{
 + rows=[track];modal=undefined;copyError=undefined;const target=new Node();
 + const ctx={source:'mix',boot:{sources:[{info:{id:'mix',name:'聚合'},can:['search']},{info:{id:'details',name:'实际来源'},can:capabilities}]},state:{favorites:[]},player:{play(){played++;},enqueue(){}}};
@@ -22333,12 +22761,12 @@ index 0000000..9c2815b
 +const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
 new file mode 100644
-index 0000000..506dddf
+index 0000000..17af2ac
 --- /dev/null
 +++ b/scripts/verify-nas-cenc.py
-@@ -0,0 +1,268 @@
+@@ -0,0 +1,284 @@
 +#!/usr/bin/env python3
-+"""Extend the original four roles with CENC, --song-menu, --queue, --play-order or --resume-pages; native binary patches.
++"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages or --browse-pages; native binary patches.
 +
 +Every rollback is executed on a disposable source copy. Installed accounts,
 +production and the live NAS instance are never read or written by this script.
@@ -22368,6 +22796,7 @@ index 0000000..506dddf
 +          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
 +          "scripts/verify-nas-cenc.py"]
 +INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
++BROWSE = "--browse-pages" in sys.argv
 +RESUME = "--resume-pages" in sys.argv
 +ORDER = "--play-order" in sys.argv
 +QUEUE = "--queue" in sys.argv
@@ -22403,9 +22832,17 @@ index 0000000..506dddf
 +              "internal/nas/state.go", "internal/nas/api.go", "internal/nas/source.go", "internal/nas/catalog.go", "internal/nas/catalog_test.go",
 +              "internal/nas/plugins.go", "internal/nas/signin.go", "internal/nas/nodes.go", "internal/nas/backups.go", "internal/nas/queue_browser_test.go",
 +              "scripts/test-nas-resume-pages.mjs", "scripts/test-nas-shell.mjs", "internal/nas/web/api.mjs", "internal/nas/web/navigation.mjs", "scripts/verify-nas-cenc.py"]
-+BEFORE = "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-+AFTER = "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-+PATCH_NAME = "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if BROWSE:
++    BASE = "d7ce70c043f4eb9c4b98c0260c4dfbb2d266f3d6"
++    REV = OUT / "revisions/browse-pages-0.1.13"
++    INPUTS = ["internal/nas/catalog.go", "internal/nas/source.go", "internal/nas/catalog_test.go", "internal/nas/browse_test.go", "internal/nas/queue_browser_test.go",
++              "internal/nas/web/browse-pages.mjs", "internal/nas/web/catalog-pages.mjs", "internal/nas/web/views.mjs", "internal/nas/web/player.mjs",
++              "internal/nas/web/play-order.mjs", "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs",
++              "scripts/test-nas-browse-pages.mjs", "scripts/test-nas-browse-queue.mjs", "scripts/test-nas-browse-views.mjs",
++              "scripts/test-nas-now.mjs", "scripts/test-nas-song-menu.mjs", "scripts/verify-nas-cenc.py"]
++BEFORE = "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 +sha = lambda b: hashlib.sha256(b).hexdigest()
 +
 +
@@ -22430,7 +22867,9 @@ index 0000000..506dddf
 +
 +
 +def command(args, label, cwd=ROOT, env=None):
-+    if RESUME:
++    if BROWSE:
++        label = label.replace("CENC", "BROWSE_PAGES")
++    elif RESUME:
 +        label = label.replace("CENC", "QUEUE_RESUME")
 +    elif ORDER:
 +        label = label.replace("CENC", "PLAY_ORDER")
@@ -22532,7 +22971,9 @@ index 0000000..506dddf
 + exit 0
 +fi
 +'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
-+if RESUME:
++if BROWSE:
++    mode = mode.replace("--cenc-previous", "--browse-pages-previous").replace("pristine 0.1.11", "pristine 0.1.13 offset-catalog baseline").replace("shanhai-cenc-rollback", "shanhai-browse-pages-rollback")
++elif RESUME:
 +    mode = mode.replace("--cenc-previous", "--resume-pages-previous").replace("pristine 0.1.11", "pristine 0.1.13 fixed-order baseline").replace("shanhai-cenc-rollback", "shanhai-resume-pages-rollback")
 +elif ORDER:
 +    mode = mode.replace("--cenc-previous", "--play-order-previous").replace("pristine 0.1.11", "pristine 0.1.13 queue baseline").replace("shanhai-cenc-rollback", "shanhai-play-order-rollback")
@@ -22550,6 +22991,9 @@ index 0000000..506dddf
 +    write_files(copy, old)
 +    overlay = copy / "overlay.json"
 +    def probe(label):
++        if BROWSE:
++            return command(["node", ROOT / "scripts/test-nas-browse-queue.mjs", "--probe"], label,
++                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
 +        if RESUME:
 +            return command(["node", ROOT / "scripts/test-nas-resume-pages.mjs", "--probe"], label,
 +                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
@@ -22577,7 +23021,7 @@ index 0000000..506dddf
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +    modified = probe("MODIFIED_CENC")
 +    assert AFTER in modified["stdout"]
-+    command([rollback, "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
 +    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
 +    restored_probe = probe("ROLLBACK_CENC")
 +    assert BEFORE in restored_probe["stdout"]
@@ -22591,8 +23035,8 @@ index 0000000..506dddf
 +    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in payload.items())
 +    assert all(not (copy / name).exists() for name in set(original) - set(payload))
-+report = dict(target=str(ROOT), branch="nas", changedSymbol="State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-+              scope="actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
 +              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
 +              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
 +              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -22604,7 +23048,7 @@ index 0000000..506dddf
 +    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
 +    report["roles"].append(entry)
 +    print(json.dumps(entry))
-+(OUT / ("resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 diff --git a/scripts/verify-nas-parity.py b/scripts/verify-nas-parity.py
 new file mode 100644
 index 0000000..538f869

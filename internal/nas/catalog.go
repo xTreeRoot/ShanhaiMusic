@@ -21,7 +21,8 @@ func validCatalogContext(value string) bool {
 }
 
 // A continuation contains only a read operation and an opaque source revision.
-// It never contains account IDs, cookies, headers or upstream media URLs.
+// It has no credential fields. Plugin-owned opaque page tokens stay private
+// and are only passed back to the same Source, never opened as browser URLs.
 type queueContinuation struct {
 	Source  string           `json:"source"`
 	Context string           `json:"context"`
@@ -30,10 +31,30 @@ type queueContinuation struct {
 	Query   string           `json:"query,omitempty"`
 	Kind    music.SearchKind `json:"kind,omitempty"`
 	Offset  int              `json:"offset"`
+	Page    string           `json:"page,omitempty"`
+	Visited []string         `json:"visited,omitempty"`
 }
 
 func (page *queueContinuation) valid() bool {
 	if len(page.Source) == 0 || len(page.Source) > 128 || !validCatalogContext(page.Context) || len(page.ID) > 4096 || len(page.Query) > 8192 || page.Offset < 0 || page.Offset > 10000000 {
+		return false
+	}
+	if page.Method == "browse" {
+		if page.Page == "" || len(page.Page) > 4096 || len(page.Visited) == 0 || len(page.Visited) > 2000 || page.ID != "" || page.Query != "" || page.Kind != "" || page.Offset != 0 {
+			return false
+		}
+		seen := map[string]bool{}
+		total := 0
+		for _, token := range page.Visited {
+			total += len(token)
+			if len(token) > 4096 || seen[token] || token == page.Page || total > 131072 {
+				return false
+			}
+			seen[token] = true
+		}
+		return true
+	}
+	if page.Page != "" || len(page.Visited) != 0 {
 		return false
 	}
 	switch page.Method {

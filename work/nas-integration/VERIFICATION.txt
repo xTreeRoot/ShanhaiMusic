@@ -19375,3 +19375,1881 @@ Corrections: first synthetic Node test reloaded before void seekTo save complete
 Actual UI discovered disabled source forced plugins route to local homepage. Fixed availableRoute to retain source-independent manager/settings/library/now/fusion, while stale source-specific query is removed. Same actual disable/enable now stays in manager, keeps3loaded tracks and no old continuation. CUA post-action report variable afterEnable was undeclared once; action already finished as enabled, only read-back followed; never repeated mutation.
 Full Go first failed TestNoChineseInCode on catalog conflict string; retained original test, changed backend to English/code and translated actual user-facing error in web/api.mjs. Complete original tests subsequently exit0.
 Real user/account data,18796,NAS host environment and production untouched. Continuation descriptors have only read method/source/id/query/kind/offset + opaque revision; no account ID/cookie/header/upstream media URL. Persisted revisions survive process restart; source config/login/logout/upgrade/disable/remove/account restore rotate; backups do not import old continuation. Actual authored WAV is not real-platform entitlement proof.
+
+BROWSE_PAGES_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_BROWSE_PAGES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-browse-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESTORED_BROWSE_QUEUE_LENGTH=3\n",
+  "stderr": "(node:77698) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_BROWSE_PAGES
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/browse-pages-0.1.13/browse-pages.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-n81hjfc2",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_BROWSE_PAGES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-browse-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESTORED_BROWSE_QUEUE_LENGTH=4\n",
+  "stderr": "(node:77700) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_BROWSE_PAGES_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--browse-pages-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-n81hjfc2"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.13 offset-catalog baseline source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_BROWSE_PAGES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-browse-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESTORED_BROWSE_QUEUE_LENGTH=3\n",
+  "stderr": "(node:77826) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_BROWSE_PAGES
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/browse-pages-0.1.13/browse-pages.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-n81hjfc2",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_BROWSE_PAGES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-browse-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESTORED_BROWSE_QUEUE_LENGTH=4\n",
+  "stderr": "(node:77828) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_BROWSE_PAGES_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-ni5ddub7",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:20084: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:20091: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+BROWSE_PAGES_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_BROWSE_PAGES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-browse-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESTORED_BROWSE_QUEUE_LENGTH=3\n",
+  "stderr": "(node:78994) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_BROWSE_PAGES
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/browse-pages-0.1.13/browse-pages.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-u_autbit",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_BROWSE_PAGES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-browse-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESTORED_BROWSE_QUEUE_LENGTH=4\n",
+  "stderr": "(node:78996) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_BROWSE_PAGES_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--browse-pages-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-u_autbit"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.13 offset-catalog baseline source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_BROWSE_PAGES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-browse-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESTORED_BROWSE_QUEUE_LENGTH=3\n",
+  "stderr": "(node:79122) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_BROWSE_PAGES
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/browse-pages-0.1.13/browse-pages.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-u_autbit",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_BROWSE_PAGES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-browse-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESTORED_BROWSE_QUEUE_LENGTH=4\n",
+  "stderr": "(node:79124) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_BROWSE_PAGES_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-8s457g4z",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:20084: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:20091: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+BROWSE TOKEN 0.1.13 FINAL REAL BROWSER/JS/FOCUS VALIDATION
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/browse-pages-0.1.13-browser-first.json
+{
+  "scope": "real opaque IAB authoredJS/WAV",
+  "initialQueue": {
+    "count": "20",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.209278
+    }
+  },
+  "beforeReload": {
+    "name": "目录20",
+    "count": "21",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.190871
+    },
+    "sourceReads": "2"
+  },
+  "afterReload": {
+    "name": "目录20",
+    "count": "22",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.190871
+    },
+    "sourceReads": "3",
+    "queue": [
+      "目录1",
+      "目录2",
+      "目录3",
+      "目录4",
+      "目录5",
+      "目录6",
+      "目录7",
+      "目录8",
+      "目录9",
+      "目录10",
+      "目录11",
+      "目录12",
+      "目录13",
+      "目录14",
+      "目录15",
+      "目录16",
+      "目录17",
+      "目录18",
+      "目录19",
+      "目录20",
+      "目录21",
+      "目录22"
+    ],
+    "futureButtonCount": 0
+  },
+  "beforeScroll": {
+    "rowCount": 20,
+    "sourceReads": "4",
+    "main": {
+      "clientHeight": 564,
+      "scrollHeight": 1337,
+      "scrollTop": 0
+    }
+  },
+  "scrollObservation": {
+    "rowCount": 20,
+    "sourceReads": "4",
+    "more": 1,
+    "main": {
+      "clientHeight": 564,
+      "scrollHeight": 1337,
+      "scrollTop": 0
+    },
+    "body": "目录验收播放1♫目录1未知作者0:24♡+⋯2♫目录2未知作者0:24♡+⋯3♫目录3未知作者0:24♡+⋯4♫目录4未知作者0:24♡+⋯5♫目录5未知作者0:24♡+⋯6♫目录6未知作者0:24♡+⋯7♫目录7未知作者0:24♡+⋯8♫目录8未知作者0:24♡+⋯9♫目录9未知作者0:24♡+⋯10♫目录10未知作者0:24♡+⋯11♫目录11未知作者0:24♡+⋯12♫目录12未知作者0:24♡+⋯13♫目录13未知作者0:24♡+⋯14♫目录14未知作者0:24♡+⋯15♫目录15未知作者0:24♡+⋯16♫目录16未知作者0:24♡+⋯17♫目录17未知作者0:24♡+⋯18♫目录18未知作者0:24♡+⋯19♫目录19未知作者0:24♡+⋯20♫目录20未知作者0:24♡+⋯更多"
+  },
+  "keyboardScroll": {
+    "clientHeight": 564,
+    "scrollHeight": 1411,
+    "scrollTop": 773
+  },
+  "afterScroll": {
+    "rowCount": 22,
+    "sourceReads": "6",
+    "moreCount": 0,
+    "names": [
+      "目录1",
+      "目录2",
+      "目录3",
+      "目录4",
+      "目录5",
+      "目录6",
+      "目录7",
+      "目录8",
+      "目录9",
+      "目录10",
+      "目录11",
+      "目录12",
+      "目录13",
+      "目录14",
+      "目录15",
+      "目录16",
+      "目录17",
+      "目录18",
+      "目录19",
+      "目录20",
+      "目录21",
+      "目录22"
+    ],
+    "focus": {
+      "label": null,
+      "tag": "BODY"
+    }
+  },
+  "notes": [
+    "coordinate tab.scroll had no effect (main.scrollTop0), so its subsequent wait timed out; focused real row+End then moved main to773 and automatic IO loaded remaining2pages",
+    "Actual focused row was replaced during append; focus observed BODY, to be corrected before acceptance"
+  ]
+}
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/browse-pages-0.1.13-browser.json
+{
+  "scope": "current source, actual Go installer/JS and authored24sWAV in Codex opaque IAB; not frozen native package or external platform account",
+  "desktopMain": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "initialQueue": {
+    "count": "20",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.204985
+    }
+  },
+  "beforeReload": {
+    "name": "目录20",
+    "count": "21",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.21184
+    },
+    "sourceReads": "2"
+  },
+  "afterReload": {
+    "name": "目录20",
+    "count": "22",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.21184
+    },
+    "queue": [
+      "目录1",
+      "目录2",
+      "目录3",
+      "目录4",
+      "目录5",
+      "目录6",
+      "目录7",
+      "目录8",
+      "目录9",
+      "目录10",
+      "目录11",
+      "目录12",
+      "目录13",
+      "目录14",
+      "目录15",
+      "目录16",
+      "目录17",
+      "目录18",
+      "目录19",
+      "目录20",
+      "目录21",
+      "目录22"
+    ],
+    "futureButtonCount": 0
+  },
+  "beforeScroll": {
+    "rowCount": 20,
+    "readMore": 1
+  },
+  "afterScroll": {
+    "rowCount": 22,
+    "sourceReads": "6",
+    "moreCount": 0,
+    "names": [
+      "目录1",
+      "目录2",
+      "目录3",
+      "目录4",
+      "目录5",
+      "目录6",
+      "目录7",
+      "目录8",
+      "目录9",
+      "目录10",
+      "目录11",
+      "目录12",
+      "目录13",
+      "目录14",
+      "目录15",
+      "目录16",
+      "目录17",
+      "目录18",
+      "目录19",
+      "目录20",
+      "目录21",
+      "目录22"
+    ],
+    "main": {
+      "clientHeight": 564,
+      "scrollHeight": 1411,
+      "scrollTop": 847
+    },
+    "focusAfterAppend": {
+      "label": "更多 目录20",
+      "tag": "BUTTON"
+    },
+    "focusAfterTab": {
+      "label": "播放 目录21",
+      "tag": "BUTTON"
+    }
+  },
+  "appendedPlayback": {
+    "name": "目录22",
+    "audio": {
+      "duration": 24,
+      "error": null,
+      "paused": true,
+      "ready": 4,
+      "time": 0.212988
+    }
+  },
+  "console": [],
+  "productionTouched": false,
+  "realAccountDATAWrites": 0,
+  "notes": [
+    "Queue feed and visible directory pager independently follow browse-root->browse-next->browse-last and reject returned root cycle.",
+    "Source home fallback also calls Browse(root) internally; final actualGo token trace records those extra home calls separately from the6 direct Browse RPCs.",
+    "First coordinate scroll had no effect; real focused-row End key moved main scrollTop and triggered actual IntersectionObserver.",
+    "Before-focus-fix browser BODY focus loss retained in first report; final same End keeps More directory20 and Tab reaches play directory21.",
+    "Only real Browse pages use continuation; Home/multi-column more/moreBuiltin remain navigation.",
+    "Opaque plugin page tokens remain private user data, only returned to the same Source; not treated as browser URLs."
+  ],
+  "actualJSBrowseTokenTrace": [
+    "browse-root",
+    "browse-root",
+    "browse-next",
+    "browse-last",
+    "browse-root",
+    "browse-root",
+    "browse-next",
+    "browse-last"
+  ],
+  "directBrowseRPCs": 6,
+  "savedQueueCountAfterStop": 22
+}
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/browse-pages-0.1.13-focus-fix.json
+{
+  "beforeSource": "/Users/xugenyin/file/MB/work/nas-integration/revisions/browse-pages-0.1.13/focus-before.mjs",
+  "beforeSHA256": "d1364f5a2f6c6ab5e0712ab8cc3e536d6eee8104dc118a35a3ab7b543824e8ac",
+  "afterSource": "/Users/xugenyin/file/MB/internal/nas/web/views.mjs",
+  "afterSHA256": "8611b4be3c3bb2abd1c5d0d661150c9b6210ad4a88a077e1b930e5be95e93a28",
+  "beforeObserved": "BROWSE_FOCUS_RETAINED=false",
+  "afterObserved": "BROWSE_FOCUS_RETAINED=true",
+  "actualBrowserBefore": "BODY/null aria-label after real End key caused auto-pagination",
+  "actualBrowserAfter": {
+    "label": "更多 目录20",
+    "tag": "BUTTON"
+  },
+  "actualBrowserTabAfter": {
+    "label": "播放 目录21",
+    "tag": "BUTTON"
+  }
+}
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/browse-pages-0.1.13-cleanup.json
+[
+  {
+    "dataRoot": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe1501999809/001",
+    "logicalBytesRemoved": 389852,
+    "rootAbsent": true,
+    "listenerAbsent": true,
+    "port": 51477
+  },
+  {
+    "dataRoot": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe669921465/001",
+    "logicalBytesRemoved": 389959,
+    "rootAbsent": true,
+    "listenerAbsent": true,
+    "port": 53702
+  }
+]
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-browser/first-server.json
+{
+  "dataRoot": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe1501999809/001",
+  "pid": 77486,
+  "stopFile": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-browser/stop",
+  "syntheticOnly": true,
+  "url": "http://127.0.0.1:51477/",
+  "status": "stopped",
+  "dataRootAbsent": true,
+  "listenerAbsent": true,
+  "exitStatus": 0
+}
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-browser/server.json
+{
+  "dataRoot": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe669921465/001",
+  "pid": 78809,
+  "stopFile": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-browser/stop",
+  "syntheticOnly": true,
+  "url": "http://127.0.0.1:53702/",
+  "status": "stopped",
+  "exitStatus": 0,
+  "dataRootAbsent": true,
+  "listenerAbsent": true
+}
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-browser/first-after.json
+{
+  "actualBrowseTokens": [
+    "browse-root",
+    "browse-root",
+    "browse-next",
+    "browse-last",
+    "browse-root",
+    "browse-root",
+    "browse-next",
+    "browse-last"
+  ],
+  "actualSourceOffsets": null,
+  "completedPlaybackRequests": 3,
+  "savedContinuation": null,
+  "savedIndex": 19,
+  "savedOrder": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+  ],
+  "savedPosition": 0.190871,
+  "savedQueueIDs": [
+    "directory-1",
+    "directory-2",
+    "directory-3",
+    "directory-4",
+    "directory-5",
+    "directory-6",
+    "directory-7",
+    "directory-8",
+    "directory-9",
+    "directory-10",
+    "directory-11",
+    "directory-12",
+    "directory-13",
+    "directory-14",
+    "directory-15",
+    "directory-16",
+    "directory-17",
+    "directory-18",
+    "directory-19",
+    "directory-20",
+    "directory-21",
+    "directory-22"
+  ],
+  "savedRepeat": "off",
+  "savedShuffle": "false",
+  "sourcePageRequests": 6,
+  "temporaryDataBytesBeforeCleanup": 389852
+}
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-browser/after.json
+{
+  "actualBrowseTokens": [
+    "browse-root",
+    "browse-root",
+    "browse-next",
+    "browse-last",
+    "browse-root",
+    "browse-root",
+    "browse-next",
+    "browse-last"
+  ],
+  "actualSourceOffsets": null,
+  "completedPlaybackRequests": 4,
+  "savedContinuation": null,
+  "savedIndex": 21,
+  "savedOrder": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+  ],
+  "savedPosition": 0.212988,
+  "savedQueueIDs": [
+    "directory-1",
+    "directory-2",
+    "directory-3",
+    "directory-4",
+    "directory-5",
+    "directory-6",
+    "directory-7",
+    "directory-8",
+    "directory-9",
+    "directory-10",
+    "directory-11",
+    "directory-12",
+    "directory-13",
+    "directory-14",
+    "directory-15",
+    "directory-16",
+    "directory-17",
+    "directory-18",
+    "directory-19",
+    "directory-20",
+    "directory-21",
+    "directory-22"
+  ],
+  "savedRepeat": "off",
+  "savedShuffle": "false",
+  "sourcePageRequests": 6,
+  "temporaryDataBytesBeforeCleanup": 389959
+}
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-browser-first.log
+=== RUN   TestQueueActualOpaqueBrowserProbe
+    queue_browser_test.go:117: QUEUE_BROWSER_READY http://127.0.0.1:51477
+    queue_browser_test.go:146: owned queue probe stopped
+--- PASS: TestQueueActualOpaqueBrowserProbe (275.55s)
+PASS
+ok  	mygo-music/internal/nas	277.798s
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-browser.log
+=== RUN   TestQueueActualOpaqueBrowserProbe
+    queue_browser_test.go:117: QUEUE_BROWSER_READY http://127.0.0.1:53702
+    queue_browser_test.go:146: owned queue probe stopped
+--- PASS: TestQueueActualOpaqueBrowserProbe (152.81s)
+PASS
+ok  	mygo-music/internal/nas	154.345s
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/browse-pages-0.1.13-final-validation.json
+[
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-0.log",
+    "seconds": 0.183,
+    "sha256": "3cbf2878c5b6fe053e92f0af7956dece759739a9cbabf5f8ca36f7ce02865e84"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-queue.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-1.log",
+    "seconds": 0.257,
+    "sha256": "df61b855f4ac6e973ee20a356f66cf5d2ca4ea38d31d17801f906f0cbd76aa31"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-views.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-2.log",
+    "seconds": 0.198,
+    "sha256": "22a6f89440c1e69e03c7d5cc5a2bc461dc69d61bc71c3ede2519fea171a5bffd"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-3.log",
+    "seconds": 0.3,
+    "sha256": "8f11ca23cc0e3445dc6dd7b49d8bb501b3ff30d7d3b056c2881efad540939097"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-4.log",
+    "seconds": 0.272,
+    "sha256": "e0d519d224bfcbeb3dad1bba36b4872a80cc7b73d85ceb39b408985a4041e03e"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-5.log",
+    "seconds": 0.397,
+    "sha256": "7799902e0bf40cf408baa5b0a98222f3a1b9092ce4828d7dc00dc94c756e1f32"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-6.log",
+    "seconds": 0.177,
+    "sha256": "445e44594a64e5b391c1bcaf092eeb7185d19f6f9832b1899c9e4e156b5b4ed0"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-7.log",
+    "seconds": 0.187,
+    "sha256": "8faea010eff235009e94e2557e20b9a5e32f9a1f69aa85c4cbd7c21bcfadeb3f"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-8.log",
+    "seconds": 0.291,
+    "sha256": "756ff3c8d45129f0bf6f359366f66689e730dbfc4382c81ebdefb89d221e5aca"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-9.log",
+    "seconds": 0.187,
+    "sha256": "957591bd68dc17329160f1a2211c6559e48639e278a32639ee0547fcab2331ee"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-10.log",
+    "seconds": 0.189,
+    "sha256": "99d4937fdd4fb78243c00ee59f429fdefaeed10a2cba5ef3ce3f42059dbf237d"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-11.log",
+    "seconds": 0.176,
+    "sha256": "5a6b502158988e842a63a1136242113fcce0f35b15b672a1bf0f252dc99b5574"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-12.log",
+    "seconds": 0.175,
+    "sha256": "83e9d0c6d66532db20a55fab384b0d74cd8b7360ee3f05e346e5849738528ae0"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-13.log",
+    "seconds": 0.246,
+    "sha256": "6d8270af23593d3396aa9b2c3e37eb8719ee7d941920bd686434d4d6926084c9"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-14.log",
+    "seconds": 0.182,
+    "sha256": "ae9d600f2b90911dc2b30ed20b68b38f64a09a6eb8ed63826155ae2a420be63d"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-15.log",
+    "seconds": 0.185,
+    "sha256": "69ebe155ac5fc267290f7b60e3f4a961da4846e3a594bac5eb13f6a48f31dbee"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./internal/nas",
+      "-run",
+      "^(TestBrowse|TestCatalog)",
+      "-count=5",
+      "-v"
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-16.log",
+    "seconds": 5.751,
+    "sha256": "7795fa766cf66a2b35c8c3269af9218c981c6e382069b0c9589c07072f16a644"
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-17.log",
+    "seconds": 0.426,
+    "sha256": "895afec483130d3a53899aef770d5af4395547b0e73dae464cc483a056388a25"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-18.log",
+    "seconds": 8.013,
+    "sha256": "26cba62e634c9fab9a537fa050016251cf24ae9927db9cf12ecdf40c5518a558"
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "env": {},
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-19.log",
+    "seconds": 1.67,
+    "sha256": "d3573f03811d21dd97f6599b709f2f4e743d6937e64c4d545c4ab26aa55a457d"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-ldflags=-linkmode=external",
+      "./internal/nas",
+      "./internal/plugin",
+      "./internal/network"
+    ],
+    "env": {
+      "CGO_ENABLED": "1"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-20.log",
+    "seconds": 10.779,
+    "sha256": "d30bc78fbdcb42a0e96f72553933545991e4d2e4e9d7a81a612609abb9f1f466"
+  }
+]
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-focus-before.log
+(node:78395) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+BROWSE_FOCUS_RETAINED=false
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-focus-after.log
+(node:78422) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+BROWSE_FOCUS_RETAINED=true
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-view-first.log
+(node:77050) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-go-first.log
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.06s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.29s)
+PASS
+ok  	mygo-music/internal/nas	1.921s
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-artifacts-preview.txt
+磁盘可用 3.31 GiB。
+低于 15 GiB：只运行有预算的固定目录构建；不要新增大型下载或多套构建。
+占用 1.77 GiB /Users/xugenyin/file/MB/ios/.build
+占用 3.01 GiB /Users/xugenyin/file/MB/.build
+占用 0.19 GiB /Users/xugenyin/file/MB/build
+占用 0.42 GiB /Users/xugenyin/file/MB/android/app/build
+保留 /Users/xugenyin/file/MB/ios/.build：固定构建目录、SwiftPM 与历史验收/IPA
+保留 /Users/xugenyin/file/MB/ios/Review：交付截图与引用
+保留 /Users/xugenyin/file/MB/build：历史桌面/安卓交付归档
+保留 /Users/xugenyin/file/MB/android/app/build：Gradle 固定增量输出
+保留 /Users/xugenyin/file/MB/.build/mb-artifacts/failure：待排障证据
+保留 /Users/xugenyin/file/MB/.build/mb-artifacts/success/desktop/1795539072559896000-gem_eoqf：最近成功产物
+保留 /Users/xugenyin/file/MB/.build/mb-artifacts/success/ios-simulator-test/1795539114139467000-hzq5vp_m：最近成功产物
+保留 /Users/xugenyin/file/MB/.build/mb-artifacts/success/ios-simulator-test/1795533624056170000-drgsd2w1：已标记交付、回退或验收
+保留 /Users/xugenyin/file/MB/.build/mb-artifacts/success/ios-simulator-test/1795525984163752000-m40078ah：已标记交付、回退或验收
+没有可轮转的受管产物。
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-0.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-browse-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-browse-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-browse-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-browse-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-browse-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-1.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-browse-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79137) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-browse-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79138) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-browse-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79139) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-browse-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79140) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-browse-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79141) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-2.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-browse-views.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79142) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-browse-views.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79143) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-browse-views.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79144) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-browse-views.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79145) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-browse-views.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79146) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-3.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-resume-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79147) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-resume-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79148) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-resume-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79149) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-resume-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79150) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-resume-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79151) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-4.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-play-order.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79152) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-play-order.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79153) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-play-order.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79154) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-play-order.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79156) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-play-order.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79158) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-5.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79159) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79160) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79161) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79163) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79164) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-6.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-catalog-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-catalog-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-catalog-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-catalog-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-catalog-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-7.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-queue-pages-view.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79170) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-queue-pages-view.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79171) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-queue-pages-view.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79172) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-queue-pages-view.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79173) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-queue-pages-view.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79174) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-8.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-player.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79175) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-player.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79176) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-player.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79177) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-player.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79178) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-player.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79179) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-9.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-now.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:79180) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-now.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:79181) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-now.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:79182) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-now.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:79184) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-now.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:79185) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-10.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-song-menu.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:79186) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-song-menu.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:79187) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-song-menu.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:79188) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-song-menu.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:79189) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-song-menu.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:79190) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-11.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-clipboard.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:79191) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-clipboard.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:79192) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-clipboard.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:79193) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-clipboard.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:79194) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-clipboard.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:79195) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-12.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-shell.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-shell.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-shell.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-shell.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-shell.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-13.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-plugins.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79201) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-plugins.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79204) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-plugins.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79206) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-plugins.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79207) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-plugins.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79208) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-14.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-discovery.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79209) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-discovery.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79210) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-discovery.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79211) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-discovery.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79212) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-discovery.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:79213) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-15.log
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-remote.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:79214) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-remote.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:79215) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-remote.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:79216) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-remote.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:79218) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-remote.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:79219) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-16.log
+ROUND 1/1 COMMAND ["go", "test", "./internal/nas", "-run", "^(TestBrowse|TestCatalog)", "-count=5", "-v"] ENV {"CGO_ENABLED": "0"}
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.06s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.28s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:122: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.07s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:199: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.26s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:235: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.05s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.29s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:122: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.08s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:199: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.26s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:235: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.04s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.28s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:122: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.08s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:199: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.25s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:235: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.28s)
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.05s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.29s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:122: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.07s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:199: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.26s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:235: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.28s)
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.04s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.28s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:122: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.07s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:199: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.25s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:235: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+PASS
+ok  	mygo-music/internal/nas	5.344s
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-17.log
+ROUND 1/1 COMMAND ["npm", "run", "test:plugins"] ENV {}
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-18.log
+ROUND 1/1 COMMAND ["go", "test", "./..."] ENV {"CGO_ENABLED": "0"}
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/cenc	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	0.644s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	4.534s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-19.log
+ROUND 1/1 COMMAND ["go", "tool", "mygo", "vet", "."] ENV {}
+EXIT_STATUS=0
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/browse-pages-final-20.log
+ROUND 1/1 COMMAND ["go", "test", "-race", "-ldflags=-linkmode=external", "./internal/nas", "./internal/plugin", "./internal/network"] ENV {"CGO_ENABLED": "1"}
+ok  	mygo-music/internal/nas	6.532s
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/network	(cached)
+EXIT_STATUS=0
+
+Desktop reference: main97dfab5 internal/app/ui_browse.go browseContinuation uses exactly one nonempty section and unvisited MorePage; it consumes that MorePage. Home/multi-section more remain independent navigation; MoreBuiltin is never a continuation. appendBrowseSections merges all7item kinds and unique section identities. No new plugin/platform-specific API.
+Real initial coordinate tab.scroll([650,450],down,3) did not move inner main (scrollTop0); waiting for directory22 timed out. This is not claimed as a passed scroll. Corrected documented locator key: real More directory20 End moved main.scrollTop773 and IO requested next/last exactly. Before fix real focus became BODY; same Node view input BROWSE_FOCUS_RETAINED=false, after fix true; final real End retains More directory20 and Tab reaches Play directory21 without stealing focus from another page. First screenshots/JSON and exact before-source retained.
+Native code never opens page tokens as URLs. Opaque tokens/visited are private user metadata, only returned to same Source under existing account/code revision. Limits:4096UTF8bytes/token,2000visited entries,128KiB total; queue2000 unchanged, eight no-track pages bound. Validated unknown/mixed/cyclic/oversize descriptors400 with exact state bytes unchanged; guarded late Browse after sign-out409 no old items.
+Lookup corrections: main:internal/app/catalog_navigation.go and main:internal/app/ui_browse_test.go do not exist (git fatal path errors); actual ui_browse.go/catalog_playback.go/playlist_resume.go were read. Pipeline outer commands returned0 because head/gitrevparse were last; failing git substatus not separately captured. First Now Node test emitted SyntaxError missing browseTracks export because its unknown-module synthetic fallback only exported editDiscovery, not because actual module lacked export. Added three unused Browse bindings to that narrow Now/menu harness, no assertions removed; new real Browse modules separately tested and actual IAB covered. Node substatus was not separately captured in the original semicolon shell; final shell Go test exit0.
+Source-only013, not frozen native package/deployment. Current project object remains /Users/xugenyin/file/MB branch nas. Real account DATA, original18796, production/NAS environment and other source branches never accessed this iteration. Both exact owned fixture data roots removed and listeners absent. No system clipboard/platform entitlement/all4native-device claims.

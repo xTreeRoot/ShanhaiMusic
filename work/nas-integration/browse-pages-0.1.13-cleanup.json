@@ -1,0 +1,16 @@
+[
+  {
+    "dataRoot": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe1501999809/001",
+    "logicalBytesRemoved": 389852,
+    "rootAbsent": true,
+    "listenerAbsent": true,
+    "port": 51477
+  },
+  {
+    "dataRoot": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe669921465/001",
+    "logicalBytesRemoved": 389959,
+    "rootAbsent": true,
+    "listenerAbsent": true,
+    "port": 53702
+  }
+]
