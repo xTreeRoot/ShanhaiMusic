@@ -54,5 +54,8 @@
     "DIFF_FILE.patch": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
     "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
     "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
-  }
+  },
+  "sourceCommit": "8a725a0889906ee2047bbf455a699dc21372566e",
+  "sourcePushVerified": true,
+  "publicationReport": "/Users/xugenyin/file/MB/work/nas-integration/PUBLICATION-0.1.5.json"
 }
