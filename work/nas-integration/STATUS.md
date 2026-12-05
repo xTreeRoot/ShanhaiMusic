@@ -1,3 +1,13 @@
+# 0.1.15来源启动恢复与历史起点（源码候选）
+
+- 对照main97dfab5实际settings.Source/app.activate：现有state.settings.source记住所选可用来源，重新打开进入该来源默认页，不再总回本地空库；停用/移除安全回退。没有保存完整详情URL、grant或账号。
+- 来源偏好请求串行且小请求keepalive，旧失败不盖新选择；不覆写播放队列/位置/其他设置。历史从真实恢复页起算，避免第一次返回跳到没访问过的本地页。即时强杀/多窗口最终写入不承诺无损。
+- 实际Codex opaque Go/ZIP/JS：选自有来源→资源库→整页重载仍选自有来源并回其默认首页；切本地→返回准确回恢复起点，前进可用。实际媒体请求0/队列0，console=[]。现有认证settingsAPI持久化、Server.Close/New及跨用户隔离5轮通过。29组全过，23前端组各5轮，完整Go/插件/vet/race和8真实ZIP5轮保持。
+- 附件新证据分开：真实DOM点击确实GET200送达62字节；缓存已有有界预览为opaque-origin blob后仍等不到保存事件。最终落盘仍未证，不把服务成功当浏览器成功；原超时和旧已停父页poll错误保留。没有放宽sandbox/新API/系统设置。
+- 同四角色RESTORED_SOURCE=local→owned→rollbacklocal→reapplyowned；原hash恢复、累计补丁精确重建。3自有probe均停/端口关闭/临时DATA已清，真人18796/生产/环境未访问；015仍未封包。下一步补桌面可打开而Web尚无的PDF/EPUB安全阅读替代，不添加教程/说明横幅。清单DELIVERY-0.1.15-source-selection.json。
+
+---
+
 # 0.1.15非音视频资源文件（源码候选，附件落盘未验完）
 
 - 后台复用ResourceAction inspect/ResourcePreviewPath；仅收source/id/index，不收浏览器路径/URL。完整普通文件限当前用户插件下载根，OpenRoot防符号链接交换越界。每次读取核来源启用和账号/代码代际，HEAD/Range保留，停用/重启撤销。

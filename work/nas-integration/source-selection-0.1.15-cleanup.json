@@ -1,0 +1,30 @@
+{
+  "ownedProbes": [
+    {
+      "root": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe874523723/001",
+      "pid": 96280,
+      "port": 54567,
+      "portClosed": true,
+      "rootRemoved": true,
+      "logicalBytesRemoved": 1052883
+    },
+    {
+      "root": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe2055952952/001",
+      "pid": 96449,
+      "port": 55308,
+      "portClosed": true,
+      "rootRemoved": true,
+      "logicalBytesRemoved": 1053076
+    },
+    {
+      "root": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe83675226/001",
+      "pid": 96859,
+      "port": 56910,
+      "portClosed": true,
+      "rootRemoved": true,
+      "logicalBytesRemoved": 1053084
+    }
+  ],
+  "logicalBytesRemoved": 3159043,
+  "realNASDATARootAndForwardUntouched": true
+}

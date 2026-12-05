@@ -1,0 +1,23 @@
+{
+  "scope": "actual opaqueIAB text preview with bounded authorized blob reused for save; no other application",
+  "previewSaveHrefBlob": true,
+  "previewTextLiteral": true,
+  "downloadEvent": "Timed out after 8000ms waiting for download.",
+  "backend": {
+    "completed": 0,
+    "mediaRequests": [
+      {
+        "attachment": true,
+        "bytesWritten": 62,
+        "contentType": "text/plain; charset=utf-8",
+        "copySucceeded": true,
+        "method": "GET",
+        "status": 200
+      }
+    ],
+    "pages": 0,
+    "position": 0
+  },
+  "nativeFinalSaveProven": false,
+  "consoleBoundary": "dev logs included old54567 parent status polling TypeError after that owned server was stopped; do not report entire tab history console=[]"
+}

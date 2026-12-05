@@ -1,0 +1,21 @@
+{
+  "scope": "same owned opaqueIAB source probe, actual DOM mouse click not preview fetch",
+  "eventResult": "Timed out after 8000ms waiting for download.",
+  "backend": {
+    "completed": 0,
+    "mediaRequests": [
+      {
+        "attachment": true,
+        "bytesWritten": 62,
+        "contentType": "text/plain; charset=utf-8",
+        "copySucceeded": true,
+        "method": "GET",
+        "status": 200
+      }
+    ],
+    "pages": 0,
+    "position": 0
+  },
+  "responseBytesDelivered": 62,
+  "nativeFileSaveNotYetProven": true
+}

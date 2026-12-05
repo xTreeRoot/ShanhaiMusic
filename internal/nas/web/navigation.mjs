@@ -40,3 +40,20 @@ export const availableRoute = (route, sources) => {
   const fallback = sources.find(item => item.info.id === "local");
   return {...(independent ? route : sourceDefaultRoute(fallback)), source: "local"};
 };
+
+/** 与桌面 settings.Source 一致：重启恢复可用来源及其默认页，不恢复上次详情或自动播放。 */
+export const initialSource = (sources, settings = {}) =>
+  sources.find(item => item.enabled !== false && item.info.id === settings?.source) ||
+  sources.find(item => item.enabled !== false && item.info.id === 'local') ||
+  sources.find(item => item.enabled !== false);
+
+/** 来源偏好按选择顺序保存，旧请求失败不能盖住后来的成功选择。 */
+export const createSourceSelection = ({write,onError}) => {
+  let tail=Promise.resolve(),generation=0;
+  return source => {
+    const epoch=++generation;
+    tail=tail.catch(()=>{}).then(()=>write(source));
+    void tail.catch(error=>{if(epoch===generation)onError(error);});
+    return tail;
+  };
+};

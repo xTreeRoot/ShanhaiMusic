@@ -1,0 +1,21 @@
+{
+  "version": "0.1.15-source",
+  "scope": "actual compiled Go source/real authored ZIP and JS, Codex opaque iframe; not frozen015 or external platform",
+  "actions": [
+    "local -> authored resource-files source -> resource library -> whole page reload",
+    "whole reload selected source remains authored resource-files, opens its default discovery/home page as desktop does",
+    "switch to local -> Back returns to actual restored authored source, Forward enabled"
+  ],
+  "selectedSourceAfterWholeReload": "resource-files",
+  "selectedSourceAfterBack": "resource-files",
+  "console": [],
+  "backendStatus": {
+    "completed": 0,
+    "mediaRequests": null,
+    "pages": 0,
+    "position": 0,
+    "source": "resource-files"
+  },
+  "actualMediaPlaybackRequested": false,
+  "productionOrNASRealDATAAccessed": false
+}

@@ -2,8 +2,8 @@
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
   "version": "0.1.15-source-candidate",
-  "LAST_CONFIRMED_RESULT": "014frozen122inputs/29static and real maintainedBT resource UI+arm64processrestart accepted, realaccountstorage unchanged;source607fcc9 pushed.015source now implements generic completed local-resource attachment and bounded text/raster preview;28regressiongroups passed;actualopaqueIABtext/PNGdecode/HTMLnoactivepreview console[].Two nativeattachmentdownload event timeouts+no observedDownloadfile retained,finalbrowser-save NOT proven.015notfrozen/deployed.Originalfourroles false->true->rollbackfalse->reapplytrue byteexact,fullnativepatch reconstruct passed.Own015tempDATA1053076Bremoved/51747closed.Real18796DATA/root/forward untouched.014/013/012/8pluginbundle retained.",
-  "NEXT_EXECUTABLE_ACTION": "Resolve unproven final browser resource attachment save using existing owned synthetic probe and observed actual requests/download controls; preserve two IAB timeout evidence and opaque sandbox, no other-app ComputerUse. Do not refreeze014 or claim015 native acceptance. Then budget/reuse native runtime for015 freezing only after required behavior passes. Continue remaining desktop parity without asking user or touching NAS environment/production/realaccountDATA.",
+  "LAST_CONFIRMED_RESULT": "015source: last-source restore now matches desktopmain97dfab5 settings.Source.29groups allpass,actualopaqueGoZIPJS chooseowned->resource->wholeReloadsameowneddefaultHome and local->Backsameowned;no media/queue0console[].ExistingsettingsAPI userisolation/ServerCloseNew5rounds.Previewboundedblob reusedforSave,actual directattachmentGET200delivered62BbutnativeIABdownload events stilltime outforHTTPandblob,finalsaveunproven/notblameduniversalbrowser.Source-only015,no frozen/deploy.Originalfourroles RESTORED_SOURCE local->owned->rollbacklocal->reapplyowned,exacthash/cumulativepatch.3ownprobeDATAremoved/portsclosed,no real18796/production/environment access.014/013/012/8plugins retained.",
+  "NEXT_EXECUTABLE_ACTION": "Implement browser-safe PDF reading as desktop OS OpenPath alternative on existing source/id/index authorized resource-file transport: first inspect reusable official PDF viewer package/API/license and budget <=40MiB dependency files, no native-runtime/SDK downloads. Use own PDF fixtures with real opaque IAB page render/next-page/zoom/cancel and existing bounds/isolation; keep attachment final-save timeout unproven separately. Then EPUB/HEIC alternatives and remaining full desktop parity;015 remains unfrozen until scoped behavior accepted, never overwrite014 or touch NAS environment/production/realaccountDATA.",
   "INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",
@@ -73,7 +73,11 @@
     "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.14-source.json",
     "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.14.json",
     "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.15-source.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/resource-files-0.1.15-browser-first.json"
+    "/Users/xugenyin/file/MB/work/nas-integration/resource-files-0.1.15-browser-first.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.15-source-selection.json",
+    "/Users/xugenyin/file/MB/internal/nas/resource_file.go",
+    "/Users/xugenyin/file/MB/internal/nas/web/resource-file.mjs",
+    "/Users/xugenyin/file/MB/nas/README.md"
   ],
   "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
   "ROLE_PATHS": {

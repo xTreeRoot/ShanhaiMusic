@@ -24,10 +24,10 @@ export const openResourceFile = async (ctx,epoch,source,id,index) => {
    if(!current())return;
    const blob=new Blob(chunks,{type:response.headers.get('content-type')||'application/octet-stream'});
    if(objectURL){URL.revokeObjectURL(objectURL);objectURL=undefined;}
-   if(file.preview==='text'){const text=await blob.text();if(current())content.append(el('pre','',text));}
+   if(file.preview==='text'){const text=await blob.text();if(!current())return;content.append(el('pre','',text));objectURL=URL.createObjectURL(blob);save.href=objectURL;}
    else {
     if(!['image/png','image/jpeg','image/gif','image/webp'].includes(blob.type))throw Error('不支持预览此文件类型');
-    objectURL=URL.createObjectURL(blob);const image=el('img');image.alt=file.name;image.src=objectURL;
+    objectURL=URL.createObjectURL(blob);save.href=objectURL;const image=el('img');image.alt=file.name;image.src=objectURL;
     image.addEventListener('error',()=>{if(current())content.replaceChildren(el('div','error','图片无法解码'));});content.append(image);
    }
   }catch(error){if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}

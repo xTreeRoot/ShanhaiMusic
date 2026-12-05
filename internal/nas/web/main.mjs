@@ -12,7 +12,7 @@ import {
 import { createHistory } from "./history.mjs";
 import { createSuggestions } from "./suggestions.mjs";
 import { icon } from "./icons.mjs";
-import { sourceNavigation, sourceDefaultRoute, availableRoute } from "./navigation.mjs";
+import { sourceNavigation, sourceDefaultRoute, availableRoute, initialSource, createSourceSelection } from "./navigation.mjs";
 import { createPlayer } from "./player.mjs";
 import { createViews } from "./views.mjs";
 import { pluginView, communityView, settingsView } from "./plugins.mjs";
@@ -32,6 +32,10 @@ document
   .addEventListener("click", () => document.querySelector("#modal").close());
 const sourceInfo = () =>
   ctx.boot.sources.find((item) => item.info.id === ctx.source);
+const rememberSource = createSourceSelection({
+  write: source => stateApi({operation:'settings',settings:{source}},{keepalive:true}),
+  onError: error => toast('信息源选择未保存：'+error.message),
+});
 const navigation = () => {
   const nav = document.querySelector("#navigation");
   nav.replaceChildren();
@@ -86,6 +90,7 @@ const refreshPlaylists = async () => {
 };
 const refresh = async () => {
   const boot = await requestApi("bootstrap");
+  if(!ctx.boot)ctx.source=initialSource(boot.sources,boot.state.settings)?.info.id||'local';
   ctx.boot = boot;
   ctx.state = boot.state;
   ctx.player?.refreshSources();
@@ -115,6 +120,7 @@ const render = async (route = ctx.route, push = true) => {
   const sourceChanged = route.source !== ctx.source;
   ctx.source = route.source;
   ctx.route = route;
+  if(sourceChanged){ctx.state.settings.source=ctx.source;void rememberSource(ctx.source);}
   if (route.method === "search") ctx.searches.set(ctx.source, route);
   if (route.method === "search" || sourceChanged) document.querySelector("#query").value = route.query || "";
   document.querySelector("#source").value = ctx.source;
@@ -221,7 +227,9 @@ document.addEventListener("keydown", (event) => {
 try {
   await refresh();
   ctx.player = createPlayer(ctx);
-  await render({ ...sourceDefaultRoute(sourceInfo()), source: ctx.source }, false);
+  const initial={ ...sourceDefaultRoute(sourceInfo()), source: ctx.source };
+  ctx.history=createHistory(initial);
+  await render(initial, false);
   await Promise.resolve(ctx.player.restore()).catch((error) => toast("播放位置未恢复：" + error.message));
 } catch (error) {
   view.replaceChildren(el("div", "empty", error.message));

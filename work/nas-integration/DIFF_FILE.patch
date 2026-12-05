@@ -15201,10 +15201,10 @@ index 2eeeed0..403ba0c 100644
  }
 diff --git a/internal/nas/queue_browser_test.go b/internal/nas/queue_browser_test.go
 new file mode 100644
-index 0000000..e79f4da
+index 0000000..a05f586
 --- /dev/null
 +++ b/internal/nas/queue_browser_test.go
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,218 @@
 +package nas
 +
 +import (
@@ -15217,6 +15217,7 @@ index 0000000..e79f4da
 +	"net/http/httptest"
 +	"os"
 +	"path/filepath"
++	"strings"
 +	"sync"
 +	"sync/atomic"
 +	"testing"
@@ -15283,11 +15284,15 @@ index 0000000..e79f4da
 +	var writesMu sync.Mutex
 +	writes := []map[string]any{}
 +	resourceCalls := []map[string]any{}
++	mediaRequests := []map[string]any{}
 +	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 +		if r.URL.Path == "/probe/status" {
 +			u, _ := s.user("queue-browser")
 +			state := u.snapshot()
-+			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load(), "position": state.Position})
++			writesMu.Lock()
++			requests := append([]map[string]any(nil), mediaRequests...)
++			writesMu.Unlock()
++			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load(), "position": state.Position, "source": state.Settings["source"], "mediaRequests": requests})
 +			return
 +		}
 +		if r.URL.Path == "/probe/after" {
@@ -15348,7 +15353,13 @@ index 0000000..e79f4da
 +		prefix := "http://" + r.Host + "/apps/shanhai/"
 +		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data: blob:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host)
 +		w.WriteHeader(recorder.Code)
-+		_, _ = io.Copy(w, recorder.Body)
++		written, copyError := io.Copy(w, recorder.Body)
++		if resourceFileMode && strings.HasPrefix(r.URL.Path, "/apps/shanhai/media/") {
++			entry := map[string]any{"method": r.Method, "status": recorder.Code, "attachment": strings.HasPrefix(recorder.Header().Get("Content-Disposition"), "attachment"), "contentType": recorder.Header().Get("Content-Type"), "bytesWritten": written, "copySucceeded": copyError == nil}
++			writesMu.Lock()
++			mediaRequests = append(mediaRequests, entry)
++			writesMu.Unlock()
++		}
 +		if r.URL.Path == "/apps/shanhai/api/play" {
 +			completed.Add(1)
 +		}
@@ -15397,8 +15408,10 @@ index 0000000..e79f4da
 +				_ = json.Unmarshal(offsets, &storage)
 +				writesMu.Lock()
 +				recorded := append([]map[string]any(nil), writes...)
++				resourceRecorded := append([]map[string]any(nil), resourceCalls...)
++				mediaRecorded := append([]map[string]any(nil), mediaRequests...)
 +				writesMu.Unlock()
-+				result, _ := json.MarshalIndent(map[string]any{"resourceCalls": resourceCalls, "stateWrites": recorded, "completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
++				result, _ := json.MarshalIndent(map[string]any{"mediaRequests": mediaRecorded, "resourceCalls": resourceRecorded, "stateWrites": recorded, "completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
 +				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
 +					t.Fatal(err)
 +				}
@@ -16927,6 +16940,50 @@ index f3c60a2..fa28e7a 100644
  	if err != nil {
  		s.sourceError(w, err)
  		return
+diff --git a/internal/nas/source_selection_test.go b/internal/nas/source_selection_test.go
+new file mode 100644
+index 0000000..6cd2328
+--- /dev/null
++++ b/internal/nas/source_selection_test.go
+@@ -0,0 +1,38 @@
++package nas
++
++import (
++	"encoding/json"
++	"reflect"
++	"testing"
++)
++
++func TestSourceSelectionExistingSettingsPersistenceAndUserIsolation(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	installResourceFixture(t, s, "alice")
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "settings", "settings": map[string]string{"theme": "dark"}}))
++	u, _ := s.user("alice")
++	before := u.snapshot()
++	result := unpack[map[string]any](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "settings", "settings": map[string]string{"source": "resource-owned"}}))
++	if result["settings"].(map[string]any)["source"] != "resource-owned" {
++		t.Fatal(result)
++	}
++	after := u.snapshot()
++	if !reflect.DeepEqual(before.Queue, after.Queue) || before.Position != after.Position || !reflect.DeepEqual(before.SourceContexts, after.SourceContexts) || after.Settings["theme"] != "dark" {
++		t.Fatal("source preference changed playback/account generation or unrelated setting")
++	}
++	bob := unpack[map[string]any](t, request(t, s, "bob", "GET", "api/bootstrap", nil))
++	if bob["state"].(map[string]any)["settings"].(map[string]any)["source"] != nil {
++		t.Fatal("another subject inherited selection")
++	}
++	rawBefore, _ := json.Marshal(after.Settings)
++	s.Close()
++	s = testServer(t, dir)
++	boot := unpack[map[string]any](t, request(t, s, "alice", "GET", "api/bootstrap", nil))
++	state := boot["state"].(map[string]any)
++	rawAfter, _ := json.Marshal(state["settings"])
++	if string(rawBefore) != string(rawAfter) {
++		t.Fatal("settings not restored", string(rawBefore), string(rawAfter))
++	}
++	t.Log("existing authenticated settings API persists source and theme across Server.Close/New, preserves queue/position/sourceContexts, and isolates another subject")
++}
 diff --git a/internal/nas/state.go b/internal/nas/state.go
 index 966a5e5..20cf7a9 100644
 --- a/internal/nas/state.go
@@ -18643,7 +18700,7 @@ index 7d7ff41..edc7a25 100644
    </body>
  </html>
 diff --git a/internal/nas/web/main.mjs b/internal/nas/web/main.mjs
-index 51faf57..4a8c73d 100644
+index 51faf57..4536354 100644
 --- a/internal/nas/web/main.mjs
 +++ b/internal/nas/web/main.mjs
 @@ -9,7 +9,10 @@ import {
@@ -18654,7 +18711,7 @@ index 51faf57..4a8c73d 100644
 +import { createHistory } from "./history.mjs";
 +import { createSuggestions } from "./suggestions.mjs";
 +import { icon } from "./icons.mjs";
-+import { sourceNavigation, sourceDefaultRoute, availableRoute } from "./navigation.mjs";
++import { sourceNavigation, sourceDefaultRoute, availableRoute, initialSource, createSourceSelection } from "./navigation.mjs";
  import { createPlayer } from "./player.mjs";
  import { createViews } from "./views.mjs";
  import { pluginView, communityView, settingsView } from "./plugins.mjs";
@@ -18670,7 +18727,15 @@ index 51faf57..4a8c73d 100644
  };
  const view = document.querySelector("#view");
  document
-@@ -32,14 +36,59 @@ const navigation = () => {
+@@ -28,18 +32,68 @@ document
+   .addEventListener("click", () => document.querySelector("#modal").close());
+ const sourceInfo = () =>
+   ctx.boot.sources.find((item) => item.info.id === ctx.source);
++const rememberSource = createSourceSelection({
++  write: source => stateApi({operation:'settings',settings:{source}},{keepalive:true}),
++  onError: error => toast('信息源选择未保存：'+error.message),
++});
+ const navigation = () => {
    const nav = document.querySelector("#navigation");
    nav.replaceChildren();
    for (const item of sourceNavigation(sourceInfo())) {
@@ -18683,7 +18748,7 @@ index 51faf57..4a8c73d 100644
 +    entry.append(icon(item.key), el("span", "", item.title));
 +    entry.setAttribute("aria-current", active ? "page" : "false");
 +    nav.append(entry);
-   }
++  }
 +  const lastSearch = ctx.searches.get(ctx.source);
 +  if (lastSearch) {
 +    const entry = button("", () => navigate(lastSearch), ctx.route.method === "search" ? "active" : "");
@@ -18697,7 +18762,7 @@ index 51faf57..4a8c73d 100644
 +    tab.setAttribute("role", "tab");
 +    tab.setAttribute("aria-selected", String(ctx.source === item.info.id));
 +    tabs.append(tab);
-+  }
+   }
 +  document.querySelector("#back").disabled = !ctx.history.canBack;
 +  document.querySelector("#forward").disabled = !ctx.history.canForward;
 +  for (const [id, active] of [["open-plugins", ["plugins", "community"].includes(ctx.route.view)], ["open-settings", ctx.route.view === "settings"]]) document.querySelector("#" + id).classList.toggle("active", active);
@@ -18726,13 +18791,14 @@ index 51faf57..4a8c73d 100644
  };
  const refresh = async () => {
    const boot = await requestApi("bootstrap");
++  if(!ctx.boot)ctx.source=initialSource(boot.sources,boot.state.settings)?.info.id||'local';
    ctx.boot = boot;
    ctx.state = boot.state;
 +  ctx.player?.refreshSources();
    const source = document.querySelector("#source");
    source.replaceChildren();
    for (const item of boot.sources) {
-@@ -55,14 +104,24 @@ const refresh = async () => {
+@@ -55,14 +109,25 @@ const refresh = async () => {
    document.querySelector("#query").disabled=!searchable;
    document.querySelector("#search-kind").disabled=!searchable;
    document.querySelector("#search-form button").disabled=!searchable;
@@ -18749,6 +18815,7 @@ index 51faf57..4a8c73d 100644
 +  const sourceChanged = route.source !== ctx.source;
 +  ctx.source = route.source;
    ctx.route = route;
++  if(sourceChanged){ctx.state.settings.source=ctx.source;void rememberSource(ctx.source);}
 +  if (route.method === "search") ctx.searches.set(ctx.source, route);
 +  if (route.method === "search" || sourceChanged) document.querySelector("#query").value = route.query || "";
 +  document.querySelector("#source").value = ctx.source;
@@ -18759,7 +18826,7 @@ index 51faf57..4a8c73d 100644
    view.replaceChildren(el("div", "empty", "正在读取…"));
    const next = el("div");
    try {
-@@ -86,40 +145,83 @@ const render = async (route = ctx.route, push = true) => {
+@@ -86,40 +151,85 @@ const render = async (route = ctx.route, push = true) => {
  events.addEventListener("navigate", (event) => {
    void render(event.detail).catch((error) => toast(error.message));
  });
@@ -18784,18 +18851,18 @@ index 51faf57..4a8c73d 100644
 +document.querySelector("#source").addEventListener("change", (event) => {
 +  const item = ctx.boot.sources.find(item => item.info.id === event.target.value);
 +  navigate({ ...sourceDefaultRoute(item), source: item.info.id });
-+});
-+document.querySelector("#sidebar-toggle").addEventListener("click", () => {
-+  const open = document.body.classList.toggle("sidebar-open");
-+  document.querySelector("#sidebar-toggle").setAttribute("aria-expanded", String(open));
  });
 -document.querySelector("#back").addEventListener("click", () => {
 -  const previous = ctx.stack.pop();
 -  if (previous) void render(previous, false);
++document.querySelector("#sidebar-toggle").addEventListener("click", () => {
++  const open = document.body.classList.toggle("sidebar-open");
++  document.querySelector("#sidebar-toggle").setAttribute("aria-expanded", String(open));
+ });
 +document.querySelector("#sidebar-scrim").addEventListener("click", () => {
 +  document.body.classList.remove("sidebar-open");
 +  document.querySelector("#sidebar-toggle").setAttribute("aria-expanded", "false");
- });
++});
 +document.querySelector("#open-plugins").addEventListener("click", () => navigate({ view: "plugins" }));
 +document.querySelector("#open-settings").addEventListener("click", () => navigate({ view: "settings" }));
 +document.querySelector("#back").addEventListener("click", () => { if (ctx.history.canBack) void render(ctx.history.back(), false); });
@@ -18856,7 +18923,9 @@ index 51faf57..4a8c73d 100644
    await refresh();
    ctx.player = createPlayer(ctx);
 -  await render({ view: "discover" }, false);
-+  await render({ ...sourceDefaultRoute(sourceInfo()), source: ctx.source }, false);
++  const initial={ ...sourceDefaultRoute(sourceInfo()), source: ctx.source };
++  ctx.history=createHistory(initial);
++  await render(initial, false);
    await Promise.resolve(ctx.player.restore()).catch((error) => toast("播放位置未恢复：" + error.message));
  } catch (error) {
    view.replaceChildren(el("div", "empty", error.message));
@@ -18886,7 +18955,7 @@ index 0000000..ed80457
 + return{destroy(){disposed=true;element.removeEventListener('error',failed);if(engine?.destroy)engine.destroy();else engine?.reset?.();},subtitleTracks(){return engine?.subtitleTracks||[];},selectSubtitle(index){if(engine&&'subtitleTrack'in engine)engine.subtitleTrack=index;else if(engine?.setTextTrack)engine.setTextTrack(index);}};
 +};
 diff --git a/internal/nas/web/navigation.mjs b/internal/nas/web/navigation.mjs
-index d329e04..1a9b7a3 100644
+index d329e04..f5e3b1f 100644
 --- a/internal/nas/web/navigation.mjs
 +++ b/internal/nas/web/navigation.mjs
 @@ -1,4 +1,4 @@
@@ -18905,7 +18974,7 @@ index d329e04..1a9b7a3 100644
    return entries;
  };
  
-@@ -31,5 +30,13 @@ export const sourceNavigation = (source) => {
+@@ -31,5 +30,30 @@ export const sourceNavigation = (source) => {
  export const sourceDefaultRoute = (source) => {
    if (source?.can.includes("home")) return { view: "discover" };
    const entries=sourceNavigation(source);
@@ -18919,6 +18988,23 @@ index d329e04..1a9b7a3 100644
 +  const independent = ["plugins", "community", "settings", "library", "now"].includes(route.view) || route.method === "fusion";
 +  const fallback = sources.find(item => item.info.id === "local");
 +  return {...(independent ? route : sourceDefaultRoute(fallback)), source: "local"};
++};
++
++/** 与桌面 settings.Source 一致：重启恢复可用来源及其默认页，不恢复上次详情或自动播放。 */
++export const initialSource = (sources, settings = {}) =>
++  sources.find(item => item.enabled !== false && item.info.id === settings?.source) ||
++  sources.find(item => item.enabled !== false && item.info.id === 'local') ||
++  sources.find(item => item.enabled !== false);
++
++/** 来源偏好按选择顺序保存，旧请求失败不能盖住后来的成功选择。 */
++export const createSourceSelection = ({write,onError}) => {
++  let tail=Promise.resolve(),generation=0;
++  return source => {
++    const epoch=++generation;
++    tail=tail.catch(()=>{}).then(()=>write(source));
++    void tail.catch(error=>{if(epoch===generation)onError(error);});
++    return tail;
++  };
  };
 diff --git a/internal/nas/web/play-order.mjs b/internal/nas/web/play-order.mjs
 new file mode 100644
@@ -19959,7 +20045,7 @@ index 0000000..ab43c40
 +};
 diff --git a/internal/nas/web/resource-file.mjs b/internal/nas/web/resource-file.mjs
 new file mode 100644
-index 0000000..d12aae9
+index 0000000..2e15d34
 --- /dev/null
 +++ b/internal/nas/web/resource-file.mjs
 @@ -0,0 +1,40 @@
@@ -19989,10 +20075,10 @@ index 0000000..d12aae9
 +   if(!current())return;
 +   const blob=new Blob(chunks,{type:response.headers.get('content-type')||'application/octet-stream'});
 +   if(objectURL){URL.revokeObjectURL(objectURL);objectURL=undefined;}
-+   if(file.preview==='text'){const text=await blob.text();if(current())content.append(el('pre','',text));}
++   if(file.preview==='text'){const text=await blob.text();if(!current())return;content.append(el('pre','',text));objectURL=URL.createObjectURL(blob);save.href=objectURL;}
 +   else {
 +    if(!['image/png','image/jpeg','image/gif','image/webp'].includes(blob.type))throw Error('不支持预览此文件类型');
-+    objectURL=URL.createObjectURL(blob);const image=el('img');image.alt=file.name;image.src=objectURL;
++    objectURL=URL.createObjectURL(blob);save.href=objectURL;const image=el('img');image.alt=file.name;image.src=objectURL;
 +    image.addEventListener('error',()=>{if(current())content.replaceChildren(el('div','error','图片无法解码'));});content.append(image);
 +   }
 +  }catch(error){if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}
@@ -23288,7 +23374,7 @@ index 0000000..05204e3
 +	}
 +}
 diff --git a/nas/README.md b/nas/README.md
-index 4ac57f0..dd60f4d 100644
+index 4ac57f0..c95cc8f 100644
 --- a/nas/README.md
 +++ b/nas/README.md
 @@ -33,13 +33,13 @@ bin/shanhai-nas --listen 127.0.0.1:18790 --base-path /apps/shanhai/ \
@@ -23307,7 +23393,7 @@ index 4ac57f0..dd60f4d 100644
  
  ## 复验入口
  
-@@ -52,3 +52,17 @@ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作
+@@ -52,3 +52,23 @@ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作
  ### 首页栏目
  
  插件中心和来源首页的“首页栏目”复用桌面 `internal/discoveryprefs` 文档/存储与差异编辑机制。独立栏目只读取清单声明，不先执行来源首页；关闭的独立入口不调用、不向浏览器返回封面地址。栏目顺序、显隐保存在用户独立 discovery-preferences，不属于插件代码，升级/重启/移除重装保留。保存明确配置后，插件新加的栏目默认关闭，用户恢复默认或明确开启后才调用。旧插件未声明独立栏目时，来源首页作为一个整体加载，不能承诺拆开其内部请求。
@@ -23325,6 +23411,12 @@ index 4ac57f0..dd60f4d 100644
 +附件保留 GET、HEAD、Range，不将文件内容整份读入网页内存。文本可预览最多 1 MiB，PNG/JPEG/GIF/WebP 最多 16 MiB；文本只写入文本节点、位图用可撤销 blob。HTML、SVG、PDF、EPUB 等只提供附件，不作为应用文档执行。关闭/替换预览时取消读取并释放 blob，迟到结果不打开旧页面。
 +
 +当前实际 IAB 文本显示、1×1 PNG 解码和 HTML 无预览入口已验证；附件 HTTP 字节/Range/权限测试已过，但 IAB 的附件点击与下载事件均超时，尚未证明浏览器最终保存落盘。此项不算完整验收；0.1.14 冻结包及生产不改。
++
++### 信息源启动恢复（0.1.15 源码候选）
++
++按桌面 `settings.Source` / `app.activate` 的语义，把用户选择保存在现有私有 `state.settings.source`。重新打开进入该可用来源的默认页；不恢复上次详情、不额外启动播放，也不把账号或 grant 存在浏览器存储中。停用/移除来源回退本地。来源偏好请求串行、有界小请求使用 keepalive；失败保留当前界面并提示，旧失败不盖住较新的选择。即时强杀和多窗口最终写入仍不承诺完全无损。
++
++整页重载的导航历史从实际恢复页起算，避免第一次“返回”跳到并未访问过的本地页。实际 Codex opaque iframe、Go/ZIP/JS 测试已验证；015 仍未封包。附件 HTTP 已观察到 200/62 字节实际送达，bounded blob 下载同样未得到 IAB 保存事件；不能据此断言所有浏览器都失败，也不能宣称最终落盘通过。
 diff --git a/nas/app.json b/nas/app.json
 index c828553..7beea45 100644
 --- a/nas/app.json
@@ -24091,7 +24183,7 @@ index 0000000..783b0e2
 +}finally{player.dispose();}
 diff --git a/scripts/test-nas-resource-file.mjs b/scripts/test-nas-resource-file.mjs
 new file mode 100644
-index 0000000..82153ff
+index 0000000..933694c
 --- /dev/null
 +++ b/scripts/test-nas-resource-file.mjs
 @@ -0,0 +1,27 @@
@@ -24112,10 +24204,10 @@ index 0000000..82153ff
 +await m.link(()=>new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}));await m.evaluate();
 +const flat=n=>[n,...n.children.flatMap(flat)],find=text=>flat(modal).find(n=>n.textContent===text),last=()=>flat(modal).at(-1);
 +const reset=()=>{modal=null;reply={url:'./media/local-file',name:'说明.txt',size:20,preview:'text'};fetchCalls=[];fetcher=async()=>new Response('<script>unsafe</script>',{headers:{'Content-Type':'text/plain; charset=utf-8'}});};
-+reset();let ctx={epoch:1};await m.namespace.openResourceFile(ctx,1,'owned','resource',7);assert.equal(request.route,'resource-file');assert.deepEqual(JSON.parse(JSON.stringify(request.input)),{source:'owned',id:'resource',index:7});assert.equal(find('保存文件').href,'./media/local-file');assert.equal(find('保存文件').download,'说明.txt');await find('预览').click();assert.equal(last().tag,'pre');assert.equal(last().textContent,'<script>unsafe</script>');assert.equal(fetchCalls[0][0].href,'http://localhost/apps/shanhai/_session/scoped/media/local-file');end();
++reset();let ctx={epoch:1};await m.namespace.openResourceFile(ctx,1,'owned','resource',7);assert.equal(request.route,'resource-file');assert.deepEqual(JSON.parse(JSON.stringify(request.input)),{source:'owned',id:'resource',index:7});assert.equal(find('保存文件').href,'./media/local-file');assert.equal(find('保存文件').download,'说明.txt');await find('预览').click();assert.equal(last().tag,'pre');assert.equal(last().textContent,'<script>unsafe</script>');assert.equal(find('保存文件').href,'blob:owned','authorized bounded preview reused as current opaque-origin download');assert.equal(fetchCalls[0][0].href,'http://localhost/apps/shanhai/_session/scoped/media/local-file');end();
 +reset();reply.preview='';await m.namespace.openResourceFile(ctx,1,'owned','resource',8);assert.ok(!find('预览'));assert.ok(find('保存文件'));assert.equal(fetchCalls.length,0,'download uses streaming navigation, no full-file JS buffering');
-+reset();reply.preview='image';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().tag,'img');assert.equal(last().src,'blob:owned');end();assert.deepEqual(revoked,['blob:owned']);
-+reset();reply.preview='image';fetcher=async()=>new Response('<svg/>',{headers:{'Content-Type':'image/svg+xml'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().className,'error');assert.equal(created.length,1,'SVG must never create image/document URL');end();
++reset();reply.preview='image';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().tag,'img');assert.equal(last().src,'blob:owned');end();assert.deepEqual(revoked,['blob:owned','blob:owned']);
++reset();reply.preview='image';fetcher=async()=>new Response('<svg/>',{headers:{'Content-Type':'image/svg+xml'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().className,'error');assert.equal(created.length,2,'SVG must never create image/document URL');end();
 +reset();let finish;fetcher=()=>new Promise(resolve=>finish=resolve);await m.namespace.openResourceFile(ctx,1,'owned','resource',7);const pending=find('预览').click();end();assert.equal(fetchCalls[0][1].signal.aborted,true);finish(new Response('late'));await pending;assert.ok(!flat(modal).some(n=>n.tag==='pre'),'cancelled preview cannot publish late body');
 +reset();let resolve;reply=()=>new Promise(r=>resolve=r);const opening=m.namespace.openResourceFile(ctx,1,'owned','resource',7);ctx.epoch=2;resolve({url:'./media/late',name:'late',size:1});await opening;assert.equal(modal,null,'retired page cannot reopen a modal');ctx.epoch=1;
 +for(const url of ['https://evil.test/file','/apps/other/file','./media/id?token=x','./media/../api/state']){reset();reply.url=url;await assert.rejects(m.namespace.openResourceFile(ctx,1,'owned','resource',7));assert.equal(modal,null);}
@@ -24424,6 +24516,60 @@ index 0000000..3c6f31a
 + e={...event(),key:'Enter',shiftKey:false};await menu.row.fire('keydown',e);assert.equal(e.prevented,false);assert.equal(played,0,'context actions must not start media');
 + console.log('PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog');
 +}
+diff --git a/scripts/test-nas-source-selection.mjs b/scripts/test-nas-source-selection.mjs
+new file mode 100644
+index 0000000..9f85c3f
+--- /dev/null
++++ b/scripts/test-nas-source-selection.mjs
+@@ -0,0 +1,48 @@
++/** 实际main入口的来源恢复、历史起点和串行偏好保存；只使用自有内存API。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import vm from 'node:vm';
++import path from 'node:path';
++import {fileURLToPath} from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++class Node{
++ constructor(tag='',className='',textContent=''){Object.assign(this,{tag,className,textContent,children:[],listeners:{},value:'',disabled:false,open:false});this.classList={add(){},remove(){},toggle(){}};}
++ append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this[k]=v;}removeAttribute(k){delete this[k];}addEventListener(e,f){(this.listeners[e]||=[]).push(f);}contains(){return false;}close(){this.open=false;}async fire(e,event={}){for(const f of this.listeners[e]||[])await f({target:this,...event});}
++}
++const sources=[{info:{id:'local',name:'本地文件'},enabled:true,can:['home']},{info:{id:'owned',name:'自有来源'},enabled:true,can:['home']},{info:{id:'off',name:'停用来源'},enabled:false,can:['home']}];
++const copy=d=>JSON.parse(JSON.stringify(d)),tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
++async function boot(saved='owned'){
++ const nodes=new Map(),doc={body:new Node(),querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s);},addEventListener(){}};
++ let settings={source:saved,theme:'dark'},renders=[],writes=[],restores=0,captured;
++ const events=new EventTarget();
++ const api={events,requestApi:async()=>({version:'owned',sources:copy(sources),state:{settings:copy(settings),queue:[],index:-1,position:0}}),sourceApi:async()=>[],stateApi:async(input,options)=>{writes.push({input:copy(input),options:copy(options)});Object.assign(settings,input.settings);return{settings:copy(settings),queue:[]};},el:(...a)=>new Node(...a),button:(label,action,c)=>{const n=new Node('button',c,label);n.addEventListener('click',action);return n;},toast(){},navigate:detail=>events.dispatchEvent(Object.assign(new Event('navigate'),{detail}))};
++ const context=vm.createContext({console,document:doc,Promise,Event,EventTarget}),modules=new Map();
++ const synthetic=values=>new vm.SyntheticModule(Object.keys(values),function(){for(const[k,v]of Object.entries(values))this.setExport(k,v);},{context});
++ async function load(name){if(modules.has(name))return modules.get(name);const m=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web',name),'utf8'),{context});modules.set(name,m);await m.link(spec=>{
++  if(spec==='./api.mjs')return synthetic(api);
++  if(spec==='./suggestions.mjs')return synthetic({createSuggestions:()=>({dismiss(){},change(){}})});
++  if(spec==='./icons.mjs')return synthetic({icon:()=>new Node('i')});
++  if(spec==='./player.mjs')return synthetic({createPlayer:()=>({refreshSources(){},restore(){restores++;}})});
++  if(spec==='./views.mjs')return synthetic({createViews:ctx=>{captured=ctx;return{render:async route=>renders.push(copy(route))};}});
++  if(spec==='./plugins.mjs')return synthetic({pluginView(){},communityView(){},settingsView(){}});
++  return load(spec.slice(2));
++ });return m;}
++ const main=await load('main.mjs');await main.evaluate();await tick();
++ return{nodes,doc,api,modules,renders,writes,ctx:()=>captured,settings:()=>settings,restores:()=>restores};
++}
++let app=await boot();
++if(process.argv.includes('--probe'))console.log('RESTORED_SOURCE='+app.renders[0].source);
++else{
++ assert.equal(app.renders[0].source,'owned');assert.equal(app.renders[0].view,'discover');assert.equal(app.restores(),1);assert.equal(app.writes.length,0,'initial restoration must not reset unrelated state');
++ app.api.navigate({source:'local',view:'library'});await tick();assert.equal(app.writes[0].input.settings.source,'local');assert.equal(app.writes[0].options.keepalive,true);assert.equal(app.settings().theme,'dark');
++ await app.nodes.get('#back').fire('click');await tick();assert.equal(app.renders.at(-1).source,'owned','Back returns to actual restored source, not imaginary local start');assert.equal(app.settings().source,'owned');
++ const ctx=app.ctx();assert.equal(ctx.state.queue.length,0);
++ await app.nodes.get('#refresh').fire('click');await tick();assert.equal(app.ctx().source,'owned');assert.equal(app.ctx().route.source,'owned','refresh does not jump away from current route');
++ assert.equal((await boot('removed')).renders[0].source,'local');assert.equal((await boot('off')).renders[0].source,'local');
++ const nav=app.modules.get('navigation.mjs').namespace;assert.equal(nav.initialSource(copy(sources),null).info.id,'local');
++ let pending=[],errors=[],order=[];
++ const select=nav.createSourceSelection({write:id=>{order.push(id);return new Promise((resolve,reject)=>pending.push({resolve,reject}));},onError:e=>errors.push(e.message)});
++ const a=select('a'),b=select('b'),c=select('c');await tick();assert.equal(order.join(','),'a');pending[0].reject(Error('old failure'));await a.catch(()=>{});await tick();assert.equal(order.join(','),'a,b');assert.equal(errors.length,0);pending[1].resolve();await b;await tick();assert.equal(order.join(','),'a,b,c');pending[2].resolve();await c;
++ const bad=select('last');await tick();pending[3].reject(Error('latest failure'));await bad.catch(()=>{});await tick();assert.deepEqual(errors,['latest failure']);
++ console.log('PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed');
++}
 diff --git a/scripts/test-universal-plugin-bootstrap.mjs b/scripts/test-universal-plugin-bootstrap.mjs
 new file mode 100644
 index 0000000..9c2815b
@@ -24499,10 +24645,10 @@ index 0000000..9c2815b
 +const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
 new file mode 100644
-index 0000000..7cd98b3
+index 0000000..f3c8f4a
 --- /dev/null
 +++ b/scripts/verify-nas-cenc.py
-@@ -0,0 +1,332 @@
+@@ -0,0 +1,337 @@
 +#!/usr/bin/env python3
 +"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio or --session; native binary patches.
 +
@@ -24534,7 +24680,8 @@ index 0000000..7cd98b3
 +          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
 +          "scripts/verify-nas-cenc.py"]
 +INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
-+FILES = "--resource-files" in sys.argv
++SELECTION = "--source-selection" in sys.argv
++FILES = "--resource-files" in sys.argv or SELECTION
 +RESOURCES = "--resources" in sys.argv or FILES
 +SESSION = "--session" in sys.argv
 +RADIO = "--radio" in sys.argv
@@ -24605,9 +24752,13 @@ index 0000000..7cd98b3
 +    BASE = "607fcc9be739efc07d9d1f832ccc59eeac519ec7"
 +    REV = OUT / "revisions/resource-files-0.1.15"
 +    INPUTS += ["internal/nas/api.go", "internal/nas/resource_file.go", "internal/nas/resource_file_test.go", "scripts/test-nas-resource-file.mjs", "scripts/test-nas-browse-views.mjs", "scripts/test-nas-queue-pages-view.mjs", "nas/README.md"]
-+BEFORE = "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-+AFTER = "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-+PATCH_NAME = "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if SELECTION:
++    BASE = "709312dc1f8bd894bced9fb4c48c4d2c760b2cfa"
++    REV = OUT / "revisions/source-selection-0.1.15"
++    INPUTS += ["internal/nas/source_selection_test.go", "scripts/test-nas-source-selection.mjs"]
++BEFORE = "RESTORED_SOURCE=local" if SELECTION else "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "RESTORED_SOURCE=owned" if SELECTION else "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "source-selection.patch" if SELECTION else "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 +sha = lambda b: hashlib.sha256(b).hexdigest()
 +
 +
@@ -24633,7 +24784,7 @@ index 0000000..7cd98b3
 +
 +def command(args, label, cwd=ROOT, env=None):
 +    if RESOURCES:
-+        label = label.replace("CENC", "RESOURCE_FILES" if FILES else "RESOURCES")
++        label = label.replace("CENC", "SOURCE_SELECTION" if SELECTION else "RESOURCE_FILES" if FILES else "RESOURCES")
 +    elif SESSION:
 +        label = label.replace("CENC", "SESSION")
 +    elif RADIO:
@@ -24743,7 +24894,7 @@ index 0000000..7cd98b3
 +fi
 +'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
 +if RESOURCES:
-+    mode = mode.replace("--cenc-previous", "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
++    mode = mode.replace("--cenc-previous", "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine 0.1.15 source baseline" if SELECTION else "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
 +elif SESSION:
 +    mode = mode.replace("--cenc-previous", "--session-previous").replace("pristine 0.1.11", "pristine 0.1.13 radio baseline").replace("shanhai-cenc-rollback", "shanhai-session-rollback")
 +elif RADIO:
@@ -24769,7 +24920,7 @@ index 0000000..7cd98b3
 +    overlay = copy / "overlay.json"
 +    def probe(label):
 +        if RESOURCES:
-+            return command(["node", ROOT / "scripts/test-nas-resources.mjs", "--file-probe" if FILES else "--probe"], label,
++            return command(["node", ROOT / ("scripts/test-nas-source-selection.mjs" if SELECTION else "scripts/test-nas-resources.mjs"), "--probe" if SELECTION else "--file-probe" if FILES else "--probe"], label,
 +                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
 +        if SESSION:
 +            return command(["node", ROOT / "scripts/test-nas-session-flush.mjs", "--probe"], label,
@@ -24807,7 +24958,7 @@ index 0000000..7cd98b3
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +    modified = probe("MODIFIED_CENC")
 +    assert AFTER in modified["stdout"]
-+    command([rollback, "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
 +    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
 +    restored_probe = probe("ROLLBACK_CENC")
 +    assert BEFORE in restored_probe["stdout"]
@@ -24821,8 +24972,8 @@ index 0000000..7cd98b3
 +    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in payload.items())
 +    assert all(not (copy / name).exists() for name in set(original) - set(payload))
-+report = dict(target=str(ROOT), branch="nas", changedSymbol="prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-+              scope="actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="initialSource/settings.source + serial createSourceSelection + restored-history origin" if SELECTION else "prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="actual main bootstrap with identical saved owned-source input; selected local before, owned after; no actual platform API" if SELECTION else "actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
 +              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
 +              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
 +              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -24834,7 +24985,7 @@ index 0000000..7cd98b3
 +    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
 +    report["roles"].append(entry)
 +    print(json.dumps(entry))
-+(OUT / ("resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("source-selection-0.1.15-transaction.json" if SELECTION else "resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 diff --git a/scripts/verify-nas-parity.py b/scripts/verify-nas-parity.py
 new file mode 100644
 index 0000000..538f869

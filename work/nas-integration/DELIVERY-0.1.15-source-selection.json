@@ -1,0 +1,127 @@
+{
+  "version": "0.1.15-source-candidate",
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "previousGoalTurnClassification": "progress: changed014delivery and015resource-file source with tests, not a status-only turn",
+  "baseCommit": "709312dc1f8bd894bced9fb4c48c4d2c760b2cfa",
+  "desktopReference": "main97dfab5ef150ded11881d21f7532e9ed92415ca8 internal/app/app.go309 and sources.go241; no master exists",
+  "changedField": "state.settings.source via existing API; initialSource + createSourceSelection + history initial route; bounded preview blob reused for save",
+  "sourceSHA256": {
+    "internal/nas/web/main.mjs": "13f573a8ee5fbe501cf8e0274c2ba0f46cabf7e21de4a0867ff498d84aec5bb4",
+    "internal/nas/web/navigation.mjs": "7870795dea9c17ead00ff744dc665683994523994b51a02ac795d535bce2b65f",
+    "internal/nas/web/resource-file.mjs": "1ecbf1334c2664af9f08ab4330d0dd0655677c1f6a5165536e9e8ae980692f6f",
+    "internal/nas/source_selection_test.go": "d0585c13034adb1f0cf5679d4221d3051597ee1ff3340b443cfcdf1f71d308e4",
+    "internal/nas/queue_browser_test.go": "7a4122428219037668f40fa8ee174bede008a4dd1fd30fc4f66758bb752bccfd",
+    "scripts/test-nas-source-selection.mjs": "94841461cad5fc17cb331a7bf4c6ca023a8e6a94d736d3210ea4f63a3803fa53",
+    "scripts/test-nas-resource-file.mjs": "e4e97c2efdabd3fc9ab44b2935ff2e29e31267298bc86f6f7311f1ea54973acc",
+    "nas/README.md": "5cdfeaca08c23a432495dbc2c74b0d48f6744db92ffeabc84c4a00fcbad3fa5f",
+    "scripts/verify-nas-cenc.py": "337c59eaa0c98049d09ba501042ca764b06932deede7b29e59e0c5782744a386"
+  },
+  "validation": "/Users/xugenyin/file/MB/work/nas-integration/source-selection-0.1.15-validation.json",
+  "groups": 29,
+  "groupsPassed": true,
+  "evidence": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/source-selection-0.1.15-browser.json",
+      "sha256": "9278361921b6e7a68133e2c8290ba12accf084ce8ba3ddba30450f1986880925",
+      "bytes": 818
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-files-0.1.15-download-request-diagnostic.json",
+      "sha256": "0d9a16629472def2d46e6e796939d01f1b71dc7c7d374538294d71e69365e609",
+      "bytes": 534
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-files-0.1.15-download-blob-diagnostic.json",
+      "sha256": "ac66c00f9981b90b87e5937d6cd4fcc9112e3bec849be1b1bceea2b3e02f409e",
+      "bytes": 746
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/source-selection-0.1.15-cleanup.json",
+      "sha256": "03e4bb1b5dd9b4df4bc5cb76ab1194a03f7460e2451d22e5cd5682590b9386d9",
+      "bytes": 877
+    }
+  ],
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "sha256": "d3da3f1a4f1ddff816011698ed9c08c75ea668fc4e31549ad4823d1a2bddfde7",
+      "bytes": 1555900
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "sha256": "5c0cb964897065f863e690c7c3376a53f9e26814463b96899ce4ac302c1e8a74",
+      "bytes": 2723370
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "sha256": "4d3b44af247be3d519073535046c881a8ff182398d994a9ca8ce8da1793f2a65",
+      "bytes": 1322719
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "sha256": "aa0d36e20db74040e911a91ee43099a33ec77c8b47e63f191e08837c1d9ebeca",
+      "bytes": 2006582
+    }
+  ],
+  "verifiedThreeStates": {
+    "BASELINE": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-source-selection.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "RESTORED_SOURCE=local\n",
+      "stderr": "(node:98381) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "MODIFIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-source-selection.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "RESTORED_SOURCE=owned\n",
+      "stderr": "(node:98383) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "ROLLBACK": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-source-selection.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "RESTORED_SOURCE=local\n",
+      "stderr": "(node:98474) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "REAPPLIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-source-selection.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "RESTORED_SOURCE=owned\n",
+      "stderr": "(node:98476) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    }
+  },
+  "remaining": [
+    "IAB final native attachment save still not proven after direct response delivered and bounded blob comparison; preserve failures, no blanket browser failure claim.",
+    "Browser PDF/EPUB/HEIC alternatives to desktop OS OpenPath still absent. Text/raster previews not full native file support.",
+    "015 remains source-only, no frozen candidate or production deployment.",
+    "System clipboard final readback, real platform HTML-login completion, independent VIP/EME/Widevine rights and full four-device native parity remain."
+  ],
+  "disk": {
+    "sourcePositiveLogicalDeltaBytes": 11700,
+    "newNativePackageBytes": 0,
+    "ownedProbeLogicalBytesRemoved": 3159043,
+    "freeBytesNow": 1769984000,
+    "retained": "014/013/012 frozen+rollback references, originalfourroles/history,8 independentpluginbundle, fixedsyntheticDATA and untouchedreal18796DATA. Artifact cleaner preview found no eligible managed idle outputs; no global SDK/cache/otherworktree deleted."
+  },
+  "next": "Implement a safe browser PDF reader on existing authorized resource-file transport, after inspecting official reusable viewer/license/API and explicit dependency budget; then EPUB/HEIC alternatives. Do not replace download proof with rendering proof."
+}

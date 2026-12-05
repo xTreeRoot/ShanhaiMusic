@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -76,11 +77,15 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	var writesMu sync.Mutex
 	writes := []map[string]any{}
 	resourceCalls := []map[string]any{}
+	mediaRequests := []map[string]any{}
 	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/probe/status" {
 			u, _ := s.user("queue-browser")
 			state := u.snapshot()
-			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load(), "position": state.Position})
+			writesMu.Lock()
+			requests := append([]map[string]any(nil), mediaRequests...)
+			writesMu.Unlock()
+			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load(), "position": state.Position, "source": state.Settings["source"], "mediaRequests": requests})
 			return
 		}
 		if r.URL.Path == "/probe/after" {
@@ -141,7 +146,13 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		prefix := "http://" + r.Host + "/apps/shanhai/"
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data: blob:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host)
 		w.WriteHeader(recorder.Code)
-		_, _ = io.Copy(w, recorder.Body)
+		written, copyError := io.Copy(w, recorder.Body)
+		if resourceFileMode && strings.HasPrefix(r.URL.Path, "/apps/shanhai/media/") {
+			entry := map[string]any{"method": r.Method, "status": recorder.Code, "attachment": strings.HasPrefix(recorder.Header().Get("Content-Disposition"), "attachment"), "contentType": recorder.Header().Get("Content-Type"), "bytesWritten": written, "copySucceeded": copyError == nil}
+			writesMu.Lock()
+			mediaRequests = append(mediaRequests, entry)
+			writesMu.Unlock()
+		}
 		if r.URL.Path == "/apps/shanhai/api/play" {
 			completed.Add(1)
 		}
@@ -190,8 +201,10 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 				_ = json.Unmarshal(offsets, &storage)
 				writesMu.Lock()
 				recorded := append([]map[string]any(nil), writes...)
+				resourceRecorded := append([]map[string]any(nil), resourceCalls...)
+				mediaRecorded := append([]map[string]any(nil), mediaRequests...)
 				writesMu.Unlock()
-				result, _ := json.MarshalIndent(map[string]any{"resourceCalls": resourceCalls, "stateWrites": recorded, "completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
+				result, _ := json.MarshalIndent(map[string]any{"mediaRequests": mediaRecorded, "resourceCalls": resourceRecorded, "stateWrites": recorded, "completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
 				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
 					t.Fatal(err)
 				}
