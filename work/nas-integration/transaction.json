@@ -1,0 +1,60 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "base": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "originalTrackedFiles": 467,
+  "originalTrackedFilesUnchanged": true,
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "sha256": "918b5c87aa7bd2f0659bbda97d24789f1aac63b07f741015bb4aa262ff13a9bd",
+      "bytes": 55966
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "sha256": "d9ccd0077e5d1e38a21ba3be6f65feefa3a2860d5fe1b11bab4dbf656936d569",
+      "bytes": 197163
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "sha256": "baa2beaa434efe7b9ef8bed08f0da3dc21b39417d75e7f5afaed6c01ec0d06a4",
+      "bytes": 46570
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "sha256": "3a930f99c12777aeb71f08895462df1f2c23b1877059649f41ac1835667a5fbc",
+      "bytes": 3756
+    }
+  ],
+  "addedFiles": {
+    "cmd/shanhai-nas/main.go": "b25eddec698c307d44f805ea798b5715dc7aa5abde42283164189cc8cb75d96d",
+    "internal/nas/api.go": "9437c83b2bf9198132bd5e66c8d9211118255cf6b4de6a35bcc0a82665133c7c",
+    "internal/nas/media.go": "404b820dbc4f7e23f8e380521f668afb8ea97828f20a2cffac7a9b782c6e5511",
+    "internal/nas/plugins.go": "deb23d2a646a995421d8ddea9e654f8096202a08304e13cf98dbd62a13a6e6ef",
+    "internal/nas/server.go": "fbdfbcd4ba9beabccda0cde5978f5dc4cd6679d177276bc6c88ad9bc0e390ee2",
+    "internal/nas/server_test.go": "73e618a7f5f420471c5d32a4c40155a0317f10b2680c053a1f6ff4a8a8e73598",
+    "internal/nas/signin.go": "05f62cb40f240b649ba2cdf1ac834f18c4376560461c4176cc55623f600e2a6e",
+    "internal/nas/source.go": "5b7a7ab362f5aec0b73af074d667d6685d8d559b61963ec132ad905ce617343e",
+    "internal/nas/state.go": "eb911225160589740f935f0b9cd6a271396507eca438beff80af1c547b921696",
+    "internal/nas/web/api.mjs": "e5ca4fa806fb68a72b4dcf128132aa641fc36fa2766eca1e25b17c0a5a80d3ff",
+    "internal/nas/web/index.html": "cf5cd364e37f7e147bf68a2913d03f6915fcfdb6ba32f2296928e8ed7ec9b19f",
+    "internal/nas/web/login.html": "7be2bc493c482c3a3024130f3aa519986837e19e68677d3810930183e3cb77c9",
+    "internal/nas/web/login.mjs": "50f9dfc4b8f5cd77ca9e6bec1f8cd7553a821af446d44e35519dafabbabfde32",
+    "internal/nas/web/main.mjs": "f89213f030c34b3eda8bcd8de6c36e7241571f6a3460115cc756c3e5c129fe31",
+    "internal/nas/web/player.mjs": "9b006792c83edb550046a4cdb23f06ef247f707b76353bb89a08dbb729718533",
+    "internal/nas/web/plugins.mjs": "859d073b96973c2f95a46e74a31ea126cd77c08cc9cec62f5a316beeb474eac1",
+    "internal/nas/web/style.css": "d7af44008148f55fe2966733c520eb247ee20b5e953abb2bd423a44404892735",
+    "internal/nas/web/views.mjs": "5dec7251c3de95c8479da812f9fad910e3183af456c5cb95dbb5d97636b8725c",
+    "nas/README.md": "be9b9af0f25d774e8aa0f5969d1e10ac0c92c28a49faa5fe6daf37f135365a9e",
+    "nas/app.json": "00bf68a935ae14029445c5d7d88cc847d4feaee50745354ea8474beb9648ba6c",
+    "scripts/build-nas.sh": "87d19fa076b805f9221beec6111c776fe523df281c4cb3a931a755ef72d93b18",
+    "scripts/make-nas-fixtures.py": "5762655bc6d30f3ee31b97cdd1a158662227525efcf7cd88bb6f417c0c3585d4",
+    "scripts/test-nas-browser.mjs": "7b84b13aa14f0473439af65551a122d865c5d9e324b020584fbbd09b0a2aa64b",
+    "scripts/test-nas-host.py": "f04a5530b525830e7776479c340cc484d4baf0ed1a7f086029805e1f109d18bf",
+    "scripts/verify-nas.py": "1b5e28dac11afdf540b6fe8040646e310d59155858b08957bd857113a471d49e"
+  },
+  "behaviors": {
+    "BASELINE": "go list ./cmd/shanhai-nas -> directory not found, exit 1",
+    "MODIFIED": "go list ./cmd/shanhai-nas -> mygo-music/cmd/shanhai-nas, exit 0",
+    "ROLLBACK": "same probe -> directory not found, exit 1; pristine hashes restored; GOAL reapplied"
+  }
+}

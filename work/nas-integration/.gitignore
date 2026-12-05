@@ -1,0 +1,8 @@
+# Local capabilities, test users, audio fixtures and build products stay private/local.
+private/
+packages/
+fixtures/
+*.png
+*.log
+__pycache__/
+.rollback-check-*/

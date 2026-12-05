@@ -1,0 +1,5990 @@
+diff --git a/cmd/shanhai-nas/main.go b/cmd/shanhai-nas/main.go
+new file mode 100644
+--- /dev/null
++++ b/cmd/shanhai-nas/main.go
+@@ -0,0 +1,73 @@
++// shanhai-nas serves Shanhai through an authenticated, loopback-only NAS slot.
++package main
++
++import (
++	"context"
++	"flag"
++	"fmt"
++	"log"
++	"net"
++	"net/http"
++	"os"
++	"os/signal"
++	"strings"
++	"syscall"
++	"time"
++
++	"mygo-music/internal/nas"
++)
++
++func main() {
++	listen := flag.String("listen", "127.0.0.1:18790", "literal loopback address and port")
++	base := flag.String("base-path", "/apps/shanhai/", "proxy path; preserved by the host")
++	data := flag.String("data-dir", "", "dedicated app data directory (required)")
++	tokenFile := flag.String("token-file", "", "private file containing host token, at least 32 bytes (required)")
++	devLogin := flag.Bool("dev-login", false, "enable single-owner local test login; never enable behind a shared NAS")
++	version := flag.Bool("version", false, "print application version")
++	var roots paths
++	flag.Var(&roots, "media-root", "explicitly shared read-only media root; repeatable; shared with all app users")
++	flag.Parse()
++	if *version {
++		fmt.Println(nas.Version)
++		return
++	}
++	host, _, err := net.SplitHostPort(*listen)
++	if err != nil || net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback() {
++		log.Fatal("listen must be a literal loopback IP:port")
++	}
++	if *data == "" || *tokenFile == "" {
++		flag.Usage()
++		os.Exit(2)
++	}
++	token, err := os.ReadFile(*tokenFile)
++	if err != nil {
++		log.Fatal("cannot read private token file")
++	}
++	app, err := nas.New(nas.Config{DataDir: *data, BasePath: *base, Token: strings.TrimSpace(string(token)), DevLogin: *devLogin, MediaRoots: roots})
++	if err != nil {
++		log.Fatal(err)
++	}
++	defer app.Close()
++	listener, err := net.Listen("tcp", *listen)
++	if err != nil {
++		log.Fatal(err)
++	}
++	server := &http.Server{Handler: app, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10}
++	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
++	defer stop()
++	go func() {
++		<-ctx.Done()
++		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++		defer cancel()
++		_ = server.Shutdown(shutdown)
++	}()
++	log.Printf("Shanhai NAS %s listening on %s%s", nas.Version, listener.Addr(), *base)
++	if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
++		log.Fatal(err)
++	}
++}
++
++type paths []string
++
++func (p *paths) String() string         { return strings.Join(*p, ",") }
++func (p *paths) Set(value string) error { *p = append(*p, value); return nil }
+diff --git a/internal/nas/api.go b/internal/nas/api.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/api.go
+@@ -0,0 +1,303 @@
++package nas
++
++import (
++	"errors"
++	"fmt"
++	"io"
++	"math"
++	"net/http"
++	"os"
++	"path/filepath"
++	"slices"
++	"strconv"
++	"strings"
++	"time"
++
++	"mygo-music/internal/fusion"
++	"mygo-music/internal/music"
++	"mygo-music/internal/plugin"
++)
++
++var capabilities = []string{"home", "browse", "search", "suggest", "playlists", "playlist", "album", "artist", "liked", "recent", "isLiked", "like", "createPlaylist", "renamePlaylist", "deletePlaylist", "addToPlaylist", "removeFromPlaylist", "movePlaylistTrack", "savePlaylist", "followArtist", "saveAlbum", "savedAlbums", "shows", "show", "subscribeShow", "stations", "stationNext", "comments", "likeComment", "postComment", "lyrics", "stream", "video", "signIn", "signOut", "account", "resourceLibrary", "resourceAction", "remotePlay", "remotePause", "remoteResume", "remoteSeek", "remoteVolume", "remoteState", "remoteDevices", "remoteUse"}
++
++func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel string) {
++	switch {
++	case strings.HasPrefix(rel, "media/"):
++		if r.Method != "GET" && r.Method != "HEAD" {
++			problem(w, 405, "method not allowed")
++			return
++		}
++		s.media(w, r, u, strings.TrimPrefix(rel, "media/"))
++		return
++	case rel == "api/bootstrap" && r.Method == "GET":
++		u.mu.RLock()
++		defer u.mu.RUnlock()
++		sources := []any{}
++		state := u.snapshot()
++		add := func(src music.Source) {
++			info := src.Info()
++			can := []string{}
++			for _, name := range capabilities {
++				if src.Can(name) {
++					can = append(can, name)
++				}
++			}
++			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID]}
++			if p, ok := src.(*plugin.Plugin); ok {
++				item["permissions"] = p.Permissions()
++				item["origin"] = p.Origin()
++			}
++			sources = append(sources, item)
++		}
++		add(u.local)
++		ids := []string{}
++		for id := range u.plugins {
++			ids = append(ids, id)
++		}
++		slices.Sort(ids)
++		for _, id := range ids {
++			add(u.plugins[id])
++		}
++		reply(w, map[string]any{"id": "shanhai", "version": Version, "sources": sources, "state": s.present(u, state, "local"), "scanning": u.local.Scanning(), "localCount": u.local.TrackCount(), "devLogin": s.cfg.DevLogin, "limits": map[string]any{"nativeWebSignIn": false, "torrentEnginePackaged": false, "nativeVLC": false}})
++		return
++	case rel == "api/state" && r.Method == "GET":
++		u.mu.RLock()
++		defer u.mu.RUnlock()
++		reply(w, s.present(u, u.snapshot(), "local"))
++		return
++	case rel == "api/state" && r.Method == "POST":
++		s.editState(w, r, u)
++		return
++	case rel == "api/source" && r.Method == "POST":
++		s.callSource(w, r, u)
++		return
++	case rel == "api/play" && r.Method == "POST":
++		s.prepare(w, r, u)
++		return
++	case rel == "api/upload" && r.Method == "POST":
++		s.upload(w, r, u)
++		return
++	case rel == "api/folders" && r.Method == "GET":
++		roots := []map[string]string{}
++		for i, p := range s.cfg.MediaRoots {
++			roots = append(roots, map[string]string{"id": strconv.Itoa(i), "name": filepath.Base(p)})
++		}
++		reply(w, map[string]any{"roots": roots, "scanning": u.local.Scanning(), "count": u.local.TrackCount()})
++		return
++	case rel == "api/folders" && r.Method == "POST":
++		s.folder(w, r, u)
++		return
++	case strings.HasPrefix(rel, "api/plugins"):
++		s.pluginsAPI(w, r, u, rel)
++		return
++	case strings.HasPrefix(rel, "api/signin"):
++		s.signInAPI(w, r, u, rel)
++		return
++	default:
++		problem(w, 404, "route or method not found")
++	}
++}
++
++type stateEdit struct {
++	Operation string            `json:"operation"`
++	Settings  map[string]string `json:"settings,omitempty"`
++	Queue     []music.Track     `json:"queue,omitempty"`
++	Index     int               `json:"index,omitempty"`
++	Position  float64           `json:"position,omitempty"`
++	Track     music.Track       `json:"track,omitempty"`
++	On        bool              `json:"on,omitempty"`
++	Fusion    fusion.Request    `json:"fusion,omitempty"`
++}
++
++func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
++	u.mu.RLock()
++	defer u.mu.RUnlock()
++	var req stateEdit
++	if err := decode(w, r, &req); err != nil {
++		problem(w, 400, "invalid state request")
++		return
++	}
++	req.Track = s.restoreTrack(u, req.Track)
++	for i := range req.Queue {
++		req.Queue[i] = s.restoreTrack(u, req.Queue[i])
++	}
++	err := u.change(func(state *State) error {
++		switch req.Operation {
++		case "settings":
++			if len(req.Settings) > 64 {
++				return errors.New("too many settings")
++			}
++			for k, v := range req.Settings {
++				if len(k) > 128 || len(v) > 4096 {
++					return errors.New("setting too long")
++				}
++				state.Settings[k] = v
++			}
++		case "session":
++			if len(req.Queue) > 2000 || req.Index < -1 || req.Index >= len(req.Queue) || math.IsNaN(req.Position) || math.IsInf(req.Position, 0) || req.Position < 0 {
++				return errors.New("invalid session")
++			}
++			state.Queue = req.Queue
++			state.Index = req.Index
++			state.Position = req.Position
++		case "favorite":
++			if req.Track.ID == "" || req.Track.Source == "" {
++				return errors.New("missing track identity")
++			}
++			state.Favorites = slices.DeleteFunc(state.Favorites, func(t music.Track) bool { return t.ID == req.Track.ID && t.Source == req.Track.Source })
++			if req.On {
++				if len(state.Favorites) >= 2000 {
++					return errors.New("favorite limit reached")
++				}
++				state.Favorites = append(state.Favorites, req.Track)
++			}
++		case "clearHistory":
++			state.History = []music.Track{}
++		case "fusion":
++			_, edit, err := fusion.Edit(req.Fusion, nil, req.Fusion.Tracks)
++			if err != nil {
++				return err
++			}
++			return edit(&state.Fusion)
++		default:
++			return errors.New("unknown state operation")
++		}
++		return nil
++	})
++	if err != nil {
++		problem(w, 400, err.Error())
++		return
++	}
++	reply(w, s.present(u, u.snapshot(), "local"))
++}
++
++func (s *Server) upload(w http.ResponseWriter, r *http.Request, u *user) {
++	r.Body = http.MaxBytesReader(w, r.Body, 128<<20)
++	reader, err := r.MultipartReader()
++	if err != nil {
++		problem(w, 400, "multipart file required")
++		return
++	}
++	part, err := reader.NextPart()
++	if err != nil || part.FormName() != "file" {
++		problem(w, 400, "one media file required")
++		return
++	}
++	name := filepath.Base(strings.ReplaceAll(part.FileName(), "\\", "/"))
++	ext := strings.ToLower(filepath.Ext(name))
++	if !slices.Contains([]string{".mp3", ".flac", ".ogg", ".wav", ".m4a", ".aac"}, ext) {
++		problem(w, 400, "supported audio formats: mp3 flac ogg wav m4a aac")
++		return
++	}
++	stage, err := os.CreateTemp(filepath.Join(u.dir, "staging"), ".upload-")
++	if err != nil {
++		problem(w, 500, "cannot create upload")
++		return
++	}
++	defer os.Remove(stage.Name())
++	_ = stage.Chmod(0600)
++	_, err = io.Copy(stage, part)
++	closeErr := stage.Close()
++	if err != nil || closeErr != nil {
++		problem(w, 413, "upload failed or exceeds 128 MiB")
++		return
++	}
++	if _, err = reader.NextPart(); err != io.EOF {
++		problem(w, 400, "exactly one file per request")
++		return
++	}
++	if len(name) > 180 {
++		name = name[len(name)-180:]
++	}
++	destination := filepath.Join(u.dir, "uploads", randomID()[:12]+"-"+name)
++	if err = os.Rename(stage.Name(), destination); err != nil {
++		problem(w, 500, "cannot publish upload")
++		return
++	}
++	u.local.Rescan()
++	reply(w, map[string]bool{"ok": true, "scanning": true})
++}
++
++func withinRoot(root, name string) (string, error) {
++	actual, err := filepath.EvalSymlinks(name)
++	if err != nil {
++		return "", err
++	}
++	base, err := filepath.EvalSymlinks(root)
++	if err != nil {
++		return "", err
++	}
++	rel, err := filepath.Rel(base, actual)
++	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
++		return "", errors.New("path outside authorized root")
++	}
++	return actual, nil
++}
++func (s *Server) folder(w http.ResponseWriter, r *http.Request, u *user) {
++	var req struct {
++		Root   int    `json:"root"`
++		Path   string `json:"path"`
++		Remove bool   `json:"remove"`
++		Rescan bool   `json:"rescan"`
++	}
++	if decode(w, r, &req) != nil {
++		problem(w, 400, "invalid folder request")
++		return
++	}
++	if req.Rescan {
++		u.local.Rescan()
++		reply(w, map[string]bool{"ok": true})
++		return
++	}
++	if req.Root < 0 || req.Root >= len(s.cfg.MediaRoots) || filepath.IsAbs(req.Path) {
++		problem(w, 403, "folder root not authorized")
++		return
++	}
++	root := s.cfg.MediaRoots[req.Root]
++	resolved, err := withinRoot(root, filepath.Join(root, req.Path))
++	if err != nil {
++		problem(w, 403, "folder outside authorized root")
++		return
++	}
++	info, err := os.Stat(resolved)
++	if err != nil || !info.IsDir() {
++		problem(w, 400, "folder is not a directory")
++		return
++	}
++	if req.Remove {
++		u.local.RemoveFolder(resolved)
++	} else {
++		u.local.AddFolders(resolved)
++	}
++	reply(w, map[string]bool{"ok": true})
++}
++
++func (s *Server) sourceError(w http.ResponseWriter, err error) {
++	code := 400
++	switch {
++	case errors.Is(err, music.ErrSignIn):
++		code = 409
++	case errors.Is(err, music.ErrUnsupported):
++		code = 422
++	case errors.Is(err, os.ErrNotExist):
++		code = 404
++	}
++	problem(w, code, err.Error())
++}
++
++func (s *Server) validateSource(u *user, id string) (music.Source, error) {
++	src := u.source(id)
++	if src == nil {
++		return nil, fmt.Errorf("source unavailable: %s", id)
++	}
++	return src, nil
++}
++
++// Prune expired grants without ever logging upstream media URLs or headers.
++func (u *user) pruneGrants() {
++	for id, grant := range u.grants {
++		if time.Now().After(grant.expires) {
++			delete(u.grants, id)
++		}
++	}
++}
+diff --git a/internal/nas/media.go b/internal/nas/media.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/media.go
+@@ -0,0 +1,471 @@
++package nas
++
++import (
++	"context"
++	"encoding/json"
++	"errors"
++	"io"
++	"mime"
++	"net"
++	"net/http"
++	"net/url"
++	"os"
++	"path/filepath"
++	"regexp"
++	"strings"
++	"time"
++
++	"mygo-music/internal/music"
++	"mygo-music/internal/plugin"
++)
++
++type mediaGrant struct {
++	address string
++	headers map[string]string
++	source  string
++	kind    string
++	expires time.Time
++}
++
++func (s *Server) grant(u *user, g mediaGrant) (string, error) {
++	// Reuse desktop declaration expansion for protected images/video as well as audio.
++	if p := u.plugins[g.source]; p != nil {
++		address, _ := url.Parse(g.address)
++		kind := plugin.KindAudio
++		if g.kind == "image" {
++			kind = plugin.KindImage
++		}
++		original := g.headers
++		g.headers = map[string]string{}
++		for k, v := range original {
++			g.headers[k] = v
++		}
++		for name, value := range p.HeadersFor(address, kind) {
++			found := false
++			for key := range g.headers {
++				if strings.EqualFold(key, name) {
++					found = true
++					break
++				}
++			}
++			if !found {
++				g.headers[name] = value
++			}
++		}
++	}
++	u.grantsMu.Lock()
++	defer u.grantsMu.Unlock()
++	u.pruneGrants()
++	if len(u.grants) >= 2048 {
++		return "", errors.New("media capacity reached")
++	}
++	id := randomID()
++	g.expires = time.Now().Add(6 * time.Hour)
++	u.grants[id] = g
++	// Relative to the launch document, including a host's opaque grant prefix.
++	return "./media/" + id, nil
++}
++func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
++	var req struct {
++		Source  string `json:"source"`
++		ID      string `json:"id"`
++		Quality string `json:"quality"`
++		Video   bool   `json:"video"`
++	}
++	if decode(w, r, &req) != nil {
++		problem(w, 400, "invalid playback request")
++		return
++	}
++	u.mu.RLock()
++	defer u.mu.RUnlock()
++	src, err := s.validateSource(u, req.Source)
++	if err != nil {
++		problem(w, 404, "source unavailable")
++		return
++	}
++	g := mediaGrant{source: req.Source, kind: "audio"}
++	kind := ""
++	if req.Video {
++		v, ok := src.(music.VideoSource)
++		if !ok || !src.Can("video") {
++			problem(w, 422, "source has no video capability")
++			return
++		}
++		out, err := v.Video(req.ID, req.Quality)
++		if err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		g.address, g.headers, g.kind = out.URL, out.Headers, "video"
++	} else {
++		out, err := src.Stream(req.ID, req.Quality)
++		if err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		g.address, g.headers = out.URL, out.Headers
++		kind = out.Type
++	}
++	if err := s.authorize(u, g); err != nil {
++		problem(w, 403, err.Error())
++		return
++	}
++	href, err := s.grant(u, g)
++	if err != nil {
++		problem(w, 429, err.Error())
++		return
++	}
++	reply(w, map[string]string{"url": href, "type": kind, "kind": g.kind})
++}
++
++func networkAllows(p plugin.Permissions, host string) bool {
++	host = strings.ToLower(host)
++	for _, rule := range p.Network {
++		rule = strings.ToLower(rule)
++		if rule == "*" || rule == host || strings.HasPrefix(rule, "*.") && strings.HasSuffix(host, rule[1:]) {
++			return true
++		}
++	}
++	return false
++}
++func safeIP(ip net.IP) bool {
++	return ip != nil && !ip.IsLoopback() && !ip.IsPrivate() && !ip.IsLinkLocalUnicast() && !ip.IsLinkLocalMulticast() && !ip.IsUnspecified() && !ip.IsMulticast() && ip.IsGlobalUnicast()
++}
++func (s *Server) authorize(u *user, g mediaGrant) error {
++	address, err := url.Parse(g.address)
++	if err != nil || address.User != nil {
++		return errors.New("invalid media address")
++	}
++	if address.Scheme == "file" {
++		if address.Host != "" || address.RawQuery != "" || address.Fragment != "" {
++			return errors.New("invalid local media address")
++		}
++		roots := []string{filepath.Join(u.dir, "uploads"), filepath.Join(u.dir, "local", "covers")}
++		if g.source == "local" {
++			roots = append(roots, s.cfg.MediaRoots...)
++		} else {
++			roots = append(roots, filepath.Join(u.dir, "plugins", g.source))
++		}
++		for _, root := range roots {
++			if actual, err := withinRoot(root, address.Path); err == nil {
++				info, err := os.Stat(actual)
++				if err == nil && info.Mode().IsRegular() {
++					return nil
++				}
++			}
++		}
++		return errors.New("file is outside the user's authorized media roots")
++	}
++	if (address.Scheme != "http" && address.Scheme != "https") || address.Hostname() == "" {
++		return errors.New("unsupported media protocol")
++	}
++	p := u.plugins[g.source]
++	if p == nil || !networkAllows(p.Permissions(), address.Hostname()) {
++		return errors.New("media host is outside the plugin's declared network permission")
++	}
++	if ip := net.ParseIP(address.Hostname()); ip != nil && !safeIP(ip) {
++		return errors.New("private network media is not enabled in NAS v1")
++	}
++	return nil
++}
++
++func (s *Server) transport(u *user, g mediaGrant) *http.Transport {
++	return &http.Transport{Proxy: nil, ResponseHeaderTimeout: 20 * time.Second, DisableCompression: true, TLSHandshakeTimeout: 10 * time.Second, DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
++		host, port, err := net.SplitHostPort(address)
++		if err != nil {
++			return nil, err
++		}
++		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
++		if err != nil {
++			return nil, errors.New("media host lookup failed")
++		}
++		if len(ips) == 0 {
++			return nil, errors.New("media host has no addresses")
++		}
++		for _, ip := range ips {
++			if !safeIP(ip.IP) {
++				return nil, errors.New("private network media is not enabled in NAS v1")
++			}
++		}
++		var last error
++		for _, ip := range ips {
++			conn, err := (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
++			if err == nil {
++				return conn, nil
++			}
++			last = err
++		}
++		return nil, last
++	}}
++}
++
++func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id string) {
++	u.grantsMu.Lock()
++	grant, ok := u.grants[id]
++	u.grantsMu.Unlock()
++	if !ok || time.Now().After(grant.expires) {
++		problem(w, 404, "media grant expired; resolve playback again")
++		return
++	}
++	u.mu.RLock()
++	defer u.mu.RUnlock()
++	if u.source(grant.source) == nil {
++		problem(w, 403, "source is disabled or removed")
++		return
++	}
++	if s.authorize(u, grant) != nil {
++		problem(w, 403, "media permission denied")
++		return
++	}
++	address, _ := url.Parse(grant.address)
++	if address.Scheme == "file" {
++		f, err := s.openMedia(u, grant)
++		if err != nil {
++			problem(w, 404, "media file not found")
++			return
++		}
++		defer f.Close()
++		info, err := f.Stat()
++		if err != nil || !info.Mode().IsRegular() {
++			problem(w, 404, "media file not found")
++			return
++		}
++		typ := mime.TypeByExtension(filepath.Ext(address.Path))
++		if typ == "" {
++			typ = "application/octet-stream"
++		}
++		w.Header().Set("Content-Type", typ)
++		http.ServeContent(w, r, info.Name(), info.ModTime(), f)
++		return
++	}
++	ctx, cancel := context.WithTimeout(r.Context(), 6*time.Hour)
++	defer cancel()
++	req, err := http.NewRequestWithContext(ctx, r.Method, grant.address, nil)
++	if err != nil {
++		problem(w, 502, "invalid upstream media")
++		return
++	}
++	req.Header.Set("User-Agent", music.Agent)
++	for name, value := range grant.headers {
++		switch strings.ToLower(name) {
++		case "host", "content-length", "connection", "transfer-encoding", "upgrade", "proxy-authorization", "proxy-authenticate", "trailer", "te":
++			continue
++		}
++		req.Header.Set(name, value)
++	}
++	for _, name := range []string{"Range", "If-Range", "If-Modified-Since", "If-None-Match"} {
++		if v := r.Header.Get(name); v != "" {
++			req.Header.Set(name, v)
++		}
++	}
++	transport := s.transport(u, grant)
++	defer transport.CloseIdleConnections()
++	client := music.HeadersStay(&http.Client{Transport: transport}, address.Hostname(), grant.headers)
++	prior := client.CheckRedirect
++	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
++		g := grant
++		g.address = next.URL.String()
++		if err := s.authorize(u, g); err != nil {
++			return err
++		}
++		if len(via) >= 8 {
++			return errors.New("too many media redirects")
++		}
++		if prior != nil {
++			return prior(next, via)
++		}
++		return nil
++	}
++	res, err := client.Do(req)
++	if err != nil {
++		problem(w, 502, "upstream media request failed")
++		return
++	}
++	defer res.Body.Close()
++	typ := strings.ToLower(strings.Split(res.Header.Get("Content-Type"), ";")[0])
++	if typ == "text/html" || typ == "application/json" {
++		problem(w, 502, "upstream did not return media")
++		return
++	}
++	if res.StatusCode != 200 && res.StatusCode != 206 && res.StatusCode != 304 && res.StatusCode != 416 {
++		problem(w, 502, "upstream media unavailable")
++		return
++	}
++	for _, name := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"} {
++		if v := res.Header.Get(name); v != "" {
++			w.Header().Set(name, v)
++		}
++	}
++	if typ == "application/vnd.apple.mpegurl" || typ == "application/x-mpegurl" || strings.EqualFold(filepath.Ext(address.Path), ".m3u8") {
++		if r.Method == "HEAD" {
++			w.WriteHeader(res.StatusCode)
++			return
++		}
++		body, err := io.ReadAll(io.LimitReader(res.Body, 2<<20+1))
++		if err != nil || len(body) > 2<<20 {
++			problem(w, 502, "invalid HLS playlist")
++			return
++		}
++		rewritten, err := s.playlist(u, grant, res.Request.URL, string(body))
++		if err != nil {
++			problem(w, 502, "HLS permission denied")
++			return
++		}
++		w.Header().Del("Content-Length")
++		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
++		w.WriteHeader(res.StatusCode)
++		_, _ = io.WriteString(w, rewritten)
++		return
++	}
++	w.WriteHeader(res.StatusCode)
++	if r.Method != "HEAD" {
++		_, _ = io.Copy(w, res.Body)
++	}
++}
++
++var hlsURI = regexp.MustCompile(`URI="([^"]+)"`)
++
++func (s *Server) playlist(u *user, parent mediaGrant, base *url.URL, body string) (string, error) {
++	var rewriteErr error
++	rewrite := func(raw string) string {
++		relative, err := url.Parse(raw)
++		if err != nil {
++			rewriteErr = err
++			return ""
++		}
++		g := parent
++		child := base.ResolveReference(relative)
++		g.address = child.String()
++		original, _ := url.Parse(parent.address)
++		// A playlist may delegate segments to a different declared CDN. The
++		// original stream's credentials must not follow it to an unrelated host.
++		to, from := strings.ToLower(child.Hostname()), strings.ToLower(original.Hostname())
++		if to != from && !strings.HasSuffix(to, "."+from) {
++			g.headers = nil
++		}
++		if err = s.authorize(u, g); err != nil {
++			rewriteErr = err
++			return ""
++		}
++		href, err := s.grant(u, g)
++		if err != nil {
++			rewriteErr = err
++			return ""
++		}
++		return strings.TrimPrefix(href, "./media/")
++	}
++	lines := strings.Split(body, "\n")
++	for i, line := range lines {
++		line = strings.TrimSpace(line)
++		if line == "" {
++			continue
++		}
++		if strings.HasPrefix(line, "#") {
++			lines[i] = hlsURI.ReplaceAllStringFunc(line, func(v string) string { return `URI="` + rewrite(hlsURI.FindStringSubmatch(v)[1]) + `"` })
++		} else {
++			lines[i] = rewrite(line)
++		}
++	}
++	return strings.Join(lines, "\n"), rewriteErr
++}
++
++// present replaces artwork addresses with user-scoped opaque grants, never tokens.
++func (s *Server) present(u *user, value any, source string) any {
++	b, err := json.Marshal(value)
++	if err != nil {
++		return nil
++	}
++	var out any
++	if json.Unmarshal(b, &out) != nil {
++		return nil
++	}
++	var walk func(any, string)
++	walk = func(v any, src string) {
++		switch x := v.(type) {
++		case []any:
++			for _, child := range x {
++				walk(child, src)
++			}
++		case map[string]any:
++			if actual, ok := x["source"].(string); ok && actual != "" {
++				src = actual
++			}
++			for k, child := range x {
++				if k == "imageUrl" || k == "avatarUrl" || k == "artwork" {
++					if raw, ok := child.(string); ok && raw != "" {
++						g := mediaGrant{address: raw, source: src, kind: "image"}
++						if err := s.authorize(u, g); err == nil {
++							href, err := s.grant(u, g)
++							if err == nil {
++								x[k] = href
++							} else {
++								x[k] = ""
++							}
++						} else {
++							x[k] = ""
++						}
++					}
++				} else {
++					walk(child, src)
++				}
++			}
++		}
++	}
++	walk(out, source)
++	return out
++}
++func (s *Server) restoreTrack(u *user, t music.Track) music.Track {
++	restore := func(raw string) string {
++		if id, ok := strings.CutPrefix(raw, "./media/"); ok {
++			u.grantsMu.Lock()
++			g, exists := u.grants[id]
++			u.grantsMu.Unlock()
++			if exists && g.kind == "image" {
++				return g.address
++			}
++			return ""
++		}
++		return raw
++	}
++	t.Album.ImageURL = restore(t.Album.ImageURL)
++	for i := range t.Artists {
++		t.Artists[i].ImageURL = restore(t.Artists[i].ImageURL)
++	}
++	return t
++}
++
++// openMedia keeps a directory capability across open: a symlink swap cannot
++// escape a user's granted root between authorization and reading bytes.
++func (s *Server) openMedia(u *user, g mediaGrant) (*os.File, error) {
++	parsed, err := url.Parse(g.address)
++	if err != nil || parsed.Scheme != "file" {
++		return nil, errors.New("invalid local media")
++	}
++	roots := []string{filepath.Join(u.dir, "uploads"), filepath.Join(u.dir, "local", "covers")}
++	if g.source == "local" {
++		roots = append(roots, s.cfg.MediaRoots...)
++	} else {
++		roots = append(roots, filepath.Join(u.dir, "plugins", g.source))
++	}
++	for _, root := range roots {
++		relative, err := filepath.Rel(root, parsed.Path)
++		if err != nil || !filepath.IsLocal(relative) {
++			continue
++		}
++		capability, err := os.OpenRoot(root)
++		if err != nil {
++			continue
++		}
++		file, err := capability.Open(relative)
++		_ = capability.Close()
++		if err != nil {
++			continue
++		}
++		info, err := file.Stat()
++		if err == nil && info.Mode().IsRegular() {
++			return file, nil
++		}
++		_ = file.Close()
++	}
++	return nil, errors.New("media file outside authorized roots")
++}
+diff --git a/internal/nas/plugins.go b/internal/nas/plugins.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/plugins.go
+@@ -0,0 +1,199 @@
++package nas
++
++import (
++	"crypto/sha256"
++	"encoding/hex"
++	"encoding/json"
++	"errors"
++	"io"
++	"net/http"
++	"os"
++	"path/filepath"
++	"strings"
++
++	"mygo-music/internal/plugin"
++)
++
++func permissionsHash(p plugin.Permissions) string {
++	b, _ := json.Marshal(p)
++	sum := sha256.Sum256(b)
++	return hex.EncodeToString(sum[:])
++}
++func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, route string) {
++	if route == "api/plugins/community" && r.Method == "GET" {
++		out, err := plugin.Community(r.URL.Query().Get("query"), 1)
++		if err != nil {
++			problem(w, 502, "community catalog unavailable")
++			return
++		}
++		reply(w, out)
++		return
++	}
++	if r.Method != "POST" {
++		problem(w, 405, "method not allowed")
++		return
++	}
++	u.installMu.Lock()
++	defer u.installMu.Unlock()
++	if route == "api/plugins/upload" {
++		if len(u.pending) >= 4 {
++			problem(w, 409, "confirm or discard pending plugins first")
++			return
++		}
++		r.Body = http.MaxBytesReader(w, r.Body, 64<<20)
++		reader, err := r.MultipartReader()
++		if err != nil {
++			problem(w, 400, "multipart plugin ZIP required")
++			return
++		}
++		part, err := reader.NextPart()
++		if err != nil || !strings.HasSuffix(strings.ToLower(part.FileName()), ".zip") {
++			problem(w, 400, "plugin ZIP required")
++			return
++		}
++		f, err := os.CreateTemp(filepath.Join(u.dir, "staging"), "plugin-*.zip")
++		if err != nil {
++			problem(w, 500, "cannot create plugin staging file")
++			return
++		}
++		defer os.Remove(f.Name())
++		_, err = io.Copy(f, part)
++		cerr := f.Close()
++		if err != nil || cerr != nil {
++			problem(w, 413, "plugin upload failed or exceeds 64 MiB")
++			return
++		}
++		if _, err = reader.NextPart(); err != io.EOF {
++			problem(w, 400, "one plugin ZIP required")
++			return
++		}
++		pending, err := plugin.Open(f.Name(), filepath.Join(u.dir, "plugins"))
++		if err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		s.pending(w, u, pending)
++		return
++	}
++	var req struct {
++		Operation         string `json:"operation"`
++		Repo              string `json:"repo,omitempty"`
++		Ticket            string `json:"ticket,omitempty"`
++		PermissionsSHA256 string `json:"permissionsSHA256,omitempty"`
++		ID                string `json:"id,omitempty"`
++		Enabled           bool   `json:"enabled,omitempty"`
++	}
++	if decode(w, r, &req) != nil {
++		problem(w, 400, "invalid plugin request")
++		return
++	}
++	switch req.Operation {
++	case "fetch":
++		if len(u.pending) >= 4 {
++			problem(w, 409, "confirm pending plugins first")
++			return
++		}
++		repo, err := plugin.ParseRepo(req.Repo)
++		if err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		pending, err := plugin.FetchContext(r.Context(), repo, filepath.Join(u.dir, "plugins"))
++		if err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		s.pending(w, u, pending)
++	case "discard":
++		if p := u.pending[req.Ticket]; p != nil {
++			p.Discard()
++			delete(u.pending, req.Ticket)
++		}
++		reply(w, map[string]bool{"ok": true})
++	case "install":
++		p := u.pending[req.Ticket]
++		if p == nil {
++			problem(w, 404, "pending plugin not found")
++			return
++		}
++		if p.Manifest.ID == "local" || len(p.Manifest.Permissions.Process) > 0 || p.Manifest.Permissions.Torrent {
++			problem(w, 422, "NAS v1 does not grant process or torrent permissions; native engines are not packaged")
++			return
++		}
++		if req.PermissionsSHA256 != permissionsHash(p.Manifest.Permissions) {
++			problem(w, 409, "review and confirm exact plugin permissions")
++			return
++		}
++		u.mu.Lock()
++		defer u.mu.Unlock()
++		old := u.plugins[p.Manifest.ID]
++		if old != nil {
++			old.Close()
++		}
++		if err := p.Install(filepath.Join(u.dir, "plugins")); err != nil {
++			delete(u.pending, req.Ticket)
++			s.sourceError(w, err)
++			return
++		}
++		delete(u.pending, req.Ticket)
++		loaded, err := plugin.Load(filepath.Join(u.dir, "plugins", p.Manifest.ID), filepath.Join(u.dir, "plugin-data"))
++		if err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		u.plugins[p.Manifest.ID] = loaded
++		reply(w, map[string]any{"ok": true, "info": loaded.Info()})
++	case "enabled":
++		u.mu.RLock()
++		p := u.plugins[req.ID]
++		u.mu.RUnlock()
++		if p == nil {
++			problem(w, 404, "plugin not found")
++			return
++		}
++		if err := u.change(func(state *State) error { state.Disabled[req.ID] = !req.Enabled; return nil }); err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		if !req.Enabled {
++			p.Close()
++		}
++		reply(w, map[string]bool{"ok": true})
++	case "remove":
++		u.mu.Lock()
++		defer u.mu.Unlock()
++		p := u.plugins[req.ID]
++		if p == nil {
++			problem(w, 404, "plugin not found")
++			return
++		}
++		expected := filepath.Join(u.dir, "plugins", req.ID)
++		if p.Dir() != expected {
++			problem(w, 500, "unexpected plugin directory")
++			return
++		}
++		if err := p.Remove(func(name string) error {
++			if name != expected {
++				return errors.New("unexpected plugin deletion")
++			}
++			return os.RemoveAll(name)
++		}); err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		delete(u.plugins, req.ID)
++		reply(w, map[string]bool{"ok": true, "dataRetained": true})
++	default:
++		problem(w, 400, "unknown plugin operation")
++	}
++}
++func (s *Server) pending(w http.ResponseWriter, u *user, p *plugin.Pending) {
++	if p.Manifest.ID == "local" {
++		p.Discard()
++		problem(w, 400, "plugin cannot replace local source")
++		return
++	}
++	ticket := randomID()
++	u.pending[ticket] = p
++	reply(w, map[string]any{"ticket": ticket, "manifest": p.Manifest, "permissionsSHA256": permissionsHash(p.Manifest.Permissions), "supported": len(p.Manifest.Permissions.Process) == 0 && !p.Manifest.Permissions.Torrent, "warning": "Network permissions run on the NAS, not in the browser. Review every host before installation. Process and torrent are unavailable in v1."})
++}
+diff --git a/internal/nas/server.go b/internal/nas/server.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/server.go
+@@ -0,0 +1,297 @@
++// Package nas adapts the desktop source contracts to a browser, not a new source.
++package nas
++
++import (
++	"crypto/rand"
++	"crypto/sha256"
++	"crypto/subtle"
++	"embed"
++	"encoding/hex"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"io"
++	"io/fs"
++	"mygo-music/internal/i18n"
++	"mygo-music/internal/plugin"
++	"net"
++	"net/http"
++	"net/url"
++	"os"
++	"path"
++	"path/filepath"
++	"strings"
++	"sync"
++	"time"
++)
++
++const Version = "0.1.2"
++
++// SourceCompatibility follows the reused desktop protocol, not the NAS package version.
++const SourceCompatibility = "0.1.30"
++
++//go:embed web/*
++var assets embed.FS
++
++type Config struct {
++	DataDir    string
++	BasePath   string
++	Token      string
++	DevLogin   bool
++	MediaRoots []string
++}
++
++type Server struct {
++	cfg      Config
++	mu       sync.Mutex
++	users    map[string]*user
++	sessions map[string]time.Time
++	closed   bool
++}
++
++func New(cfg Config) (*Server, error) {
++	if len(cfg.Token) < 32 {
++		return nil, errors.New("host token must contain at least 32 bytes")
++	}
++	if !strings.HasPrefix(cfg.BasePath, "/") || !strings.HasSuffix(cfg.BasePath, "/") || path.Clean(cfg.BasePath)+"/" != cfg.BasePath || cfg.BasePath == "/" || strings.ContainsAny(cfg.BasePath, "?#\\") {
++		return nil, errors.New("invalid base path")
++	}
++	var err error
++	cfg.DataDir, err = filepath.Abs(cfg.DataDir)
++	if err != nil {
++		return nil, err
++	}
++	if err = os.MkdirAll(filepath.Join(cfg.DataDir, "users"), 0700); err != nil {
++		return nil, err
++	}
++	for i, root := range cfg.MediaRoots {
++		root, err = filepath.EvalSymlinks(root)
++		if err != nil {
++			return nil, err
++		}
++		root, err = filepath.Abs(root)
++		if err != nil {
++			return nil, err
++		}
++		info, err := os.Stat(root)
++		if err != nil || !info.IsDir() {
++			return nil, errors.New("media root is not a directory")
++		}
++		cfg.MediaRoots[i] = root
++	}
++	i18n.SetLanguage(i18n.Chinese)
++	plugin.SetAppVersion(SourceCompatibility)
++	return &Server{cfg: cfg, users: map[string]*user{}, sessions: map[string]time.Time{}}, nil
++}
++
++func (s *Server) Close() {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	s.closed = true
++	for _, u := range s.users {
++		u.installMu.Lock()
++		for ticket, pending := range u.pending {
++			pending.Discard()
++			delete(u.pending, ticket)
++		}
++		u.installMu.Unlock()
++		u.mu.Lock()
++		for _, p := range u.plugins {
++			p.Close()
++		}
++		u.mu.Unlock()
++	}
++}
++
++func randomID() string {
++	var b [32]byte
++	_, err := rand.Read(b[:])
++	if err != nil {
++		panic(err)
++	}
++	return hex.EncodeToString(b[:])
++}
++func sameSecret(a, b string) bool {
++	aa := sha256.Sum256([]byte(a))
++	bb := sha256.Sum256([]byte(b))
++	return subtle.ConstantTimeCompare(aa[:], bb[:]) == 1
++}
++func reply(w http.ResponseWriter, v any) {
++	w.Header().Set("Content-Type", "application/json; charset=utf-8")
++	_ = json.NewEncoder(w).Encode(v)
++}
++func problem(w http.ResponseWriter, status int, message string) {
++	w.Header().Set("Content-Type", "application/json; charset=utf-8")
++	w.WriteHeader(status)
++	_ = json.NewEncoder(w).Encode(map[string]string{"error": message})
++}
++func decode(w http.ResponseWriter, r *http.Request, v any) error {
++	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
++		return errors.New("application/json required")
++	}
++	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20))
++	d.DisallowUnknownFields()
++	if err := d.Decode(v); err != nil {
++		return err
++	}
++	var extra any
++	if d.Decode(&extra) != io.EOF {
++		return errors.New("only one JSON value allowed")
++	}
++	return nil
++}
++func (s *Server) principal(r *http.Request) string {
++	if sameSecret(r.Header.Get("X-NAS-App-Token"), s.cfg.Token) {
++		who := r.Header.Get("X-NAS-User")
++		if len(who) > 0 && len(who) <= 256 && !strings.ContainsAny(who, "\r\n\x00") {
++			return who
++		}
++	}
++	if s.cfg.DevLogin {
++		if c, err := r.Cookie("shanhai_dev_session"); err == nil {
++			s.mu.Lock()
++			until := s.sessions[c.Value]
++			s.mu.Unlock()
++			if time.Now().Before(until) {
++				return "dev-owner"
++			}
++		}
++	}
++	return ""
++}
++func sameOrigin(r *http.Request) bool {
++	if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
++		return false
++	}
++	if raw := r.Header.Get("Origin"); raw != "" {
++		u, err := url.Parse(raw)
++		return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host == r.Host && u.User == nil
++	}
++	return true
++}
++
++func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
++	w.Header().Set("X-Content-Type-Options", "nosniff")
++	w.Header().Set("Referrer-Policy", "no-referrer")
++	w.Header().Set("Cache-Control", "no-store")
++	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'")
++	if ip, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
++		if p := net.ParseIP(ip); p == nil || !p.IsLoopback() {
++			problem(w, 403, "loopback gateway required")
++			return
++		}
++	}
++	if !strings.HasPrefix(r.URL.Path, s.cfg.BasePath) {
++		http.NotFound(w, r)
++		return
++	}
++	rel := strings.TrimPrefix(r.URL.Path, s.cfg.BasePath)
++	if rel == "healthz" {
++		if r.Method != "GET" && r.Method != "HEAD" {
++			problem(w, 405, "method not allowed")
++			return
++		}
++		reply(w, map[string]string{"id": "shanhai", "version": Version, "status": "ok"})
++		return
++	}
++	if rel == "api/dev-session" && s.cfg.DevLogin {
++		s.devSession(w, r)
++		return
++	}
++	who := s.principal(r)
++	if who == "" {
++		if s.cfg.DevLogin && (rel == "" || rel == "login.mjs" || rel == "style.css") && (r.Method == "GET" || r.Method == "HEAD") {
++			if rel == "" {
++				rel = "login.html"
++			}
++			s.static(w, r, rel)
++			return
++		}
++		problem(w, 401, "NAS application authorization required")
++		return
++	}
++	if r.Method != "GET" && r.Method != "HEAD" {
++		if !sameOrigin(r) || r.Header.Get("X-Shanhai-Request") != "1" {
++			problem(w, 403, "same-origin application request required")
++			return
++		}
++	}
++	if strings.HasPrefix(rel, "api/") || strings.HasPrefix(rel, "media/") {
++		u, err := s.user(who)
++		if err != nil {
++			problem(w, 500, "user data unavailable; no data was reset")
++			return
++		}
++		s.route(w, r, u, rel)
++		return
++	}
++	if r.Method != "GET" && r.Method != "HEAD" {
++		problem(w, 405, "method not allowed")
++		return
++	}
++	if rel == "" {
++		rel = "index.html"
++	}
++	s.static(w, r, rel)
++}
++
++func (s *Server) static(w http.ResponseWriter, r *http.Request, name string) {
++	if !fs.ValidPath(name) || strings.Contains(name, "/") {
++		http.NotFound(w, r)
++		return
++	}
++	b, err := assets.ReadFile("web/" + name)
++	if err != nil {
++		http.NotFound(w, r)
++		return
++	}
++	switch filepath.Ext(name) {
++	case ".html":
++		w.Header().Set("Content-Type", "text/html; charset=utf-8")
++	case ".mjs":
++		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
++	case ".css":
++		w.Header().Set("Content-Type", "text/css; charset=utf-8")
++	case ".svg":
++		w.Header().Set("Content-Type", "image/svg+xml")
++	}
++	w.Header().Set("Content-Length", fmt.Sprint(len(b)))
++	if r.Method != "HEAD" {
++		_, _ = w.Write(b)
++	}
++}
++
++func (s *Server) devSession(w http.ResponseWriter, r *http.Request) {
++	if r.Method != "POST" {
++		problem(w, 405, "method not allowed")
++		return
++	}
++	if !sameOrigin(r) || r.Header.Get("X-Shanhai-Request") != "1" {
++		problem(w, 403, "same-origin application request required")
++		return
++	}
++	var input struct {
++		Token string `json:"token"`
++	}
++	if decode(w, r, &input) != nil || !sameSecret(input.Token, s.cfg.Token) {
++		time.Sleep(150 * time.Millisecond)
++		problem(w, 401, "invalid development token")
++		return
++	}
++	token := randomID()
++	s.mu.Lock()
++	for key, until := range s.sessions {
++		if time.Now().After(until) {
++			delete(s.sessions, key)
++		}
++	}
++	if len(s.sessions) >= 32 {
++		s.mu.Unlock()
++		problem(w, 429, "too many test sessions")
++		return
++	}
++	s.sessions[token] = time.Now().Add(12 * time.Hour)
++	s.mu.Unlock()
++	http.SetCookie(w, &http.Cookie{Name: "shanhai_dev_session", Value: token, Path: s.cfg.BasePath, HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode, MaxAge: 43200})
++	reply(w, map[string]bool{"ok": true})
++}
+diff --git a/internal/nas/server_test.go b/internal/nas/server_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/server_test.go
+@@ -0,0 +1,429 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"crypto/sha256"
++	"encoding/binary"
++	"encoding/hex"
++	"encoding/json"
++	"fmt"
++	"io"
++	"mime/multipart"
++	"mygo-music/internal/plugin"
++	"net/http/httptest"
++	"net/url"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++
++	"mygo-music/internal/music"
++)
++
++const testToken = "test-only-not-a-real-credential-0123456789abcdef"
++
++func testServer(t *testing.T, dir string) *Server {
++	t.Helper()
++	if dir == "" {
++		dir = t.TempDir()
++	}
++	s, err := New(Config{DataDir: dir, BasePath: "/apps/shanhai/", Token: testToken})
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(s.Close)
++	return s
++}
++func request(t *testing.T, s *Server, user, method, route string, input any) *httptest.ResponseRecorder {
++	t.Helper()
++	var body io.Reader
++	if input != nil {
++		b, err := json.Marshal(input)
++		if err != nil {
++			t.Fatal(err)
++		}
++		body = bytes.NewReader(b)
++	}
++	r := httptest.NewRequest(method, "http://nas.test/apps/shanhai/"+route, body)
++	r.RemoteAddr = "127.0.0.1:3333"
++	if user != "" {
++		r.Header.Set("X-NAS-App-Token", testToken)
++		r.Header.Set("X-NAS-User", user)
++	}
++	r.Header.Set("X-Shanhai-Request", "1")
++	if input != nil {
++		r.Header.Set("Content-Type", "application/json")
++	}
++	w := httptest.NewRecorder()
++	s.ServeHTTP(w, r)
++	return w
++}
++func unpack[T any](t *testing.T, w *httptest.ResponseRecorder) T {
++	t.Helper()
++	if w.Code != 200 {
++		t.Fatalf("HTTP %d: %s", w.Code, w.Body.String())
++	}
++	var value T
++	if err := json.Unmarshal(w.Body.Bytes(), &value); err != nil {
++		t.Fatal(err)
++	}
++	return value
++}
++func rpc(t *testing.T, s *Server, user string, input map[string]any) *httptest.ResponseRecorder {
++	return request(t, s, user, "POST", "api/source", input)
++}
++func upload(t *testing.T, s *Server, user, route, name string, data []byte) *httptest.ResponseRecorder {
++	t.Helper()
++	var b bytes.Buffer
++	writer := multipart.NewWriter(&b)
++	f, err := writer.CreateFormFile("file", name)
++	if err != nil {
++		t.Fatal(err)
++	}
++	_, _ = f.Write(data)
++	_ = writer.Close()
++	r := httptest.NewRequest("POST", "http://nas.test/apps/shanhai/"+route, &b)
++	r.RemoteAddr = "127.0.0.1:3333"
++	r.Header.Set("Content-Type", writer.FormDataContentType())
++	r.Header.Set("X-Shanhai-Request", "1")
++	r.Header.Set("X-NAS-App-Token", testToken)
++	r.Header.Set("X-NAS-User", user)
++	w := httptest.NewRecorder()
++	s.ServeHTTP(w, r)
++	return w
++}
++func wavBytes() []byte {
++	const samples = 8000
++	var b bytes.Buffer
++	b.WriteString("RIFF")
++	_ = binary.Write(&b, binary.LittleEndian, uint32(36+samples*2))
++	b.WriteString("WAVEfmt ")
++	_ = binary.Write(&b, binary.LittleEndian, uint32(16))
++	_ = binary.Write(&b, binary.LittleEndian, uint16(1))
++	_ = binary.Write(&b, binary.LittleEndian, uint16(1))
++	_ = binary.Write(&b, binary.LittleEndian, uint32(8000))
++	_ = binary.Write(&b, binary.LittleEndian, uint32(16000))
++	_ = binary.Write(&b, binary.LittleEndian, uint16(2))
++	_ = binary.Write(&b, binary.LittleEndian, uint16(16))
++	b.WriteString("data")
++	_ = binary.Write(&b, binary.LittleEndian, uint32(samples*2))
++	for i := 0; i < samples; i++ {
++		_ = binary.Write(&b, binary.LittleEndian, int16((i%80-40)*200))
++	}
++	return b.Bytes()
++}
++func tracksReady(t *testing.T, s *Server, user string) []music.Track {
++	t.Helper()
++	deadline := time.Now().Add(5 * time.Second)
++	for time.Now().Before(deadline) {
++		out := unpack[music.SearchResult](t, rpc(t, s, user, map[string]any{"source": "local", "method": "search", "kind": "tracks", "query": "", "offset": 0}))
++		u, _ := s.user(user)
++		if len(out.Tracks) > 0 && !u.local.Scanning() {
++			return out.Tracks
++		}
++		time.Sleep(10 * time.Millisecond)
++	}
++	t.Fatal("local index did not finish")
++	return nil
++}
++func TestAuthenticationCSRFAndSubpathMIME(t *testing.T) {
++	s := testServer(t, "")
++	for _, route := range []string{"", "style.css", "main.mjs", "api/bootstrap", "media/unknown"} {
++		w := request(t, s, "", "GET", route, nil)
++		if w.Code != 401 {
++			t.Fatalf("anonymous %q=%d", route, w.Code)
++		}
++	}
++	if w := request(t, s, "", "GET", "healthz", nil); w.Code != 200 {
++		t.Fatal(w.Code)
++	}
++	for route, typ := range map[string]string{"": "text/html", "style.css": "text/css", "main.mjs": "text/javascript", "api.mjs": "text/javascript"} {
++		w := request(t, s, "alice", "GET", route, nil)
++		if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), typ) {
++			t.Fatalf("MIME %s: %d %s", route, w.Code, w.Header())
++		}
++	}
++	r := httptest.NewRequest("POST", "http://nas.test/apps/shanhai/api/state", strings.NewReader(`{"operation":"clearHistory"}`))
++	r.RemoteAddr = "127.0.0.1:1"
++	r.Header.Set("X-NAS-App-Token", testToken)
++	r.Header.Set("X-NAS-User", "alice")
++	r.Header.Set("Content-Type", "application/json")
++	r.Header.Set("X-Shanhai-Request", "1")
++	r.Header.Set("Origin", "https://evil.test")
++	for _, origin := range []string{"https://evil.test", "null"} {
++		r.Header.Set("Origin", origin)
++		w := httptest.NewRecorder()
++		s.ServeHTTP(w, r)
++		if w.Code != 403 {
++			t.Fatalf("origin %q accepted: %d", origin, w.Code)
++		}
++	}
++	r.Header.Del("Origin")
++	r.Header.Set("X-NAS-App-Token", "forged")
++	w := httptest.NewRecorder()
++	s.ServeHTTP(w, r)
++	if w.Code != 401 {
++		t.Fatal("forged subject accepted")
++	}
++	t.Log("anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified")
++}
++func TestRealLocalPlaybackRangeAndUserIsolation(t *testing.T) {
++	s := testServer(t, "")
++	data := wavBytes()
++	unpack[map[string]any](t, upload(t, s, "alice", "api/upload", "Original-CC0-Test.wav", data))
++	tracks := tracksReady(t, s, "alice")
++	track := tracks[0]
++	media := unpack[map[string]string](t, request(t, s, "alice", "POST", "api/play", map[string]any{"source": "local", "id": track.ID, "quality": "high"}))
++	route := strings.TrimPrefix(media["url"], "./")
++	full := request(t, s, "alice", "GET", route, nil)
++	if full.Code != 200 || !bytes.Equal(full.Body.Bytes(), data) {
++		t.Fatal("actual WAV bytes differ")
++	}
++	if !strings.HasPrefix(full.Header().Get("Content-Type"), "audio/") {
++		t.Fatal(full.Header())
++	}
++	r := httptest.NewRequest("GET", "http://nas.test/apps/shanhai/"+route, nil)
++	r.RemoteAddr = "127.0.0.1:3"
++	r.Header.Set("X-NAS-App-Token", testToken)
++	r.Header.Set("X-NAS-User", "alice")
++	r.Header.Set("Range", "bytes=4096-8191")
++	rangeOut := httptest.NewRecorder()
++	s.ServeHTTP(rangeOut, r)
++	if rangeOut.Code != 206 || !bytes.Equal(rangeOut.Body.Bytes(), data[4096:8192]) || rangeOut.Header().Get("Content-Range") != "bytes 4096-8191/16044" {
++		t.Fatalf("Range: %d %s", rangeOut.Code, rangeOut.Header())
++	}
++	r.Method = "HEAD"
++	head := httptest.NewRecorder()
++	s.ServeHTTP(head, r)
++	if head.Code != 206 || head.Body.Len() != 0 {
++		t.Fatalf("HEAD %d %d", head.Code, head.Body.Len())
++	}
++	if out := request(t, s, "bob", "GET", route, nil); out.Code != 404 {
++		t.Fatalf("cross-user media=%d", out.Code)
++	}
++	bob := unpack[music.SearchResult](t, rpc(t, s, "bob", map[string]any{"source": "local", "method": "search", "kind": "tracks", "query": ""}))
++	if len(bob.Tracks) != 0 {
++		t.Fatal("cross-user library leak")
++	}
++	sum := sha256.Sum256(data)
++	t.Logf("actual authored WAV sha256=%x bytes=%d; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404", sum, len(data))
++}
++func TestPersistenceAcrossRestartWithSameInputs(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	unpack[map[string]any](t, upload(t, s, "alice", "api/upload", "Original.wav", wavBytes()))
++	track := tracksReady(t, s, "alice")[0]
++	unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": "local", "method": "like", "id": track.ID, "on": true}))
++	list := unpack[music.Playlist](t, rpc(t, s, "alice", map[string]any{"source": "local", "method": "createPlaylist", "name": "persistent playlist"}))
++	unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": "local", "method": "addToPlaylist", "id": list.ID, "ids": []string{track.ID}}))
++	unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": "local", "method": "played", "track": track}))
++	for _, input := range []map[string]any{{"operation": "settings", "settings": map[string]string{"quality": "lossless", "mode": "loop"}}, {"operation": "session", "queue": []music.Track{track}, "index": 0, "position": .625}, {"operation": "favorite", "track": track, "on": true}, {"operation": "fusion", "fusion": map[string]any{"operation": "create", "title": "fusion persist", "tracks": []map[string]any{{"source": "local", "device": "nas", "id": track.ID, "title": track.Name}}}}} {
++		unpack[State](t, request(t, s, "alice", "POST", "api/state", input))
++	}
++	s.Close()
++	restored := testServer(t, dir)
++	tracksReady(t, restored, "alice")
++	state := unpack[State](t, request(t, restored, "alice", "GET", "api/state", nil))
++	if state.Settings["quality"] != "lossless" || len(state.Queue) != 1 || state.Position != .625 || len(state.History) != 1 || len(state.Favorites) != 1 || len(state.Fusion.Playlists) != 1 {
++		t.Fatalf("not restored: %+v", state)
++	}
++	got := unpack[music.Playlist](t, rpc(t, restored, "alice", map[string]any{"source": "local", "method": "playlist", "id": list.ID}))
++	if len(got.Tracks) != 1 {
++		t.Fatal("local playlist lost")
++	}
++	liked := unpack[music.Page](t, rpc(t, restored, "alice", map[string]any{"source": "local", "method": "liked"}))
++	if len(liked.Tracks) != 1 {
++		t.Fatal("local likes lost")
++	}
++	bob := unpack[State](t, request(t, restored, "bob", "GET", "api/state", nil))
++	if len(bob.Queue) > 0 || len(bob.Favorites) > 0 || len(bob.Fusion.Playlists) > 0 {
++		t.Fatal("cross-user state leak")
++	}
++	t.Log("restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty")
++}
++func fixturePlugin(t *testing.T, version, permissions string) []byte {
++	t.Helper()
++	manifest := fmt.Sprintf(`{"id":"nas-contract-fixture","name":"Contract fixture (test only)","version":%q,"main":"index.js","permissions":%s,"settings":[{"key":"greeting","label":"Greeting"}]}`, version, permissions)
++	js := `const track={id:'one',name:'Owned fixture',album:{},duration:1000};export function home(){return {title:host.setting('greeting')||'Fixture',sections:[{tracks:[track]}]}};export function search({offset}){return {tracks:[track],more:offset===0,nextOffset:offset===0?17:0}};export function signIn(){host.signInPrompt({qr:'shanhai-test-only',text:'Testing'});host.storage.set('account',{id:'fixture-owner',name:'Test owner'});return host.storage.get('account')};export function account(){return host.storage.get('account')||null};export function stream(){return {url:'file://'+host.dir+'/owned.wav',type:'wav'}};export function lyrics(){return {lrc:'[00:00.00]First\n[00:00.50]Second'}};`
++	var b bytes.Buffer
++	writer := zip.NewWriter(&b)
++	for name, data := range map[string][]byte{"plugin.json": []byte(manifest), "index.js": []byte(js), "owned.wav": wavBytes()} {
++		f, err := writer.Create(name)
++		if err != nil {
++			t.Fatal(err)
++		}
++		_, _ = f.Write(data)
++	}
++	_ = writer.Close()
++	return b.Bytes()
++}
++func installFixture(t *testing.T, s *Server, version string) {
++	t.Helper()
++	pending := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "fixture.zip", fixturePlugin(t, version, `{"network":[]}`)))
++	bad := request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": "forged"})
++	if bad.Code != 409 {
++		t.Fatal("permissions not explicitly confirmed")
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
++}
++func TestPluginRealRuntimeInstallUpgradeAndRetainedStorage(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	installFixture(t, s, "1.0.0")
++	call := func(method string, params map[string]any) *httptest.ResponseRecorder {
++		if params == nil {
++			params = map[string]any{}
++		}
++		params["source"] = "nas-contract-fixture"
++		params["method"] = method
++		return rpc(t, s, "alice", params)
++	}
++	found := unpack[music.SearchResult](t, call("search", map[string]any{"query": "Owned", "kind": "tracks", "offset": 0}))
++	if len(found.Tracks) != 1 || found.Tracks[0].Source != "nas-contract-fixture" || found.NextOffset != 17 {
++		t.Fatal(found)
++	}
++	unpack[map[string]any](t, call("setSetting", map[string]any{"key": "greeting", "value": "Persisted setting"}))
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/signin", map[string]any{"source": "nas-contract-fixture"}))
++	deadline := time.Now().Add(5 * time.Second)
++	for time.Now().Before(deadline) {
++		out := unpack[signIn](t, request(t, s, "alice", "GET", "api/signin?source=nas-contract-fixture", nil))
++		if out.Status == "complete" {
++			break
++		}
++		time.Sleep(10 * time.Millisecond)
++	}
++	account := unpack[*music.Account](t, call("account", nil))
++	if account == nil || account.ID != "fixture-owner" {
++		t.Fatal("real host.storage account missing")
++	}
++	lines := unpack[music.Lyrics](t, call("lyrics", map[string]any{"id": "one"}))
++	if len(lines.Lines) != 2 || lines.Lines[1].Start != 500 {
++		t.Fatal(lines)
++	}
++	if out := call("stream", map[string]any{"id": "one"}); out.Code != 422 {
++		t.Fatal("raw media URL exposed")
++	}
++	media := unpack[map[string]string](t, request(t, s, "alice", "POST", "api/play", map[string]any{"source": "nas-contract-fixture", "id": "one", "quality": "high"}))
++	if bytes.Contains([]byte(media["url"]), []byte("file:")) {
++		t.Fatal("file path exposed")
++	}
++	full := request(t, s, "alice", "GET", strings.TrimPrefix(media["url"], "./"), nil)
++	if full.Code != 200 || !bytes.Equal(full.Body.Bytes(), wavBytes()) {
++		t.Fatal("plugin asset playback failed")
++	}
++	installFixture(t, s, "1.0.1")
++	if got := unpack[*music.Account](t, call("account", nil)); got == nil || got.ID != "fixture-owner" {
++		t.Fatal("upgrade deleted plugin account")
++	}
++	if got := unpack[string](t, call("setting", map[string]any{"key": "greeting"})); got != "Persisted setting" {
++		t.Fatal("upgrade deleted setting")
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": "nas-contract-fixture", "enabled": false}))
++	if out := request(t, s, "alice", "GET", strings.TrimPrefix(media["url"], "./"), nil); out.Code != 403 {
++		t.Fatal("disabled plugin grant still served")
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "remove", "id": "nas-contract-fixture"}))
++	installFixture(t, s, "1.0.2")
++	if out := call("account", nil); out.Code != 404 {
++		t.Fatal("disabled source should remain disabled")
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": "nas-contract-fixture", "enabled": true}))
++	if got := unpack[*music.Account](t, call("account", nil)); got == nil || got.ID != "fixture-owner" {
++		t.Fatal("remove/reinstall lost account")
++	}
++	s.Close()
++	restored := testServer(t, dir)
++	if got := unpack[*music.Account](t, rpc(t, restored, "alice", map[string]any{"source": "nas-contract-fixture", "method": "account"})); got == nil || got.ID != "fixture-owner" {
++		t.Fatal("restart lost account")
++	}
++	t.Log("real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage")
++}
++func TestRejectNativePermissionsAndUnsafeMedia(t *testing.T) {
++	s := testServer(t, "")
++	pending := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "fixture.zip", fixturePlugin(t, "1.0.0", `{"process":["sh"],"torrent":true}`)))
++	out := request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]})
++	if out.Code != 422 {
++		t.Fatal("unsupported native permissions accepted")
++	}
++	u, _ := s.user("alice")
++	for _, address := range []string{"file:///etc/passwd", "http://127.0.0.1:15244/api/me", "http://169.254.169.254/latest/meta-data/", "https://public.example/anything", "data:text/plain,hello"} {
++		if err := s.authorize(u, mediaGrant{source: "local", address: address}); err == nil {
++			t.Fatal("unsafe media accepted", address)
++		}
++	}
++	if out := rpc(t, s, "alice", map[string]any{"source": "nonexistent", "method": "home"}); out.Code != 404 {
++		t.Fatal("missing source not rejected")
++	}
++}
++func TestCorruptStateNeverReset(t *testing.T) {
++	s := testServer(t, "")
++	u, err := s.user("alice")
++	if err != nil {
++		t.Fatal(err)
++	}
++	dir := s.cfg.DataDir
++	state := filepath.Join(u.dir, "state.json")
++	if err = os.WriteFile(state, []byte("{broken"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	s.Close()
++	restored := testServer(t, dir)
++	out := request(t, restored, "alice", "GET", "api/state", nil)
++	if out.Code != 500 {
++		t.Fatal(out.Code)
++	}
++	data, _ := os.ReadFile(state)
++	if string(data) != "{broken" {
++		t.Fatal("corrupt state silently overwritten")
++	}
++	sum := sha256.Sum256(data)
++	t.Log("corrupt state retained sha256=" + hex.EncodeToString(sum[:]))
++}
++
++func TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused(t *testing.T) {
++	s := testServer(t, "")
++	u, _ := s.user("alice")
++	dir := t.TempDir()
++	manifest := `{"id":"headers-fixture","name":"Headers test only","main":"index.js","permissions":{"network":["*.example.test"]},"requestHeaders":[{"hosts":["cdn.example.test"],"kinds":["image","audio"],"headers":{"X-Contract-Header":"declared-cdn-only"}}]}`
++	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(manifest), 0600); err != nil {
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(filepath.Join(dir, "index.js"), []byte(`export function home(){return {}}`), 0600); err != nil {
++		t.Fatal(err)
++	}
++	p, err := plugin.Load(dir, t.TempDir())
++	if err != nil {
++		t.Fatal(err)
++	}
++	u.plugins[p.Info().ID] = p
++	base, _ := url.Parse("https://origin.example.test/master.m3u8")
++	parent := mediaGrant{source: p.Info().ID, address: base.String(), headers: map[string]string{"Cookie": "test-only-not-a-real-cookie"}, kind: "audio"}
++	output, err := s.playlist(u, parent, base, "#EXTM3U\nhttps://cdn.example.test/segment.ts\n/same-host.ts\n#EXT-X-KEY:METHOD=AES-128,URI=\"https://cdn.example.test/key\"\n")
++	if err != nil || strings.Contains(output, "https:") {
++		t.Fatal(output, err)
++	}
++	for _, g := range u.grants {
++		if strings.Contains(g.address, "cdn.example.test") {
++			if g.headers["Cookie"] != "" {
++				t.Fatal("stream cookie leaked across CDN")
++			}
++			if g.headers["X-Contract-Header"] != "declared-cdn-only" {
++				t.Fatal("declared CDN headers missing")
++			}
++		}
++		if strings.Contains(g.address, "origin.example.test") && g.headers["Cookie"] != "test-only-not-a-real-cookie" {
++			t.Fatal("same-origin stream header lost")
++		}
++	}
++	href, err := s.grant(u, mediaGrant{source: p.Info().ID, address: "https://cdn.example.test/artwork.jpg", kind: "image"})
++	if err != nil {
++		t.Fatal(err)
++	}
++	g := u.grants[strings.TrimPrefix(href, "./media/")]
++	if g.headers["X-Contract-Header"] != "declared-cdn-only" {
++		t.Fatal("image declaration not reused")
++	}
++	t.Log("HLS different-host segments/keys drop original stream credentials; per-host desktop headers apply to audio/video/artwork; browser receives opaque handles only")
++}
+diff --git a/internal/nas/signin.go b/internal/nas/signin.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/signin.go
+@@ -0,0 +1,118 @@
++package nas
++
++import (
++	"mygo-music/internal/music"
++	"net/http"
++	"rsc.io/qr"
++	"time"
++)
++
++type signIn struct {
++	ID      string             `json:"id"`
++	Status  string             `json:"status"`
++	Prompt  music.SignInPrompt `json:"prompt"`
++	Account *music.Account     `json:"account,omitempty"`
++	Error   string             `json:"error,omitempty"`
++}
++
++func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, route string) {
++	id := r.URL.Query().Get("source")
++	if r.Method == "GET" && (route == "api/signin" || route == "api/signin-qr") {
++		u.promptMu.Lock()
++		pending := u.prompts[id]
++		var result signIn
++		if pending != nil {
++			result = *pending
++		}
++		u.promptMu.Unlock()
++		if route == "api/signin-qr" {
++			if result.Prompt.QR == "" {
++				http.NotFound(w, r)
++				return
++			}
++			code, err := qr.Encode(result.Prompt.QR, qr.M)
++			if err != nil {
++				problem(w, 400, "QR payload too large")
++				return
++			}
++			w.Header().Set("Content-Type", "image/png")
++			_, _ = w.Write(code.PNG())
++			return
++		}
++		reply(w, result)
++		return
++	}
++	if r.Method != "POST" {
++		problem(w, 405, "method not allowed")
++		return
++	}
++	var req struct {
++		Source string `json:"source"`
++		Cancel bool   `json:"cancel"`
++	}
++	if decode(w, r, &req) != nil {
++		problem(w, 400, "invalid sign-in request")
++		return
++	}
++	id = req.Source
++	u.mu.RLock()
++	src, err := s.validateSource(u, id)
++	if err != nil {
++		u.mu.RUnlock()
++		problem(w, 404, "source unavailable")
++		return
++	}
++	if req.Cancel {
++		u.promptMu.Lock()
++		u.prompts[id] = &signIn{ID: randomID(), Status: "canceled"}
++		u.promptMu.Unlock()
++		if c, ok := src.(music.SignInCanceler); ok {
++			c.CancelSignIn()
++		}
++		u.mu.RUnlock()
++		reply(w, map[string]bool{"ok": true})
++		return
++	}
++	if !src.Can("signIn") {
++		u.mu.RUnlock()
++		problem(w, 422, "source has no sign-in capability")
++		return
++	}
++	epoch := randomID()
++	u.promptMu.Lock()
++	if previous := u.prompts[id]; previous != nil && previous.Status == "pending" {
++		u.promptMu.Unlock()
++		u.mu.RUnlock()
++		problem(w, 409, "sign-in already in progress")
++		return
++	}
++	u.prompts[id] = &signIn{ID: epoch, Status: "pending"}
++	u.promptMu.Unlock()
++	if p, ok := src.(music.Prompter); ok {
++		p.OnSignInPrompt(func(prompt music.SignInPrompt) {
++			u.promptMu.Lock()
++			defer u.promptMu.Unlock()
++			if active := u.prompts[id]; active != nil && active.ID == epoch && active.Status == "pending" {
++				active.Prompt = prompt
++			}
++		})
++	}
++	// Hold the read lease until completion: plugin upgrade cannot retire a live VM.
++	go func() {
++		defer u.mu.RUnlock()
++		account, err := src.SignIn()
++		u.promptMu.Lock()
++		defer u.promptMu.Unlock()
++		if active := u.prompts[id]; active != nil && active.ID == epoch && active.Status == "pending" {
++			if err != nil {
++				active.Status = "error"
++				active.Error = err.Error()
++			} else {
++				active.Status = "complete"
++				active.Account = account
++			}
++		}
++	}()
++	w.Header().Set("Retry-After", time.Second.String())
++	reply(w, map[string]string{"id": epoch, "status": "pending"})
++}
+diff --git a/internal/nas/source.go b/internal/nas/source.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/source.go
+@@ -0,0 +1,196 @@
++package nas
++
++import (
++	"errors"
++	"mygo-music/internal/lyrics"
++	"mygo-music/internal/music"
++	"net/http"
++	"time"
++)
++
++type sourceCall struct {
++	Source   string                       `json:"source"`
++	Method   string                       `json:"method"`
++	ID       string                       `json:"id,omitempty"`
++	Query    string                       `json:"query,omitempty"`
++	Kind     music.SearchKind             `json:"kind,omitempty"`
++	Offset   int                          `json:"offset,omitempty"`
++	Page     string                       `json:"page,omitempty"`
++	Name     string                       `json:"name,omitempty"`
++	Text     string                       `json:"text,omitempty"`
++	On       bool                         `json:"on,omitempty"`
++	IDs      []string                     `json:"ids,omitempty"`
++	From     int                          `json:"from,omitempty"`
++	To       int                          `json:"to,omitempty"`
++	Key      string                       `json:"key,omitempty"`
++	Value    string                       `json:"value,omitempty"`
++	Position int64                        `json:"position,omitempty"`
++	Percent  int                          `json:"percent,omitempty"`
++	Track    music.Track                  `json:"track,omitempty"`
++	Resource music.ResourceLibraryRequest `json:"resource,omitempty"`
++	Action   string                       `json:"action,omitempty"`
++}
++
++func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
++	var req sourceCall
++	if decode(w, r, &req) != nil || req.Offset < 0 || req.Offset > 10000000 || len(req.IDs) > 2000 {
++		problem(w, 400, "invalid source request")
++		return
++	}
++	u.mu.RLock()
++	defer u.mu.RUnlock()
++	src, err := s.validateSource(u, req.Source)
++	if err != nil {
++		problem(w, 404, err.Error())
++		return
++	}
++	var out any
++	// Stream URLs and credentials deliberately have no generic RPC route.
++	switch req.Method {
++	case "home":
++		out, err = src.Home()
++	case "browse":
++		out, err = src.Browse(req.Page)
++	case "search":
++		out, err = src.Search(req.Query, req.Kind, req.Offset)
++	case "suggest":
++		out, err = src.Suggest(req.Query)
++	case "playlists":
++		out, err = src.Playlists()
++	case "playlist":
++		if pager, ok := src.(music.PlaylistPager); ok {
++			out, err = pager.PlaylistPage(req.ID, req.Offset)
++		} else if req.Offset == 0 {
++			out, err = src.Playlist(req.ID)
++		} else {
++			err = music.ErrUnsupported
++		}
++	case "album":
++		out, err = src.Album(req.ID)
++	case "artist":
++		if pager, ok := src.(music.ArtistPager); ok {
++			out, err = pager.ArtistPage(req.ID, req.Offset)
++		} else if req.Offset == 0 {
++			out, err = src.Artist(req.ID)
++		} else {
++			err = music.ErrUnsupported
++		}
++	case "liked":
++		out, err = src.Liked(req.Offset)
++	case "recent":
++		out, err = src.Recent()
++	case "isLiked":
++		out, err = src.IsLiked(req.IDs)
++	case "like":
++		err = src.Like(req.ID, req.On)
++	case "likeEpisode":
++		err = src.LikeEpisode(req.ID, req.On)
++	case "createPlaylist":
++		out, err = src.CreatePlaylist(req.Name)
++	case "renamePlaylist":
++		err = src.RenamePlaylist(req.ID, req.Name)
++	case "deletePlaylist":
++		err = src.DeletePlaylist(req.ID)
++	case "addToPlaylist":
++		err = src.AddToPlaylist(req.ID, req.IDs)
++	case "removeFromPlaylist":
++		err = src.RemoveFromPlaylist(req.ID, req.IDs)
++	case "movePlaylistTrack":
++		if req.From < 0 || req.To < 0 {
++			err = errors.New("invalid playlist index")
++		} else {
++			err = src.MovePlaylistTrack(req.ID, req.From, req.To)
++		}
++	case "savePlaylist":
++		err = src.SavePlaylist(req.ID, req.On)
++	case "followArtist":
++		err = src.FollowArtist(req.ID, req.On)
++	case "saveAlbum":
++		err = src.SaveAlbum(req.ID, req.On)
++	case "savedAlbums":
++		out, err = src.SavedAlbums(req.Offset)
++	case "shows":
++		out, err = src.Shows()
++	case "show":
++		out, err = src.Show(req.ID, req.Offset)
++	case "subscribeShow":
++		err = src.SubscribeShow(req.ID, req.On)
++	case "stations":
++		out, err = src.Stations()
++	case "stationNext":
++		out, err = src.StationNext(req.ID)
++	case "comments":
++		out, err = src.Comments(req.ID, req.Offset)
++	case "likeComment":
++		err = src.LikeComment(req.ID, req.Key, req.On)
++	case "postComment":
++		out, err = src.PostComment(req.ID, req.Text)
++	case "lyrics":
++		var raw *music.Lyrics
++		raw, err = src.Lyrics(req.ID)
++		if err == nil {
++			normalized := &music.Lyrics{LRC: raw.LRC, Translation: raw.Translation}
++			for _, line := range lyrics.FromSource(raw) {
++				normalized.Lines = append(normalized.Lines, music.LyricLine{Start: int64(line.At / time.Millisecond), End: int64(line.End / time.Millisecond), Text: line.Text, Translation: line.Translation})
++			}
++			out = normalized
++		}
++	case "account":
++		out, err = src.Account()
++	case "signOut":
++		err = src.SignOut()
++	case "setting":
++		out = src.Setting(req.Key)
++	case "setSetting":
++		err = src.SetSetting(req.Key, req.Value)
++	case "played":
++		req.Track.Source = req.Source
++		req.Track = s.restoreTrack(u, req.Track)
++		if recorder, ok := src.(music.Recorder); ok {
++			recorder.Played(req.Track)
++		}
++		err = u.record(req.Track)
++	case "resourceLibrary":
++		if resource, ok := src.(music.ResourceLibrarySource); ok {
++			out, err = resource.ResourceLibrary(req.Resource)
++		} else {
++			err = music.ErrUnsupported
++		}
++	case "resourceAction":
++		if resource, ok := src.(music.ResourceSource); ok {
++			out, err = resource.ResourceAction(req.ID, req.Action)
++		} else {
++			err = music.ErrUnsupported
++		}
++	case "remotePlay":
++		err = src.RemotePlay(req.IDs, req.From, req.Position)
++	case "remotePause":
++		err = src.RemotePause()
++	case "remoteResume":
++		err = src.RemoteResume()
++	case "remoteSeek":
++		err = src.RemoteSeek(req.Position)
++	case "remoteVolume":
++		if req.Percent < 0 || req.Percent > 100 {
++			err = errors.New("invalid volume")
++		} else {
++			err = src.RemoteVolume(req.Percent)
++		}
++	case "remoteState":
++		out, err = src.RemoteState()
++	case "remoteDevices":
++		out, err = src.RemoteDevices()
++	case "remoteUse":
++		err = src.RemoteUse(req.ID)
++	default:
++		err = music.ErrUnsupported
++	}
++	if err != nil {
++		s.sourceError(w, err)
++		return
++	}
++	if out == nil {
++		out = map[string]bool{"ok": true}
++	}
++	reply(w, s.present(u, out, req.Source))
++}
+diff --git a/internal/nas/state.go b/internal/nas/state.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/state.go
+@@ -0,0 +1,169 @@
++package nas
++
++import (
++	"crypto/sha256"
++	"encoding/hex"
++	"encoding/json"
++	"errors"
++	"os"
++	"path/filepath"
++	"slices"
++	"sync"
++
++	"mygo-music/internal/fusion"
++	"mygo-music/internal/local"
++	"mygo-music/internal/music"
++	"mygo-music/internal/plugin"
++)
++
++type State struct {
++	Version   int               `json:"version"`
++	Settings  map[string]string `json:"settings"`
++	Queue     []music.Track     `json:"queue"`
++	Index     int               `json:"index"`
++	Position  float64           `json:"position"`
++	Favorites []music.Track     `json:"favorites"`
++	History   []music.Track     `json:"history"`
++	Fusion    fusion.Library    `json:"fusion"`
++	Disabled  map[string]bool   `json:"disabled"`
++}
++
++type user struct {
++	dir       string
++	mu        sync.RWMutex
++	local     *local.Source
++	plugins   map[string]*plugin.Plugin
++	stateMu   sync.Mutex
++	state     State
++	grantsMu  sync.Mutex
++	grants    map[string]mediaGrant
++	promptMu  sync.Mutex
++	prompts   map[string]*signIn
++	installMu sync.Mutex
++	pending   map[string]*plugin.Pending
++}
++
++func emptyState() State {
++	return State{Version: 1, Settings: map[string]string{}, Queue: []music.Track{}, Index: -1, Favorites: []music.Track{}, History: []music.Track{}, Fusion: fusion.Empty(), Disabled: map[string]bool{}}
++}
++func (s *Server) user(subject string) (*user, error) {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	if s.closed {
++		return nil, errors.New("server closed")
++	}
++	if u := s.users[subject]; u != nil {
++		return u, nil
++	}
++	if len(s.users) >= 64 {
++		return nil, errors.New("user capacity reached")
++	}
++	sum := sha256.Sum256([]byte(subject))
++	dir := filepath.Join(s.cfg.DataDir, "users", hex.EncodeToString(sum[:]))
++	for _, name := range []string{"local", "uploads", "plugins", "plugin-data", "staging"} {
++		if err := os.MkdirAll(filepath.Join(dir, name), 0700); err != nil {
++			return nil, err
++		}
++	}
++	u := &user{dir: dir, state: emptyState(), plugins: map[string]*plugin.Plugin{}, grants: map[string]mediaGrant{}, prompts: map[string]*signIn{}, pending: map[string]*plugin.Pending{}}
++	data, err := os.ReadFile(filepath.Join(dir, "state.json"))
++	if err == nil {
++		if err = json.Unmarshal(data, &u.state); err != nil {
++			return nil, err
++		}
++		if u.state.Version != 1 || u.state.Settings == nil || u.state.Disabled == nil || u.state.Fusion.Validate() != nil {
++			return nil, errors.New("invalid saved state")
++		}
++	} else if !os.IsNotExist(err) {
++		return nil, err
++	}
++	u.local = local.New(filepath.Join(dir, "local"))
++	u.local.AddFolders(filepath.Join(dir, "uploads"))
++	for _, p := range plugin.Discover(filepath.Join(dir, "plugins"), filepath.Join(dir, "plugin-data")) {
++		if p.Info().ID == local.ID {
++			p.Close()
++			continue
++		}
++		u.plugins[p.Info().ID] = p
++	}
++	s.users[subject] = u
++	return u, nil
++}
++
++func atomicJSON(name string, v any) error {
++	b, err := json.Marshal(v)
++	if err != nil {
++		return err
++	}
++	f, err := os.CreateTemp(filepath.Dir(name), ".state-")
++	if err != nil {
++		return err
++	}
++	defer os.Remove(f.Name())
++	if err = f.Chmod(0600); err == nil {
++		_, err = f.Write(b)
++	}
++	if err == nil {
++		err = f.Sync()
++	}
++	closeErr := f.Close()
++	if err != nil {
++		return err
++	}
++	if closeErr != nil {
++		return closeErr
++	}
++	return os.Rename(f.Name(), name)
++}
++func (u *user) snapshot() State {
++	u.stateMu.Lock()
++	defer u.stateMu.Unlock()
++	b, _ := json.Marshal(u.state)
++	var s State
++	_ = json.Unmarshal(b, &s)
++	return s
++}
++func (u *user) change(edit func(*State) error) error {
++	u.stateMu.Lock()
++	defer u.stateMu.Unlock()
++	b, _ := json.Marshal(u.state)
++	var next State
++	_ = json.Unmarshal(b, &next)
++	if err := edit(&next); err != nil {
++		return err
++	}
++	if err := next.Fusion.Validate(); err != nil {
++		return err
++	}
++	if err := atomicJSON(filepath.Join(u.dir, "state.json"), next); err != nil {
++		return err
++	}
++	u.state = next
++	return nil
++}
++func (u *user) source(id string) music.Source {
++	if id == local.ID {
++		return u.local
++	}
++	u.stateMu.Lock()
++	disabled := u.state.Disabled[id]
++	u.stateMu.Unlock()
++	if disabled {
++		return nil
++	}
++	p := u.plugins[id]
++	if p == nil {
++		return nil
++	}
++	return p
++}
++func (u *user) record(t music.Track) error {
++	return u.change(func(s *State) error {
++		s.History = slices.DeleteFunc(s.History, func(old music.Track) bool { return old.ID == t.ID && old.Source == t.Source })
++		s.History = append([]music.Track{t}, s.History...)
++		if len(s.History) > 200 {
++			s.History = s.History[:200]
++		}
++		return nil
++	})
++}
+diff --git a/internal/nas/web/api.mjs b/internal/nas/web/api.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/api.mjs
+@@ -0,0 +1,149 @@
++/** 相对入口的认证 API 与安全 DOM 工具；适配 NAS opaque sandbox grant 路径。 */
++export const events = new EventTarget();
++export const navigate = (detail) =>
++  events.dispatchEvent(new CustomEvent("navigate", { detail }));
++export const el = (tag, className = "", text = "") => {
++  const node = document.createElement(tag);
++  node.className = className;
++  node.textContent = text;
++  return node;
++};
++export const button = (text, action, className = "") => {
++  const node = el("button", className, text);
++  node.type = "button";
++  node.addEventListener("click", () =>
++    Promise.resolve(action()).catch((error) => toast(error.message)),
++  );
++  return node;
++};
++let toastTimer;
++export const toast = (text) => {
++  const node = document.querySelector("#toast");
++  node.textContent = text;
++  node.classList.remove("hidden");
++  clearTimeout(toastTimer);
++  toastTimer = setTimeout(() => node.classList.add("hidden"), 5500);
++};
++export const showModal = (content) => {
++  const target = document.querySelector("#modal-content");
++  target.replaceChildren(content);
++  document.querySelector("#modal").showModal();
++};
++export const formatTime = (seconds) => {
++  if (!Number.isFinite(seconds)) return "0:00";
++  seconds = Math.max(0, Math.floor(seconds));
++  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
++};
++export const artists = (track) =>
++  (track.artists || []).map((item) => item.name).join(" / ") || "未知作者";
++/** 请求真实后台；媒体和平台凭据绝不通过这里回传。 */
++export const requestApi = async (route, input, options = {}) => {
++  const headers = { "X-Shanhai-Request": "1", ...(options.headers || {}) };
++  let body;
++  if (input instanceof FormData) body = input;
++  else if (input !== undefined) {
++    headers["Content-Type"] = "application/json";
++    body = JSON.stringify(input);
++  }
++  const response = await fetch(new URL(`./api/${route}`, document.baseURI), {
++    method: input === undefined ? "GET" : "POST",
++    credentials: "same-origin",
++    headers,
++    body,
++    ...options,
++  });
++  const result = await response
++    .json()
++    .catch(() => ({ error: `HTTP ${response.status}` }));
++  if (!response.ok) {
++    if (response.status === 401)
++      toast("NAS 授权已失效，请从 NAS 重新打开山海。");
++    throw new Error(result.error || `HTTP ${response.status}`);
++  }
++  return result;
++};
++export const sourceApi = (source, method, params = {}) =>
++  requestApi("source", { source, method, ...params });
++export const stateApi = (input) => requestApi("state", input);
++export const image = (href, className = "") => {
++  const img = el("img", className);
++  if (href) {
++    try {
++      const url = new URL(href, document.baseURI);
++      const base = new URL(document.baseURI);
++      if (
++        url.origin === base.origin &&
++        url.pathname.startsWith(base.pathname)
++      ) {
++        img.src = url.href;
++        img.loading = "lazy";
++        img.addEventListener("error", () => img.remove());
++      }
++    } catch {
++      /* 无效封面保持占位。 */
++    }
++  }
++  return img;
++};
++/** 用应用内对话框取代 sandbox 禁用的系统 prompt/confirm。 */
++export const ask = (label, initial = "") =>
++  new Promise((resolve) => {
++    const dialog = el("dialog"),
++      form = el("form");
++    form.method = "dialog";
++    form.append(el("h3", "", label));
++    const field = el("input");
++    field.value = initial;
++    field.setAttribute("aria-label", label);
++    const actions = el("div", "actions");
++    const ok = el("button", "primary", "确定");
++    ok.type = "submit";
++    actions.append(
++      ok,
++      button("取消", () => dialog.close()),
++    );
++    form.append(field, actions);
++    dialog.append(form);
++    document.body.append(dialog);
++    form.addEventListener("submit", (event) => {
++      event.preventDefault();
++      dialog.returnValue = "ok";
++      dialog.close();
++    });
++    dialog.addEventListener(
++      "close",
++      () => {
++        resolve(dialog.returnValue === "ok" ? field.value : null);
++        dialog.remove();
++      },
++      { once: true },
++    );
++    dialog.showModal();
++    field.focus();
++  });
++export const confirmAction = (label) =>
++  new Promise((resolve) => {
++    const dialog = el("dialog");
++    dialog.append(
++      el("p", "", label),
++      button(
++        "确认",
++        () => {
++          dialog.returnValue = "ok";
++          dialog.close();
++        },
++        "primary",
++      ),
++      button("取消", () => dialog.close()),
++    );
++    document.body.append(dialog);
++    dialog.addEventListener(
++      "close",
++      () => {
++        resolve(dialog.returnValue === "ok");
++        dialog.remove();
++      },
++      { once: true },
++    );
++    dialog.showModal();
++  });
+diff --git a/internal/nas/web/index.html b/internal/nas/web/index.html
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/index.html
+@@ -0,0 +1,119 @@
++<!doctype html>
++<html lang="zh-CN">
++  <head>
++    <meta charset="UTF-8" />
++    <meta name="viewport" content="width=device-width,initial-scale=1" />
++    <meta name="color-scheme" content="dark light" />
++    <title>山海 · NAS</title>
++    <link rel="stylesheet" href="./style.css" />
++    <script type="module" src="./main.mjs"></script>
++  </head>
++  <body>
++    <div id="shell">
++      <aside class="sidebar">
++        <a class="brand" href="./"
++          ><span class="brand-icon">山</span
++          ><span>山海<small>万端归一 · NAS</small></span></a
++        ><label class="source-label" for="source">信息源</label
++        ><select id="source" aria-label="信息源"></select>
++        <nav id="navigation" aria-label="主导航"></nav>
++        <div class="sidebar-bottom">
++          <span class="live-dot"></span><span id="connection">正在连接</span
++          ><button id="refresh" aria-label="刷新应用">↻</button>
++        </div>
++      </aside>
++      <main>
++        <header class="topbar">
++          <button id="back" aria-label="返回上一页">←</button>
++          <form id="search-form">
++            <input
++              id="query"
++              type="search"
++              placeholder="搜索音乐、视频、专辑、播客…"
++              aria-label="搜索关键词"
++            /><select id="search-kind" aria-label="搜索类型">
++              <option value="tracks">歌曲 / 视频</option>
++              <option value="albums">专辑</option>
++              <option value="artists">作者</option>
++              <option value="playlists">歌单</option>
++              <option value="shows">播客</option></select
++            ><button type="submit">搜索</button>
++          </form>
++          <button id="queue-toggle" aria-label="显示播放队列">
++            队列 <span id="queue-count">0</span>
++          </button>
++        </header>
++        <section id="view" aria-live="polite">
++          <div class="empty">正在打开山海…</div>
++        </section>
++      </main>
++      <aside id="queue-panel" class="queue-panel hidden">
++        <div class="section-heading">
++          <h2>播放队列</h2>
++          <button id="queue-close" aria-label="关闭播放队列">×</button>
++        </div>
++        <ol id="queue-list"></ol>
++      </aside>
++      <footer class="player">
++        <button id="now-title" class="now-title" aria-label="打开正在播放">
++          <span id="now-cover" class="cover-placeholder">♫</span
++          ><span
++            ><strong id="track-name">还没有播放内容</strong
++            ><small id="track-artist">选择歌曲，或安装信息源插件</small></span
++          >
++        </button>
++        <div class="transport">
++          <div class="transport-buttons">
++            <select id="mode" aria-label="播放模式">
++              <option value="sequence">顺序</option>
++              <option value="loop">单曲循环</option>
++              <option value="shuffle">随机</option></select
++            ><button id="previous" aria-label="上一首">⏮</button
++            ><button id="play-pause" class="primary round" aria-label="播放">
++              ▶</button
++            ><button id="next" aria-label="下一首">⏭</button
++            ><button id="video-toggle" aria-label="切换视频">视频</button>
++          </div>
++          <div class="timeline">
++            <time id="elapsed">0:00</time
++            ><input
++              id="seek"
++              type="range"
++              min="0"
++              max="1000"
++              value="0"
++              aria-label="播放进度"
++            /><time id="duration">0:00</time>
++          </div>
++        </div>
++        <div class="volume">
++          <span>音量</span
++          ><input
++            id="volume"
++            type="range"
++            min="0"
++            max="100"
++            value="70"
++            aria-label="音量"
++          />
++        </div>
++      </footer>
++    </div>
++    <div id="video-stage" class="video-stage hidden">
++      <div class="section-heading">
++        <span>视频 · 音频共用时间轴</span>
++        <div>
++          <button id="pip">画中画</button><button id="fullscreen">全屏</button
++          ><button id="video-close" aria-label="收起视频">×</button>
++        </div>
++      </div>
++      <video id="video" playsinline muted></video>
++    </div>
++    <audio id="audio" preload="metadata"></audio>
++    <div id="toast" role="status" class="toast hidden"></div>
++    <dialog id="modal">
++      <div id="modal-content"></div>
++      <button id="modal-close">关闭</button>
++    </dialog>
++  </body>
++</html>
+diff --git a/internal/nas/web/login.html b/internal/nas/web/login.html
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/login.html
+@@ -0,0 +1,25 @@
++<!doctype html>
++<html lang="zh-CN">
++  <head>
++    <meta charset="UTF-8" />
++    <meta name="viewport" content="width=device-width,initial-scale=1" />
++    <title>山海 · 本地验收</title>
++    <link rel="stylesheet" href="./style.css" />
++    <script type="module" src="./login.mjs"></script>
++  </head>
++  <body class="login-body">
++    <form id="login" class="login-card">
++      <div class="brand-icon">山</div>
++      <h1>山海 NAS</h1>
++      <p>仅供本地隔离验收。正式安装后由 NAS 授权打开。</p>
++      <label for="token">开发令牌</label
++      ><input id="token" type="password" autocomplete="off" required /><button
++        type="submit"
++        class="primary"
++      >
++        打开山海
++      </button>
++      <p id="error" role="alert"></p>
++    </form>
++  </body>
++</html>
+diff --git a/internal/nas/web/login.mjs b/internal/nas/web/login.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/login.mjs
+@@ -0,0 +1,12 @@
++/** 本地验收登录，不读取 NAS 或桌面账号。 */
++document.querySelector("#login").addEventListener("submit", async (event) => {
++  event.preventDefault();
++  const response = await fetch(new URL("./api/dev-session", document.baseURI), {
++    method: "POST",
++    credentials: "same-origin",
++    headers: { "Content-Type": "application/json", "X-Shanhai-Request": "1" },
++    body: JSON.stringify({ token: document.querySelector("#token").value }),
++  });
++  if (response.ok) location.reload();
++  else document.querySelector("#error").textContent = "令牌无效，未创建会话。";
++});
+diff --git a/internal/nas/web/main.mjs b/internal/nas/web/main.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/main.mjs
+@@ -0,0 +1,146 @@
++/** 山海 Web 应用入口：真实能力导航、用户状态和过期响应抑制。 */
++import {
++  requestApi,
++  sourceApi,
++  stateApi,
++  events,
++  el,
++  button,
++  toast,
++  navigate,
++} from "./api.mjs";
++import { createPlayer } from "./player.mjs";
++import { createViews } from "./views.mjs";
++import { pluginView, settingsView } from "./plugins.mjs";
++const ctx = {
++  boot: null,
++  state: null,
++  source: "local",
++  route: { view: "discover" },
++  stack: [],
++  epoch: 0,
++  player: null,
++};
++const view = document.querySelector("#view");
++document
++  .querySelector("#modal-close")
++  .addEventListener("click", () => document.querySelector("#modal").close());
++const sourceInfo = () =>
++  ctx.boot.sources.find((item) => item.info.id === ctx.source);
++const navigation = () => {
++  const nav = document.querySelector("#navigation");
++  nav.replaceChildren();
++  const items = [
++    ["discover", "发现", "home"],
++    ["library", "资料库"],
++    ["liked", "源内收藏", "liked"],
++    ["playlists", "源内歌单", "playlists"],
++    ["recent", "最近播放", "recent"],
++    ["shows", "播客", "shows"],
++    ["stations", "电台", "stations"],
++    ["resource", "资源库", "resourceLibrary"],
++    ["plugins", "插件中心"],
++    ["settings", "设置"],
++  ];
++  for (const [key, label, cap] of items) {
++    if (cap && !sourceInfo()?.can.includes(cap)) continue;
++    const node = button(
++      label,
++      () => navigate({ view: key }),
++      ctx.route.view === key ? "active" : "",
++    );
++    nav.append(node);
++  }
++  for (const item of sourceInfo()?.info.navigation || []) {
++    if (item.page)
++      nav.append(
++        button(item.title, () =>
++          navigate({ method: "browse", page: item.page }),
++        ),
++      );
++    else if (item.builtin && sourceInfo().can.includes(item.builtin))
++      nav.append(button(item.title, () => navigate({ method: item.builtin })));
++  }
++};
++const refresh = async () => {
++  const boot = await requestApi("bootstrap");
++  ctx.boot = boot;
++  ctx.state = boot.state;
++  const source = document.querySelector("#source");
++  source.replaceChildren();
++  for (const item of boot.sources) {
++    if (!item.enabled) continue;
++    const option = el("option", "", item.info.name);
++    option.value = item.info.id;
++    source.append(option);
++  }
++  if (!boot.sources.some((item) => item.enabled && item.info.id === ctx.source))
++    ctx.source = "local";
++  source.value = ctx.source;
++  document.querySelector("#connection").textContent = `NAS · ${boot.version}`;
++  navigation();
++};
++const render = async (route = ctx.route, push = true) => {
++  const epoch = ++ctx.epoch;
++  if (push && ctx.route !== route) ctx.stack.push(ctx.route);
++  ctx.route = route;
++  navigation();
++  view.replaceChildren(el("div", "empty", "正在读取…"));
++  const next = el("div");
++  try {
++    if (route.view === "plugins") await pluginView(ctx, next, refresh);
++    else if (route.view === "settings") await settingsView(ctx, next);
++    else await createViews(ctx, next, epoch).render(route);
++    if (epoch !== ctx.epoch) return;
++    view.replaceChildren(next);
++  } catch (error) {
++    if (epoch !== ctx.epoch) return;
++    next.replaceChildren(
++      el("div", "empty", error.message),
++      button("重试", () => render(route, false)),
++    );
++    view.replaceChildren(next);
++  }
++};
++events.addEventListener("navigate", (event) => {
++  void render(event.detail).catch((error) => toast(error.message));
++});
++events.addEventListener("refresh", () =>
++  refresh()
++    .then(() => render(ctx.route, false))
++    .catch((error) => toast(error.message)),
++);
++document.querySelector("#source").addEventListener("change", async (event) => {
++  ctx.source = event.target.value;
++  ctx.stack = [];
++  await render({ view: "discover" }, false);
++});
++document.querySelector("#back").addEventListener("click", () => {
++  const previous = ctx.stack.pop();
++  if (previous) void render(previous, false);
++});
++document.querySelector("#refresh").addEventListener("click", () => {
++  void refresh()
++    .then(() => render(ctx.route, false))
++    .catch((error) => toast(error.message));
++});
++document.querySelector("#search-form").addEventListener("submit", (event) => {
++  event.preventDefault();
++  const query = document.querySelector("#query").value.trim();
++  if (query)
++    navigate({
++      method: "search",
++      query,
++      kind: document.querySelector("#search-kind").value,
++      offset: 0,
++    });
++});
++try {
++  await refresh();
++  ctx.player = createPlayer(ctx);
++  await render({ view: "discover" }, false);
++  await ctx.player.restore();
++} catch (error) {
++  view.replaceChildren(el("div", "empty", error.message));
++  toast(error.message);
++}
+diff --git a/internal/nas/web/player.mjs b/internal/nas/web/player.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/player.mjs
+@@ -0,0 +1,397 @@
++/** 浏览器播放链路：音频主时钟、可选静音视频、真实媒体错误与用户隔离会话。 */
++import {
++  requestApi,
++  sourceApi,
++  stateApi,
++  events,
++  el,
++  button,
++  toast,
++  artists,
++  formatTime,
++  image,
++  navigate,
++} from "./api.mjs";
++export const createPlayer = (ctx) => {
++  const audio = document.querySelector("#audio"),
++    video = document.querySelector("#video");
++  const seek = document.querySelector("#seek"),
++    volume = document.querySelector("#volume"),
++    mode = document.querySelector("#mode");
++  let generation = 0,
++    videoMode = false,
++    lastSave = 0,
++    lastRecorded = "",
++    videoGeneration = 0;
++  ctx.queue = ctx.state.queue || [];
++  ctx.index = ctx.state.index ?? -1;
++  volume.value = ctx.state.settings.volume ?? "70";
++  audio.volume = Math.min(1, Math.max(0, Number(volume.value) / 100));
++  mode.value = ctx.state.settings.mode || "sequence";
++  const current = () => ctx.queue[ctx.index];
++  const save = async () => {
++    const next = await stateApi({
++      operation: "session",
++      queue: ctx.queue,
++      index: ctx.index,
++      position: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
++    });
++    ctx.state = next;
++  };
++  const renderQueue = () => {
++    document.querySelector("#queue-count").textContent = String(
++      ctx.queue.length,
++    );
++    const list = document.querySelector("#queue-list");
++    list.replaceChildren();
++    ctx.queue.forEach((track, index) => {
++      const row = el("li", `queue-row ${index === ctx.index ? "current" : ""}`);
++      row.append(
++        button(`${index + 1}. ${track.name}`, () => playIndex(index)),
++        button("↑", async () => {
++          if (index === 0) return;
++          const active = current();
++          [ctx.queue[index - 1], ctx.queue[index]] = [
++            ctx.queue[index],
++            ctx.queue[index - 1],
++          ];
++          ctx.index = ctx.queue.indexOf(active);
++          renderQueue();
++          await save();
++        }),
++        button("×", async () => {
++          const active = current();
++          ctx.queue.splice(index, 1);
++          ctx.index = ctx.queue.indexOf(active);
++          if (ctx.index < 0) {
++            audio.pause();
++            audio.removeAttribute("src");
++            video.pause();
++          }
++          renderQueue();
++          await save();
++        }),
++      );
++      list.append(row);
++    });
++  };
++  const title = () => {
++    const track = current();
++    document.querySelector("#track-name").textContent =
++      track?.name || "还没有播放内容";
++    document.querySelector("#track-artist").textContent = track
++      ? artists(track)
++      : "选择歌曲，或安装信息源插件";
++    const cover = document.querySelector("#now-cover");
++    cover.replaceChildren();
++    if (track?.album?.imageUrl) cover.append(image(track.album.imageUrl));
++    else cover.textContent = "♫";
++    renderQueue();
++  };
++  const stopVideo = () => {
++    videoGeneration++;
++    videoMode = false;
++    video.pause();
++    video.removeAttribute("src");
++    document.querySelector("#video-stage").classList.add("hidden");
++  };
++  const playIndex = async (index, position = 0, autoplay = true) => {
++    if (index < 0 || index >= ctx.queue.length) return;
++    const epoch = ++generation;
++    stopVideo();
++    audio.pause();
++    ctx.index = index;
++    const track = current();
++    title();
++    audio.removeAttribute("src");
++    audio.load();
++    if (track.unavailable) {
++      toast(track.unavailableReason || "该内容不可播放");
++      return;
++    }
++    const info = ctx.boot.sources.find((item) => item.info.id === track.source);
++    if (info?.info.playback === "remote") {
++      await sourceApi(track.source, "remotePlay", {
++        ids: ctx.queue
++          .filter((t) => t.source === track.source)
++          .map((t) => t.id),
++        from: 0,
++        position: Math.floor(position * 1000),
++      });
++      toast("已发送到远程播放器；浏览器不伪造播放状态。");
++      return;
++    }
++    const media = await requestApi("play", {
++      source: track.source,
++      id: track.id,
++      quality: ctx.state.settings.quality || "high",
++      video: false,
++    });
++    if (epoch !== generation) return;
++    audio.src = new URL(media.url, document.baseURI).href;
++    audio.load();
++    audio.addEventListener(
++      "loadedmetadata",
++      () => {
++        if (epoch !== generation) return;
++        if (position > 0)
++          audio.currentTime = Math.min(position, audio.duration || position);
++      },
++      { once: true },
++    );
++    events.dispatchEvent(new CustomEvent("track", { detail: track }));
++    if (autoplay) {
++      try {
++        await audio.play();
++      } catch (error) {
++        if (epoch === generation) toast(`播放尚未开始：${error.message}`);
++      }
++    }
++    await save();
++  };
++  const play = (tracks, index = 0) => {
++    ctx.queue = [...tracks].slice(0, 2000);
++    return playIndex(index);
++  };
++  const enqueue = async (track) => {
++    if (ctx.queue.length >= 2000) throw new Error("队列上限 2000");
++    ctx.queue.push(track);
++    renderQueue();
++    await save();
++    toast("已加入播放队列");
++  };
++  const next = async (delta = 1) => {
++    if (!ctx.queue.length) return;
++    if (mode.value === "shuffle" && ctx.queue.length > 1) {
++      let target = ctx.index;
++      while (target === ctx.index)
++        target = Math.floor(Math.random() * ctx.queue.length);
++      return playIndex(target);
++    }
++    const index = ctx.index + delta;
++    if (index >= 0 && index < ctx.queue.length) return playIndex(index);
++    if (ctx.radio && delta > 0) {
++      const tracks = await sourceApi(ctx.radio.source, "stationNext", {
++        id: ctx.radio.id,
++      });
++      if (tracks.length) {
++        ctx.queue.push(...tracks);
++        return playIndex(index);
++      }
++    }
++    audio.pause();
++    await save();
++  };
++  const toggle = async () => {
++    if (!current()) return toast("先选一首内容");
++    const info = ctx.boot.sources.find(
++      (item) => item.info.id === current().source,
++    );
++    if (info?.info.playback === "remote") {
++      await sourceApi(current().source, "remotePause");
++      return toast("已向远程设备发送暂停");
++    }
++    if (!audio.src) return playIndex(ctx.index);
++    if (audio.paused) await audio.play();
++    else audio.pause();
++  };
++  const seekTo = (seconds) => {
++    if (!Number.isFinite(seconds) || !audio.src) return;
++    audio.currentTime = Math.max(0, seconds);
++    if (videoMode) video.currentTime = audio.currentTime;
++    void save().catch((error) => toast(error.message));
++  };
++  const toggleVideo = async () => {
++    if (videoMode) {
++      stopVideo();
++      return;
++    }
++    const track = current();
++    if (!track) return;
++    const epoch = ++videoGeneration;
++    const media = await requestApi("play", {
++      source: track.source,
++      id: track.id,
++      quality: ctx.state.settings.videoQuality || "auto",
++      video: true,
++    });
++    if (epoch !== videoGeneration) return;
++    video.src = new URL(media.url, document.baseURI).href;
++    videoMode = true;
++    document.querySelector("#video-stage").classList.remove("hidden");
++    video.addEventListener(
++      "loadedmetadata",
++      () => {
++        if (epoch === videoGeneration) {
++          video.currentTime = audio.currentTime;
++          if (!audio.paused)
++            void video.play().catch((error) => toast(error.message));
++        }
++      },
++      { once: true },
++    );
++    video.load();
++  };
++  audio.addEventListener("playing", () => {
++    document.querySelector("#play-pause").textContent = "Ⅱ";
++    document.querySelector("#play-pause").setAttribute("aria-label", "暂停");
++    if (videoMode) void video.play().catch((error) => toast(error.message));
++    const track = current(),
++      key = track ? `${generation}:${track.source}:${track.id}` : "";
++    if (track && key !== lastRecorded) {
++      lastRecorded = key;
++      void sourceApi(track.source, "played", { track })
++        .then(() => {
++          events.dispatchEvent(new Event("history"));
++        })
++        .catch((error) => toast(error.message));
++    }
++    if ("mediaSession" in navigator && track) {
++      try {
++        navigator.mediaSession.metadata = new MediaMetadata({
++          title: track.name,
++          artist: artists(track),
++          album: track.album?.name || "",
++        });
++        navigator.mediaSession.playbackState = "playing";
++      } catch {
++        /* 系统未授予媒体会话时继续页面播放。 */
++      }
++    }
++  });
++  audio.addEventListener("pause", () => {
++    document.querySelector("#play-pause").textContent = "▶";
++    document.querySelector("#play-pause").setAttribute("aria-label", "播放");
++    video.pause();
++    void save().catch((error) => toast(error.message));
++  });
++  audio.addEventListener("ended", () => {
++    if (mode.value === "loop") {
++      audio.currentTime = 0;
++      void audio.play().catch((error) => toast(error.message));
++    } else void next().catch((error) => toast(error.message));
++  });
++  audio.addEventListener("error", () => {
++    if (audio.src)
++      toast(
++        `浏览器未能解码媒体（${audio.error?.code || "未知"}）。HLS、分离音视频及原生 VLC 格式不保证等价支持。`,
++      );
++  });
++  video.addEventListener("error", () =>
++    toast("视频解码失败；音频保持独立播放。"),
++  );
++  audio.addEventListener("timeupdate", () => {
++    const duration = audio.duration || 0;
++    seek.value = String(duration ? (audio.currentTime / duration) * 1000 : 0);
++    document.querySelector("#elapsed").textContent = formatTime(
++      audio.currentTime,
++    );
++    document.querySelector("#duration").textContent = formatTime(duration);
++    if (
++      videoMode &&
++      video.readyState >= 2 &&
++      Math.abs(video.currentTime - audio.currentTime) > 0.5
++    )
++      video.currentTime = audio.currentTime;
++    events.dispatchEvent(
++      new CustomEvent("time", { detail: audio.currentTime }),
++    );
++    if (Date.now() - lastSave > 5000) {
++      lastSave = Date.now();
++      void save().catch((error) => toast(error.message));
++    }
++  });
++  seek.addEventListener("change", () =>
++    seekTo((Number(seek.value) / 1000) * (audio.duration || 0)),
++  );
++  volume.addEventListener("input", () => {
++    audio.volume = Number(volume.value) / 100;
++  });
++  volume.addEventListener("change", async () => {
++    ctx.state = await stateApi({
++      operation: "settings",
++      settings: { volume: volume.value },
++    });
++  });
++  mode.addEventListener("change", async () => {
++    ctx.state = await stateApi({
++      operation: "settings",
++      settings: { mode: mode.value },
++    });
++  });
++  document
++    .querySelector("#play-pause")
++    .addEventListener("click", () =>
++      toggle().catch((error) => toast(error.message)),
++    );
++  document
++    .querySelector("#previous")
++    .addEventListener("click", () =>
++      next(-1).catch((error) => toast(error.message)),
++    );
++  document
++    .querySelector("#next")
++    .addEventListener("click", () =>
++      next().catch((error) => toast(error.message)),
++    );
++  document
++    .querySelector("#video-toggle")
++    .addEventListener("click", () =>
++      toggleVideo().catch((error) => toast(error.message)),
++    );
++  document.querySelector("#video-close").addEventListener("click", stopVideo);
++  document
++    .querySelector("#queue-toggle")
++    .addEventListener("click", () =>
++      document.querySelector("#queue-panel").classList.toggle("hidden"),
++    );
++  document
++    .querySelector("#queue-close")
++    .addEventListener("click", () =>
++      document.querySelector("#queue-panel").classList.add("hidden"),
++    );
++  document
++    .querySelector("#now-title")
++    .addEventListener("click", () => navigate({ view: "now" }));
++  document
++    .querySelector("#fullscreen")
++    .addEventListener("click", () =>
++      video.requestFullscreen?.().catch((error) => toast(error.message)),
++    );
++  document.querySelector("#pip").addEventListener("click", () => {
++    if (video.requestPictureInPicture)
++      void video
++        .requestPictureInPicture()
++        .catch((error) => toast(error.message));
++    else toast("此浏览器不支持画中画");
++  });
++  if ("mediaSession" in navigator) {
++    for (const [action, handler] of Object.entries({
++      play: () => toggle(),
++      pause: () => audio.pause(),
++      previoustrack: () => next(-1),
++      nexttrack: () => next(),
++      seekto: (event) => seekTo(event.seekTime),
++    })) {
++      try {
++        navigator.mediaSession.setActionHandler(action, handler);
++      } catch {
++        /* 不支持的系统动作留给页面控件。 */
++      }
++    }
++  }
++  title();
++  return {
++    play,
++    playIndex,
++    enqueue,
++    current,
++    seekTo,
++    toggleVideo,
++    save,
++    restore: () => {
++      if (current())
++        return playIndex(ctx.index, ctx.state.position || 0, false);
++    },
++  };
++};
+diff --git a/internal/nas/web/plugins.mjs b/internal/nas/web/plugins.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/plugins.mjs
+@@ -0,0 +1,414 @@
++/** 插件权限审阅、账号登录和 NAS 用户设置；所有操作复用桌面真实宿主。 */
++import {
++  requestApi,
++  sourceApi,
++  stateApi,
++  events,
++  navigate,
++  el,
++  button,
++  toast,
++  showModal,
++  ask,
++  confirmAction,
++} from "./api.mjs";
++const section = (target, title) => {
++  const node = el("section", "section");
++  node.append(el("h2", "", title));
++  target.append(node);
++  return node;
++};
++const review = async (pending) => {
++  const content = el("div");
++  content.append(
++    el("h2", "", `安装 ${pending.manifest.name}`),
++    el(
++      "p",
++      "subtitle",
++      `版本 ${pending.manifest.version || "未声明"} · ${pending.manifest.id}`,
++    ),
++    el("h3", "", "网络与本机权限"),
++    el("pre", "", JSON.stringify(pending.manifest.permissions, null, 2)),
++    el(
++      "p",
++      "subtitle",
++      "网络请求由 NAS 发出。只安装你信任的插件；此权限不是操作系统隔离。升级不会清除账号和资料库。",
++    ),
++  );
++  const controls = el("div", "actions");
++  const install = button(
++    "确认权限并安装",
++    async () => {
++      await requestApi("plugins", {
++        operation: "install",
++        ticket: pending.ticket,
++        permissionsSHA256: pending.permissionsSHA256,
++      });
++      document.querySelector("#modal").close();
++      events.dispatchEvent(new Event("refresh"));
++      toast("插件已安装");
++    },
++    "primary",
++  );
++  install.disabled = !pending.supported;
++  controls.append(
++    install,
++    button("放弃安装", async () => {
++      await requestApi("plugins", {
++        operation: "discard",
++        ticket: pending.ticket,
++      });
++      document.querySelector("#modal").close();
++    }),
++  );
++  content.append(controls);
++  if (!pending.supported)
++    content.append(
++      el(
++        "p",
++        "subtitle",
++        "此版本没有打包原生进程 / BT 引擎，拒绝假装具备这些权限。",
++      ),
++    );
++  showModal(content);
++};
++const signIn = async (source) => {
++  const content = el("div");
++  content.append(el("h2", "", "登录信息源"));
++  const status = el("p", "subtitle", "正在请求登录方式…"),
++    qr = el("img");
++  qr.width = 240;
++  qr.height = 240;
++  qr.alt = "信息源登录二维码";
++  qr.classList.add("hidden");
++  content.append(status, qr);
++  showModal(content);
++  await requestApi("signin", { source });
++  let done = false,
++    timer;
++  const cancel = () => {
++    clearTimeout(timer);
++    if (!done)
++      void requestApi("signin", { source, cancel: true }).catch((error) =>
++        toast(error.message),
++      );
++  };
++  document
++    .querySelector("#modal")
++    .addEventListener("close", cancel, { once: true });
++  const poll = async () => {
++    if (!document.querySelector("#modal").open) return;
++    try {
++      const state = await requestApi(
++        `signin?source=${encodeURIComponent(source)}`,
++      );
++      status.textContent = state.prompt?.text || state.error || state.status;
++      if (state.prompt?.qr) {
++        qr.src = new URL(
++          `./api/signin-qr?source=${encodeURIComponent(source)}&id=${state.id}`,
++          document.baseURI,
++        ).href;
++        qr.classList.remove("hidden");
++      }
++      if (state.status === "complete") {
++        done = true;
++        status.textContent = `已登录：${state.account?.name || "账号"}`;
++        events.dispatchEvent(new Event("refresh"));
++        return;
++      }
++      if (state.status === "error" || state.status === "canceled") {
++        done = true;
++        return;
++      }
++      timer = setTimeout(poll, 1200);
++    } catch (error) {
++      status.textContent = error.message;
++      done = true;
++    }
++  };
++  await poll();
++};
++export const pluginView = async (ctx, target) => {
++  target.append(
++    el("div", "eyebrow", "独立信息源 · 权限可审阅"),
++    el("h1", "", "插件中心"),
++  );
++  const actions = el("div", "actions");
++  const zip = el("input", "hidden");
++  zip.type = "file";
++  zip.accept = ".zip";
++  zip.setAttribute("aria-label", "选择插件ZIP");
++  zip.addEventListener("change", async () => {
++    if (!zip.files[0]) return;
++    try {
++      const form = new FormData();
++      form.append("file", zip.files[0]);
++      await review(await requestApi("plugins/upload", form));
++    } catch (error) {
++      toast(error.message);
++    } finally {
++      zip.value = "";
++    }
++  });
++  actions.append(
++    button("安装 ZIP 插件", () => zip.click(), "primary"),
++    button("从 GitHub 安装 / 更新", async () => {
++      const repo = await ask("GitHub 仓库 owner/repo");
++      if (repo)
++        await review(await requestApi("plugins", { operation: "fetch", repo }));
++    }),
++    button("社区目录", async () => {
++      const catalog = await requestApi("plugins/community");
++      const box = el("div");
++      box.append(el("h2", "", "山海社区插件"));
++      for (const item of catalog.Listings || []) {
++        box.append(
++          button(`${item.Name} · ${item.Repo}`, async () =>
++            review(
++              await requestApi("plugins", {
++                operation: "fetch",
++                repo: item.Repo,
++              }),
++            ),
++          ),
++        );
++      }
++      showModal(box);
++    }),
++    zip,
++  );
++  target.append(actions);
++  const grid = el("div", "settings-grid section");
++  for (const item of ctx.boot.sources.filter(
++    (item) => item.info.id !== "local",
++  )) {
++    const box = el("article", "panel plugin");
++    box.append(
++      el("h2", "", item.info.name),
++      el(
++        "span",
++        "badge",
++        `${item.info.version || "开发版"} · ${item.enabled ? "已启用" : "已停用"}`,
++      ),
++      el("p", "subtitle", item.info.id),
++    );
++    const controls = el("div", "actions");
++    controls.append(
++      button(item.enabled ? "停用" : "启用", async () => {
++        await requestApi("plugins", {
++          operation: "enabled",
++          id: item.info.id,
++          enabled: !item.enabled,
++        });
++        events.dispatchEvent(new Event("refresh"));
++      }),
++    );
++    if (item.origin?.repo)
++      controls.append(
++        button("检查更新", async () =>
++          review(
++            await requestApi("plugins", {
++              operation: "fetch",
++              repo: item.origin.repo,
++            }),
++          ),
++        ),
++      );
++    controls.append(
++      button("设置 / 账号", () =>
++        navigate({ view: "settings", plugin: item.info.id }),
++      ),
++      button(
++        "移除代码",
++        async () => {
++          if (
++            await confirmAction(
++              `移除“${item.info.name}”代码？账号、资料库与下载数据保留。`,
++            )
++          ) {
++            await requestApi("plugins", {
++              operation: "remove",
++              id: item.info.id,
++            });
++            events.dispatchEvent(new Event("refresh"));
++          }
++        },
++        "danger",
++      ),
++    );
++    box.append(controls, el("details"));
++    const permissions = box.lastChild;
++    permissions.append(
++      el("summary", "", "声明权限"),
++      el("pre", "", JSON.stringify(item.permissions, null, 2)),
++    );
++    grid.append(box);
++  }
++  if (!grid.children.length)
++    grid.append(
++      el(
++        "div",
++        "empty",
++        "没有内置远程信息源。安装独立插件后，发现、搜索、视频、播客等会按真实能力出现。",
++      ),
++    );
++  target.append(grid);
++};
++export const settingsView = async (ctx, target) => {
++  target.append(el("div", "eyebrow", "独立用户空间"), el("h1", "", "设置"));
++  const grid = el("div", "settings-grid section");
++  target.append(grid);
++  const playback = el("div", "panel");
++  playback.append(el("h2", "", "播放偏好"));
++  for (const [key, label, options] of [
++    ["quality", "音频音质", ["standard", "high", "lossless"]],
++    ["videoQuality", "视频画质", ["auto", "high", "standard"]],
++  ]) {
++    const field = el("label", "field", label),
++      select = el("select");
++    select.setAttribute("aria-label", label);
++    for (const value of options) {
++      const option = el("option", "", value);
++      option.value = value;
++      select.append(option);
++    }
++    select.value = ctx.state.settings[key] || options[0];
++    select.addEventListener("change", async () => {
++      ctx.state = await stateApi({
++        operation: "settings",
++        settings: { [key]: select.value },
++      });
++      toast("设置已保存");
++    });
++    field.append(select);
++    playback.append(field);
++  }
++  playback.append(
++    button("清空本用户播放历史", async () => {
++      if (await confirmAction("清空本用户播放历史？不影响源内历史。")) {
++        ctx.state = await stateApi({ operation: "clearHistory" });
++        toast("本用户历史已清空");
++      }
++    }),
++  );
++  grid.append(playback);
++  const folders = el("div", "panel");
++  folders.append(el("h2", "", "NAS 音频目录"));
++  const allowed = await requestApi("folders");
++  if (!allowed.roots.length)
++    folders.append(
++      el(
++        "p",
++        "subtitle",
++        "宿主未授权 NAS 目录。可在资料库上传音频；不会默认读取 NAS 磁盘或继承 OpenList 管理权限。",
++      ),
++    );
++  for (const root of allowed.roots) {
++    folders.append(
++      button(`添加授权目录 · ${root.name}`, async () => {
++        const path = await ask(
++          "根目录下的相对路径（留空扫描整个已授权根）",
++          "",
++        );
++        if (path !== null) {
++          await requestApi("folders", { root: Number(root.id), path });
++          toast("正在扫描授权目录");
++        }
++      }),
++    );
++  }
++  folders.append(
++    button("重新扫描", async () => {
++      await requestApi("folders", { rescan: true });
++      toast("扫描已启动");
++    }),
++    el(
++      "p",
++      "subtitle",
++      `已索引 ${allowed.count} 首${allowed.scanning ? " · 扫描中" : ""}`,
++    ),
++  );
++  grid.append(folders);
++  for (const item of ctx.boot.sources.filter(
++    (item) =>
++      item.info.id !== "local" &&
++      (!ctx.route.plugin || item.info.id === ctx.route.plugin),
++  )) {
++    const box = el("section", "panel");
++    box.append(el("h2", "", item.info.name));
++    if (!item.enabled) {
++      box.append(el("p", "subtitle", "插件已停用，启用后可配置和登录。"));
++      grid.append(box);
++      continue;
++    }
++    const source = item.info.id;
++    const controls = el("div", "actions");
++    if (item.can.includes("signIn"))
++      controls.append(button("登录", () => signIn(source)));
++    if (item.can.includes("account")) {
++      try {
++        const account = await sourceApi(source, "account");
++        box.append(
++          el("p", "subtitle", account ? `当前账号：${account.name}` : "未登录"),
++        );
++      } catch (error) {
++        box.append(el("p", "subtitle", error.message));
++      }
++    }
++    if (item.can.includes("signOut"))
++      controls.append(
++        button("退出（保留登录缓存）", async () => {
++          await sourceApi(source, "signOut");
++          toast("账号已退出，插件私有存储未被宿主删除");
++          events.dispatchEvent(new Event("refresh"));
++        }),
++      );
++    box.append(controls);
++    for (const setting of item.info.settings || []) {
++      const label = el("label", "field", setting.label);
++      let input;
++      if (setting.type === "select") {
++        input = el("select");
++        for (const option of setting.options || []) {
++          const node = el("option", "", option.label);
++          node.value = option.value;
++          input.append(node);
++        }
++      } else {
++        input = el("input");
++        input.type =
++          setting.type === "password"
++            ? "password"
++            : setting.type === "boolean"
++              ? "checkbox"
++              : "text";
++      }
++      input.setAttribute("aria-label", `${item.info.name} ${setting.label}`);
++      const value = await sourceApi(source, "setting", { key: setting.key });
++      if (setting.type === "boolean") input.checked = value === "true";
++      else input.value = value || "";
++      const save = button("保存", async () => {
++        await sourceApi(source, "setSetting", {
++          key: setting.key,
++          value:
++            setting.type === "boolean" ? String(input.checked) : input.value,
++        });
++        toast("插件设置已保存");
++      });
++      label.append(input, save);
++      if (setting.help) label.append(el("small", "subtitle", setting.help));
++      box.append(label);
++    }
++    grid.append(box);
++  }
++  const limits = el("section", "panel");
++  limits.append(
++    el("h2", "", "当前 Web 能力边界"),
++    el(
++      "p",
++      "subtitle",
++      "托盘 / Dock → 页面播放栏与 Media Session；独立视频窗 → 全屏 / 画中画。原生网页登录 Cookie、BT / VLC 引擎、语音模型、桌面 MCP 和节点同步尚未验收，不以列表界面冒充完整支持。",
++    ),
++  );
++  grid.append(limits);
++};
+diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/style.css
+@@ -0,0 +1,888 @@
++:root {
++  font-family:
++    Inter,
++    -apple-system,
++    BlinkMacSystemFont,
++    "PingFang SC",
++    sans-serif;
++  color: #e9eded;
++  background: #101515;
++  font-size: 14px;
++  --accent: #8cdbc5;
++  --muted: #8e9b98;
++  --panel: #19201f;
++  --line: #2b3533;
++  --sidebar: 214px;
++  color-scheme: dark;
++}
++* {
++  box-sizing: border-box;
++}
++body {
++  margin: 0;
++}
++button,
++input,
++select,
++textarea {
++  font: inherit;
++}
++button,
++a,
++input,
++select {
++  outline-offset: 4px;
++}
++button {
++  border: 1px solid var(--line);
++  border-radius: 8px;
++  background: #202926;
++  color: inherit;
++  padding: 8px 12px;
++  cursor: pointer;
++  transition: background 0.15s;
++}
++button:hover {
++  background: #30403a;
++}
++button:disabled {
++  opacity: 0.4;
++  cursor: default;
++}
++.primary {
++  background: var(--accent);
++  color: #102a23;
++  border-color: transparent;
++  font-weight: 700;
++}
++.primary:hover {
++  background: #adf0dc;
++}
++.danger {
++  color: #f3a3a3;
++}
++.quiet {
++  background: transparent;
++  border-color: transparent;
++}
++input,
++select,
++textarea {
++  border: 1px solid var(--line);
++  border-radius: 8px;
++  background: #121917;
++  color: inherit;
++  padding: 9px 12px;
++  min-width: 0;
++}
++input[type="range"] {
++  accent-color: var(--accent);
++  padding: 0;
++  border: 0;
++  cursor: pointer;
++}
++a {
++  color: var(--accent);
++  text-decoration: none;
++}
++.hidden {
++  display: none !important;
++}
++#shell {
++  display: grid;
++  grid-template-columns: var(--sidebar) minmax(0, 1fr);
++  grid-template-rows: calc(100dvh - 105px) 105px;
++}
++.sidebar {
++  background: #141b19;
++  border-right: 1px solid var(--line);
++  padding: 28px 16px 16px;
++  display: flex;
++  flex-direction: column;
++  gap: 15px;
++}
++.brand {
++  display: flex;
++  gap: 12px;
++  align-items: center;
++  font-weight: 700;
++  font-size: 23px;
++  color: #edf6f3;
++  padding: 0 8px 15px;
++}
++.brand-icon {
++  display: grid;
++  place-items: center;
++  border: 1px solid #507969;
++  color: var(--accent);
++  border-radius: 13px;
++  font-size: 22px;
++  font-weight: 400;
++  background: linear-gradient(150deg, #294d3e, #16221d);
++  width: 44px;
++  height: 44px;
++  flex-shrink: 0;
++}
++.brand small {
++  display: block;
++  font-size: 10px;
++  color: var(--muted);
++  letter-spacing: 2px;
++  margin-top: 5px;
++  font-weight: 400;
++}
++.source-label {
++  color: var(--muted);
++  font-size: 11px;
++  margin-left: 9px;
++}
++#source {
++  width: 100%;
++  padding: 10px;
++}
++#navigation {
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++  overflow: auto;
++}
++#navigation button {
++  text-align: left;
++  border: 0;
++  background: transparent;
++  padding: 11px 14px;
++  color: #a7b4b0;
++}
++#navigation button.active {
++  background: #294339;
++  color: var(--accent);
++  font-weight: 600;
++}
++#navigation button:hover {
++  background: #222e29;
++}
++.sidebar-bottom {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  color: var(--muted);
++  font-size: 11px;
++  margin-top: auto;
++}
++.sidebar-bottom button {
++  margin-left: auto;
++}
++.live-dot {
++  height: 6px;
++  width: 6px;
++  border-radius: 50%;
++  background: var(--accent);
++}
++main {
++  overflow: auto;
++  min-width: 0;
++  background:
++    radial-gradient(ellipse at top right, #243a2c55, transparent 55%), #111715;
++}
++.topbar {
++  position: sticky;
++  top: 0;
++  z-index: 5;
++  background: #111715ed;
++  backdrop-filter: blur(16px);
++  display: flex;
++  align-items: center;
++  gap: 12px;
++  padding: 20px 30px;
++  border-bottom: 1px solid #ffffff06;
++}
++#search-form {
++  display: flex;
++  flex: 1;
++  max-width: 800px;
++  gap: 6px;
++}
++#query {
++  width: 100%;
++  background: #202926;
++}
++#search-kind {
++  max-width: 140px;
++}
++#queue-toggle {
++  margin-left: auto;
++  white-space: nowrap;
++}
++#queue-count {
++  color: var(--accent);
++}
++#view {
++  padding: 24px 32px 50px;
++}
++h1 {
++  font-size: 32px;
++  margin: 8px 0 10px;
++  letter-spacing: -1px;
++}
++h2 {
++  font-size: 19px;
++  margin: 0;
++}
++h3 {
++  font-size: 15px;
++}
++.eyebrow {
++  font-size: 11px;
++  letter-spacing: 2px;
++  color: var(--accent);
++  text-transform: uppercase;
++}
++.subtitle {
++  color: var(--muted);
++  line-height: 1.65;
++  white-space: pre-wrap;
++}
++.section {
++  margin-top: 30px;
++}
++.section-heading {
++  display: flex;
++  justify-content: space-between;
++  align-items: center;
++  gap: 10px;
++  margin-bottom: 16px;
++}
++.section-heading > div,
++.actions {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 8px;
++  align-items: center;
++}
++.section-heading small {
++  color: var(--muted);
++}
++.cards {
++  display: grid;
++  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
++  gap: 20px;
++}
++.card {
++  padding: 12px;
++  border: 1px solid #ffffff06;
++  background: #1b2520;
++  border-radius: 12px;
++  text-align: left;
++  display: flex;
++  flex-direction: column;
++  align-items: stretch;
++  gap: 9px;
++  min-width: 0;
++}
++.card .cover {
++  aspect-ratio: 1;
++  display: grid;
++  place-items: center;
++  background: linear-gradient(135deg, #365741, #223328);
++  border-radius: 8px;
++  overflow: hidden;
++  font-size: 36px;
++  color: #9ab8a7;
++}
++.card img {
++  width: 100%;
++  height: 100%;
++  object-fit: cover;
++}
++.card strong {
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++.card small {
++  color: var(--muted);
++}
++.tracks {
++  padding: 0;
++  list-style: none;
++  margin: 8px 0;
++}
++.track {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++  border-bottom: 1px solid #ffffff06;
++  padding: 9px 0;
++}
++.track-number {
++  width: 26px;
++  text-align: center;
++  color: var(--muted);
++  font-size: 11px;
++}
++.track-main {
++  display: flex;
++  gap: 12px;
++  align-items: center;
++  flex: 1;
++  min-width: 0;
++  border: 0;
++  background: transparent;
++  text-align: left;
++  padding: 3px;
++}
++.track-main:hover {
++  background: #25332b;
++}
++.track-cover {
++  height: 42px;
++  width: 42px;
++  display: grid;
++  place-items: center;
++  flex-shrink: 0;
++  border-radius: 6px;
++  background: #263d2e;
++  color: #a6c5b2;
++  overflow: hidden;
++}
++.track-cover img {
++  width: 100%;
++  height: 100%;
++  object-fit: cover;
++}
++.track-text {
++  min-width: 0;
++  flex: 1;
++}
++.track-text strong {
++  font-size: 13px;
++  font-weight: 500;
++  display: block;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++.track-text small {
++  display: block;
++  color: var(--muted);
++  font-size: 11px;
++  margin-top: 5px;
++}
++.track-actions {
++  display: flex;
++  align-items: center;
++  gap: 4px;
++}
++.track-actions button {
++  padding: 6px 9px;
++  background: transparent;
++  border: 0;
++  color: var(--muted);
++}
++.track-actions button:hover {
++  color: var(--accent);
++}
++.track-time {
++  font-size: 11px;
++  color: var(--muted);
++  min-width: 42px;
++  text-align: right;
++}
++.empty {
++  border: 1px dashed var(--line);
++  border-radius: 12px;
++  padding: 34px;
++  text-align: center;
++  color: var(--muted);
++  line-height: 1.8;
++  margin: 24px 0;
++}
++.empty button {
++  margin-top: 12px;
++}
++.player {
++  grid-column: 1/-1;
++  background: #17201b;
++  display: grid;
++  grid-template-columns: minmax(180px, 1fr) minmax(280px, 1.5fr) minmax(
++      100px,
++      1fr
++    );
++  gap: 24px;
++  align-items: center;
++  padding: 13px 26px;
++  border-top: 1px solid var(--line);
++  z-index: 10;
++}
++.now-title {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++  background: none;
++  border: 0;
++  text-align: left;
++  min-width: 0;
++  padding: 0;
++}
++.now-title > span:last-child {
++  min-width: 0;
++}
++.now-title strong {
++  display: block;
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  font-size: 13px;
++}
++.now-title small {
++  display: block;
++  font-size: 11px;
++  color: var(--muted);
++  margin-top: 5px;
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++.cover-placeholder {
++  height: 54px;
++  width: 54px;
++  background: #304b37;
++  display: grid;
++  place-items: center;
++  border-radius: 8px;
++  font-size: 25px;
++  flex-shrink: 0;
++  overflow: hidden;
++}
++.cover-placeholder img {
++  width: 100%;
++  height: 100%;
++  object-fit: cover;
++}
++.transport {
++  min-width: 0;
++}
++.transport-buttons {
++  display: flex;
++  justify-content: center;
++  gap: 12px;
++  align-items: center;
++}
++.transport-buttons button:not(.primary) {
++  border: 0;
++  background: none;
++}
++.transport-buttons select {
++  font-size: 10px;
++  padding: 5px;
++  border: 0;
++  background: none;
++  color: var(--muted);
++}
++.round {
++  border-radius: 50%;
++  width: 36px;
++  height: 36px;
++  padding: 0;
++}
++.timeline {
++  display: flex;
++  gap: 10px;
++  align-items: center;
++  margin-top: 8px;
++}
++.timeline input {
++  flex: 1;
++  width: 100%;
++}
++time {
++  color: var(--muted);
++  font-size: 10px;
++  min-width: 27px;
++}
++.volume {
++  display: flex;
++  justify-content: flex-end;
++  align-items: center;
++  gap: 12px;
++  font-size: 11px;
++  color: var(--muted);
++}
++.volume input {
++  width: 95px;
++}
++.queue-panel {
++  position: fixed;
++  right: 0;
++  top: 0;
++  bottom: 105px;
++  z-index: 20;
++  width: 360px;
++  max-width: 100vw;
++  background: #17211cf7;
++  border-left: 1px solid var(--line);
++  padding: 22px;
++  overflow: auto;
++  backdrop-filter: blur(18px);
++}
++#queue-list {
++  list-style: none;
++  padding: 0;
++}
++.queue-row {
++  display: flex;
++  gap: 4px;
++  align-items: center;
++  padding: 7px 0;
++  border-bottom: 1px solid var(--line);
++}
++.queue-row > button:first-child {
++  flex: 1;
++  min-width: 0;
++  text-align: left;
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  border: 0;
++  background: none;
++  font-size: 12px;
++}
++.queue-row.current > button:first-child {
++  color: var(--accent);
++}
++.queue-row button {
++  padding: 5px;
++}
++.video-stage {
++  position: fixed;
++  right: 24px;
++  bottom: 124px;
++  width: min(760px, calc(100vw - 48px));
++  background: #101713;
++  border: 1px solid var(--line);
++  padding: 12px;
++  border-radius: 14px;
++  z-index: 15;
++  box-shadow: 0 20px 100px #000b;
++}
++.video-stage .section-heading {
++  font-size: 11px;
++  color: var(--muted);
++  margin-bottom: 10px;
++}
++video {
++  display: block;
++  width: 100%;
++  max-height: 60vh;
++  background: #000;
++}
++.toast {
++  position: fixed;
++  bottom: 124px;
++  left: 50%;
++  transform: translateX(-50%);
++  max-width: 85vw;
++  background: #304c3c;
++  color: #edfff5;
++  border: 1px solid #649c7b;
++  padding: 12px 20px;
++  border-radius: 10px;
++  z-index: 100;
++  font-size: 13px;
++  box-shadow: 0 8px 30px #0008;
++}
++dialog {
++  border: 1px solid var(--line);
++  border-radius: 16px;
++  background: #1a251e;
++  color: inherit;
++  padding: 26px;
++  max-width: min(650px, 90vw);
++  max-height: 85vh;
++}
++dialog::backdrop {
++  background: #0009;
++}
++#modal-close {
++  margin-top: 20px;
++}
++pre {
++  white-space: pre-wrap;
++  overflow-wrap: anywhere;
++  font-size: 12px;
++  color: #a2b3a8;
++}
++.field {
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
++  margin: 18px 0;
++}
++.field input,
++.field textarea {
++  width: 100%;
++}
++.settings-grid {
++  display: grid;
++  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
++  gap: 22px;
++}
++.panel {
++  background: #1b261f;
++  border: 1px solid var(--line);
++  border-radius: 12px;
++  padding: 22px;
++  min-width: 0;
++}
++.plugin {
++  display: flex;
++  flex-direction: column;
++  gap: 10px;
++}
++.badge {
++  font-size: 10px;
++  border: 1px solid #4b6956;
++  color: #b5cdbb;
++  padding: 3px 6px;
++  border-radius: 5px;
++  width: max-content;
++}
++.comment {
++  border-bottom: 1px solid var(--line);
++  padding: 15px 0;
++}
++.comment p {
++  line-height: 1.6;
++  white-space: pre-wrap;
++}
++.comment small {
++  color: var(--muted);
++}
++.lyrics {
++  max-height: 46vh;
++  overflow: auto;
++  text-align: center;
++  scroll-behavior: smooth;
++}
++.lyric-line {
++  padding: 10px;
++  line-height: 1.6;
++  color: var(--muted);
++  cursor: pointer;
++}
++.lyric-line.current {
++  font-size: 20px;
++  font-weight: 600;
++  color: var(--accent);
++}
++.login-body {
++  min-height: 100dvh;
++  display: grid;
++  place-items: center;
++  background: radial-gradient(ellipse at 60% 20%, #2c4c35, #101713 65%);
++}
++.login-card {
++  width: min(400px, 90vw);
++  display: flex;
++  flex-direction: column;
++  gap: 16px;
++  padding: 32px;
++  border: 1px solid #45614d;
++  border-radius: 18px;
++  background: #17201be6;
++}
++.login-card p {
++  font-size: 12px;
++  color: var(--muted);
++  line-height: 1.7;
++}
++.login-card h1 {
++  margin: 0;
++}
++.loading {
++  opacity: 0.55;
++  pointer-events: none;
++}
++@media (max-width: 900px) {
++  :root {
++    --sidebar: 172px;
++  }
++  .sidebar {
++    padding: 24px 10px 12px;
++  }
++  .topbar {
++    padding: 16px;
++    gap: 7px;
++  }
++  #view {
++    padding: 20px;
++  }
++  .player {
++    grid-template-columns: minmax(130px, 1fr) minmax(220px, 1.5fr);
++    gap: 16px;
++    padding: 12px 18px;
++  }
++  .volume {
++    display: none;
++  }
++  .track-actions button:nth-child(n + 3) {
++    display: none;
++  }
++  #search-kind {
++    max-width: 105px;
++  }
++}
++@media (max-width: 620px) {
++  :root {
++    --sidebar: 64px;
++  }
++  .sidebar {
++    padding: 20px 5px 8px;
++    gap: 12px;
++  }
++  .brand {
++    padding: 0;
++    justify-content: center;
++  }
++  .brand > span:last-child,
++  .source-label,
++  .sidebar-bottom span {
++    display: none;
++  }
++  .brand-icon {
++    width: 37px;
++    height: 37px;
++    font-size: 19px;
++  }
++  #source {
++    font-size: 10px;
++    padding: 6px 1px;
++  }
++  #navigation button {
++    text-align: center;
++    padding: 12px 2px;
++    font-size: 10px;
++  }
++  .sidebar-bottom {
++    justify-content: center;
++  }
++  .sidebar-bottom button {
++    margin: 0;
++  }
++  .topbar {
++    padding: 12px 10px;
++    flex-wrap: wrap;
++  }
++  #back {
++    display: none;
++  }
++  #search-form {
++    gap: 4px;
++    flex: 1;
++    min-width: 0;
++  }
++  #query {
++    padding: 8px;
++    font-size: 12px;
++    min-width: 70px;
++  }
++  #search-kind {
++    display: none;
++  }
++  #search-form button {
++    padding: 6px;
++    font-size: 11px;
++  }
++  #queue-toggle {
++    font-size: 10px;
++    padding: 7px;
++  }
++  #view {
++    padding: 16px 12px;
++  }
++  h1 {
++    font-size: 25px;
++  }
++  .cards {
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++    gap: 12px;
++  }
++  .card {
++    padding: 9px;
++  }
++  .track {
++    gap: 4px;
++  }
++  .track-number {
++    display: none;
++  }
++  .track-cover {
++    width: 35px;
++    height: 35px;
++  }
++  .track-main {
++    gap: 8px;
++  }
++  .track-actions button {
++    padding: 6px;
++  }
++  .track-actions button:nth-child(n + 2) {
++    display: none;
++  }
++  .track-time {
++    display: none;
++  }
++  #shell {
++    grid-template-rows: calc(100dvh - 135px) 135px;
++  }
++  .player {
++    grid-template-columns: 1fr;
++    grid-template-rows: 36px 60px;
++    gap: 7px;
++    padding: 10px 16px;
++  }
++  .now-title {
++    max-width: 100%;
++  }
++  .cover-placeholder {
++    height: 34px;
++    width: 34px;
++    font-size: 18px;
++  }
++  .now-title small {
++    display: none;
++  }
++  .transport-buttons {
++    gap: 16px;
++  }
++  .timeline {
++    margin-top: 5px;
++  }
++  .queue-panel {
++    bottom: 135px;
++  }
++  .video-stage {
++    bottom: 150px;
++  }
++  .toast {
++    bottom: 150px;
++  }
++  .settings-grid {
++    grid-template-columns: 1fr;
++  }
++  .section-heading {
++    align-items: flex-start;
++  }
++  .section-heading > div {
++    gap: 5px;
++  }
++  .section-heading button {
++    font-size: 11px;
++    padding: 6px;
++  }
++}
++
++#search-form button {
++  white-space: nowrap;
++  flex-shrink: 0;
++}
+diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/views.mjs
+@@ -0,0 +1,785 @@
++/** 通用桌面能力的网页表现层：目录、分页、歌单、作者、资源、歌词和评论。 */
++import {
++  requestApi,
++  sourceApi,
++  stateApi,
++  events,
++  navigate,
++  el,
++  button,
++  toast,
++  artists,
++  formatTime,
++  image,
++  showModal,
++  ask,
++  confirmAction,
++} from "./api.mjs";
++export const createViews = (ctx, target, epoch) => {
++  let activeSource = ctx.source;
++  const info = (id) =>
++    ctx.boot.sources.find((item) => item.info.id === (id || activeSource));
++  const can = (name, id) => info(id)?.can.includes(name);
++  const call = (method, args = {}) => sourceApi(activeSource, method, args);
++  const heading = (title, subtitle = "") => {
++    target.append(
++      el("div", "eyebrow", info()?.info.name || "山海资料库"),
++      el("h1", "", title),
++    );
++    if (subtitle) target.append(el("p", "subtitle", subtitle));
++  };
++  const section = (title, action) => {
++    const wrap = el("section", "section"),
++      head = el("div", "section-heading");
++    head.append(el("h2", "", title));
++    if (action) head.append(action);
++    wrap.append(head);
++    target.append(wrap);
++    return wrap;
++  };
++  const empty = (message) => target.append(el("div", "empty", message));
++  const refresh = () => navigate({ ...ctx.route });
++  const portable = (track) => ({
++    source: track.source,
++    id: track.id,
++    ...(track.source === "local" ? { device: "nas" } : {}),
++    title: track.name,
++    artist: artists(track),
++    kind: track.resourceType === "video" ? "video" : "audio",
++    duration: track.duration,
++  });
++  const addFusion = async (track) => {
++    ctx.state = await requestApi("state");
++    const content = el("div");
++    content.append(el("h2", "", "加入融合歌单"));
++    for (const list of ctx.state.fusion.playlists) {
++      content.append(
++        button(list.title, async () => {
++          ctx.state = await stateApi({
++            operation: "fusion",
++            fusion: {
++              operation: "append",
++              playlist: list.id,
++              tracks: [portable(track)],
++            },
++          });
++          document.querySelector("#modal").close();
++          toast("已加入融合歌单");
++        }),
++      );
++    }
++    content.append(
++      button("新建歌单", async () => {
++        const name = await ask("歌单名称");
++        if (!name) return;
++        ctx.state = await stateApi({
++          operation: "fusion",
++          fusion: {
++            operation: "create",
++            title: name,
++            tracks: [portable(track)],
++          },
++        });
++        document.querySelector("#modal").close();
++        toast("已新建融合歌单");
++      }),
++    );
++    showModal(content);
++  };
++  const moreTrack = async (track) => {
++    const content = el("div");
++    content.append(el("h2", "", track.name));
++    content.append(
++      button("加入融合歌单", () => addFusion(track)),
++      button("查看评论", () => {
++        document.querySelector("#modal").close();
++        navigate({
++          method: "comments",
++          source: track.source,
++          id: track.id,
++          offset: 0,
++          title: track.name,
++        });
++      }),
++    );
++    for (const artist of track.artists || []) {
++      if (artist.id)
++        content.append(
++          button(`作者 · ${artist.name}`, () => {
++            document.querySelector("#modal").close();
++            navigate({ method: "artist", source: track.source, id: artist.id });
++          }),
++        );
++    }
++    if (track.album?.id)
++      content.append(
++        button(`专辑 · ${track.album.name}`, () => {
++          document.querySelector("#modal").close();
++          navigate({
++            method: "album",
++            source: track.source,
++            id: track.album.id,
++          });
++        }),
++      );
++    if (can("addToPlaylist", track.source))
++      content.append(
++        button("加入源内歌单", async () => {
++          const lists = await sourceApi(track.source, "playlists");
++          const picker = el("div");
++          picker.append(el("h2", "", "选择你可写的歌单"));
++          for (const list of lists.filter(
++            (item) => item.mine || item.addable,
++          )) {
++            picker.append(
++              button(list.name, async () => {
++                await sourceApi(track.source, "addToPlaylist", {
++                  id: list.id,
++                  ids: [track.id],
++                });
++                document.querySelector("#modal").close();
++                toast("源内写入成功");
++              }),
++            );
++          }
++          showModal(picker);
++        }),
++      );
++    if (can("like", track.source))
++      content.append(
++        button("切换源内喜欢", async () => {
++          const known = await sourceApi(track.source, "isLiked", {
++            ids: [track.id],
++          });
++          if (typeof known[track.id] !== "boolean")
++            throw new Error("源没有返回完整喜欢状态，未盲目覆盖");
++          await sourceApi(track.source, "like", {
++            id: track.id,
++            on: !known[track.id],
++          });
++          toast(known[track.id] ? "已取消源内喜欢" : "源内喜欢成功");
++        }),
++      );
++    showModal(content);
++  };
++  const trackList = (tracks, parent = target, options = {}) => {
++    tracks = (tracks || []).map((item) => ({
++      ...item,
++      source: item.source || activeSource,
++    }));
++    if (!tracks.length) {
++      parent.append(el("div", "empty", "这里还没有内容"));
++      return;
++    }
++    const list = el("ol", "tracks");
++    tracks.forEach((track, index) => {
++      const row = el("li", "track"),
++        cover = el("span", "track-cover", "♫");
++      if (track.album?.imageUrl)
++        cover.replaceChildren(image(track.album.imageUrl));
++      const text = el("span", "track-text");
++      text.append(
++        el("strong", "", track.name || track.id),
++        el("small", "", artists(track)),
++      );
++      const main = button(
++        "",
++        () =>
++          track.resourceUrl
++            ? navigate({ view: "resource-detail", source: track.source, track })
++            : ctx.player.play(tracks, index),
++        "track-main",
++      );
++      main.setAttribute("aria-label", `播放 ${track.name}`);
++      main.append(cover, text);
++      const actions = el("span", "track-actions");
++      const favorite = ctx.state.favorites.some(
++        (item) => item.id === track.id && item.source === track.source,
++      );
++      actions.append(
++        button(favorite ? "♥" : "♡", async () => {
++          ctx.state = await stateApi({
++            operation: "favorite",
++            track,
++            on: !ctx.state.favorites.some(
++              (item) => item.id === track.id && item.source === track.source,
++            ),
++          });
++          refresh();
++        }),
++      );
++      actions.firstChild.setAttribute("aria-label", `资料库收藏 ${track.name}`);
++      actions.append(
++        button("+", () => ctx.player.enqueue(track)),
++        button("⋯", () => moreTrack(track)),
++      );
++      actions.lastChild.setAttribute("aria-label", `更多 ${track.name}`);
++      if (options.remove)
++        actions.append(button("移除", () => options.remove(track, index)));
++      row.append(
++        el("span", "track-number", String(index + 1)),
++        main,
++        el("time", "track-time", formatTime(track.duration / 1000)),
++        actions,
++      );
++      list.append(row);
++    });
++    parent.append(list);
++  };
++  const cards = (items, method, parent = target) => {
++    if (!items?.length) return;
++    const grid = el("div", "cards");
++    for (const item of items) {
++      const node = button(
++        "",
++        async () => {
++          if (method === "stationNext") {
++            ctx.radio = { source: activeSource, id: item.id };
++            const tracks = await call(method, { id: item.id });
++            await ctx.player.play(tracks);
++          } else
++            navigate({
++              method,
++              source: activeSource,
++              id: item.id,
++              page: item.page,
++              offset: 0,
++            });
++        },
++        "card",
++      );
++      const cover = el("div", "cover", method === "artist" ? "◉" : "♫");
++      if (item.imageUrl) cover.replaceChildren(image(item.imageUrl));
++      node.append(
++        cover,
++        el("strong", "", item.name || item.title || item.id),
++        el("small", "", item.description?.slice(0, 65) || item.publisher || ""),
++      );
++      grid.append(node);
++    }
++    parent.append(grid);
++  };
++  const listKinds = (result) => {
++    if (result.tracks) trackList(result.tracks);
++    if (result.episodes) trackList(result.episodes);
++    cards(result.albums, "album");
++    cards(result.artists, "artist");
++    cards(result.playlists, "playlist");
++    cards(result.shows, "show");
++    cards(result.stations, "stationNext");
++    cards(result.links, "browse");
++  };
++  const pagination = (data, route, count) => {
++    if (!data.more) return;
++    const next = data.nextOffset || (route.offset || 0) + count;
++    if (next <= (route.offset || 0)) {
++      empty("数据源没有推进分页游标，已停止加载。");
++      return;
++    }
++    target.append(button("下一页", () => navigate({ ...route, offset: next })));
++    if (route.offset)
++      target.append(
++        button("返回第一页", () => navigate({ ...route, offset: 0 })),
++      );
++  };
++  const browse = (data) => {
++    for (const part of data.sections || []) {
++      const wrap = section(
++        part.title || "内容",
++        part.morePage
++          ? button("更多 →", () =>
++              navigate({
++                method: "browse",
++                page: part.morePage,
++                source: activeSource,
++              }),
++            )
++          : part.moreBuiltin
++            ? button("更多 →", () =>
++                navigate({ method: part.moreBuiltin, source: activeSource }),
++              )
++            : null,
++      );
++      if (part.subtitle) wrap.append(el("p", "subtitle", part.subtitle));
++      if (part.tracks) trackList(part.tracks, wrap);
++      cards(part.albums, "album", wrap);
++      cards(part.artists, "artist", wrap);
++      cards(part.playlists, "playlist", wrap);
++      cards(part.shows, "show", wrap);
++      cards(part.stations, "stationNext", wrap);
++      cards(part.links, "browse", wrap);
++      if (part.empty && !part.tracks?.length && !part.playlists?.length)
++        wrap.append(el("p", "subtitle", part.empty));
++    }
++  };
++  const library = async () => {
++    ctx.state = await requestApi("state");
++    heading(
++      "你的资料库",
++      "融合歌单、资料库收藏和历史独立保存在 NAS；源内喜欢仍写入真实信息源。",
++    );
++    const actions = el("div", "actions");
++    actions.append(
++      button(
++        "新建融合歌单",
++        async () => {
++          const title = await ask("歌单名称");
++          if (title) {
++            ctx.state = await stateApi({
++              operation: "fusion",
++              fusion: { operation: "create", title, tracks: [] },
++            });
++            refresh();
++          }
++        },
++        "primary",
++      ),
++      button("导入音频文件", () =>
++        document.querySelector("#media-file").click(),
++      ),
++    );
++    const input = el("input", "hidden");
++    input.id = "media-file";
++    input.type = "file";
++    input.accept = ".mp3,.flac,.ogg,.wav,.m4a,.aac";
++    input.addEventListener("change", async () => {
++      const file = input.files[0];
++      if (!file) return;
++      const form = new FormData();
++      form.append("file", file);
++      await requestApi("upload", form);
++      toast("文件已导入，正在建立索引");
++    });
++    actions.append(input);
++    target.append(actions);
++    const grid = section("融合歌单");
++    if (!ctx.state.fusion.playlists.length)
++      grid.append(
++        el("p", "subtitle", "还没有融合歌单；不同信息源的曲目可以放在一起。"),
++      );
++    cards(
++      ctx.state.fusion.playlists.map((item) => ({
++        id: item.id,
++        name: item.title,
++        description: `${item.tracks.length} 首内容`,
++      })),
++      "fusion",
++      grid,
++    );
++    trackList(ctx.state.favorites, section("资料库收藏"));
++    trackList(ctx.state.history, section("最近播放"));
++  };
++  const fusionView = async (route) => {
++    ctx.state = await requestApi("state");
++    const list = ctx.state.fusion.playlists.find(
++      (item) => item.id === route.id,
++    );
++    if (!list) throw new Error("融合歌单不存在");
++    heading(list.title, `${list.tracks.length} 首 · 跨信息源资料库`);
++    target.append(
++      button("改名", async () => {
++        const title = await ask("新的歌单名称", list.title);
++        if (title) {
++          ctx.state = await stateApi({
++            operation: "fusion",
++            fusion: { operation: "rename", playlist: list.id, title },
++          });
++          refresh();
++        }
++      }),
++    );
++    const tracks = list.tracks.map((item) => ({
++      source: item.source,
++      id: item.id,
++      name: item.title,
++      artists: [{ name: item.artist }],
++      album: { imageUrl: item.artwork },
++      duration: item.duration,
++      resourceType: item.kind,
++    }));
++    trackList(tracks, target, {
++      remove: async (track) => {
++        ctx.state = await stateApi({
++          operation: "fusion",
++          fusion: {
++            operation: "remove",
++            playlist: list.id,
++            tracks: [portable(track)],
++          },
++        });
++        refresh();
++      },
++    });
++  };
++  const comments = async (route, data) => {
++    heading(
++      route.title || "评论",
++      data.total === undefined ? "" : `${data.total} 条评论`,
++    );
++    if (can("postComment")) {
++      const form = el("form"),
++        field = el("textarea");
++      field.placeholder = "写下评论";
++      field.setAttribute("aria-label", "评论内容");
++      const submit = el("button", "primary", "发送评论");
++      submit.type = "submit";
++      form.append(field, submit);
++      form.addEventListener("submit", async (event) => {
++        event.preventDefault();
++        if (!field.value.trim()) return;
++        await call("postComment", { id: route.id, text: field.value });
++        refresh();
++      });
++      target.append(form);
++    }
++    for (const item of data.comments || []) {
++      const row = el("article", "comment");
++      row.append(
++        el("strong", "", item.author),
++        el("p", "", item.text),
++        el("small", "", `${item.likes || 0} 赞`),
++      );
++      if (can("likeComment"))
++        row.append(
++          button(item.liked ? "取消赞" : "点赞", async () => {
++            await call("likeComment", {
++              id: route.id,
++              key: item.id,
++              on: !item.liked,
++            });
++            refresh();
++          }),
++        );
++      target.append(row);
++    }
++    pagination(data, route, data.comments?.length || 0);
++  };
++  const now = async () => {
++    const track = ctx.player.current();
++    if (!track) {
++      heading("正在播放");
++      empty("选择一首内容后，歌词和评论会在这里显示。");
++      return;
++    }
++    activeSource = track.source;
++    heading(track.name, artists(track));
++    const actions = el("div", "actions");
++    actions.append(
++      button("评论", () =>
++        navigate({
++          method: "comments",
++          source: track.source,
++          id: track.id,
++          title: track.name,
++          offset: 0,
++        }),
++      ),
++      button("更多操作", () => moreTrack(track)),
++    );
++    if (can("video", track.source))
++      actions.append(button("打开视频", () => ctx.player.toggleVideo()));
++    target.append(actions);
++    if (!can("lyrics", track.source)) {
++      empty("此信息源没有歌词能力");
++      return;
++    }
++    const data = await call("lyrics", { id: track.id });
++    const lines = data.lines || [];
++    const lyrics = el("div", "lyrics");
++    if (!lines.length)
++      lyrics.append(el("p", "subtitle", data.lrc || "暂无歌词"));
++    const nodes = lines.map((line) => {
++      const row = el("div", "lyric-line", line.text);
++      if (line.translation)
++        row.append(el("small", "subtitle", `\n${line.translation}`));
++      row.addEventListener("click", () => ctx.player.seekTo(line.start / 1000));
++      lyrics.append(row);
++      return row;
++    });
++    target.append(lyrics);
++    const listener = (event) => {
++      if (ctx.epoch !== epoch) {
++        events.removeEventListener("time", listener);
++        return;
++      }
++      const position = event.detail * 1000;
++      let current = -1;
++      for (let i = 0; i < lines.length; i++)
++        if (lines[i].start <= position) current = i;
++      nodes.forEach((node, index) =>
++        node.classList.toggle("current", index === current),
++      );
++    };
++    events.addEventListener("time", listener);
++  };
++  const resources = async (route) => {
++    const data = await call("resourceLibrary", {
++      resource: route.resource || { action: "snapshot" },
++    });
++    heading(
++      "资源库",
++      "资源搜索与元数据来自独立插件；未打包原生 BT/VLC 引擎的能力不会冒充可用。",
++    );
++    const actions = el("div", "actions");
++    actions.append(
++      button("搜索资源", async () => {
++        const query = await ask("资源关键词");
++        if (query)
++          navigate({
++            view: "resource",
++            resource: { action: "search", query, offset: 0 },
++          });
++      }),
++      button("刷新下载", () =>
++        navigate({ view: "resource", resource: { action: "downloads" } }),
++      ),
++    );
++    target.append(actions);
++    if (data.playable)
++      target.append(
++        button("播放当前文件", () =>
++          ctx.player.play(data.queue?.length ? data.queue : [data.playable]),
++        ),
++      );
++    if (data.searchResult)
++      trackList(data.searchResult.tracks, section("搜索结果"));
++    trackList(data.favorites, section("资源收藏"));
++    for (const folder of data.folders || [])
++      trackList(folder.resources, section(folder.name));
++    for (const entry of data.downloads || []) {
++      const box = section(entry.resource.name);
++      box.append(
++        el(
++          "p",
++          "subtitle",
++          `${entry.state.state} · ${Math.round(entry.state.progress * 100)}% ${entry.state.error || ""}`,
++        ),
++      );
++      for (const file of entry.state.files || []) {
++        box.append(
++          button(`${file.name} · ${file.mediaType || ""}`, () =>
++            navigate({
++              view: "resource",
++              resource: {
++                action: "playFile",
++                resourceId: entry.resource.id,
++                fileIndex: file.index,
++              },
++            }),
++          ),
++        );
++      }
++    }
++    if (data.undoAvailable)
++      target.append(
++        button("撤销上一次资源修改", () =>
++          navigate({ view: "resource", resource: { action: "undo" } }),
++        ),
++      );
++  };
++  const render = async (route) => {
++    activeSource = route.source || ctx.source;
++    if (route.view === "library") return library();
++    if (route.view === "now") return now();
++    if (route.view === "resource") return resources(route);
++    if (route.method === "fusion") return fusionView(route);
++    if (route.view === "resource-detail") {
++      heading(route.track.name, route.track.resourceUrl || "");
++      const data = await call("resourceAction", {
++        id: route.track.id,
++        action: "inspect",
++      });
++      for (const file of data.files || []) {
++        target.append(
++          button(file.name, () =>
++            navigate({
++              view: "resource",
++              source: activeSource,
++              resource: {
++                action: "playFile",
++                resourceId: route.track.id,
++                fileIndex: file.index,
++              },
++            }),
++          ),
++        );
++      }
++      return;
++    }
++    const method =
++      route.method ||
++      {
++        discover: "home",
++        liked: "liked",
++        playlists: "playlists",
++        recent: "recent",
++        shows: "shows",
++        stations: "stations",
++      }[route.view];
++    if (!method) throw new Error("未知页面");
++    if (!can(method)) {
++      heading(info()?.info.name || "信息源");
++      empty("尚未安装支持此能力的插件。");
++      target.append(
++        button("打开插件中心", () => navigate({ view: "plugins" })),
++      );
++      return;
++    }
++    const data = await call(method, {
++      ...Object.fromEntries(
++        Object.entries(route).filter(([key]) =>
++          ["id", "page", "query", "kind", "offset"].includes(key),
++        ),
++      ),
++    });
++    if (method === "comments") return comments(route, data);
++    if (method === "home" || method === "browse") {
++      heading(
++        data.title || info().info.name,
++        data.subtitle || data.description,
++      );
++      browse(data);
++      if (activeSource === "local" && ctx.boot.localCount === 0) {
++        empty(
++          ctx.boot.scanning
++            ? "正在扫描资料库，点击刷新读取结果。"
++            : "资料库还没有音频。先导入本地文件，或者安装外部信息源插件。",
++        );
++        target.append(
++          button(
++            "导入文件 / 融合资料库",
++            () => navigate({ view: "library" }),
++            "primary",
++          ),
++          button("安装插件", () => navigate({ view: "plugins" })),
++        );
++      }
++      return;
++    }
++    const labels = {
++      search: `搜索 · ${route.query}`,
++      liked: "源内收藏",
++      playlists: "源内歌单",
++      recent: "源内历史",
++      savedAlbums: "收藏专辑",
++      shows: "播客",
++      stations: "电台",
++      playlist: data.name,
++      album: data.album?.name,
++      artist: data.artist?.name,
++      show: data.show?.name,
++    };
++    heading(
++      labels[method] || method,
++      data.description || data.artist?.description || "",
++    );
++    if (method === "playlists" && can("createPlaylist"))
++      target.append(
++        button(
++          "新建源内歌单",
++          async () => {
++            const name = await ask("源内歌单名称");
++            if (name) {
++              await call("createPlaylist", { name });
++              refresh();
++            }
++          },
++          "primary",
++        ),
++      );
++    if (method === "playlist" && data.mine) {
++      const actions = el("div", "actions");
++      if (can("renamePlaylist"))
++        actions.append(
++          button("改名", async () => {
++            const name = await ask("歌单名称", data.name);
++            if (name) {
++              await call("renamePlaylist", { id: route.id, name });
++              refresh();
++            }
++          }),
++        );
++      if (can("deletePlaylist"))
++        actions.append(
++          button(
++            "删除歌单",
++            async () => {
++              if (await confirmAction(`删除源内歌单“${data.name}”？`)) {
++                await call("deletePlaylist", { id: route.id });
++                navigate({ view: "playlists" });
++              }
++            },
++            "danger",
++          ),
++        );
++      target.append(actions);
++    }
++    if (method === "album" && can("saveAlbum"))
++      target.append(
++        button(data.album.saved ? "取消收藏专辑" : "收藏专辑", async () => {
++          await call("saveAlbum", { id: route.id, on: !data.album.saved });
++          refresh();
++        }),
++      );
++    if (method === "artist" && can("followArtist"))
++      target.append(
++        button(data.artist.following ? "取消关注" : "关注作者", async () => {
++          await call("followArtist", {
++            id: route.id,
++            on: !data.artist.following,
++          });
++          refresh();
++        }),
++      );
++    if (method === "show" && can("subscribeShow"))
++      target.append(
++        button(data.show.subscribed ? "取消订阅" : "订阅播客", async () => {
++          await call("subscribeShow", {
++            id: route.id,
++            on: !data.show.subscribed,
++          });
++          refresh();
++        }),
++      );
++    if (Array.isArray(data)) {
++      if (method === "playlists") cards(data, "playlist");
++      else if (method === "shows") cards(data, "show");
++      else if (method === "stations") cards(data, "stationNext");
++      else trackList(data);
++      if (!data.length) empty("这里还没有内容");
++      return;
++    }
++    if (data.tracks?.length)
++      target.append(
++        button("播放当前页全部", () => ctx.player.play(data.tracks), "primary"),
++      );
++    if (method === "playlist")
++      trackList(
++        data.tracks,
++        target,
++        data.mine || data.removable
++          ? {
++              remove: async (track, index) => {
++                await call("removeFromPlaylist", {
++                  id: route.id,
++                  ids: [track.id],
++                });
++                refresh();
++              },
++            }
++          : {},
++      );
++    else listKinds(data);
++    const count = [
++      "tracks",
++      "albums",
++      "artists",
++      "playlists",
++      "shows",
++      "episodes",
++    ].reduce((sum, key) => sum + (data[key]?.length || 0), 0);
++    pagination(data, route, count);
++    if (!count) empty("这页没有内容");
++  };
++  return { render };
++};
+diff --git a/nas/README.md b/nas/README.md
+new file mode 100644
+--- /dev/null
++++ b/nas/README.md
+@@ -0,0 +1,50 @@
++# 山海 NAS 应用
++
++这是可安装的原生后台 + Web UI，不是 NAS 文件源或静态启动链接。后台复用本仓库 `internal/music.Source`、`internal/plugin`、`internal/local`、`internal/fusion` 和 `internal/lyrics`。不嵌入远程信息源，不读取桌面账号或其他设备数据。
++
++## 构建
++
++在 nas 分支的同一仓库运行：
++
++```sh
++bash scripts/build-nas.sh darwin arm64
++bash scripts/build-nas.sh darwin amd64
++CGO_ENABLED=0 go test ./internal/nas ./cmd/shanhai-nas
++```
++
++包在 `work/nas-integration/packages/`，根目录 `app.json` 采用与 OpenList-Desktop 宿主共同确认的 v1。`files` 是除清单本身以外每个文件的 SHA-256。只有受信任 NAS 管理员可以安装原生包；这是原生程序，不是操作系统级沙箱。
++
++## 启动与网关
++
++```sh
++bin/shanhai-nas --listen 127.0.0.1:18790 --base-path /apps/shanhai/ \
++  --data-dir DATA --token-file TOKEN_FILE
++```
++
++`DATA` 和 `TOKEN_FILE` 必须由宿主分配，token 至少 32 字节，不进入清单、前端、URL 或日志。健康检查为 `/apps/shanhai/healthz`；后台监听必须是字面回环地址。应用 HTTP 请求只有宿主覆盖注入 `X-NAS-App-Token` 与稳定 `X-NAS-User` 后接受；匿名为 401。JSON/上传写操作要求 `X-Shanhai-Request: 1`。
++
++宿主采用不含 `allow-same-origin` 的 opaque sandbox，将浏览器 `/apps/shanhai/_session/GRANT/` 映射回后台完整 `/apps/shanhai/`。应用全部资源、API 和媒体链接相对当前入口。宿主对每个短时、单应用/用户 grant 验证 OpenList 权限；允许有效 grant 的 Origin:null 预检和响应，不允许应用拿到 OpenList Authorization、Cookie、转发头或管理员 token。网关先校验 Origin，再剔除 Origin/Sec-Fetch-Site，覆盖身份头。Range、HEAD、MIME 与媒体字节必须透传；不缓存 grant，不记录完整入口 URL。
++
++仅本机隔离验收可加 `--dev-login`，通过应用内表单建立单 owner HttpOnly Cookie。共享 NAS 正式启动禁止此开关，不允许把它代替宿主认证。开发令牌不应截图或写进验收报告。
++
++## 持久化和权限
++
++用户数据位于 `DATA/users/SHA256(subject)/`。插件代码、设置、host.storage、上传媒体、本地索引/收藏/歌单/历史以及 Web 设置/队列/融合歌单均隔离。原子写失败会报告错误，不重置损坏状态。卸载插件只删除该用户插件代码，保留私有存储。升级应用包不写 DATA；停用/卸载应用和回退均由宿主保留 DATA，不自动迁移桌面数据。
++
++默认无 NAS 文件权限，只能访问自己的上传。`--media-root` 是管理员显式授予所有应用用户的只读根，不自动等同于 OpenList 用户文件 ACL，因此 v1 插槽不传此选项。浏览器上传单文件最多 128 MiB。媒体不接受任意文件路径；请求获得随机且按用户隔离的短时媒体句柄。插件流与重定向逐跳核对声明网络权限，媒体代理拒绝私网/回环/链路本地地址，DNS 解析后固定目标 IP，浏览器 Cookie 不转发，上游 Cookie 不回传。
++
++插件安装必须先审阅清单、确认完整权限摘要，复用已有 ZIP/GitHub 安装检查。当前包没有原生进程或 BT 引擎，拒绝申请 process/torrent 的插件，不能把安装成功冒充引擎成功。一般插件网络权限作用在 NAS，不是浏览器沙箱；只安装可信插件，`*` 权限需特别审阅。
++
++## 已实现与限制
++
++Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作者/专辑/歌单详情与编辑、源内喜欢、资料库收藏与历史、融合歌单编辑、本地音频扫描/上传、队列/顺序/循环/随机、音质/音量/播放位置、浏览器音频与可选同步视频、共享歌词解析、评论、播客/电台、插件安装/停用/升级/移除及账号二维码/取消。没有插件时显示通用空状态与插件管理。
++
++浏览器替代：Dock/托盘/刘海 → 页面播放栏与 Media Session；原生视频窗 → 全屏/画中画。浏览器编解码器、HLS/DASH/分离音视频、后台自动播放和授权原生网页登录 Cookie 不与桌面等价；遇错显示真实失败，不静默降级成成功。原生 BT/VLC/语音模型、桌面 MCP、节点绑定/加密同步与设备备份尚未接入 Web，不能声称接近全部功能已验收。具体实测与缺口以仓库 `work/nas-integration/FEATURES.md` 和 `VERIFICATION.txt` 为准。
++
++## 复验入口
++
++先运行 `python3 scripts/make-nas-fixtures.py`，生成不随 App 分发的外部契约夹具与原创 CC0 音频。宿主就绪后设置 `NAS_HOST` 与 `NAS_FIXTURE_CREDENTIALS`，运行 `python3 scripts/test-nas-host.py`，验证同一个已安装原生包的插件、媒体与真实进程重启。认证夹具测试不等于真实 OpenList 通过。
++
++浏览器回归入口为 `scripts/test-nas-browser.mjs`，通过 `NODE_PATH` 指向已有 Playwright 包、`NAS_CHROMIUM` 指向已经安装的 Chromium（不自动下载另一套），并设置相同的 NAS_HOST/NAS_FIXTURE_CREDENTIALS。真实隔离 OpenList 验收改用 `NAS_AUTH_TOKEN_FILE` 读取私有测试登录令牌；不打印令牌或 launch URL。报告包含音频实际时长/位置/Range，不用静态列表断言代替播放。
++
++`python3 scripts/verify-nas.py --transaction` 将新增源码制成四角色并在小型验证副本上应用补丁、探测基线/修改/回退、核对原始哈希和重新应用修改；不会切换分支、创建 worktree、修改桌面旧文件或碰用户数据。`ROLLBACK.sh` 只接受明确的目标副本，逐文件预检拥有权和哈希；有用户修改则拒绝删除。
+diff --git a/nas/app.json b/nas/app.json
+new file mode 100644
+--- /dev/null
++++ b/nas/app.json
+@@ -0,0 +1,15 @@
++{
++  "schemaVersion": 1,
++  "id": "shanhai",
++  "name": "山海",
++  "version": "0.1.2",
++  "basePath": "/apps/shanhai/",
++  "runtime": {
++    "platform": "darwin",
++    "arch": "arm64",
++    "executable": "bin/shanhai-nas",
++    "healthPath": "/apps/shanhai/healthz"
++  },
++  "permissions": [],
++  "files": {}
++}
+diff --git a/scripts/build-nas.sh b/scripts/build-nas.sh
+new file mode 100755
+--- /dev/null
++++ b/scripts/build-nas.sh
+@@ -0,0 +1,41 @@
++#!/bin/sh
++# Build one platform-specific, hashed native app package; never copy user data.
++set -eu
++cd "$(dirname "$0")/.."
++platform=${1:-darwin}
++arch=${2:-arm64}
++case "$platform/$arch" in darwin/arm64|darwin/amd64|linux/arm64|linux/amd64) ;; *) echo 'Supported: darwin|linux arm64|amd64' >&2; exit 2;; esac
++root=$(pwd)
++out="$root/work/nas-integration/packages"
++mkdir -p "$out"
++stage=$(mktemp -d "$out/.package-XXXXXX")
++trap 'rm -f "$stage/bin/shanhai-nas" "$stage/app.json" "$stage/LICENSE" "$stage/README.md" "$stage/SOURCE.json"; rmdir "$stage/bin" "$stage" 2>/dev/null || true' EXIT HUP INT TERM
++mkdir "$stage/bin"
++CGO_ENABLED=0 GOOS="$platform" GOARCH="$arch" go build -trimpath -ldflags='-s -w' -o "$stage/bin/shanhai-nas" ./cmd/shanhai-nas
++cp LICENSE "$stage/LICENSE"
++cp nas/README.md "$stage/README.md"
++python3 - "$stage" "$platform" "$arch" "$out" <<'PY'
++import hashlib,json,pathlib,sys,tarfile
++stage=pathlib.Path(sys.argv[1]);manifest=json.loads(pathlib.Path('nas/app.json').read_text())
++manifest['runtime'].update(platform=sys.argv[2],arch=sys.argv[3])
++source_files=sorted(p for folder in ['cmd/shanhai-nas','internal/nas','internal/music','internal/plugin','internal/local','internal/fusion','internal/lyrics','internal/network','internal/torrent','internal/i18n','internal/devicebackup'] for p in pathlib.Path(folder).rglob('*') if p.is_file())
++source_files += [pathlib.Path('go.mod'),pathlib.Path('go.sum'),pathlib.Path('scripts/build-nas.sh')]
++source={'baseCommit':__import__('subprocess').check_output(['git','rev-parse','HEAD'],text=True).strip(),'files':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in source_files},'note':'Exact compile inputs; commit may include pending NAS changes. Verify hashes, not only Git HEAD.'}
++(stage/'SOURCE.json').write_text(json.dumps(source,ensure_ascii=False,indent=2)+'\n')
++manifest['files']={name:hashlib.sha256((stage/name).read_bytes()).hexdigest() for name in ['bin/shanhai-nas','LICENSE','README.md','SOURCE.json']}
++(stage/'app.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
++output=pathlib.Path(sys.argv[4])/f"shanhai-nas-{manifest['version']}-{sys.argv[2]}-{sys.argv[3]}.tar.gz"
++with tarfile.open(output,'w:gz') as tar:
++    for name in ['app.json',*manifest['files']]:
++        info=tar.gettarinfo(str(stage/name),arcname=name);info.uid=info.gid=0;info.uname=info.gname='';info.mtime=0
++        info.mode=0o755 if name.startswith('bin/') else 0o644
++        with (stage/name).open('rb') as stream:tar.addfile(info,stream)
++with tarfile.open(output) as tar:
++    assert set(tar.getnames())=={'app.json',*manifest['files']}
++    for name,digest in manifest['files'].items():assert hashlib.sha256(tar.extractfile(name).read()).hexdigest()==digest
++sha=hashlib.sha256(output.read_bytes()).hexdigest()
++output.with_suffix(output.suffix+'.sha256').write_text(f'{sha}  {output.name}\n')
++summary={'path':str(output),'sha256':sha,'bytes':output.stat().st_size,'platform':sys.argv[2],'arch':sys.argv[3],'version':manifest['version'],'source':__import__('subprocess').check_output(['git','rev-parse','HEAD'],text=True).strip()}
++output.with_suffix('.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n')
++print(json.dumps(summary,ensure_ascii=False,indent=2))
++PY
+diff --git a/scripts/make-nas-fixtures.py b/scripts/make-nas-fixtures.py
+new file mode 100755
+--- /dev/null
++++ b/scripts/make-nas-fixtures.py
+@@ -0,0 +1,38 @@
++#!/usr/bin/env python3
++"""Generate authored CC0 audio and an external contract-test plugin, never bundled in the app."""
++import hashlib
++import json
++import math
++from pathlib import Path
++import struct
++import wave
++import zipfile
++
++root = Path(__file__).resolve().parents[1] / 'work/nas-integration/fixtures'
++root.mkdir(parents=True, exist_ok=True)
++media = root / 'Original-CC0-Test.wav'
++with wave.open(str(media), 'wb') as output:
++    output.setnchannels(1)
++    output.setsampwidth(2)
++    output.setframerate(22050)
++    output.writeframes(b''.join(struct.pack('<h', int(3500 * math.sin(2 * math.pi * (220 + 110 * (i // 22050 % 4)) * i / 22050))) for i in range(24 * 22050)))
++license_text = 'Original synthesized 24-second four-tone audio created for regression. No third-party recordings. Dedicated to the public domain under CC0 1.0.\n'
++(root / 'LICENSE.txt').write_text(license_text + 'SHA256=' + hashlib.sha256(media.read_bytes()).hexdigest() + '\n')
++manifest = {'id': 'nas-web-fixture', 'name': 'Contract fixture (test only)', 'version': '1.0.0', 'main': 'index.js', 'permissions': {'network': []}, 'settings': [{'key': 'greeting', 'label': 'Greeting'}]}
++script = '''
++const track = {id: 'owned', name: 'Original CC0 contract audio', artists: [{id:'author',name:'Test author'}], album: {id:'test-album',name:'CC0 contract'}, duration:24000};
++export function home() { return {title: host.setting('greeting') || 'Contract fixture', sections:[{title:'Authored CC0 test audio',tracks:[track]}]}; }
++export function search({offset}) {return {tracks:[track],more:offset===0,nextOffset:offset===0?17:0};}
++export function stream(){return {url:'file://'+host.dir+'/owned.wav',type:'wav'};}
++export function account(){return host.storage.get('active') ? host.storage.get('account') : null;}
++export function signIn(){host.signInPrompt({qr:'shanhai-contract-test-only',text:'Local contract fixture, not a platform login'});host.storage.set('account',{id:'contract-owner',name:'Fixture account'});host.storage.set('active',true);return account();}
++export function signOut(){host.storage.set('active',false);}
++export function lyrics(){return {lrc:'[00:00.00]Original CC0 audio\\n[00:12.00]Seek and persistence test'};}
++'''
++with zipfile.ZipFile(root / 'nas-web-fixture.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
++    archive.writestr('plugin.json', json.dumps(manifest))
++    archive.writestr('index.js', script)
++    archive.writestr('LICENSE', license_text)
++    archive.write(media, 'owned.wav')
++print('Authored test media:', media, media.stat().st_size)
++print('External test-only plugin:', root / 'nas-web-fixture.zip')
+diff --git a/scripts/test-nas-browser.mjs b/scripts/test-nas-browser.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/test-nas-browser.mjs
+@@ -0,0 +1,297 @@
++/** Headless browser regression against an installed real package in the NAS slot.
++ * Auth service may be a fixture; results explicitly identify that boundary.
++ * No production token or scoped launch URL is printed in evidence.
++ */
++import fs from "node:fs/promises";
++import path from "node:path";
++import { createRequire } from "node:module";
++import assert from "node:assert/strict";
++const require = createRequire(import.meta.url);
++const { chromium } = require("playwright");
++const root = path.resolve(process.env.NAS_EVIDENCE || "work/nas-integration");
++const host = process.env.NAS_HOST || "http://127.0.0.1:18789";
++const credentials = process.env.NAS_AUTH_TOKEN_FILE
++  ? {admin:(await fs.readFile(process.env.NAS_AUTH_TOKEN_FILE,'utf8')).trim()}
++  : JSON.parse(await fs.readFile(process.env.NAS_FIXTURE_CREDENTIALS || 'MISSING_NAS_FIXTURE_CREDENTIALS','utf8'));
++
++const mediaFile =
++  process.env.NAS_TEST_MEDIA ||
++  path.join(root, "fixtures/Original-CC0-Test.wav");
++const sanitize = (text) =>
++  String(text).replace(/_session\/[A-Za-z0-9_-]+/g, "_session/[REDACTED]");
++const sessions = {};
++for (const user of Object.keys(credentials).filter(name=>["admin","bob"].includes(name))) {
++  const response = await fetch(`${host}/nas-apps/v1/apps/shanhai/session`, {
++    method: "POST",
++    headers: { Authorization: credentials[user] },
++  });
++  assert.equal(response.status, 200);
++  sessions[user] = new URL((await response.json()).url, host).href;
++}
++let launch = sessions.admin;
++const harnessHTML = () => {
++  return `<!doctype html><html><head><title>山海 NAS 隔离验收</title></head><body style="margin:0;background:#101515"><iframe title="山海应用" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay; fullscreen; picture-in-picture" src="${launch}" style="width:100vw;height:100vh;border:0"></iframe></body></html>`;
++};
++const browser = await chromium.launch({
++  headless: true,
++  ...(process.env.NAS_CHROMIUM ? {executablePath:process.env.NAS_CHROMIUM} : {}),
++});
++const installedResponse=await fetch(`${host}/nas-apps/v1/apps`,{headers:{Authorization:credentials.admin}});
++assert.equal(installedResponse.status,200);
++const installed=(await installedResponse.json()).find(item=>item.id==='shanhai');
++const report = {
++  host,
++  package:installed,
++  auth: process.env.NAS_AUTH_TOKEN_FILE ? "real isolated OpenList authentication; real installed Shanhai package" : "isolated fake OpenList authentication; real Shanhai native package and Web UI",
++  checks: [],
++  console: [],
++  pageErrors: [],
++};
++const context = await browser.newContext({
++  viewport: { width: 1380, height: 900 },
++});
++const page = await context.newPage();
++page.on("console", (message) => {
++  if (["error","warning"].includes(message.type())) report.console.push(sanitize(message.text()));
++});
++page.on("pageerror", (error) =>
++  report.pageErrors.push(sanitize(error.message)),
++);
++const check = (name, value) => {
++  assert.ok(value, name);
++  report.checks.push({ name, result: value });
++};
++try {
++  await page.route(`${host}/__shanhai_browser_test__/`, (route) =>
++    route.fulfill({
++      status: 200,
++      contentType: "text/html",
++      body: harnessHTML(),
++    }),
++  );
++  await page.goto(`${host}/__shanhai_browser_test__/`);
++  const iframe = page.frameLocator("iframe");
++  await iframe
++    .locator("#connection")
++    .filter({ hasText: "NAS" })
++    .waitFor({ timeout: 20000 });
++  let frame = page.frames().find((item) => item !== page.mainFrame());
++  const isolation = await frame.evaluate(() => {
++    const result = { origin: location.origin };
++    try {
++      parent.sessionStorage.getItem("token");
++      result.parentStorageAccessible = true;
++    } catch {
++      result.parentStorageAccessible = false;
++    }
++    try {
++      parent.document.body;
++      result.parentDOMAccessible = true;
++    } catch {
++      result.parentDOMAccessible = false;
++    }
++    return result;
++  });
++  check(
++    "opaque frame cannot read parent NAS DOM/storage",
++    !isolation.parentStorageAccessible && !isolation.parentDOMAccessible,
++  );
++  await iframe.getByRole("button", { name: "资料库", exact: true }).click();
++  const runName = `Original-CC0-${Date.now()}`;
++  await iframe
++    .locator("#media-file")
++    .setInputFiles({
++      name: `${runName}.wav`,
++      mimeType: "audio/wav",
++      buffer: await fs.readFile(mediaFile),
++    });
++  await iframe.getByRole("status").filter({ hasText: "已导入" }).waitFor();
++  // Wait for the actual asynchronous desktop local index, not a mocked row.
++  let found;
++  for (let i = 0; i < 50; i++) {
++    const response = await fetch(new URL("api/source", sessions.admin), {
++      method: "POST",
++      headers: {
++        "Content-Type": "application/json",
++        "X-Shanhai-Request": "1",
++        Origin: "null",
++      },
++      body: JSON.stringify({
++        source: "local",
++        method: "search",
++        query: runName,
++        kind: "tracks",
++        offset: 0,
++      }),
++    });
++    assert.equal(response.status, 200);
++    found = await response.json();
++    if (found.tracks?.length) break;
++    await new Promise((resolve) => setTimeout(resolve, 100));
++  }
++  check(
++    "real upload indexed by desktop local.Source",
++    found.tracks?.length > 0,
++  );
++  await iframe.locator("#query").fill(runName);
++  await iframe
++    .locator("#search-form")
++    .getByRole("button", { name: "搜索", exact: true })
++    .click();
++  await iframe
++    .getByRole("button", { name: /^播放 .*Original-CC0/ })
++    .first()
++    .click();
++  await frame.waitForFunction(
++    () => {
++      const audio = document.querySelector("#audio");
++      return audio && !audio.paused && audio.currentTime > 0.3;
++    },
++    { timeout: 15000 },
++  );
++  const before = await frame.evaluate(() => ({
++    time: document.querySelector("#audio").currentTime,
++    duration: document.querySelector("#audio").duration,
++    readyState: document.querySelector("#audio").readyState,
++  }));
++  check(
++    "native browser decoded and played real authored WAV",
++    before.time > 0.3 && before.duration > 20 && before.readyState >= 2,
++  );
++  await iframe.locator("#seek").evaluate((node) => {
++    node.value = "600";
++    node.dispatchEvent(new Event("change", { bubbles: true }));
++  });
++  await frame.waitForFunction(
++    () => document.querySelector("#audio").currentTime > 12,
++  );
++  const after = await frame.evaluate(
++    () => document.querySelector("#audio").currentTime,
++  );
++  check("seek control changed actual media position", after > 12);
++  const mediaURL = await frame.evaluate(
++    () => document.querySelector("#audio").src,
++  );
++  const range = await fetch(mediaURL, {
++    headers: { Range: "bytes=4096-8191", Origin: "null" },
++  });
++  const bytes = new Uint8Array(await range.arrayBuffer());
++  const original = new Uint8Array(await fs.readFile(mediaFile));
++  check(
++    "same host media grant returns correct Range bytes",
++    range.status === 206 &&
++      Buffer.from(bytes).equals(Buffer.from(original.subarray(4096, 8192))),
++  );
++  report.media = {
++    duration: before.duration,
++    before: before.time,
++    after,
++    rangeStatus: range.status,
++    contentRange: range.headers.get("content-range"),
++    mime: range.headers.get("content-type"),
++  };
++  await iframe.locator("#play-pause").click();
++  await iframe
++    .getByRole("button", { name: /^资料库收藏 .*Original-CC0/ })
++    .first()
++    .click();
++  await iframe.getByRole("button", { name: "资料库", exact: true }).click();
++  await iframe
++    .getByRole("button", { name: "新建融合歌单", exact: true })
++    .click();
++  await iframe
++    .getByRole("dialog")
++    .getByRole("textbox")
++    .fill(`浏览器融合验收 ${Date.now()}`);
++  await iframe
++    .getByRole("dialog")
++    .getByRole("button", { name: "确定", exact: true })
++    .click();
++  await iframe
++    .getByRole("heading", { name: "融合歌单", exact: true })
++    .waitFor();
++  await iframe.getByRole("button", { name: "设置", exact: true }).click();
++  await iframe.getByLabel("音频音质", { exact: true }).selectOption("lossless");
++  await iframe.getByRole("status").filter({ hasText: "设置已保存" }).waitFor();
++  const snapshotResponse = await fetch(new URL("api/state", sessions.admin), {
++    headers: { Origin: "null" },
++  });
++  const snapshot = await snapshotResponse.json();
++  check(
++    "favorites/fusion/quality/queue persisted through actual Web operations",
++    snapshot.favorites.length > 0 &&
++      snapshot.fusion.playlists.length > 0 &&
++      snapshot.settings.quality === "lossless" &&
++      snapshot.queue.length > 0,
++  );
++  await page.reload();
++  frame = page.frames().find((item) => item !== page.mainFrame());
++  await page
++    .frameLocator("iframe")
++    .locator("#connection")
++    .filter({ hasText: "NAS" })
++    .waitFor();
++  await frame.waitForFunction(
++    () => document.querySelector("#audio").readyState >= 1,
++  );
++  const restored = await frame.evaluate(() => ({
++    paused: document.querySelector("#audio").paused,
++    time: document.querySelector("#audio").currentTime,
++  }));
++  check(
++    "reload restored paused queue and seek position",
++    restored.paused && restored.time > 10,
++  );
++  await page.screenshot({
++    path: path.join(root, "web-desktop.png"),
++    fullPage: true,
++  });
++  if(sessions.bob) {
++  const bob = await fetch(new URL("api/bootstrap", sessions.bob), {
++    headers: { Origin: "null" },
++  });
++  const bobState = await bob.json();
++  check(
++    "second user has no first-user library or state",
++    bobState.localCount === 0 &&
++      bobState.state.favorites.length === 0 &&
++      bobState.state.fusion.playlists.length === 0,
++  );
++  const bobMedia = new URL(
++    `media/${new URL(mediaURL).pathname.split("/").pop()}`,
++    sessions.bob,
++  );
++  const leaked = await fetch(bobMedia, { headers: { Origin: "null" } });
++  check("cross-user opaque media handle denied", leaked.status === 404);
++  }
++  await page.setViewportSize({ width: 390, height: 844 });
++  await page.screenshot({
++    path: path.join(root, "web-mobile.png"),
++    fullPage: true,
++  });
++  const width = await frame.evaluate(() => ({
++    scroll: document.documentElement.scrollWidth,
++    client: document.documentElement.clientWidth,
++  }));
++  check(
++    "mobile viewport has no horizontal document overflow",
++    width.scroll <= width.client,
++  );
++  check("no unhandled application page errors", report.pageErrors.length === 0);
++  report.status = "passed";
++} catch (error) {
++  report.status = "failed";
++  report.error = sanitize(error.stack);
++  await page
++    .screenshot({ path: path.join(root, "web-failure.png"), fullPage: true })
++    .catch(() => {});
++  throw new Error(sanitize(error.message));
++} finally {
++  await fs.writeFile(
++    path.join(root, `browser-${new URL(host).port}.json`),
++    JSON.stringify(report, null, 2) + "\n",
++  );
++  await context.close();
++  await browser.close();
++  console.log(JSON.stringify(report, null, 2));
++}
+diff --git a/scripts/test-nas-host.py b/scripts/test-nas-host.py
+new file mode 100755
+--- /dev/null
++++ b/scripts/test-nas-host.py
+@@ -0,0 +1,108 @@
++#!/usr/bin/env python3
++"""Cross-check the real installed app through its actual NAS host; auth may be fixture-only."""
++import hashlib
++import json
++import os
++from pathlib import Path
++import sys
++import time
++import urllib.error
++import urllib.parse
++import urllib.request
++
++ROOT = Path(__file__).resolve().parents[1]
++OUT = ROOT / 'work/nas-integration'
++HOST = os.environ.get('NAS_HOST', 'http://127.0.0.1:18791').rstrip('/')
++CREDS = json.loads(Path(os.environ['NAS_FIXTURE_CREDENTIALS']).read_text())
++records = []
++
++
++def send(route, payload=None, user='admin', method='POST', extra=None, raw=False):
++    headers = {'Authorization': CREDS[user], **(extra or {})}
++    data = payload
++    if payload is not None and not isinstance(payload, bytes):
++        headers['Content-Type'] = 'application/json'
++        data = json.dumps(payload).encode()
++    request = urllib.request.Request(HOST + route, data=data if method != 'GET' else None, headers=headers, method=method)
++    try:
++        with urllib.request.urlopen(request, timeout=45) as response:
++            body = response.read()
++            return response.status, body if raw else json.loads(body), dict(response.headers)
++    except urllib.error.HTTPError as error:
++        return error.code, error.read(), dict(error.headers)
++
++
++def launch(user='admin'):
++    status, body, _ = send('/nas-apps/v1/apps/shanhai/session', b'', user)
++    assert status == 200, (status, body)
++    return body['url']
++
++
++def app(base, route, payload=None, method='POST', raw=False):
++    return send(base + route, payload, method=method, extra={'Origin': 'null', 'X-Shanhai-Request': '1'}, raw=raw)
++
++
++def expect(name, status, expected, result=None):
++    assert status == expected, (name, status, expected, result)
++    records.append({'name': name, 'status': status, 'result': result})
++
++
++try:
++    base = launch()
++    status, boot, _ = app(base, 'api/bootstrap', method='GET')
++    expect('actual installed app bootstrap', status, 200, {'id': boot['id'], 'version': boot['version']})
++    # Real external ZIP installed through the same permission confirmation as the browser.
++    content = (OUT / 'fixtures/nas-web-fixture.zip').read_bytes()
++    boundary = 'ShanhaiNASContractBoundary'
++    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="fixture.zip"\r\nContent-Type: application/zip\r\n\r\n'.encode() + content + f'\r\n--{boundary}--\r\n'.encode())
++    status, pending, _ = send(base + 'api/plugins/upload', body, extra={'Origin': 'null', 'X-Shanhai-Request': '1', 'Content-Type': 'multipart/form-data; boundary=' + boundary})
++    expect('actual ZIP parsed by desktop plugin installer', status, 200, {'id': pending['manifest']['id'], 'supported': pending['supported']})
++    status, result, _ = app(base, 'api/plugins', {'operation': 'install', 'ticket': pending['ticket'], 'permissionsSHA256': pending['permissionsSHA256']})
++    expect('exact permission digest confirmed installation', status, 200)
++    status, result, _ = app(base, 'api/source', {'source': 'nas-web-fixture', 'method': 'setSetting', 'key': 'greeting', 'value': 'Installed package restart test'})
++    expect('real plugin setting written', status, 200)
++    status, _, _ = app(base, 'api/signin', {'source': 'nas-web-fixture'})
++    expect('test-only plugin account sign-in started', status, 200)
++    for _ in range(50):
++        status, account, _ = app(base, 'api/source', {'source': 'nas-web-fixture', 'method': 'account'})
++        if status == 200 and account and account.get('id') == 'contract-owner':
++            break
++        time.sleep(.1)
++    assert account and account['id'] == 'contract-owner'
++    records.append({'name': 'real JS host.storage account', 'result': 'fixture account only, not a real platform login'})
++    status, result, _ = app(base, 'api/play', {'source': 'nas-web-fixture', 'id': 'owned', 'quality': 'high'})
++    expect('plugin resolves opaque media handle, not file URL', status, 200)
++    media = urllib.parse.urljoin(base, result['url'])
++    status, audio, headers = send(media, method='GET', raw=True, extra={'Origin': 'null', 'Range': 'bytes=4096-8191'})
++    assert audio == (OUT / 'fixtures/Original-CC0-Test.wav').read_bytes()[4096:8192]
++    expect('actual installed plugin WAV Range exact bytes', status, 206, headers.get('Content-Range'))
++    old_base = base
++    status, _, _ = send('/nas-apps/v1/apps/shanhai/disable', b'')
++    expect('real host stops package', status, 200)
++    status, _, _ = app(old_base, 'api/bootstrap', method='GET')
++    expect('disabled old scoped grant denied', status, 401)
++    status, _, _ = send('/nas-apps/v1/apps/shanhai/enable', b'')
++    expect('real host restarts same package and same data', status, 200)
++    base = launch()
++    status, account, _ = app(base, 'api/source', {'source': 'nas-web-fixture', 'method': 'account'})
++    expect('plugin account survives actual process restart', status, 200)
++    assert account and account['id'] == 'contract-owner'
++    status, setting, _ = app(base, 'api/source', {'source': 'nas-web-fixture', 'method': 'setting', 'key': 'greeting'})
++    expect('plugin setting survives actual process restart', status, 200)
++    assert setting == 'Installed package restart test'
++    status, state, _ = app(base, 'api/state', method='GET')
++    expect('app state survives actual process restart', status, 200, {'favorites': len(state['favorites']), 'fusion': len(state['fusion']['playlists']), 'queue': len(state['queue']), 'position': state['position']})
++    bob = launch('bob')
++    status, _, _ = app(bob, 'api/source', {'source': 'nas-web-fixture', 'method': 'account'})
++    expect('other user cannot access plugin account or code', status, 404)
++    # Read-only package integrity evidence after the actual native process ran.
++    status, installed, _ = send('/nas-apps/v1/apps', method='GET')
++    expect('host still reports installed package hash', status, 200, installed)
++    report = {'status': 'passed', 'host': HOST, 'authentication': 'explicit test credential file; do not claim production login', 'checks': records}
++except Exception as error:
++    report = {'status': 'failed', 'host': HOST, 'error': str(error).replace(locals().get('base', ''), '[scoped launch]') if locals().get('base') else str(error), 'checks': records}
++    raise
++finally:
++    target = OUT / ('host-contract-' + urllib.parse.urlsplit(HOST).port.__str__() + '.json')
++    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
++    print(json.dumps(report, ensure_ascii=False, indent=2))
+diff --git a/scripts/verify-nas.py b/scripts/verify-nas.py
+new file mode 100755
+--- /dev/null
++++ b/scripts/verify-nas.py
+@@ -0,0 +1,126 @@
++#!/usr/bin/env python3
++"""Record literal commands and verify an additive source transaction without touching old files."""
++import argparse
++import difflib
++import hashlib
++import json
++import os
++from pathlib import Path
++import shlex
++import shutil
++import subprocess
++import tarfile
++import tempfile
++
++ROOT = Path(__file__).resolve().parents[1]
++OUT = ROOT / 'work/nas-integration'
++OWNED = ['cmd/shanhai-nas', 'internal/nas', 'nas']
++SCRIPTS = ['scripts/build-nas.sh', 'scripts/verify-nas.py', 'scripts/test-nas-browser.mjs', 'scripts/test-nas-host.py', 'scripts/make-nas-fixtures.py']
++
++
++def digest(path):
++    return hashlib.sha256(path.read_bytes()).hexdigest()
++
++
++def run(command, cwd=ROOT, environment=None, label='COMMAND'):
++    result = subprocess.run(command, cwd=cwd, env={**os.environ, **(environment or {})}, capture_output=True, text=True)
++    with (OUT / 'VERIFICATION.txt').open('a') as log:
++        log.write(f'\n{label}={shlex.join(map(str, command))}\nCWD={cwd}\nSTDOUT_BEGIN\n{result.stdout}STDOUT_END\nSTDERR_BEGIN\n{result.stderr}STDERR_END\nEXIT_STATUS={result.returncode}\n')
++    print(label, result.returncode, result.stdout[-2500:], result.stderr[-1000:])
++    return result
++
++
++def transaction():
++    baseline = json.loads((OUT / 'source-baseline.json').read_text())
++    changed = [name for name, sha in baseline['sha256'].items() if not (ROOT / name).is_file() or digest(ROOT / name) != sha]
++    if changed:
++        raise RuntimeError(f'Original files changed; no rollback deletion permitted: {changed}')
++    files = sorted([p.relative_to(ROOT).as_posix() for folder in OWNED for p in (ROOT / folder).rglob('*') if p.is_file()] + SCRIPTS)
++    patch = OUT / 'DIFF_FILE.patch'
++    with patch.open('w') as stream:
++        for name in files:
++            mode = '100755' if os.access(ROOT / name, os.X_OK) else '100644'
++            stream.write(f'diff --git a/{name} b/{name}\nnew file mode {mode}\n')
++            stream.writelines(difflib.unified_diff([], (ROOT / name).read_text().splitlines(keepends=True), fromfile='/dev/null', tofile=f'b/{name}'))
++    pristine = baseline['sha256']['go.mod']
++    additions = ''.join(f'{digest(ROOT / name)} {name}\n' for name in files)
++    rollback = OUT / 'ROLLBACK.sh'
++    rollback.write_text('''#!/bin/sh
++# Restores this additive NAS change on an explicitly supplied target COPY.
++# Original tracked bytes were never changed. User data is never part of this list.
++set -eu
++[ "$#" -eq 1 ] || { echo 'Usage: ROLLBACK.sh TARGET_COPY' >&2; exit 2; }
++root=$(CDPATH='' cd -- "$1" && pwd -P)
++[ "$root" != / ] || exit 2
++hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
++[ -f "$root/go.mod" ] && [ "$(hash "$root/go.mod")" = 'BASELINE_HASH' ] || { echo 'Baseline go.mod mismatch; nothing changed' >&2; exit 3; }
++records() {
++cat <<'ADDITIONS'
++ADDITION_RECORDSADDITIONS
++}
++# Preflight every owned path before deleting any path.
++records | while read -r expected relative; do
++ parent=$(dirname "$relative")
++ while [ "$parent" != . ]; do [ ! -L "$root/$parent" ] || { echo 'Symlink parent refused' >&2; exit 4; }; parent=$(dirname "$parent"); done
++ if [ -e "$root/$relative" ] || [ -L "$root/$relative" ]; then
++  [ -f "$root/$relative" ] && [ ! -L "$root/$relative" ] && [ "$(hash "$root/$relative")" = "$expected" ] || { echo "Changed owned file refused: $relative" >&2; exit 4; }
++ fi
++done
++records | while read -r expected relative; do
++ rm -f -- "$root/$relative"
++ parent=$(dirname "$relative")
++ while [ "$parent" != . ]; do rmdir "$root/$parent" 2>/dev/null || break; parent=$(dirname "$parent"); done
++done
++printf 'ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched\\n'
++'''.replace('BASELINE_HASH', pristine).replace('ADDITION_RECORDS', additions))
++    rollback.chmod(0o755)
++    # This is a small validation COPY, not another Git checkout/worktree or build tree.
++    with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
++        copy = Path(tmp)
++        for name in ['go.mod', 'go.sum']:
++            shutil.copyfile(ROOT / name, copy / name)
++        before = {name: digest(copy / name) for name in ['go.mod', 'go.sum']}
++        env = {'CGO_ENABLED': '0', 'GIT_CEILING_DIRECTORIES': str(copy.parent)}
++        probe = ['go', 'list', './cmd/shanhai-nas']
++        assert run(probe, copy, env, 'BASELINE').returncode == 1
++        assert run(['git', 'apply', str(patch)], copy, env, 'APPLY_DIFF').returncode == 0
++        for name in files:
++            assert digest(copy / name) == digest(ROOT / name), name
++        assert run(probe, copy, env, 'MODIFIED').returncode == 0
++        assert run([str(rollback), str(copy)], copy, env, 'ROLLBACK_EXECUTION').returncode == 0
++        assert run(probe, copy, env, 'ROLLBACK').returncode == 1
++        assert {name: digest(copy / name) for name in before} == before
++        remaining = sorted(p.relative_to(copy).as_posix() for p in copy.rglob('*') if p.is_file())
++        assert remaining == ['go.mod', 'go.sum'], remaining
++        # Reapply GOAL after rollback and rebuild the exact changed-copy artifact.
++        assert run(['git', 'apply', str(patch)], copy, env, 'REAPPLY_GOAL').returncode == 0
++        artifact = OUT / 'MODIFIED_FILE.tar.gz'
++        with tarfile.open(artifact, 'w:gz') as archive:
++            for name in files:
++                archive.add(copy / name, arcname=name, recursive=False)
++    roles = [OUT / 'MODIFIED_FILE.tar.gz', patch, OUT / 'VERIFICATION.txt', rollback]
++    with tarfile.open(roles[0]) as archive:
++        assert archive.getnames() == files
++        for name in files:
++            assert hashlib.sha256(archive.extractfile(name).read()).hexdigest() == digest(ROOT / name)
++    for role in roles:
++        with role.open('rb') as stream:
++            assert stream.read()
++    result = {'target': str(ROOT), 'base': baseline['base'], 'originalTrackedFiles': len(baseline['sha256']), 'originalTrackedFilesUnchanged': True, 'roles': [{'path': str(p), 'sha256': digest(p), 'bytes': p.stat().st_size} for p in roles], 'addedFiles': {name: digest(ROOT / name) for name in files}, 'behaviors': {'BASELINE': 'go list ./cmd/shanhai-nas -> directory not found, exit 1', 'MODIFIED': 'go list ./cmd/shanhai-nas -> mygo-music/cmd/shanhai-nas, exit 0', 'ROLLBACK': 'same probe -> directory not found, exit 1; pristine hashes restored; GOAL reapplied'}}
++    (OUT / 'transaction.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
++    print(json.dumps(result, ensure_ascii=False, indent=2))
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--transaction', action='store_true')
++    parser.add_argument('command', nargs=argparse.REMAINDER)
++    args = parser.parse_args()
++    OUT.mkdir(parents=True, exist_ok=True)
++    if args.transaction:
++        transaction()
++    elif args.command:
++        command = args.command[1:] if args.command[0] == '--' else args.command
++        raise SystemExit(run(command).returncode)
++    else:
++        parser.print_help()

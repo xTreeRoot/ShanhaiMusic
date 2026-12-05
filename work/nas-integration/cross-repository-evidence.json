@@ -1,0 +1,83 @@
+[
+  {
+    "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/real-package-check-shanhai-nas-0.1.2-darwin-arm64.tar.gz.json",
+    "sha256": "20e2081012900bf203f00af52e04f92c92c9d27643ad3dd16ff1d2a30a2b6ce9",
+    "keys": [
+      "passed",
+      "package",
+      "packageSHA256",
+      "host",
+      "authentication",
+      "pluginRuntime",
+      "records"
+    ],
+    "passed": true,
+    "packageSHA256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+    "authentication": "real isolated OpenList /api/me",
+    "pluginRuntime": "real plugin ZIP, real host.storage, upgrade; restart=True",
+    "host": "Go hardened CSP",
+    "steps": 27
+  },
+  {
+    "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/real-package-check-shanhai-nas-0.1.2-darwin-amd64.tar.gz.json",
+    "sha256": "948e314f8a238d28468c282a6274e007e5cdc7992de81df1d5e56b8a7f8da06a",
+    "keys": [
+      "passed",
+      "package",
+      "packageSHA256",
+      "host",
+      "authentication",
+      "pluginRuntime",
+      "records"
+    ],
+    "passed": true,
+    "packageSHA256": "d06138c328ad9ce3e4ff12a5ac074af3ed7d5b773b690bd273b697e73b65a5b9",
+    "authentication": "real isolated OpenList /api/me",
+    "pluginRuntime": "real plugin ZIP, real host.storage, upgrade; restart=True",
+    "host": "Go hardened CSP",
+    "steps": 27
+  },
+  {
+    "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/nas-final-0.1.2-probe.json",
+    "sha256": "bec4dcd76245fda3f7aa9dd1c5f875bcdb3c6a56e841eada78f649f651205961",
+    "keys": [
+      "passed",
+      "cleaned",
+      "package",
+      "sha256",
+      "records"
+    ],
+    "passed": true,
+    "cleaned": true,
+    "steps": 10
+  },
+  {
+    "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/actual-package-rollback-reinstall.json",
+    "sha256": "d39dc237891b9be20c1666bf0dd2bb5d0db67411cab1771783438422fd090811",
+    "keys": [
+      "passed",
+      "dataPreserved",
+      "modifiedReapplied",
+      "records"
+    ],
+    "passed": true,
+    "steps": 13
+  },
+  {
+    "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/github-push.json",
+    "sha256": "68844f08f6b6c274afc43389de7c573214bbd72219c86a7f7ef1ab7bb37f351a",
+    "keys": [
+      "owner",
+      "localCommit",
+      "remoteCommit",
+      "branch",
+      "remote",
+      "pushStdout",
+      "pushStderr",
+      "pushExit",
+      "workingTreeClean",
+      "productionDeployed"
+    ],
+    "remoteCommit": "49a86d9a5f2a9dc547419bcaa988cc633d429ca3"
+  }
+]

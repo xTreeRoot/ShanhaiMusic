@@ -1,0 +1,107 @@
+{
+  "status": "passed",
+  "host": "http://127.0.0.1:18791",
+  "authentication": "explicit test credential file; do not claim production login",
+  "checks": [
+    {
+      "name": "actual installed app bootstrap",
+      "status": 200,
+      "result": {
+        "id": "shanhai",
+        "version": "0.1.1"
+      }
+    },
+    {
+      "name": "actual ZIP parsed by desktop plugin installer",
+      "status": 200,
+      "result": {
+        "id": "nas-web-fixture",
+        "supported": true
+      }
+    },
+    {
+      "name": "exact permission digest confirmed installation",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "real plugin setting written",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "test-only plugin account sign-in started",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "real JS host.storage account",
+      "result": "fixture account only, not a real platform login"
+    },
+    {
+      "name": "plugin resolves opaque media handle, not file URL",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "actual installed plugin WAV Range exact bytes",
+      "status": 206,
+      "result": "bytes 4096-8191/1058444"
+    },
+    {
+      "name": "real host stops package",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "disabled old scoped grant denied",
+      "status": 401,
+      "result": null
+    },
+    {
+      "name": "real host restarts same package and same data",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "plugin account survives actual process restart",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "plugin setting survives actual process restart",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "app state survives actual process restart",
+      "status": 200,
+      "result": {
+        "favorites": 2,
+        "fusion": 2,
+        "queue": 1,
+        "position": 14.406232
+      }
+    },
+    {
+      "name": "other user cannot access plugin account or code",
+      "status": 404,
+      "result": null
+    },
+    {
+      "name": "host still reports installed package hash",
+      "status": 200,
+      "result": [
+        {
+          "enabled": true,
+          "id": "shanhai",
+          "name": "山海",
+          "previousVersion": "0.1.0",
+          "running": true,
+          "sha256": "640d1277e99034d9e69130fff80d9009fe35796ebb6a0616e6d6bc83a00f9274",
+          "version": "0.1.1"
+        }
+      ]
+    }
+  ]
+}

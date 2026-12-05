@@ -1,0 +1,38 @@
+{
+  "removed": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/web-failure.png",
+      "logicalBytes": 146851,
+      "reason": "own resolved test/debug duplicate; causal failure and corrected results retained in VERIFICATION/JSON"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/browser-run-18789.log",
+      "logicalBytes": 1130,
+      "reason": "own resolved test/debug duplicate; causal failure and corrected results retained in VERIFICATION/JSON"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/browser-run-18791.log",
+      "logicalBytes": 1139,
+      "reason": "own resolved test/debug duplicate; causal failure and corrected results retained in VERIFICATION/JSON"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/host-contract-initial.log",
+      "logicalBytes": 2517,
+      "reason": "own resolved test/debug duplicate; causal failure and corrected results retained in VERIFICATION/JSON"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/host-contract-final.log",
+      "logicalBytes": 2517,
+      "reason": "own resolved test/debug duplicate; causal failure and corrected results retained in VERIFICATION/JSON"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/launch.json",
+      "logicalBytes": 103,
+      "reason": "own resolved test/debug duplicate; causal failure and corrected results retained in VERIFICATION/JSON"
+    }
+  ],
+  "logicalBytesRemoved": 154257,
+  "freeBytesBefore": 9772818432,
+  "freeBytesAfter": 9772953600,
+  "note": "Logical size is not claimed as physical space recovered; other tasks may write concurrently. Old project caches and user directories untouched."
+}

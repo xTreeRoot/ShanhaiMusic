@@ -1,0 +1,303 @@
+package nas
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"mygo-music/internal/fusion"
+	"mygo-music/internal/music"
+	"mygo-music/internal/plugin"
+)
+
+var capabilities = []string{"home", "browse", "search", "suggest", "playlists", "playlist", "album", "artist", "liked", "recent", "isLiked", "like", "createPlaylist", "renamePlaylist", "deletePlaylist", "addToPlaylist", "removeFromPlaylist", "movePlaylistTrack", "savePlaylist", "followArtist", "saveAlbum", "savedAlbums", "shows", "show", "subscribeShow", "stations", "stationNext", "comments", "likeComment", "postComment", "lyrics", "stream", "video", "signIn", "signOut", "account", "resourceLibrary", "resourceAction", "remotePlay", "remotePause", "remoteResume", "remoteSeek", "remoteVolume", "remoteState", "remoteDevices", "remoteUse"}
+
+func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel string) {
+	switch {
+	case strings.HasPrefix(rel, "media/"):
+		if r.Method != "GET" && r.Method != "HEAD" {
+			problem(w, 405, "method not allowed")
+			return
+		}
+		s.media(w, r, u, strings.TrimPrefix(rel, "media/"))
+		return
+	case rel == "api/bootstrap" && r.Method == "GET":
+		u.mu.RLock()
+		defer u.mu.RUnlock()
+		sources := []any{}
+		state := u.snapshot()
+		add := func(src music.Source) {
+			info := src.Info()
+			can := []string{}
+			for _, name := range capabilities {
+				if src.Can(name) {
+					can = append(can, name)
+				}
+			}
+			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID]}
+			if p, ok := src.(*plugin.Plugin); ok {
+				item["permissions"] = p.Permissions()
+				item["origin"] = p.Origin()
+			}
+			sources = append(sources, item)
+		}
+		add(u.local)
+		ids := []string{}
+		for id := range u.plugins {
+			ids = append(ids, id)
+		}
+		slices.Sort(ids)
+		for _, id := range ids {
+			add(u.plugins[id])
+		}
+		reply(w, map[string]any{"id": "shanhai", "version": Version, "sources": sources, "state": s.present(u, state, "local"), "scanning": u.local.Scanning(), "localCount": u.local.TrackCount(), "devLogin": s.cfg.DevLogin, "limits": map[string]any{"nativeWebSignIn": false, "torrentEnginePackaged": false, "nativeVLC": false}})
+		return
+	case rel == "api/state" && r.Method == "GET":
+		u.mu.RLock()
+		defer u.mu.RUnlock()
+		reply(w, s.present(u, u.snapshot(), "local"))
+		return
+	case rel == "api/state" && r.Method == "POST":
+		s.editState(w, r, u)
+		return
+	case rel == "api/source" && r.Method == "POST":
+		s.callSource(w, r, u)
+		return
+	case rel == "api/play" && r.Method == "POST":
+		s.prepare(w, r, u)
+		return
+	case rel == "api/upload" && r.Method == "POST":
+		s.upload(w, r, u)
+		return
+	case rel == "api/folders" && r.Method == "GET":
+		roots := []map[string]string{}
+		for i, p := range s.cfg.MediaRoots {
+			roots = append(roots, map[string]string{"id": strconv.Itoa(i), "name": filepath.Base(p)})
+		}
+		reply(w, map[string]any{"roots": roots, "scanning": u.local.Scanning(), "count": u.local.TrackCount()})
+		return
+	case rel == "api/folders" && r.Method == "POST":
+		s.folder(w, r, u)
+		return
+	case strings.HasPrefix(rel, "api/plugins"):
+		s.pluginsAPI(w, r, u, rel)
+		return
+	case strings.HasPrefix(rel, "api/signin"):
+		s.signInAPI(w, r, u, rel)
+		return
+	default:
+		problem(w, 404, "route or method not found")
+	}
+}
+
+type stateEdit struct {
+	Operation string            `json:"operation"`
+	Settings  map[string]string `json:"settings,omitempty"`
+	Queue     []music.Track     `json:"queue,omitempty"`
+	Index     int               `json:"index,omitempty"`
+	Position  float64           `json:"position,omitempty"`
+	Track     music.Track       `json:"track,omitempty"`
+	On        bool              `json:"on,omitempty"`
+	Fusion    fusion.Request    `json:"fusion,omitempty"`
+}
+
+func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+	u.mu.RLock()
+	defer u.mu.RUnlock()
+	var req stateEdit
+	if err := decode(w, r, &req); err != nil {
+		problem(w, 400, "invalid state request")
+		return
+	}
+	req.Track = s.restoreTrack(u, req.Track)
+	for i := range req.Queue {
+		req.Queue[i] = s.restoreTrack(u, req.Queue[i])
+	}
+	err := u.change(func(state *State) error {
+		switch req.Operation {
+		case "settings":
+			if len(req.Settings) > 64 {
+				return errors.New("too many settings")
+			}
+			for k, v := range req.Settings {
+				if len(k) > 128 || len(v) > 4096 {
+					return errors.New("setting too long")
+				}
+				state.Settings[k] = v
+			}
+		case "session":
+			if len(req.Queue) > 2000 || req.Index < -1 || req.Index >= len(req.Queue) || math.IsNaN(req.Position) || math.IsInf(req.Position, 0) || req.Position < 0 {
+				return errors.New("invalid session")
+			}
+			state.Queue = req.Queue
+			state.Index = req.Index
+			state.Position = req.Position
+		case "favorite":
+			if req.Track.ID == "" || req.Track.Source == "" {
+				return errors.New("missing track identity")
+			}
+			state.Favorites = slices.DeleteFunc(state.Favorites, func(t music.Track) bool { return t.ID == req.Track.ID && t.Source == req.Track.Source })
+			if req.On {
+				if len(state.Favorites) >= 2000 {
+					return errors.New("favorite limit reached")
+				}
+				state.Favorites = append(state.Favorites, req.Track)
+			}
+		case "clearHistory":
+			state.History = []music.Track{}
+		case "fusion":
+			_, edit, err := fusion.Edit(req.Fusion, nil, req.Fusion.Tracks)
+			if err != nil {
+				return err
+			}
+			return edit(&state.Fusion)
+		default:
+			return errors.New("unknown state operation")
+		}
+		return nil
+	})
+	if err != nil {
+		problem(w, 400, err.Error())
+		return
+	}
+	reply(w, s.present(u, u.snapshot(), "local"))
+}
+
+func (s *Server) upload(w http.ResponseWriter, r *http.Request, u *user) {
+	r.Body = http.MaxBytesReader(w, r.Body, 128<<20)
+	reader, err := r.MultipartReader()
+	if err != nil {
+		problem(w, 400, "multipart file required")
+		return
+	}
+	part, err := reader.NextPart()
+	if err != nil || part.FormName() != "file" {
+		problem(w, 400, "one media file required")
+		return
+	}
+	name := filepath.Base(strings.ReplaceAll(part.FileName(), "\\", "/"))
+	ext := strings.ToLower(filepath.Ext(name))
+	if !slices.Contains([]string{".mp3", ".flac", ".ogg", ".wav", ".m4a", ".aac"}, ext) {
+		problem(w, 400, "supported audio formats: mp3 flac ogg wav m4a aac")
+		return
+	}
+	stage, err := os.CreateTemp(filepath.Join(u.dir, "staging"), ".upload-")
+	if err != nil {
+		problem(w, 500, "cannot create upload")
+		return
+	}
+	defer os.Remove(stage.Name())
+	_ = stage.Chmod(0600)
+	_, err = io.Copy(stage, part)
+	closeErr := stage.Close()
+	if err != nil || closeErr != nil {
+		problem(w, 413, "upload failed or exceeds 128 MiB")
+		return
+	}
+	if _, err = reader.NextPart(); err != io.EOF {
+		problem(w, 400, "exactly one file per request")
+		return
+	}
+	if len(name) > 180 {
+		name = name[len(name)-180:]
+	}
+	destination := filepath.Join(u.dir, "uploads", randomID()[:12]+"-"+name)
+	if err = os.Rename(stage.Name(), destination); err != nil {
+		problem(w, 500, "cannot publish upload")
+		return
+	}
+	u.local.Rescan()
+	reply(w, map[string]bool{"ok": true, "scanning": true})
+}
+
+func withinRoot(root, name string) (string, error) {
+	actual, err := filepath.EvalSymlinks(name)
+	if err != nil {
+		return "", err
+	}
+	base, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(base, actual)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", errors.New("path outside authorized root")
+	}
+	return actual, nil
+}
+func (s *Server) folder(w http.ResponseWriter, r *http.Request, u *user) {
+	var req struct {
+		Root   int    `json:"root"`
+		Path   string `json:"path"`
+		Remove bool   `json:"remove"`
+		Rescan bool   `json:"rescan"`
+	}
+	if decode(w, r, &req) != nil {
+		problem(w, 400, "invalid folder request")
+		return
+	}
+	if req.Rescan {
+		u.local.Rescan()
+		reply(w, map[string]bool{"ok": true})
+		return
+	}
+	if req.Root < 0 || req.Root >= len(s.cfg.MediaRoots) || filepath.IsAbs(req.Path) {
+		problem(w, 403, "folder root not authorized")
+		return
+	}
+	root := s.cfg.MediaRoots[req.Root]
+	resolved, err := withinRoot(root, filepath.Join(root, req.Path))
+	if err != nil {
+		problem(w, 403, "folder outside authorized root")
+		return
+	}
+	info, err := os.Stat(resolved)
+	if err != nil || !info.IsDir() {
+		problem(w, 400, "folder is not a directory")
+		return
+	}
+	if req.Remove {
+		u.local.RemoveFolder(resolved)
+	} else {
+		u.local.AddFolders(resolved)
+	}
+	reply(w, map[string]bool{"ok": true})
+}
+
+func (s *Server) sourceError(w http.ResponseWriter, err error) {
+	code := 400
+	switch {
+	case errors.Is(err, music.ErrSignIn):
+		code = 409
+	case errors.Is(err, music.ErrUnsupported):
+		code = 422
+	case errors.Is(err, os.ErrNotExist):
+		code = 404
+	}
+	problem(w, code, err.Error())
+}
+
+func (s *Server) validateSource(u *user, id string) (music.Source, error) {
+	src := u.source(id)
+	if src == nil {
+		return nil, fmt.Errorf("source unavailable: %s", id)
+	}
+	return src, nil
+}
+
+// Prune expired grants without ever logging upstream media URLs or headers.
+func (u *user) pruneGrants() {
+	for id, grant := range u.grants {
+		if time.Now().After(grant.expires) {
+			delete(u.grants, id)
+		}
+	}
+}

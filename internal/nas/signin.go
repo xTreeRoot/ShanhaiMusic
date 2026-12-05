@@ -1,0 +1,118 @@
+package nas
+
+import (
+	"mygo-music/internal/music"
+	"net/http"
+	"rsc.io/qr"
+	"time"
+)
+
+type signIn struct {
+	ID      string             `json:"id"`
+	Status  string             `json:"status"`
+	Prompt  music.SignInPrompt `json:"prompt"`
+	Account *music.Account     `json:"account,omitempty"`
+	Error   string             `json:"error,omitempty"`
+}
+
+func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, route string) {
+	id := r.URL.Query().Get("source")
+	if r.Method == "GET" && (route == "api/signin" || route == "api/signin-qr") {
+		u.promptMu.Lock()
+		pending := u.prompts[id]
+		var result signIn
+		if pending != nil {
+			result = *pending
+		}
+		u.promptMu.Unlock()
+		if route == "api/signin-qr" {
+			if result.Prompt.QR == "" {
+				http.NotFound(w, r)
+				return
+			}
+			code, err := qr.Encode(result.Prompt.QR, qr.M)
+			if err != nil {
+				problem(w, 400, "QR payload too large")
+				return
+			}
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write(code.PNG())
+			return
+		}
+		reply(w, result)
+		return
+	}
+	if r.Method != "POST" {
+		problem(w, 405, "method not allowed")
+		return
+	}
+	var req struct {
+		Source string `json:"source"`
+		Cancel bool   `json:"cancel"`
+	}
+	if decode(w, r, &req) != nil {
+		problem(w, 400, "invalid sign-in request")
+		return
+	}
+	id = req.Source
+	u.mu.RLock()
+	src, err := s.validateSource(u, id)
+	if err != nil {
+		u.mu.RUnlock()
+		problem(w, 404, "source unavailable")
+		return
+	}
+	if req.Cancel {
+		u.promptMu.Lock()
+		u.prompts[id] = &signIn{ID: randomID(), Status: "canceled"}
+		u.promptMu.Unlock()
+		if c, ok := src.(music.SignInCanceler); ok {
+			c.CancelSignIn()
+		}
+		u.mu.RUnlock()
+		reply(w, map[string]bool{"ok": true})
+		return
+	}
+	if !src.Can("signIn") {
+		u.mu.RUnlock()
+		problem(w, 422, "source has no sign-in capability")
+		return
+	}
+	epoch := randomID()
+	u.promptMu.Lock()
+	if previous := u.prompts[id]; previous != nil && previous.Status == "pending" {
+		u.promptMu.Unlock()
+		u.mu.RUnlock()
+		problem(w, 409, "sign-in already in progress")
+		return
+	}
+	u.prompts[id] = &signIn{ID: epoch, Status: "pending"}
+	u.promptMu.Unlock()
+	if p, ok := src.(music.Prompter); ok {
+		p.OnSignInPrompt(func(prompt music.SignInPrompt) {
+			u.promptMu.Lock()
+			defer u.promptMu.Unlock()
+			if active := u.prompts[id]; active != nil && active.ID == epoch && active.Status == "pending" {
+				active.Prompt = prompt
+			}
+		})
+	}
+	// Hold the read lease until completion: plugin upgrade cannot retire a live VM.
+	go func() {
+		defer u.mu.RUnlock()
+		account, err := src.SignIn()
+		u.promptMu.Lock()
+		defer u.promptMu.Unlock()
+		if active := u.prompts[id]; active != nil && active.ID == epoch && active.Status == "pending" {
+			if err != nil {
+				active.Status = "error"
+				active.Error = err.Error()
+			} else {
+				active.Status = "complete"
+				active.Account = account
+			}
+		}
+	}()
+	w.Header().Set("Retry-After", time.Second.String())
+	reply(w, map[string]string{"id": epoch, "status": "pending"})
+}

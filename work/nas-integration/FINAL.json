@@ -1,0 +1,150 @@
+{
+  "version": "0.1.2",
+  "branch": "nas",
+  "baseCommit": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "sourceOriginalsUnchanged": 467,
+  "hostCommit": "49a86d9a5f2a9dc547419bcaa988cc633d429ca3",
+  "packages": [
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.2-darwin-arm64.tar.gz",
+      "sha256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+      "bytes": 6225308
+    },
+    {
+      "platform": "darwin",
+      "arch": "amd64",
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.2-darwin-amd64.tar.gz",
+      "sha256": "d06138c328ad9ce3e4ff12a5ac074af3ed7d5b773b690bd273b697e73b65a5b9",
+      "bytes": 6764354
+    }
+  ],
+  "verification": {
+    "goFull": "passed CGO_ENABLED=0 go test ./...",
+    "plugins": "passed npm run test:plugins",
+    "mygoVet": "passed go tool mygo vet .",
+    "nasBehavior": "7 groups x count=5 passed; race passed",
+    "browserIsolatedAuth": "5 consecutive runs x 11 checks passed",
+    "browserRealIsolatedOpenList": "9 checks passed",
+    "nativeDarwinArm64": "27 steps real isolated OpenList/package/plugin/restart/media",
+    "nativeNASDarwinAMD64": "27 steps on actual NAS, final package SHA matched; temporary process/path/forward cleanup verified",
+    "realMedia": "authored CC0 WAV 24s; browser play; seek14.4s; exact Range4096-8191/1058444; no mocked playback",
+    "production": "not deployed; no DNS/account/production-data changes",
+    "finalLifecycle": "19 steps: rollback0.1.2->0.1.1->reapply0.1.2, uninstall/reinstall retained same data; final0.1.2 enabled"
+  },
+  "contract": "/Users/xugenyin/file/MB/work/nas-integration/CONTRACT.md",
+  "featuresAndGaps": "/Users/xugenyin/file/MB/work/nas-integration/FEATURES.md",
+  "peerEvidence": [
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/real-package-check-shanhai-nas-0.1.2-darwin-arm64.tar.gz.json",
+      "sha256": "20e2081012900bf203f00af52e04f92c92c9d27643ad3dd16ff1d2a30a2b6ce9",
+      "keys": [
+        "passed",
+        "package",
+        "packageSHA256",
+        "host",
+        "authentication",
+        "pluginRuntime",
+        "records"
+      ],
+      "passed": true,
+      "packageSHA256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+      "authentication": "real isolated OpenList /api/me",
+      "pluginRuntime": "real plugin ZIP, real host.storage, upgrade; restart=True",
+      "host": "Go hardened CSP",
+      "steps": 27
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/real-package-check-shanhai-nas-0.1.2-darwin-amd64.tar.gz.json",
+      "sha256": "948e314f8a238d28468c282a6274e007e5cdc7992de81df1d5e56b8a7f8da06a",
+      "keys": [
+        "passed",
+        "package",
+        "packageSHA256",
+        "host",
+        "authentication",
+        "pluginRuntime",
+        "records"
+      ],
+      "passed": true,
+      "packageSHA256": "d06138c328ad9ce3e4ff12a5ac074af3ed7d5b773b690bd273b697e73b65a5b9",
+      "authentication": "real isolated OpenList /api/me",
+      "pluginRuntime": "real plugin ZIP, real host.storage, upgrade; restart=True",
+      "host": "Go hardened CSP",
+      "steps": 27
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/nas-final-0.1.2-probe.json",
+      "sha256": "bec4dcd76245fda3f7aa9dd1c5f875bcdb3c6a56e841eada78f649f651205961",
+      "keys": [
+        "passed",
+        "cleaned",
+        "package",
+        "sha256",
+        "records"
+      ],
+      "passed": true,
+      "cleaned": true,
+      "steps": 10
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/actual-package-rollback-reinstall.json",
+      "sha256": "d39dc237891b9be20c1666bf0dd2bb5d0db67411cab1771783438422fd090811",
+      "keys": [
+        "passed",
+        "dataPreserved",
+        "modifiedReapplied",
+        "records"
+      ],
+      "passed": true,
+      "steps": 13
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/github-push.json",
+      "sha256": "68844f08f6b6c274afc43389de7c573214bbd72219c86a7f7ef1ab7bb37f351a",
+      "keys": [
+        "owner",
+        "localCommit",
+        "remoteCommit",
+        "branch",
+        "remote",
+        "pushStdout",
+        "pushStderr",
+        "pushExit",
+        "workingTreeClean",
+        "productionDeployed"
+      ],
+      "remoteCommit": "49a86d9a5f2a9dc547419bcaa988cc633d429ca3"
+    }
+  ],
+  "evidence": {
+    "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+    "browser-count5.json": "/Users/xugenyin/file/MB/work/nas-integration/browser-count5.json",
+    "browser-18792.json": "/Users/xugenyin/file/MB/work/nas-integration/browser-18792.json",
+    "cross-repository-evidence.json": "/Users/xugenyin/file/MB/work/nas-integration/cross-repository-evidence.json",
+    "source-baseline.json": "/Users/xugenyin/file/MB/work/nas-integration/source-baseline.json",
+    "transaction.json": "/Users/xugenyin/file/MB/work/nas-integration/transaction.json",
+    "web-desktop.png": "/Users/xugenyin/file/MB/work/nas-integration/web-desktop.png",
+    "web-mobile.png": "/Users/xugenyin/file/MB/work/nas-integration/web-mobile.png"
+  },
+  "knownGaps": [
+    "BT/VLC/native process plugins intentionally not enabled",
+    "native web Cookie login and system integrations not equivalent",
+    "node sync/backups/desktop MCP not exposed in Web",
+    "real platform sign-in/entitlements and remote platform mutations not tested",
+    "HLS/DASH/real video/remote playback UI not end-to-end validated"
+  ],
+  "finalLifecycle": {
+    "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/final-0.1.2-lifecycle.json",
+    "sha256": "f409fa6dd0a68af8f5fd87c9b80313533ee19773ce08340f409f0404b444705c",
+    "passed": true,
+    "packageSHA256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+    "steps": 19,
+    "finalVersion": "0.1.2",
+    "finalDataPreserved": true,
+    "stateFilesPreserved": {
+      "users/d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35/state.json": "6070e9e6f47d48c00b90aaaf60b9ecfe95682d6d1aeff8b6e848c23ef2e2b44d"
+    }
+  }
+}

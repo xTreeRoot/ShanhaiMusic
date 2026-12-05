@@ -1,0 +1,50 @@
+# 山海 NAS 应用
+
+这是可安装的原生后台 + Web UI，不是 NAS 文件源或静态启动链接。后台复用本仓库 `internal/music.Source`、`internal/plugin`、`internal/local`、`internal/fusion` 和 `internal/lyrics`。不嵌入远程信息源，不读取桌面账号或其他设备数据。
+
+## 构建
+
+在 nas 分支的同一仓库运行：
+
+```sh
+bash scripts/build-nas.sh darwin arm64
+bash scripts/build-nas.sh darwin amd64
+CGO_ENABLED=0 go test ./internal/nas ./cmd/shanhai-nas
+```
+
+包在 `work/nas-integration/packages/`，根目录 `app.json` 采用与 OpenList-Desktop 宿主共同确认的 v1。`files` 是除清单本身以外每个文件的 SHA-256。只有受信任 NAS 管理员可以安装原生包；这是原生程序，不是操作系统级沙箱。
+
+## 启动与网关
+
+```sh
+bin/shanhai-nas --listen 127.0.0.1:18790 --base-path /apps/shanhai/ \
+  --data-dir DATA --token-file TOKEN_FILE
+```
+
+`DATA` 和 `TOKEN_FILE` 必须由宿主分配，token 至少 32 字节，不进入清单、前端、URL 或日志。健康检查为 `/apps/shanhai/healthz`；后台监听必须是字面回环地址。应用 HTTP 请求只有宿主覆盖注入 `X-NAS-App-Token` 与稳定 `X-NAS-User` 后接受；匿名为 401。JSON/上传写操作要求 `X-Shanhai-Request: 1`。
+
+宿主采用不含 `allow-same-origin` 的 opaque sandbox，将浏览器 `/apps/shanhai/_session/GRANT/` 映射回后台完整 `/apps/shanhai/`。应用全部资源、API 和媒体链接相对当前入口。宿主对每个短时、单应用/用户 grant 验证 OpenList 权限；允许有效 grant 的 Origin:null 预检和响应，不允许应用拿到 OpenList Authorization、Cookie、转发头或管理员 token。网关先校验 Origin，再剔除 Origin/Sec-Fetch-Site，覆盖身份头。Range、HEAD、MIME 与媒体字节必须透传；不缓存 grant，不记录完整入口 URL。
+
+仅本机隔离验收可加 `--dev-login`，通过应用内表单建立单 owner HttpOnly Cookie。共享 NAS 正式启动禁止此开关，不允许把它代替宿主认证。开发令牌不应截图或写进验收报告。
+
+## 持久化和权限
+
+用户数据位于 `DATA/users/SHA256(subject)/`。插件代码、设置、host.storage、上传媒体、本地索引/收藏/歌单/历史以及 Web 设置/队列/融合歌单均隔离。原子写失败会报告错误，不重置损坏状态。卸载插件只删除该用户插件代码，保留私有存储。升级应用包不写 DATA；停用/卸载应用和回退均由宿主保留 DATA，不自动迁移桌面数据。
+
+默认无 NAS 文件权限，只能访问自己的上传。`--media-root` 是管理员显式授予所有应用用户的只读根，不自动等同于 OpenList 用户文件 ACL，因此 v1 插槽不传此选项。浏览器上传单文件最多 128 MiB。媒体不接受任意文件路径；请求获得随机且按用户隔离的短时媒体句柄。插件流与重定向逐跳核对声明网络权限，媒体代理拒绝私网/回环/链路本地地址，DNS 解析后固定目标 IP，浏览器 Cookie 不转发，上游 Cookie 不回传。
+
+插件安装必须先审阅清单、确认完整权限摘要，复用已有 ZIP/GitHub 安装检查。当前包没有原生进程或 BT 引擎，拒绝申请 process/torrent 的插件，不能把安装成功冒充引擎成功。一般插件网络权限作用在 NAS，不是浏览器沙箱；只安装可信插件，`*` 权限需特别审阅。
+
+## 已实现与限制
+
+Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作者/专辑/歌单详情与编辑、源内喜欢、资料库收藏与历史、融合歌单编辑、本地音频扫描/上传、队列/顺序/循环/随机、音质/音量/播放位置、浏览器音频与可选同步视频、共享歌词解析、评论、播客/电台、插件安装/停用/升级/移除及账号二维码/取消。没有插件时显示通用空状态与插件管理。
+
+浏览器替代：Dock/托盘/刘海 → 页面播放栏与 Media Session；原生视频窗 → 全屏/画中画。浏览器编解码器、HLS/DASH/分离音视频、后台自动播放和授权原生网页登录 Cookie 不与桌面等价；遇错显示真实失败，不静默降级成成功。原生 BT/VLC/语音模型、桌面 MCP、节点绑定/加密同步与设备备份尚未接入 Web，不能声称接近全部功能已验收。具体实测与缺口以仓库 `work/nas-integration/FEATURES.md` 和 `VERIFICATION.txt` 为准。
+
+## 复验入口
+
+先运行 `python3 scripts/make-nas-fixtures.py`，生成不随 App 分发的外部契约夹具与原创 CC0 音频。宿主就绪后设置 `NAS_HOST` 与 `NAS_FIXTURE_CREDENTIALS`，运行 `python3 scripts/test-nas-host.py`，验证同一个已安装原生包的插件、媒体与真实进程重启。认证夹具测试不等于真实 OpenList 通过。
+
+浏览器回归入口为 `scripts/test-nas-browser.mjs`，通过 `NODE_PATH` 指向已有 Playwright 包、`NAS_CHROMIUM` 指向已经安装的 Chromium（不自动下载另一套），并设置相同的 NAS_HOST/NAS_FIXTURE_CREDENTIALS。真实隔离 OpenList 验收改用 `NAS_AUTH_TOKEN_FILE` 读取私有测试登录令牌；不打印令牌或 launch URL。报告包含音频实际时长/位置/Range，不用静态列表断言代替播放。
+
+`python3 scripts/verify-nas.py --transaction` 将新增源码制成四角色并在小型验证副本上应用补丁、探测基线/修改/回退、核对原始哈希和重新应用修改；不会切换分支、创建 worktree、修改桌面旧文件或碰用户数据。`ROLLBACK.sh` 只接受明确的目标副本，逐文件预检拥有权和哈希；有用户修改则拒绝删除。

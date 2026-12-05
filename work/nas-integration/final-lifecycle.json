@@ -1,0 +1,12 @@
+{
+  "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/final-0.1.2-lifecycle.json",
+  "sha256": "f409fa6dd0a68af8f5fd87c9b80313533ee19773ce08340f409f0404b444705c",
+  "passed": true,
+  "packageSHA256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+  "steps": 19,
+  "finalVersion": "0.1.2",
+  "finalDataPreserved": true,
+  "stateFilesPreserved": {
+    "users/d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35/state.json": "6070e9e6f47d48c00b90aaaf60b9ecfe95682d6d1aeff8b6e848c23ef2e2b44d"
+  }
+}

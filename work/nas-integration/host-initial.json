@@ -1,0 +1,23 @@
+{
+  "host": "http://127.0.0.1:18789",
+  "auth": "local fixture only; not production OpenList",
+  "package": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.0-darwin-arm64.tar.gz",
+  "sha256": "dd8264ef17f30e494fc6fa93c6b2647556cd2368142ca8821efdd6b7f3a523b6",
+  "requests": [
+    {
+      "request": "POST /nas-apps/v1/packages",
+      "status": 200,
+      "body": "[{\"id\": \"shanhai\", \"name\": \"山海\", \"version\": \"0.1.0\", \"enabled\": false, \"running\": false, \"sha256\": \"dd8264ef17f30e494fc6fa93c6b2647556cd2368142ca8821efdd6b7f3a523b6\", \"previousVersion\": null}]"
+    },
+    {
+      "request": "POST /nas-apps/v1/apps/shanhai/enable",
+      "status": 200,
+      "body": "[{\"id\": \"shanhai\", \"name\": \"山海\", \"version\": \"0.1.0\", \"enabled\": true, \"running\": true, \"sha256\": \"dd8264ef17f30e494fc6fa93c6b2647556cd2368142ca8821efdd6b7f3a523b6\", \"previousVersion\": null}]"
+    },
+    {
+      "request": "POST /nas-apps/v1/apps/shanhai/session",
+      "status": 200,
+      "result": "scoped session granted; URL withheld from logs"
+    }
+  ]
+}

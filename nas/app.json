@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "shanhai",
+  "name": "山海",
+  "version": "0.1.2",
+  "basePath": "/apps/shanhai/",
+  "runtime": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "executable": "bin/shanhai-nas",
+    "healthPath": "/apps/shanhai/healthz"
+  },
+  "permissions": [],
+  "files": {}
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>山海 · 本地验收</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./login.mjs"></script>
+  </head>
+  <body class="login-body">
+    <form id="login" class="login-card">
+      <div class="brand-icon">山</div>
+      <h1>山海 NAS</h1>
+      <p>仅供本地隔离验收。正式安装后由 NAS 授权打开。</p>
+      <label for="token">开发令牌</label
+      ><input id="token" type="password" autocomplete="off" required /><button
+        type="submit"
+        class="primary"
+      >
+        打开山海
+      </button>
+      <p id="error" role="alert"></p>
+    </form>
+  </body>
+</html>

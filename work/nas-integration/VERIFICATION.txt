@@ -1,0 +1,1028 @@
+TARGET=/Users/xugenyin/file/MB
+BRANCH=nas
+BASELINE_COMMAND=CGO_ENABLED=0 go list ./cmd/shanhai-nas
+BASELINE_STDOUT=''
+BASELINE_STDERR='stat /Users/xugenyin/file/MB/cmd/shanhai-nas: directory not found\n'
+BASELINE_EXIT_STATUS=1
+
+INITIAL_NAS_TEST_COMMAND=CGO_ENABLED=0 go test -v ./internal/nas ./cmd/shanhai-nas
+INITIAL_NAS_TEST_STDERR=internal/nas/server_test.go:13:2: "net/http" imported and not used
+INITIAL_NAS_TEST_EXIT_STATUS=1
+CORRECTION=removed unused test import; rerun same command
+
+NATIVE_TEST_FAILURE=TestPluginRealRuntimeInstallUpgradeAndRetainedStorage: restart lost account
+NATIVE_TEST_EXIT_STATUS=1
+ROOT_CAUSE=plugin.Load appends manifest ID internally; install passed ID twice while Discover passed parent.
+CORRECTION=install now passes common per-user plugin-data parent; same restart test rerun.
+
+COMMAND=CGO_ENABLED=0 go test -v ./internal/nas ./cmd/shanhai-nas
+STDOUT='=== RUN   TestAuthenticationCSRFAndSubpathMIME\n    server_test.go:168: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified\n--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)\n=== RUN   TestRealLocalPlaybackRangeAndUserIsolation\n    server_test.go:209: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404\n--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)\n=== RUN   TestPersistenceAcrossRestartWithSameInputs\n    server_test.go:242: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty\n--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.05s)\n=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage\n    server_test.go:339: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage\n--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.03s)\n=== RUN   TestRejectNativePermissionsAndUnsafeMedia\n--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.00s)\n=== RUN   TestCorruptStateNeverReset\n    server_test.go:380: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73\n--- PASS: TestCorruptStateNeverReset (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.835s\n?   \tmygo-music/cmd/shanhai-nas\t[no test files]\n'
+STDERR=''
+EXIT_STATUS=0
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-l44w_zec
+STDOUT=''
+STDERR='stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-l44w_zec/cmd/shanhai-nas: directory not found\n'
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-l44w_zec
+STDOUT=''
+STDERR=''
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-l44w_zec
+STDOUT='mygo-music/cmd/shanhai-nas\n'
+STDERR=''
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-l44w_zec
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-l44w_zec
+STDOUT='ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched\n'
+STDERR=''
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-l44w_zec
+STDOUT=''
+STDERR='stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-l44w_zec/cmd/shanhai-nas: directory not found\n'
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-l44w_zec
+STDOUT=''
+STDERR=''
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -v -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT='=== RUN   TestAuthenticationCSRFAndSubpathMIME\n    server_test.go:168: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified\n--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)\n=== RUN   TestRealLocalPlaybackRangeAndUserIsolation\n    server_test.go:209: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404\n--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)\n=== RUN   TestPersistenceAcrossRestartWithSameInputs\n    server_test.go:242: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty\n--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.06s)\n=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage\n    server_test.go:339: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage\n--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.04s)\n=== RUN   TestRejectNativePermissionsAndUnsafeMedia\n--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.00s)\n=== RUN   TestCorruptStateNeverReset\n    server_test.go:380: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73\n--- PASS: TestCorruptStateNeverReset (0.00s)\n=== RUN   TestAuthenticationCSRFAndSubpathMIME\n    server_test.go:168: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified\n--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)\n=== RUN   TestRealLocalPlaybackRangeAndUserIsolation\n    server_test.go:209: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404\n--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)\n=== RUN   TestPersistenceAcrossRestartWithSameInputs\n    server_test.go:242: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty\n--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.05s)\n=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage\n    server_test.go:339: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage\n--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.03s)\n=== RUN   TestRejectNativePermissionsAndUnsafeMedia\n--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.01s)\n=== RUN   TestCorruptStateNeverReset\n    server_test.go:380: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73\n--- PASS: TestCorruptStateNeverReset (0.00s)\n=== RUN   TestAuthenticationCSRFAndSubpathMIME\n    server_test.go:168: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified\n--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)\n=== RUN   TestRealLocalPlaybackRangeAndUserIsolation\n    server_test.go:209: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404\n--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)\n=== RUN   TestPersistenceAcrossRestartWithSameInputs\n    server_test.go:242: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty\n--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.05s)\n=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage\n    server_test.go:339: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage\n--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.04s)\n=== RUN   TestRejectNativePermissionsAndUnsafeMedia\n--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.00s)\n=== RUN   TestCorruptStateNeverReset\n    server_test.go:380: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73\n--- PASS: TestCorruptStateNeverReset (0.00s)\n=== RUN   TestAuthenticationCSRFAndSubpathMIME\n    server_test.go:168: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified\n--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)\n=== RUN   TestRealLocalPlaybackRangeAndUserIsolation\n    server_test.go:209: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404\n--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)\n=== RUN   TestPersistenceAcrossRestartWithSameInputs\n    server_test.go:242: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty\n--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.05s)\n=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage\n    server_test.go:339: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage\n--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.03s)\n=== RUN   TestRejectNativePermissionsAndUnsafeMedia\n--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.00s)\n=== RUN   TestCorruptStateNeverReset\n    server_test.go:380: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73\n--- PASS: TestCorruptStateNeverReset (0.00s)\n=== RUN   TestAuthenticationCSRFAndSubpathMIME\n    server_test.go:168: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified\n--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)\n=== RUN   TestRealLocalPlaybackRangeAndUserIsolation\n    server_test.go:209: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404\n--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)\n=== RUN   TestPersistenceAcrossRestartWithSameInputs\n    server_test.go:242: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty\n--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.05s)\n=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage\n    server_test.go:339: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage\n--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.03s)\n=== RUN   TestRejectNativePermissionsAndUnsafeMedia\n--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.00s)\n=== RUN   TestCorruptStateNeverReset\n    server_test.go:380: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73\n--- PASS: TestCorruptStateNeverReset (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t1.191s\n?   \tmygo-music/cmd/shanhai-nas\t[no test files]\n'
+STDERR=''
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	1.880s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./...
+CWD=/Users/xugenyin/file/MB
+STDOUT='?   \tmygo-music\t[no test files]\n?   \tmygo-music/cmd/shanhai-nas\t[no test files]\n?   \tmygo-music/icon\t[no test files]\n?   \tmygo-music/icon/tray\t[no test files]\nok  \tmygo-music/internal/app\t75.145s\nok  \tmygo-music/internal/desktopmcp\t1.192s\nok  \tmygo-music/internal/devicebackup\t1.850s\nok  \tmygo-music/internal/discoveryprefs\t2.887s\nok  \tmygo-music/internal/edge\t0.778s\n?   \tmygo-music/internal/fusion\t[no test files]\nok  \tmygo-music/internal/i18n\t2.460s\nok  \tmygo-music/internal/local\t5.170s\nok  \tmygo-music/internal/lyrics\t3.351s\nok  \tmygo-music/internal/music\t4.322s\nok  \tmygo-music/internal/nas\t4.606s\nok  \tmygo-music/internal/network\t4.690s\nok  \tmygo-music/internal/player\t6.680s\nok  \tmygo-music/internal/plugin\t6.424s\nok  \tmygo-music/internal/pluginprefs\t5.208s\nok  \tmygo-music/internal/speech\t4.005s\n?   \tmygo-music/internal/torrent\t[no test files]\nok  \tmygo-music/internal/vlc\t4.282s\n?   \tmygo-music/scripts/sherpa\t[no test files]\n'
+STDERR='go: downloading github.com/modelcontextprotocol/go-sdk v1.4.1\ngo: downloading github.com/yosida95/uritemplate/v3 v3.0.2\ngo: downloading github.com/segmentio/encoding v0.5.4\ngo: downloading golang.org/x/oauth2 v0.34.0\ngo: downloading github.com/google/jsonschema-go v0.4.2\ngo: downloading github.com/segmentio/asm v1.1.3\n'
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin amd64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.1-darwin-amd64.tar.gz",
+  "sha256": "ae1f0b50749cdd18d7c95ff55a5d35f765b3d2fa461dd6fa8623b6f123b56e7c",
+  "bytes": 6762380,
+  "platform": "darwin",
+  "arch": "amd64",
+  "version": "0.1.1",
+  "source": "97dfab5ef150ded11881d21f7532e9ed92415ca8"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=npm run test:plugins
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	1.951s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=go tool mygo vet .
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BROWSER_SETUP_ERROR=Playwright default chromium_headless_shell-1234 executable absent
+BROWSER_SETUP_EXIT_STATUS=1
+CORRECTION=Use NAS_CHROMIUM pointing to the already installed Chromium 1248; do not download a second browser.
+NOTE=The following separate host-contract command exited 0; it does not turn the failed browser setup into a browser pass.
+
+COMMAND=env NAS_HOST=http://127.0.0.1:18791 NAS_FIXTURE_CREDENTIALS=/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/auth/fixture-credentials.json 'NAS_CHROMIUM=/Users/xugenyin/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' NODE_PATH=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node scripts/test-nas-browser.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "host": "http://127.0.0.1:18791",
+  "auth": "isolated fake OpenList authentication; real Shanhai native package and Web UI",
+  "checks": [
+    {
+      "name": "opaque frame cannot read parent NAS DOM/storage",
+      "result": true
+    },
+    {
+      "name": "real upload indexed by desktop local.Source",
+      "result": true
+    },
+    {
+      "name": "native browser decoded and played real authored WAV",
+      "result": true
+    },
+    {
+      "name": "seek control changed actual media position",
+      "result": true
+    },
+    {
+      "name": "same host media grant returns correct Range bytes",
+      "result": true
+    },
+    {
+      "name": "favorites/fusion/quality/queue persisted through actual Web operations",
+      "result": true
+    },
+    {
+      "name": "reload restored paused queue and seek position",
+      "result": true
+    },
+    {
+      "name": "second user has no first-user library or state",
+      "result": true
+    },
+    {
+      "name": "cross-user opaque media handle denied",
+      "result": true
+    },
+    {
+      "name": "mobile viewport has no horizontal document overflow",
+      "result": true
+    },
+    {
+      "name": "no unhandled application page errors",
+      "result": true
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "media": {
+    "duration": 24,
+    "before": 0.311105,
+    "after": 14.399999,
+    "rangeStatus": 206,
+    "contentRange": "bytes 4096-8191/1058444",
+    "mime": "audio/x-wav"
+  },
+  "status": "passed"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -v -count=5 ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestAuthenticationCSRFAndSubpathMIME
+    server_test.go:170: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified
+--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)
+=== RUN   TestRealLocalPlaybackRangeAndUserIsolation
+    server_test.go:211: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404
+--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)
+=== RUN   TestPersistenceAcrossRestartWithSameInputs
+    server_test.go:244: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty
+--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.07s)
+=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage
+    server_test.go:341: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage
+--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.04s)
+=== RUN   TestRejectNativePermissionsAndUnsafeMedia
+--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.01s)
+=== RUN   TestCorruptStateNeverReset
+    server_test.go:382: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73
+--- PASS: TestCorruptStateNeverReset (0.00s)
+=== RUN   TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused
+    server_test.go:428: HLS different-host segments/keys drop original stream credentials; per-host desktop headers apply to audio/video/artwork; browser receives opaque handles only
+--- PASS: TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused (0.00s)
+=== RUN   TestAuthenticationCSRFAndSubpathMIME
+    server_test.go:170: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified
+--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)
+=== RUN   TestRealLocalPlaybackRangeAndUserIsolation
+    server_test.go:211: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404
+--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)
+=== RUN   TestPersistenceAcrossRestartWithSameInputs
+    server_test.go:244: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty
+--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.05s)
+=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage
+    server_test.go:341: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage
+--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.03s)
+=== RUN   TestRejectNativePermissionsAndUnsafeMedia
+--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.00s)
+=== RUN   TestCorruptStateNeverReset
+    server_test.go:382: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73
+--- PASS: TestCorruptStateNeverReset (0.00s)
+=== RUN   TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused
+    server_test.go:428: HLS different-host segments/keys drop original stream credentials; per-host desktop headers apply to audio/video/artwork; browser receives opaque handles only
+--- PASS: TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused (0.00s)
+=== RUN   TestAuthenticationCSRFAndSubpathMIME
+    server_test.go:170: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified
+--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)
+=== RUN   TestRealLocalPlaybackRangeAndUserIsolation
+    server_test.go:211: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404
+--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)
+=== RUN   TestPersistenceAcrossRestartWithSameInputs
+    server_test.go:244: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty
+--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.05s)
+=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage
+    server_test.go:341: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage
+--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.03s)
+=== RUN   TestRejectNativePermissionsAndUnsafeMedia
+--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.00s)
+=== RUN   TestCorruptStateNeverReset
+    server_test.go:382: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73
+--- PASS: TestCorruptStateNeverReset (0.00s)
+=== RUN   TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused
+    server_test.go:428: HLS different-host segments/keys drop original stream credentials; per-host desktop headers apply to audio/video/artwork; browser receives opaque handles only
+--- PASS: TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused (0.00s)
+=== RUN   TestAuthenticationCSRFAndSubpathMIME
+    server_test.go:170: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified
+--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)
+=== RUN   TestRealLocalPlaybackRangeAndUserIsolation
+    server_test.go:211: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404
+--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)
+=== RUN   TestPersistenceAcrossRestartWithSameInputs
+    server_test.go:244: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty
+--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.05s)
+=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage
+    server_test.go:341: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage
+--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.03s)
+=== RUN   TestRejectNativePermissionsAndUnsafeMedia
+--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.00s)
+=== RUN   TestCorruptStateNeverReset
+    server_test.go:382: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73
+--- PASS: TestCorruptStateNeverReset (0.00s)
+=== RUN   TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused
+    server_test.go:428: HLS different-host segments/keys drop original stream credentials; per-host desktop headers apply to audio/video/artwork; browser receives opaque handles only
+--- PASS: TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused (0.00s)
+=== RUN   TestAuthenticationCSRFAndSubpathMIME
+    server_test.go:170: anonymous=401; forged-token=401; foreign/null-backend-origin=403; subpath HTML/CSS/JS MIME verified
+--- PASS: TestAuthenticationCSRFAndSubpathMIME (0.00s)
+=== RUN   TestRealLocalPlaybackRangeAndUserIsolation
+    server_test.go:211: actual authored WAV sha256=4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25 bytes=16044; full=200; seek-range=206 bytes=4096-8191; HEAD=206 empty; other-user=404
+--- PASS: TestRealLocalPlaybackRangeAndUserIsolation (0.02s)
+=== RUN   TestPersistenceAcrossRestartWithSameInputs
+    server_test.go:244: restart restored local likes/playlist, fusion playlist, app favorites/history/settings/queue/position; bob remained empty
+--- PASS: TestPersistenceAcrossRestartWithSameInputs (0.05s)
+=== RUN   TestPluginRealRuntimeInstallUpgradeAndRetainedStorage
+    server_test.go:341: real JS runtime: ZIP confirmation, search pagination, shared lyric parser, source asset WAV, upgrade/remove/reinstall/restart retained isolated host.storage
+--- PASS: TestPluginRealRuntimeInstallUpgradeAndRetainedStorage (0.03s)
+=== RUN   TestRejectNativePermissionsAndUnsafeMedia
+--- PASS: TestRejectNativePermissionsAndUnsafeMedia (0.00s)
+=== RUN   TestCorruptStateNeverReset
+    server_test.go:382: corrupt state retained sha256=be302461cda285db3ed2d45fb767b23e08ca8808b35a638009937df22b332d73
+--- PASS: TestCorruptStateNeverReset (0.00s)
+=== RUN   TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused
+    server_test.go:428: HLS different-host segments/keys drop original stream credentials; per-host desktop headers apply to audio/video/artwork; browser receives opaque handles only
+--- PASS: TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused (0.00s)
+PASS
+ok  	mygo-music/internal/nas	2.193s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin arm64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.2-darwin-arm64.tar.gz",
+  "sha256": "52356c2de707143f4bcc5f9c51c657e1ac7d1f4a418fc6ae5b752d6559d43032",
+  "bytes": 6224763,
+  "platform": "darwin",
+  "arch": "arm64",
+  "version": "0.1.2",
+  "source": "97dfab5ef150ded11881d21f7532e9ed92415ca8"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin amd64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.2-darwin-amd64.tar.gz",
+  "sha256": "38d6b38b487249058c87974ce444d311eab00b836a52f0271eec8833165511e2",
+  "bytes": 6763795,
+  "platform": "darwin",
+  "arch": "amd64",
+  "version": "0.1.2",
+  "source": "97dfab5ef150ded11881d21f7532e9ed92415ca8"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BROWSER_HARNESS_FAILURE=Different-port test parent was correctly blocked by frame-ancestors self.
+CORRECTION=Same-origin test parent only; no host CSP weakening.
+BROWSER_SAVE_CHECK_FAILURE=Snapshot raced asynchronous settings change; actual later state confirmed saved.
+CORRECTION=Wait for real settings saved notification; no product retry loop.
+
+PACKAGE_DOC_CHECK=0.1.2 compiled-source SHA matched current files, but packaged README preceded the new verification section.
+CORRECTION=Rebuild both unpublished 0.1.2 candidates before any handoff; freeze source/docs while rebuilding. No published tag or accepted package overwritten.
+
+COMMAND=bash scripts/build-nas.sh darwin arm64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.2-darwin-arm64.tar.gz",
+  "sha256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+  "bytes": 6225308,
+  "platform": "darwin",
+  "arch": "arm64",
+  "version": "0.1.2",
+  "source": "97dfab5ef150ded11881d21f7532e9ed92415ca8"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin amd64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.2-darwin-amd64.tar.gz",
+  "sha256": "d06138c328ad9ce3e4ff12a5ac074af3ed7d5b773b690bd273b697e73b65a5b9",
+  "bytes": 6764354,
+  "platform": "darwin",
+  "arch": "amd64",
+  "version": "0.1.2",
+  "source": "97dfab5ef150ded11881d21f7532e9ed92415ca8"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./...
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	1.596s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	1.744s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	1.883s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=go tool mygo vet .
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+IDENTITY_INITIAL_ERROR=gh command not found, exit 127
+IDENTITY_CORRECTION=Existing git credential helper and GitHub /user using curl TLS; private header only on stdin
+IDENTITY_STDOUT=xTreeRoot
+IDENTITY_EXIT_STATUS=0
+
+BROWSER_RUN=1/5; final installed 0.1.2
+COMMAND=['/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node', 'scripts/test-nas-browser.mjs']
+STDOUT_BEGIN
+{
+  "host": "http://127.0.0.1:18791",
+  "package": {
+    "enabled": true,
+    "id": "shanhai",
+    "name": "山海",
+    "previousVersion": "0.1.1",
+    "running": true,
+    "sha256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+    "version": "0.1.2"
+  },
+  "auth": "isolated fake OpenList authentication; real Shanhai native package and Web UI",
+  "checks": [
+    {
+      "name": "opaque frame cannot read parent NAS DOM/storage",
+      "result": true
+    },
+    {
+      "name": "real upload indexed by desktop local.Source",
+      "result": true
+    },
+    {
+      "name": "native browser decoded and played real authored WAV",
+      "result": true
+    },
+    {
+      "name": "seek control changed actual media position",
+      "result": true
+    },
+    {
+      "name": "same host media grant returns correct Range bytes",
+      "result": true
+    },
+    {
+      "name": "favorites/fusion/quality/queue persisted through actual Web operations",
+      "result": true
+    },
+    {
+      "name": "reload restored paused queue and seek position",
+      "result": true
+    },
+    {
+      "name": "second user has no first-user library or state",
+      "result": true
+    },
+    {
+      "name": "cross-user opaque media handle denied",
+      "result": true
+    },
+    {
+      "name": "mobile viewport has no horizontal document overflow",
+      "result": true
+    },
+    {
+      "name": "no unhandled application page errors",
+      "result": true
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "media": {
+    "duration": 24,
+    "before": 0.314845,
+    "after": 14.399999,
+    "rangeStatus": 206,
+    "contentRange": "bytes 4096-8191/1058444",
+    "mime": "audio/x-wav"
+  },
+  "status": "passed"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BROWSER_RUN=2/5; final installed 0.1.2
+COMMAND=['/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node', 'scripts/test-nas-browser.mjs']
+STDOUT_BEGIN
+{
+  "host": "http://127.0.0.1:18791",
+  "package": {
+    "enabled": true,
+    "id": "shanhai",
+    "name": "山海",
+    "previousVersion": "0.1.1",
+    "running": true,
+    "sha256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+    "version": "0.1.2"
+  },
+  "auth": "isolated fake OpenList authentication; real Shanhai native package and Web UI",
+  "checks": [
+    {
+      "name": "opaque frame cannot read parent NAS DOM/storage",
+      "result": true
+    },
+    {
+      "name": "real upload indexed by desktop local.Source",
+      "result": true
+    },
+    {
+      "name": "native browser decoded and played real authored WAV",
+      "result": true
+    },
+    {
+      "name": "seek control changed actual media position",
+      "result": true
+    },
+    {
+      "name": "same host media grant returns correct Range bytes",
+      "result": true
+    },
+    {
+      "name": "favorites/fusion/quality/queue persisted through actual Web operations",
+      "result": true
+    },
+    {
+      "name": "reload restored paused queue and seek position",
+      "result": true
+    },
+    {
+      "name": "second user has no first-user library or state",
+      "result": true
+    },
+    {
+      "name": "cross-user opaque media handle denied",
+      "result": true
+    },
+    {
+      "name": "mobile viewport has no horizontal document overflow",
+      "result": true
+    },
+    {
+      "name": "no unhandled application page errors",
+      "result": true
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "media": {
+    "duration": 24,
+    "before": 0.307282,
+    "after": 14.401306,
+    "rangeStatus": 206,
+    "contentRange": "bytes 4096-8191/1058444",
+    "mime": "audio/x-wav"
+  },
+  "status": "passed"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BROWSER_RUN=3/5; final installed 0.1.2
+COMMAND=['/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node', 'scripts/test-nas-browser.mjs']
+STDOUT_BEGIN
+{
+  "host": "http://127.0.0.1:18791",
+  "package": {
+    "enabled": true,
+    "id": "shanhai",
+    "name": "山海",
+    "previousVersion": "0.1.1",
+    "running": true,
+    "sha256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+    "version": "0.1.2"
+  },
+  "auth": "isolated fake OpenList authentication; real Shanhai native package and Web UI",
+  "checks": [
+    {
+      "name": "opaque frame cannot read parent NAS DOM/storage",
+      "result": true
+    },
+    {
+      "name": "real upload indexed by desktop local.Source",
+      "result": true
+    },
+    {
+      "name": "native browser decoded and played real authored WAV",
+      "result": true
+    },
+    {
+      "name": "seek control changed actual media position",
+      "result": true
+    },
+    {
+      "name": "same host media grant returns correct Range bytes",
+      "result": true
+    },
+    {
+      "name": "favorites/fusion/quality/queue persisted through actual Web operations",
+      "result": true
+    },
+    {
+      "name": "reload restored paused queue and seek position",
+      "result": true
+    },
+    {
+      "name": "second user has no first-user library or state",
+      "result": true
+    },
+    {
+      "name": "cross-user opaque media handle denied",
+      "result": true
+    },
+    {
+      "name": "mobile viewport has no horizontal document overflow",
+      "result": true
+    },
+    {
+      "name": "no unhandled application page errors",
+      "result": true
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "media": {
+    "duration": 24,
+    "before": 0.310873,
+    "after": 14.399999,
+    "rangeStatus": 206,
+    "contentRange": "bytes 4096-8191/1058444",
+    "mime": "audio/x-wav"
+  },
+  "status": "passed"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BROWSER_RUN=4/5; final installed 0.1.2
+COMMAND=['/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node', 'scripts/test-nas-browser.mjs']
+STDOUT_BEGIN
+{
+  "host": "http://127.0.0.1:18791",
+  "package": {
+    "enabled": true,
+    "id": "shanhai",
+    "name": "山海",
+    "previousVersion": "0.1.1",
+    "running": true,
+    "sha256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+    "version": "0.1.2"
+  },
+  "auth": "isolated fake OpenList authentication; real Shanhai native package and Web UI",
+  "checks": [
+    {
+      "name": "opaque frame cannot read parent NAS DOM/storage",
+      "result": true
+    },
+    {
+      "name": "real upload indexed by desktop local.Source",
+      "result": true
+    },
+    {
+      "name": "native browser decoded and played real authored WAV",
+      "result": true
+    },
+    {
+      "name": "seek control changed actual media position",
+      "result": true
+    },
+    {
+      "name": "same host media grant returns correct Range bytes",
+      "result": true
+    },
+    {
+      "name": "favorites/fusion/quality/queue persisted through actual Web operations",
+      "result": true
+    },
+    {
+      "name": "reload restored paused queue and seek position",
+      "result": true
+    },
+    {
+      "name": "second user has no first-user library or state",
+      "result": true
+    },
+    {
+      "name": "cross-user opaque media handle denied",
+      "result": true
+    },
+    {
+      "name": "mobile viewport has no horizontal document overflow",
+      "result": true
+    },
+    {
+      "name": "no unhandled application page errors",
+      "result": true
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "media": {
+    "duration": 24,
+    "before": 0.318996,
+    "after": 14.399999,
+    "rangeStatus": 206,
+    "contentRange": "bytes 4096-8191/1058444",
+    "mime": "audio/x-wav"
+  },
+  "status": "passed"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BROWSER_RUN=5/5; final installed 0.1.2
+COMMAND=['/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node', 'scripts/test-nas-browser.mjs']
+STDOUT_BEGIN
+{
+  "host": "http://127.0.0.1:18791",
+  "package": {
+    "enabled": true,
+    "id": "shanhai",
+    "name": "山海",
+    "previousVersion": "0.1.1",
+    "running": true,
+    "sha256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+    "version": "0.1.2"
+  },
+  "auth": "isolated fake OpenList authentication; real Shanhai native package and Web UI",
+  "checks": [
+    {
+      "name": "opaque frame cannot read parent NAS DOM/storage",
+      "result": true
+    },
+    {
+      "name": "real upload indexed by desktop local.Source",
+      "result": true
+    },
+    {
+      "name": "native browser decoded and played real authored WAV",
+      "result": true
+    },
+    {
+      "name": "seek control changed actual media position",
+      "result": true
+    },
+    {
+      "name": "same host media grant returns correct Range bytes",
+      "result": true
+    },
+    {
+      "name": "favorites/fusion/quality/queue persisted through actual Web operations",
+      "result": true
+    },
+    {
+      "name": "reload restored paused queue and seek position",
+      "result": true
+    },
+    {
+      "name": "second user has no first-user library or state",
+      "result": true
+    },
+    {
+      "name": "cross-user opaque media handle denied",
+      "result": true
+    },
+    {
+      "name": "mobile viewport has no horizontal document overflow",
+      "result": true
+    },
+    {
+      "name": "no unhandled application page errors",
+      "result": true
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "media": {
+    "duration": 24,
+    "before": 0.317413,
+    "after": 14.399999,
+    "rangeStatus": 206,
+    "contentRange": "bytes 4096-8191/1058444",
+    "mime": "audio/x-wav"
+  },
+  "status": "passed"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env NAS_HOST=http://127.0.0.1:18792 NAS_AUTH_TOKEN_FILE=/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/real-openlist-token 'NAS_CHROMIUM=/Users/xugenyin/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' NODE_PATH=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node scripts/test-nas-browser.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "host": "http://127.0.0.1:18792",
+  "package": {
+    "enabled": true,
+    "id": "shanhai",
+    "name": "山海",
+    "previousVersion": "0.1.1",
+    "running": true,
+    "sha256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+    "version": "0.1.2"
+  },
+  "auth": "real isolated OpenList authentication; real installed Shanhai package",
+  "checks": [
+    {
+      "name": "opaque frame cannot read parent NAS DOM/storage",
+      "result": true
+    },
+    {
+      "name": "real upload indexed by desktop local.Source",
+      "result": true
+    },
+    {
+      "name": "native browser decoded and played real authored WAV",
+      "result": true
+    },
+    {
+      "name": "seek control changed actual media position",
+      "result": true
+    },
+    {
+      "name": "same host media grant returns correct Range bytes",
+      "result": true
+    },
+    {
+      "name": "favorites/fusion/quality/queue persisted through actual Web operations",
+      "result": true
+    },
+    {
+      "name": "reload restored paused queue and seek position",
+      "result": true
+    },
+    {
+      "name": "mobile viewport has no horizontal document overflow",
+      "result": true
+    },
+    {
+      "name": "no unhandled application page errors",
+      "result": true
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "media": {
+    "duration": 24,
+    "before": 0.313689,
+    "after": 14.399999,
+    "rangeStatus": 206,
+    "contentRange": "bytes 4096-8191/1058444",
+    "mime": "audio/x-wav"
+  },
+  "status": "passed"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-pquyd0r2
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-pquyd0r2/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-pquyd0r2
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-pquyd0r2
+STDOUT_BEGIN
+mygo-music/cmd/shanhai-nas
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-pquyd0r2
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-pquyd0r2
+STDOUT_BEGIN
+ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-pquyd0r2
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-pquyd0r2/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-pquyd0r2
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+FINAL_CROSS_REPOSITORY_LIFECYCLE_BEGIN
+{
+  "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/final-0.1.2-lifecycle.json",
+  "sha256": "f409fa6dd0a68af8f5fd87c9b80313533ee19773ce08340f409f0404b444705c",
+  "passed": true,
+  "packageSHA256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+  "steps": 19,
+  "finalVersion": "0.1.2",
+  "finalDataPreserved": true,
+  "stateFilesPreserved": {
+    "users/d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35/state.json": "6070e9e6f47d48c00b90aaaf60b9ecfe95682d6d1aeff8b6e848c23ef2e2b44d"
+  }
+}
+FINAL_CROSS_REPOSITORY_LIFECYCLE_END
+{"label": "/nas-apps/v1/apps/shanhai/session", "method": "POST", "status": 200}
+{"label": "initial0.1.2 account", "method": "POST", "status": 200}
+{"label": "initial0.1.2 setting", "method": "POST", "status": 200}
+{"label": "/nas-apps/v1/apps/shanhai/rollback", "method": "POST", "status": 200}
+{"label": "/nas-apps/v1/apps/shanhai/enable", "method": "POST", "status": 200}
+{"label": "/nas-apps/v1/apps/shanhai/session", "method": "POST", "status": 200}
+{"label": "rollback0.1.1 account", "method": "POST", "status": 200}
+{"label": "rollback0.1.1 setting", "method": "POST", "status": 200}
+{"label": "/nas-apps/v1/packages", "method": "POST", "status": 200}
+{"label": "/nas-apps/v1/apps/shanhai/enable", "method": "POST", "status": 200}
+{"label": "/nas-apps/v1/apps/shanhai/session", "method": "POST", "status": 200}
+{"label": "reapplied0.1.2 account", "method": "POST", "status": 200}
+{"label": "reapplied0.1.2 setting", "method": "POST", "status": 200}
+{"label": "/nas-apps/v1/apps/shanhai/uninstall", "method": "POST", "status": 200}
+{"label": "/nas-apps/v1/packages", "method": "POST", "status": 200}
+{"label": "/nas-apps/v1/apps/shanhai/enable", "method": "POST", "status": 200}
+{"label": "/nas-apps/v1/apps/shanhai/session", "method": "POST", "status": 200}
+{"label": "reinstalled0.1.2 account", "method": "POST", "status": 200}
+{"label": "reinstalled0.1.2 setting", "method": "POST", "status": 200}
+EXIT_STATUS=0; final package reenabled; data preserved
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-66u28h2f
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-66u28h2f/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-66u28h2f
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-66u28h2f
+STDOUT_BEGIN
+mygo-music/cmd/shanhai-nas
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-66u28h2f
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-66u28h2f
+STDOUT_BEGIN
+ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-66u28h2f
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-66u28h2f/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-66u28h2f
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0

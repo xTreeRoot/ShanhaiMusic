@@ -1,0 +1,62 @@
+{
+  "host": "http://127.0.0.1:18792",
+  "package": {
+    "enabled": true,
+    "id": "shanhai",
+    "name": "山海",
+    "previousVersion": "0.1.1",
+    "running": true,
+    "sha256": "6d9fdbd11e819566171b3639b6cfb5ba467bc5601a12c2ab9faf04e1012a3691",
+    "version": "0.1.2"
+  },
+  "auth": "real isolated OpenList authentication; real installed Shanhai package",
+  "checks": [
+    {
+      "name": "opaque frame cannot read parent NAS DOM/storage",
+      "result": true
+    },
+    {
+      "name": "real upload indexed by desktop local.Source",
+      "result": true
+    },
+    {
+      "name": "native browser decoded and played real authored WAV",
+      "result": true
+    },
+    {
+      "name": "seek control changed actual media position",
+      "result": true
+    },
+    {
+      "name": "same host media grant returns correct Range bytes",
+      "result": true
+    },
+    {
+      "name": "favorites/fusion/quality/queue persisted through actual Web operations",
+      "result": true
+    },
+    {
+      "name": "reload restored paused queue and seek position",
+      "result": true
+    },
+    {
+      "name": "mobile viewport has no horizontal document overflow",
+      "result": true
+    },
+    {
+      "name": "no unhandled application page errors",
+      "result": true
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "media": {
+    "duration": 24,
+    "before": 0.313689,
+    "after": 14.399999,
+    "rangeStatus": 206,
+    "contentRange": "bytes 4096-8191/1058444",
+    "mime": "audio/x-wav"
+  },
+  "status": "passed"
+}
