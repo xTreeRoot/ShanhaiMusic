@@ -1,3 +1,15 @@
+# 0.1.13刷新后的目录续队列与来源代际（源码候选，未封包）
+
+- search/liked/playlist/artist/show保存只读游标source/method/id/query/kind/offset与不透明revision；已加载曲目/固定播放顺序/位置一起保存。恢复时按全部已加载曲目去重，遵守非连续游标；失败保游标并显式重试，不保存Cookie、账号ID、请求头或媒体原地址。
+- 每用户/来源revision持久化，真实服务重启不重置；插件升级、启停、移除、设置、登录开始/完成、退出和账号恢复轮换。后端请求执行前/返回后与保存时检查；登录中不接目录续页，迟到旧页409；加载队列保留。备份恢复不带入旧cursor/context。
+- 实际Codex opaque IAB + Go安装器 + JS + 自有24秒WAV：首3项→整页刷新精确0.208413秒paused→990游标补第4项→再刷新精确0.1956秒paused→1400游标补第5项；新“雨后”ready4/24秒/歌词-d。真实记录offsets[0,990,1400,0]（末个0为重新建队列后的启停复验）；末页无重复和续页按钮；console=[]。
+- 浏览器另发现“停用当前源把插件中心踢回本地首页”；修availableRoute，仅来源目录回退，管理/设置等应用页面保持。复验同停用/启用仍在管理页，3项队列不丢，旧续页不复活。
+- 原Go中文检测报错与两处测试同步/注入范围错误保留原日志；没改测试门禁。13组前端各5轮、真实JS生命周期/重启/隔离count5、完整Go/插件/MyGo vet/race通过。原四角色同输入restoredqueue3→4→rollback3→reapply4，原字节hash恢复、累计binarypatch重建通过。
+- 仍缺Browse page-token与电台未来feed跨重载；极快卸载页面前未完成HTTP保存不保证无损；剪贴板最终读回/真人HTML登录/独立VIP与四端真机全验仍未证。013只是源码；012冻结包、真实账号DATA/18796、生产与NAS环境完全不动。
+- 入口resume-pages-0.1.13-{browser,final-validation,transaction,cleanup}.json。两轮自有临时DATA已验证不存在，回环监听均关闭，失败证据与同四角色保留。
+
+---
+
 # 0.1.13固定随机顺序与独立循环（源码已实测，未封包）
 
 - 对照main97dfab5的Player.PlayOrder/ToggleShuffle/SetRepeat及transport：随机、上一首、播放、下一首、循环独立排列。移除模式下拉框；复用桌面SVG，不新增副标题/横幅/操作提示。

@@ -1,0 +1,7 @@
+ROUND 1/1 COMMAND ["npm", "run", "test:plugins"] ENV {}
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+EXIT_STATUS=0

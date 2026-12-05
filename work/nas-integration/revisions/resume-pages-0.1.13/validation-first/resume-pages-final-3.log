@@ -1,0 +1,15 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-catalog-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-catalog-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-catalog-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-catalog-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-catalog-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+EXIT_STATUS=0

@@ -15,6 +15,7 @@ import {
 import { mountMedia } from "./media-engine.mjs";
 import { createRemoteController } from "./remote.mjs";
 import { createPlayOrder } from "./play-order.mjs";
+import { restoreTrackPageFeed } from "./catalog-pages.mjs";
 export const createPlayer = (ctx) => {
   const audio = document.querySelector("#audio"),
     video = document.querySelector("#video");
@@ -44,19 +45,33 @@ export const createPlayer = (ctx) => {
   const current = () => ctx.queue[ctx.index];
   const save = () => {
     const revision = ++saveRevision;
-    const input = {operation: "session", queue: [...ctx.queue], order: order.entries(), settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0};
-    const work = saveChain.catch(() => {}).then(() => stateApi(input)).then(next => { if (revision === saveRevision) ctx.state = next; });
+    const input = {operation: "session", queue: [...ctx.queue], order: order.entries(), continuation: feed?.snapshot?.() || null, settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0};
+    const work = saveChain.catch(() => {}).then(() => stateApi(input)).catch(error => {
+      if (error.details?.code !== "catalog_context_changed" || !input.continuation) throw error;
+      const active = feed?.snapshot?.();
+      if (active?.context === input.continuation.context && active.source === input.continuation.source) { cancelFeed(); renderQueue(); }
+      if (revision !== saveRevision) return null;
+      return stateApi({...input, continuation: null});
+    }).then(next => { if (next && revision === saveRevision) ctx.state = next; });
     saveChain = work; return work;
   };
-  const cancelFeed = () => { ++pageEpoch; feed = null; pageJob = null; pageError = ""; };
+  const cancelFeed = () => { ++pageEpoch; ++orderEpoch; feed = null; pageJob = null; pageError = ""; };
+  const contextCurrent = page => {
+    if (!page) return true;
+    const source = ctx.boot.sources.find(item => item.info.id === page.source);
+    return source && source.enabled !== false && source.context === page.context && source.can.includes(page.method);
+  };
+  const refreshSources = () => { if (feed && !contextCurrent(feed.snapshot?.())) { cancelFeed(); renderQueue(); } };
   const loadPage = () => {
     if (pageJob) return pageJob.promise;
     if (!feed) return Promise.resolve(false);
     if (ctx.queue.length >= 2000) { feed = null; renderQueue(); toast("队列上限 2000"); return Promise.resolve(false); }
-    const epoch = pageEpoch, nextPage = feed, job = {};
+    const epoch = pageEpoch, nextPage = feed, descriptor = nextPage.snapshot?.(), job = {};
+    if (!contextCurrent(descriptor)) { cancelFeed(); renderQueue(); return Promise.resolve(false); }
     pageError = ""; pageJob = job;
     job.promise = Promise.resolve().then(nextPage).then(async page => {
       if (epoch !== pageEpoch) return false;
+      if (!contextCurrent(descriptor)) { cancelFeed(); renderQueue(); return false; }
       const known = new Set(ctx.queue.map(track => JSON.stringify([track.source, track.id, track.device || ""])));
       for (const track of page.tracks || []) {
         const id = JSON.stringify([track.source, track.id, track.device || ""]);
@@ -65,7 +80,7 @@ export const createPlayer = (ctx) => {
       order.append(ctx.queue.length);
       if (!page.more || ctx.queue.length >= 2000) feed = null;
       await save(); return true;
-    }).catch(error => { if (epoch === pageEpoch) { pageError = error.message; toast(error.message); } return false; }).finally(() => {
+    }).catch(error => { if (epoch === pageEpoch) { if (error.details?.code === "catalog_context_changed") { cancelFeed(); renderQueue(); void save().catch(error => toast(error.message)); } else pageError = error.message; toast(error.message); } return false; }).finally(() => {
       if (pageJob === job) { pageJob = null; renderQueue(); }
     });
     renderQueue(); return job.promise;
@@ -571,11 +586,13 @@ video.pause();
  const refreshCaptions=()=>{if(!captionSelect)return;captionSelect.replaceChildren();const off=el("option","","关闭");off.value="-1";captionSelect.append(off);for(const [i,track] of Array.from(video.textTracks||[]).entries()){const option=el("option","",track.label||track.language||`字幕 ${i+1}`);option.value=String(i);option.selected=track.mode==="showing";captionSelect.append(option)}};
  video.textTracks?.addEventListener?.("addtrack",refreshCaptions);video.addEventListener("loadedmetadata",refreshCaptions);
  captionSelect?.addEventListener("change",()=>{const selected=Number(captionSelect.value);for(const [i,track]of Array.from(video.textTracks||[]).entries())track.mode=i===selected?"showing":"disabled";if(selected<0)videoTransport?.selectSubtitle(-1)});
+  if (contextCurrent(ctx.state.continuation)) feed = restoreTrackPageFeed(ctx.state.continuation, ctx.queue, sourceApi);
   paintModes(); title();
   return {
     play,
     playIndex,
     enqueue,
+    refreshSources,
     current,
     seekTo,
     toggleVideo,

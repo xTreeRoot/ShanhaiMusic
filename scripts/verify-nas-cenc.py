@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extend the original four roles with CENC, --song-menu, --queue or --play-order; native binary patches.
+"""Extend the original four roles with CENC, --song-menu, --queue, --play-order or --resume-pages; native binary patches.
 
 Every rollback is executed on a disposable source copy. Installed accounts,
 production and the live NAS instance are never read or written by this script.
@@ -29,6 +29,7 @@ INPUTS = ["internal/music/music.go", "internal/nas/backups.go", "internal/nas/me
           "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
           "scripts/verify-nas-cenc.py"]
 INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
+RESUME = "--resume-pages" in sys.argv
 ORDER = "--play-order" in sys.argv
 QUEUE = "--queue" in sys.argv
 MENU = "--song-menu" in sys.argv
@@ -55,9 +56,17 @@ if ORDER:
               "internal/nas/web/remote.mjs", "internal/nas/state.go", "internal/nas/api.go", "internal/nas/backups.go",
               "internal/nas/play_order_test.go", "internal/nas/queue_browser_test.go",
               "scripts/test-nas-play-order.mjs", "scripts/verify-nas-cenc.py"]
-BEFORE = "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-AFTER = "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-PATCH_NAME = "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
+if RESUME:
+    BASE = "1953d27f50857b9b094e81faebf0e49a32d0bc5a"
+    REV = OUT / "revisions/resume-pages-0.1.13"
+    INPUTS = ["internal/nas/web/player.mjs", "internal/nas/web/play-order.mjs", "internal/nas/web/catalog-pages.mjs",
+              "internal/nas/web/views.mjs", "internal/nas/web/main.mjs", "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs",
+              "internal/nas/state.go", "internal/nas/api.go", "internal/nas/source.go", "internal/nas/catalog.go", "internal/nas/catalog_test.go",
+              "internal/nas/plugins.go", "internal/nas/signin.go", "internal/nas/nodes.go", "internal/nas/backups.go", "internal/nas/queue_browser_test.go",
+              "scripts/test-nas-resume-pages.mjs", "scripts/test-nas-shell.mjs", "internal/nas/web/api.mjs", "internal/nas/web/navigation.mjs", "scripts/verify-nas-cenc.py"]
+BEFORE = "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
+AFTER = "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
+PATCH_NAME = "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 sha = lambda b: hashlib.sha256(b).hexdigest()
 
 
@@ -82,7 +91,9 @@ def git_bytes(ref, name):
 
 
 def command(args, label, cwd=ROOT, env=None):
-    if ORDER:
+    if RESUME:
+        label = label.replace("CENC", "QUEUE_RESUME")
+    elif ORDER:
         label = label.replace("CENC", "PLAY_ORDER")
     elif QUEUE:
         label = label.replace("CENC", "QUEUE")
@@ -182,7 +193,9 @@ CENC_PAYLOAD
  exit 0
 fi
 '''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
-if ORDER:
+if RESUME:
+    mode = mode.replace("--cenc-previous", "--resume-pages-previous").replace("pristine 0.1.11", "pristine 0.1.13 fixed-order baseline").replace("shanhai-cenc-rollback", "shanhai-resume-pages-rollback")
+elif ORDER:
     mode = mode.replace("--cenc-previous", "--play-order-previous").replace("pristine 0.1.11", "pristine 0.1.13 queue baseline").replace("shanhai-cenc-rollback", "shanhai-play-order-rollback")
 elif QUEUE:
     mode = mode.replace("--cenc-previous", "--queue-previous").replace("pristine 0.1.11", "pristine 0.1.13 menu baseline").replace("shanhai-cenc-rollback", "shanhai-queue-rollback")
@@ -198,6 +211,9 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
     write_files(copy, old)
     overlay = copy / "overlay.json"
     def probe(label):
+        if RESUME:
+            return command(["node", ROOT / "scripts/test-nas-resume-pages.mjs", "--probe"], label,
+                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
         if ORDER:
             return command(["node", ROOT / "scripts/test-nas-play-order.mjs", "--probe"], label,
                            env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
@@ -222,7 +238,7 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
     assert all((copy / name).read_bytes() == data for name, data in new.items())
     modified = probe("MODIFIED_CENC")
     assert AFTER in modified["stdout"]
-    command([rollback, "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
+    command([rollback, "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
     assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
     restored_probe = probe("ROLLBACK_CENC")
     assert BEFORE in restored_probe["stdout"]
@@ -236,8 +252,8 @@ with tempfile.TemporaryDirectory(prefix=".cenc-full-patch-", dir=OUT) as directo
     command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
     assert all((copy / name).read_bytes() == data for name, data in payload.items())
     assert all(not (copy / name).exists() for name in set(original) - set(payload))
-report = dict(target=str(ROOT), branch="nas", changedSymbol="createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-              scope="deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
+report = dict(target=str(ROOT), branch="nas", changedSymbol="State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
+              scope="actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
               BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
               restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
               baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -249,4 +265,4 @@ for name in ROLES:
     entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
     report["roles"].append(entry)
     print(json.dumps(entry))
-(OUT / ("play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+(OUT / ("resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

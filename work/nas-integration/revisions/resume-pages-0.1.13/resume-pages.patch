@@ -1,0 +1,1143 @@
+diff --git a/internal/nas/api.go b/internal/nas/api.go
+index 3919fd2..9e46d33 100644
+--- a/internal/nas/api.go
++++ b/internal/nas/api.go
+@@ -49,7 +49,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
+ 					can = append(can, name)
+ 				}
+ 			}
+-			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID], "originalName": originalName}
++			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID], "originalName": originalName, "context": state.SourceContexts[info.ID]}
+ 			if p, ok := src.(*plugin.Plugin); ok {
+ 				item["discovery"] = map[string]any{"legacyHome": len(src.Info().Discovery) == 0 && src.Can("home"), "sections": discoveryDefinitions(src), "selection": presentDiscovery(u.discoverySelection(src)), "defaults": presentDiscovery(discoveryprefs.Empty().Resolve(info.ID, discoveryDeclarations(src)))}
+ 				item["permissions"] = p.Permissions()
+@@ -123,15 +123,16 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
+ }
+ 
+ type stateEdit struct {
+-	Operation string            `json:"operation"`
+-	Settings  map[string]string `json:"settings,omitempty"`
+-	Queue     []music.Track     `json:"queue,omitempty"`
+-	Order     []int             `json:"order,omitempty"`
+-	Index     int               `json:"index,omitempty"`
+-	Position  float64           `json:"position,omitempty"`
+-	Track     music.Track       `json:"track,omitempty"`
+-	On        bool              `json:"on,omitempty"`
+-	Fusion    fusion.Request    `json:"fusion,omitempty"`
++	Operation    string             `json:"operation"`
++	Settings     map[string]string  `json:"settings,omitempty"`
++	Queue        []music.Track      `json:"queue,omitempty"`
++	Order        []int              `json:"order,omitempty"`
++	Continuation *queueContinuation `json:"continuation,omitempty"`
++	Index        int                `json:"index,omitempty"`
++	Position     float64            `json:"position,omitempty"`
++	Track        music.Track        `json:"track,omitempty"`
++	On           bool               `json:"on,omitempty"`
++	Fusion       fusion.Request     `json:"fusion,omitempty"`
+ }
+ 
+ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -148,6 +149,18 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+ 	for i := range req.Queue {
+ 		req.Queue[i] = s.restoreTrack(u, req.Queue[i])
+ 	}
++	if req.Operation == "session" && req.Continuation != nil {
++		page := req.Continuation
++		if !page.valid() {
++			problem(w, 400, "invalid queue continuation")
++			return
++		}
++		src, err := s.validateSource(u, page.Source)
++		if err != nil || !src.Can(page.Method) || !u.catalogMatches(page.Source, page.Context) {
++			catalogConflict(w)
++			return
++		}
++	}
+ 	var resolvedLinks []fusion.Link
+ 	if req.Operation == "fusion" {
+ 		links, entries, err := u.resolveFusionLists(r.Context(), req.Fusion)
+@@ -216,6 +229,9 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+ 			if req.Order != nil && !validQueueOrder(req.Order, len(req.Queue)) {
+ 				return errors.New("invalid play order")
+ 			}
++			if req.Continuation != nil && !catalogMatches(state, req.Continuation.Source, req.Continuation.Context) {
++				return errCatalogChanged
++			}
+ 			for key, value := range req.Settings {
+ 				if key == "shuffle" && (value == "true" || value == "false") || key == "repeat" && (value == "off" || value == "all" || value == "one") {
+ 					state.Settings[key] = value
+@@ -225,6 +241,7 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+ 			}
+ 			state.Queue = req.Queue
+ 			state.Order = req.Order
++			state.Continuation = req.Continuation
+ 			state.Index = req.Index
+ 			state.Position = req.Position
+ 		case "favorite":
+@@ -252,6 +269,10 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+ 		return nil
+ 	})
+ 	if err != nil {
++		if errors.Is(err, errCatalogChanged) {
++			catalogConflict(w)
++			return
++		}
+ 		problem(w, 400, err.Error())
+ 		return
+ 	}
+diff --git a/internal/nas/backups.go b/internal/nas/backups.go
+index bad4e66..ac1ba43 100644
+--- a/internal/nas/backups.go
++++ b/internal/nas/backups.go
+@@ -506,6 +506,14 @@ func (s *Server) restoreBackup(ctx context.Context, u *user, b *backupStage) err
+ 	if _, e := readBackupState(filepath.Join(b.unpacked, "native/web/state.json")); e != nil && !errors.Is(e, os.ErrNotExist) {
+ 		return e
+ 	}
++	// Continuations belong to this account/code revision, not to portable backups.
++	for source := range state.SourceContexts {
++		invalidateCatalog(&state, source)
++	}
++	for _, p := range b.manifest.Plugins {
++		invalidateCatalog(&state, p.ID)
++	}
++	state.Continuation = nil
+ 	if err = atomicJSON(filepath.Join(candidate, "state.json"), state); err != nil {
+ 		return err
+ 	}
+diff --git a/internal/nas/catalog.go b/internal/nas/catalog.go
+new file mode 100644
+index 0000000..f777b05
+--- /dev/null
++++ b/internal/nas/catalog.go
+@@ -0,0 +1,109 @@
++package nas
++
++import (
++	"encoding/hex"
++	"errors"
++	"net/http"
++	"strings"
++
++	"mygo-music/internal/local"
++	"mygo-music/internal/music"
++)
++
++var errCatalogChanged = errors.New("catalog context changed")
++
++func validCatalogContext(value string) bool {
++	if len(value) != 64 || strings.ToLower(value) != value {
++		return false
++	}
++	_, err := hex.DecodeString(value)
++	return err == nil
++}
++
++// A continuation contains only a read operation and an opaque source revision.
++// It never contains account IDs, cookies, headers or upstream media URLs.
++type queueContinuation struct {
++	Source  string           `json:"source"`
++	Context string           `json:"context"`
++	Method  string           `json:"method"`
++	ID      string           `json:"id,omitempty"`
++	Query   string           `json:"query,omitempty"`
++	Kind    music.SearchKind `json:"kind,omitempty"`
++	Offset  int              `json:"offset"`
++}
++
++func (page *queueContinuation) valid() bool {
++	if len(page.Source) == 0 || len(page.Source) > 128 || !validCatalogContext(page.Context) || len(page.ID) > 4096 || len(page.Query) > 8192 || page.Offset < 0 || page.Offset > 10000000 {
++		return false
++	}
++	switch page.Method {
++	case "search":
++		switch page.Kind {
++		case "", music.SearchTracks, music.SearchResources, music.SearchAlbums, music.SearchArtists, music.SearchPlaylists, music.SearchShows:
++			return true
++		}
++	case "liked":
++		return true
++	case "playlist", "artist", "show":
++		return page.ID != ""
++	}
++	return false
++}
++
++func invalidateCatalog(state *State, source string) {
++	if state.SourceContexts == nil {
++		state.SourceContexts = map[string]string{}
++	}
++	state.SourceContexts[source] = randomID()
++	if state.Continuation != nil && state.Continuation.Source == source {
++		state.Continuation = nil
++	}
++}
++
++func (u *user) rotateCatalog(source string) error {
++	return u.change(func(state *State) error { invalidateCatalog(state, source); return nil })
++}
++
++func (u *user) ensureCatalogContexts() error {
++	ids := []string{local.ID}
++	for id := range u.plugins {
++		ids = append(ids, id)
++	}
++	missing := false
++	for _, id := range ids {
++		missing = missing || !validCatalogContext(u.state.SourceContexts[id])
++	}
++	if !missing {
++		return nil
++	}
++	return u.change(func(state *State) error {
++		for _, id := range ids {
++			if !validCatalogContext(state.SourceContexts[id]) {
++				invalidateCatalog(state, id)
++			}
++		}
++		return nil
++	})
++}
++
++func catalogMatches(state *State, source, context string) bool {
++	return !state.Disabled[source] && context != "" && state.SourceContexts[source] == context
++}
++
++func (u *user) catalogMatches(source, context string) bool {
++	u.promptMu.Lock()
++	pending := u.prompts[source] != nil && u.prompts[source].Status == "pending"
++	u.promptMu.Unlock()
++	if pending {
++		return false
++	}
++	u.stateMu.Lock()
++	defer u.stateMu.Unlock()
++	return catalogMatches(&u.state, source, context)
++}
++
++func catalogConflict(w http.ResponseWriter) {
++	w.Header().Set("Content-Type", "application/json; charset=utf-8")
++	w.WriteHeader(http.StatusConflict)
++	reply(w, map[string]string{"code": "catalog_context_changed", "error": "catalog source or account changed"})
++}
+diff --git a/internal/nas/catalog_test.go b/internal/nas/catalog_test.go
+new file mode 100644
+index 0000000..1de23d5
+--- /dev/null
++++ b/internal/nas/catalog_test.go
+@@ -0,0 +1,235 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"encoding/json"
++	"fmt"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"reflect"
++	"strings"
++	"testing"
++	"time"
++
++	"mygo-music/internal/music"
++)
++
++func installCatalogFixture(t *testing.T, s *Server, subject, version string) {
++	t.Helper()
++	var b bytes.Buffer
++	z := zip.NewWriter(&b)
++	script := `export function home(){return {sections:[]}};export function account(){return {id:host.storage.get('who')||'owner-a',name:String(host.storage.get('reads')||0)}};
++ export async function search({query,offset=0}){host.storage.set('reads',(host.storage.get('reads')||0)+1);if(query==='late'){host.storage.set('started',true);await new Promise(r=>setTimeout(r,250))};return {tracks:[{id:'item-'+offset,name:'Owned '+offset}],more:offset<1400,nextOffset:offset<1400?1400:0}};
++ export function liked({offset=0}){return search({offset})};export function playlist({id,offset=0}){return search({offset})};export function artist({id,offset=0}){return search({offset})};export function show({id,offset=0}){return {episodes:[{id:'episode-'+offset,name:'Owned episode'}],more:false}};
++ export async function signIn(){await new Promise(r=>setTimeout(r,100));host.storage.set('who','owner-b');return account()};export function signOut(){host.storage.set('who','signed-out')};`
++	for name, data := range map[string]string{"plugin.json": fmt.Sprintf(`{"id":"catalog-owned","name":"Owned catalog","version":%q,"permissions":{"network":[]},"settings":[{"key":"greeting","label":"Greeting"}]}`, version), "index.js": script} {
++		f, err := z.Create(name)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if _, err = f.Write([]byte(data)); err != nil {
++			t.Fatal(err)
++		}
++	}
++	if err := z.Close(); err != nil {
++		t.Fatal(err)
++	}
++	pending := unpack[map[string]any](t, upload(t, s, subject, "api/plugins/upload", "owned.zip", b.Bytes()))
++	unpack[map[string]any](t, request(t, s, subject, "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
++}
++func catalogState(t *testing.T, s *Server, subject string) State {
++	t.Helper()
++	return unpack[State](t, request(t, s, subject, "GET", "api/state", nil))
++}
++func catalogSession(t *testing.T, s *Server, subject string) queueContinuation {
++	t.Helper()
++	state := catalogState(t, s, subject)
++	p := queueContinuation{Source: "catalog-owned", Context: state.SourceContexts["catalog-owned"], Method: "search", Query: "original", Kind: music.SearchTracks, Offset: 990}
++	unpack[State](t, request(t, s, subject, "POST", "api/state", map[string]any{"operation": "session", "queue": []music.Track{{Source: p.Source, ID: "a", Name: "A"}, {Source: p.Source, ID: "b", Name: "B"}, {Source: p.Source, ID: "c", Name: "C"}}, "order": []int{2, 0, 1}, "index": 0, "position": 6.5, "continuation": p}))
++	return p
++}
++func guardedCatalog(t *testing.T, s *Server, subject string, p queueContinuation) *httptest.ResponseRecorder {
++	t.Helper()
++	return rpc(t, s, subject, map[string]any{"source": p.Source, "method": p.Method, "query": p.Query, "kind": p.Kind, "offset": p.Offset, "context": p.Context})
++}
++func assertCatalogConflict(t *testing.T, result *httptest.ResponseRecorder) {
++	t.Helper()
++	if result.Code != 409 || !strings.HasPrefix(result.Header().Get("Content-Type"), "application/json") {
++		t.Fatal(result.Code, result.Header(), result.Body.String())
++	}
++	var body map[string]string
++	if json.Unmarshal(result.Body.Bytes(), &body) != nil || body["code"] != "catalog_context_changed" {
++		t.Fatal(result.Body.String())
++	}
++}
++
++func TestCatalogContinuationActualJSRestartValidationAndIsolation(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	installCatalogFixture(t, s, "alice", "1.0.0")
++	p := catalogSession(t, s, "alice")
++	result := unpack[music.SearchResult](t, guardedCatalog(t, s, "alice", p))
++	if len(result.Tracks) != 1 || result.Tracks[0].ID != "item-990" {
++		t.Fatal(result)
++	}
++	u, _ := s.user("alice")
++	before, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++	s.Close()
++	s = testServer(t, dir)
++	state := catalogState(t, s, "alice")
++	if state.Continuation == nil || *state.Continuation != p || state.Position != 6.5 || !reflect.DeepEqual(state.Order, []int{2, 0, 1}) {
++		t.Fatal(state)
++	}
++	after, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++	if !bytes.Equal(before, after) {
++		t.Fatal("server restart regenerated valid source contexts")
++	}
++	bad := []queueContinuation{p, p, p, p, p, p, p, p}
++	bad[0].Offset = -1
++	bad[1].Offset = 10000001
++	bad[2].Method = "setSetting"
++	bad[3].Context = "bad"
++	bad[4].ID = strings.Repeat("i", 4097)
++	bad[5].Query = strings.Repeat("q", 8193)
++	bad[6].Method = "playlist"
++	bad[7].Kind = "invented"
++	for _, page := range bad {
++		res := request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "session", "queue": state.Queue, "index": state.Index, "continuation": page})
++		if res.Code != 400 {
++			t.Fatal("invalid descriptor accepted", page.Method, res.Code)
++		}
++		after, _ = os.ReadFile(filepath.Join(u.dir, "state.json"))
++		if !bytes.Equal(before, after) {
++			t.Fatal("invalid descriptor modified session bytes")
++		}
++	}
++	installCatalogFixture(t, s, "bob", "1.0.0")
++	if catalogState(t, s, "bob").SourceContexts[p.Source] == p.Context {
++		t.Fatal("source contexts crossed subjects")
++	}
++	assertCatalogConflict(t, guardedCatalog(t, s, "bob", p))
++	res := request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "session", "queue": state.Queue, "index": state.Index, "continuation": map[string]any{"source": p.Source, "context": p.Context, "method": "search", "offset": 990, "cookie": "owned-not-real"}})
++	if res.Code != 400 {
++		t.Fatal("unknown private descriptor field accepted")
++	}
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "session", "queue": state.Queue, "index": state.Index, "position": 6.5}))
++	if catalogState(t, s, "alice").Continuation != nil {
++		t.Fatal("legacy session retained old cursor")
++	}
++	t.Log("actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor")
++}
++
++func TestCatalogContinuationLifecycleAndBackupInvalidation(t *testing.T) {
++	s := testServer(t, "")
++	installCatalogFixture(t, s, "alice", "1.0.0")
++	p := catalogSession(t, s, "alice")
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "name", "id": p.Source, "name": "Local alias"}))
++	if catalogState(t, s, "alice").SourceContexts[p.Source] != p.Context {
++		t.Fatal("cosmetic name change retired collection")
++	}
++	actions := []func(){
++		func() {
++			unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": p.Source, "method": "setSetting", "key": "greeting", "value": "new"}))
++		},
++		func() {
++			unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": p.Source, "method": "signOut"}))
++		},
++		func() {
++			unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": p.Source, "enabled": false}))
++			unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": p.Source, "enabled": true}))
++		},
++		func() { installCatalogFixture(t, s, "alice", "1.0.1") },
++		func() {
++			unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "remove", "id": p.Source}))
++			installCatalogFixture(t, s, "alice", "1.0.1")
++		},
++	}
++	for _, action := range actions {
++		old := p
++		action()
++		state := catalogState(t, s, "alice")
++		if state.Continuation != nil || state.SourceContexts[p.Source] == old.Context {
++			t.Fatal("lifecycle retained old continuation")
++		}
++		account := unpack[music.Account](t, rpc(t, s, "alice", map[string]any{"source": p.Source, "method": "account"}))
++		assertCatalogConflict(t, guardedCatalog(t, s, "alice", old))
++		after := unpack[music.Account](t, rpc(t, s, "alice", map[string]any{"source": p.Source, "method": "account"}))
++		if account.Name != after.Name {
++			t.Fatal("stale cursor executed JS")
++		}
++		p = catalogSession(t, s, "alice")
++	}
++	old := p
++	pending := unpack[map[string]string](t, request(t, s, "alice", "POST", "api/signin", map[string]any{"source": p.Source}))
++	during := catalogState(t, s, "alice").SourceContexts[p.Source]
++	if during == old.Context {
++		t.Fatal("sign-in start did not retire prior account cursor")
++	}
++	duringPage := old
++	duringPage.Context = during
++	assertCatalogConflict(t, guardedCatalog(t, s, "alice", duringPage))
++	deadline := time.Now().Add(5 * time.Second)
++	done := false
++	for time.Now().Before(deadline) {
++		status := unpack[signIn](t, request(t, s, "alice", "GET", "api/signin?source="+p.Source+"&id="+pending["id"], nil))
++		if status.Status == "complete" {
++			done = true
++			break
++		}
++		time.Sleep(5 * time.Millisecond)
++	}
++	if !done || catalogState(t, s, "alice").SourceContexts[p.Source] == during {
++		t.Fatal("completed sign-in revision not persisted")
++	}
++	p = catalogSession(t, s, "alice")
++	backup := request(t, s, "alice", "GET", "api/backup/export", nil)
++	if backup.Code != 200 {
++		t.Fatal(backup.Code, backup.Body.String())
++	}
++	staged := unpack[map[string]any](t, upload(t, s, "alice", "api/backup/upload", "own.zip", backup.Body.Bytes()))
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/backup", map[string]any{"operation": "restore", "ticket": staged["ticket"], "sha256": staged["sha256"], "confirm": true}))
++	state := catalogState(t, s, "alice")
++	if state.Continuation != nil || state.SourceContexts[p.Source] == p.Context || len(state.Queue) != 3 || state.Position != 6.5 {
++		t.Fatal("restore retained old cursor or lost queue", state)
++	}
++	assertCatalogConflict(t, guardedCatalog(t, s, "alice", p))
++	t.Log("settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS")
++}
++
++func TestCatalogLateJSResponseAfterAccountChangeIsRejected(t *testing.T) {
++	s := testServer(t, "")
++	installCatalogFixture(t, s, "alice", "1.0.0")
++	p := catalogSession(t, s, "alice")
++	p.Query = "late"
++	u, _ := s.user("alice")
++	done := make(chan *httptest.ResponseRecorder, 1)
++	go func() { done <- guardedCatalog(t, s, "alice", p) }()
++	started := false
++	deadline := time.Now().Add(5 * time.Second)
++	for time.Now().Before(deadline) {
++		raw, _ := os.ReadFile(filepath.Join(u.dir, "plugin-data", p.Source, "storage.json"))
++		var store map[string]any
++		_ = json.Unmarshal(raw, &store)
++		if store["started"] == true {
++			started = true
++			break
++		}
++		time.Sleep(5 * time.Millisecond)
++	}
++	if !started {
++		t.Fatal("real JS did not enter delayed page")
++	}
++	unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": p.Source, "method": "signOut"}))
++	select {
++	case result := <-done:
++		assertCatalogConflict(t, result)
++		if bytes.Contains(result.Body.Bytes(), []byte("item-990")) {
++			t.Fatal("old page escaped")
++		}
++	case <-time.After(5 * time.Second):
++		t.Fatal("page did not finish")
++	}
++	t.Log("real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed")
++}
+diff --git a/internal/nas/nodes.go b/internal/nas/nodes.go
+index 5b741b6..d58778d 100644
+--- a/internal/nas/nodes.go
++++ b/internal/nas/nodes.go
+@@ -178,6 +178,9 @@ func (s *Server) nodeAPI(w http.ResponseWriter, r *http.Request, u *user) {
+ 				}
+ 			}
+ 		} else {
++			if err = u.rotateCatalog(req.Source); err != nil {
++				break
++			}
+ 			account, choices, e := service.Restore(ctx, req.Source, ticket, migrator, req.Ref)
+ 			err = e
+ 			result = map[string]any{"account": account, "choices": choices}
+diff --git a/internal/nas/plugins.go b/internal/nas/plugins.go
+index 09fb4b9..403ba0c 100644
+--- a/internal/nas/plugins.go
++++ b/internal/nas/plugins.go
+@@ -209,6 +209,10 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
+ 		u.mu.Lock()
+ 		defer u.mu.Unlock()
+ 		old := u.plugins[p.Manifest.ID]
++		if err := u.rotateCatalog(p.Manifest.ID); err != nil {
++			s.sourceError(w, err)
++			return
++		}
+ 		var previous plugin.Permissions
+ 		previousProcessGranted := false
+ 		if old != nil {
+@@ -274,7 +278,11 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
+ 			problem(w, 404, "plugin not found")
+ 			return
+ 		}
+-		if err := u.change(func(state *State) error { state.Disabled[req.ID] = !req.Enabled; return nil }); err != nil {
++		if err := u.change(func(state *State) error {
++			state.Disabled[req.ID] = !req.Enabled
++			invalidateCatalog(state, req.ID)
++			return nil
++		}); err != nil {
+ 			s.sourceError(w, err)
+ 			return
+ 		}
+@@ -296,6 +304,10 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
+ 			problem(w, 500, "unexpected plugin directory")
+ 			return
+ 		}
++		if err := u.rotateCatalog(req.ID); err != nil {
++			s.sourceError(w, err)
++			return
++		}
+ 		if err := p.Remove(func(name string) error {
+ 			if name != expected {
+ 				return errors.New("unexpected plugin deletion")
+diff --git a/internal/nas/queue_browser_test.go b/internal/nas/queue_browser_test.go
+index 49a8e69..3a119bc 100644
+--- a/internal/nas/queue_browser_test.go
++++ b/internal/nas/queue_browser_test.go
+@@ -28,7 +28,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
+ 	s := testServer(t, "")
+ 	script := `const tracks=[{id:'a',name:'清晨',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'b',name:'海岸线',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'c',name:'夜航',duration:24000}];
+  export function home(){return {sections:[]}};
+- export function search({offset=0}){const seen=host.storage.get('offsets')||[];seen.push(offset);host.storage.set('offsets',seen);if(offset===0)return{tracks:tracks.slice(0,1),more:true,nextOffset:707};if(offset===707)return{tracks,more:false};throw Error('unexpected cursor')};
++ export function search({offset=0,query}){const seen=host.storage.get('offsets')||[];seen.push(offset);host.storage.set('offsets',seen);if(query==='resume'){if(offset===0)return{tracks,more:true,nextOffset:990};if(offset===990)return{tracks:[tracks[2],{id:'d',name:'雨后',duration:24000}],more:true,nextOffset:1400};if(offset===1400)return{tracks:[{id:'d',name:'雨后',duration:24000},{id:'e',name:'山间',duration:24000}],more:false};throw Error('unexpected resume cursor')};if(offset===0)return{tracks:tracks.slice(0,1),more:true,nextOffset:707};if(offset===707)return{tracks,more:false};throw Error('unexpected cursor')};
+  export async function stream({id}){if(id==='c')await new Promise(resolve=>setTimeout(resolve,1600));return{url:'file://'+host.dir+'/owned.wav',type:'wav'}};
+  export function lyrics({id}){return{lines:[{start:0,text:'歌词-'+id}]}};
+  export function artist(){return{artist:{id:'author',name:'自有测试'},tracks}};`
+@@ -52,15 +52,15 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
+ 	}
+ 	pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
+ 	unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
+-	var completed atomic.Int32
++	var completed, pages atomic.Int32
+ 	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+ 		if r.URL.Path == "/probe/status" {
+-			reply(w, map[string]any{"completed": completed.Load()})
++			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load()})
+ 			return
+ 		}
+ 		if r.URL.Path == "/" {
+ 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+-			_, _ = io.WriteString(w, `<!doctype html><title>山海队列验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/apps/shanhai/" style="width:100%;height:90vh;border:0"></iframe><output id="completed" data-count="0"></output><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const o=document.querySelector('#completed');o.dataset.count=String(s.completed);o.textContent=String(s.completed)}),100)</script>`)
++			_, _ = io.WriteString(w, `<!doctype html><title>山海队列验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/apps/shanhai/" style="width:100%;height:90vh;border:0"></iframe><output id="completed" data-count="0"></output><output id="source-pages" data-count="0"></output><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const o=document.querySelector('#completed');o.dataset.count=String(s.completed);o.textContent=String(s.completed);const p=document.querySelector('#source-pages');p.dataset.count=String(s.pages);p.textContent=String(s.pages)}),100)</script>`)
+ 			return
+ 		}
+ 		origin := r.Header.Get("Origin")
+@@ -81,6 +81,14 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
+ 		r.Header.Del("Sec-Fetch-Site")
+ 		r.Header.Set("X-NAS-App-Token", testToken)
+ 		r.Header.Set("X-NAS-User", "queue-browser")
++		catalogRead := false
++		if r.URL.Path == "/apps/shanhai/api/source" {
++			body, _ := io.ReadAll(r.Body)
++			r.Body = io.NopCloser(bytes.NewReader(body))
++			var input sourceCall
++			_ = json.Unmarshal(body, &input)
++			catalogRead = input.Method == "search"
++		}
+ 		recorder := httptest.NewRecorder()
+ 		s.ServeHTTP(recorder, r)
+ 		for name, values := range recorder.Header() {
+@@ -95,9 +103,12 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
+ 		if r.URL.Path == "/apps/shanhai/api/play" {
+ 			completed.Add(1)
+ 		}
++		if catalogRead && recorder.Code == 200 {
++			pages.Add(1)
++		}
+ 	}))
+ 	defer local.Close()
+-	b, _ := json.MarshalIndent(map[string]any{"url": local.URL + "/", "pid": os.Getpid(), "syntheticOnly": true, "stopFile": filepath.Join(directory, "stop")}, "", "  ")
++	b, _ := json.MarshalIndent(map[string]any{"url": local.URL + "/", "pid": os.Getpid(), "syntheticOnly": true, "dataRoot": s.cfg.DataDir, "stopFile": filepath.Join(directory, "stop")}, "", "  ")
+ 	if err := os.WriteFile(filepath.Join(directory, "server.json"), b, 0600); err != nil {
+ 		t.Fatal(err)
+ 	}
+@@ -116,7 +127,17 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
+ 				for _, track := range state.Queue {
+ 					ids = append(ids, track.ID)
+ 				}
+-				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position}, "", "  ")
++				var dataBytes int64
++				_ = filepath.Walk(s.cfg.DataDir, func(_ string, info os.FileInfo, err error) error {
++					if err == nil && info.Mode().IsRegular() {
++						dataBytes += info.Size()
++					}
++					return err
++				})
++				offsets, _ := os.ReadFile(filepath.Join(u.dir, "plugin-data", "queue-owned", "storage.json"))
++				var storage map[string]any
++				_ = json.Unmarshal(offsets, &storage)
++				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
+ 				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
+ 					t.Fatal(err)
+ 				}
+diff --git a/internal/nas/signin.go b/internal/nas/signin.go
+index 3f35517..cf2d76d 100644
+--- a/internal/nas/signin.go
++++ b/internal/nas/signin.go
+@@ -104,6 +104,12 @@ func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, rout
+ 		problem(w, 409, "sign-in already in progress")
+ 		return
+ 	}
++	if err := u.rotateCatalog(id); err != nil {
++		u.promptMu.Unlock()
++		u.mu.RUnlock()
++		s.sourceError(w, err)
++		return
++	}
+ 	attempt := &signIn{ID: epoch, Status: "pending"}
+ 	if c, ok := src.(music.SignInCanceler); ok {
+ 		attempt.cancelSource = c.CancelSignIn
+@@ -123,6 +129,9 @@ func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, rout
+ 	go func() {
+ 		defer u.mu.RUnlock()
+ 		account, err := src.SignIn()
++		if rotateErr := u.rotateCatalog(id); rotateErr != nil {
++			err = rotateErr
++		}
+ 		u.promptMu.Lock()
+ 		defer u.promptMu.Unlock()
+ 		if active := u.prompts[id]; active != nil && active.ID == epoch && active.Status == "pending" {
+diff --git a/internal/nas/source.go b/internal/nas/source.go
+index 366da75..3ce9318 100644
+--- a/internal/nas/source.go
++++ b/internal/nas/source.go
+@@ -11,6 +11,7 @@ import (
+ type sourceCall struct {
+ 	Source   string                       `json:"source"`
+ 	Method   string                       `json:"method"`
++	Context  string                       `json:"context,omitempty"`
+ 	ID       string                       `json:"id,omitempty"`
+ 	Query    string                       `json:"query,omitempty"`
+ 	Kind     music.SearchKind             `json:"kind,omitempty"`
+@@ -37,13 +38,35 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
+ 		problem(w, 400, "invalid source request")
+ 		return
+ 	}
++	if req.Context != "" {
++		switch req.Method {
++		case "search", "liked", "playlist", "artist", "show":
++		default:
++			problem(w, 400, "source context is only valid for catalog reads")
++			return
++		}
++	}
+ 	u.mu.RLock()
+ 	defer u.mu.RUnlock()
+ 	src, err := s.validateSource(u, req.Source)
+ 	if err != nil {
++		if req.Context != "" {
++			catalogConflict(w)
++			return
++		}
+ 		problem(w, 404, err.Error())
+ 		return
+ 	}
++	if req.Context != "" && !u.catalogMatches(req.Source, req.Context) {
++		catalogConflict(w)
++		return
++	}
++	if req.Method == "signOut" || req.Method == "setSetting" {
++		if err := u.rotateCatalog(req.Source); err != nil {
++			s.sourceError(w, err)
++			return
++		}
++	}
+ 	var out any
+ 	// Stream URLs and credentials deliberately have no generic RPC route.
+ 	switch req.Method {
+@@ -188,6 +211,10 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
+ 	default:
+ 		err = music.ErrUnsupported
+ 	}
++	if req.Context != "" && !u.catalogMatches(req.Source, req.Context) {
++		catalogConflict(w)
++		return
++	}
+ 	if err != nil {
+ 		s.sourceError(w, err)
+ 		return
+diff --git a/internal/nas/state.go b/internal/nas/state.go
+index 4fab052..226b9c7 100644
+--- a/internal/nas/state.go
++++ b/internal/nas/state.go
+@@ -21,16 +21,18 @@ import (
+ )
+ 
+ type State struct {
+-	Version   int               `json:"version"`
+-	Settings  map[string]string `json:"settings"`
+-	Queue     []music.Track     `json:"queue"`
+-	Order     []int             `json:"order,omitempty"`
+-	Index     int               `json:"index"`
+-	Position  float64           `json:"position"`
+-	Favorites []music.Track     `json:"favorites"`
+-	History   []music.Track     `json:"history"`
+-	Fusion    fusion.Library    `json:"fusion"`
+-	Disabled  map[string]bool   `json:"disabled"`
++	Version        int                `json:"version"`
++	Settings       map[string]string  `json:"settings"`
++	Queue          []music.Track      `json:"queue"`
++	Order          []int              `json:"order,omitempty"`
++	Continuation   *queueContinuation `json:"continuation,omitempty"`
++	SourceContexts map[string]string  `json:"sourceContexts,omitempty"`
++	Index          int                `json:"index"`
++	Position       float64            `json:"position"`
++	Favorites      []music.Track      `json:"favorites"`
++	History        []music.Track      `json:"history"`
++	Fusion         fusion.Library     `json:"fusion"`
++	Disabled       map[string]bool    `json:"disabled"`
+ }
+ 
+ type user struct {
+@@ -163,6 +165,13 @@ func (s *Server) user(subject string) (*user, error) {
+ 		s.bindPlugin(u, p)
+ 		u.plugins[p.Info().ID] = p
+ 	}
++	if err := u.ensureCatalogContexts(); err != nil {
++		for _, p := range u.plugins {
++			p.Close()
++		}
++		u.local.StopScanning()
++		return nil, err
++	}
+ 	s.users[subject] = u
+ 	return u, nil
+ }
+diff --git a/internal/nas/web/api.mjs b/internal/nas/web/api.mjs
+index 1cd1e1d..18c9a63 100644
+--- a/internal/nas/web/api.mjs
++++ b/internal/nas/web/api.mjs
+@@ -111,7 +111,7 @@ export const requestApi = async (route, input, options = {}) => {
+   if (!response.ok) {
+     if (response.status === 401)
+       toast("授权已失效");
+-    const error=new Error(result.error || `HTTP ${response.status}`);error.status=response.status;error.details=result;throw error;
++    const error=new Error(result.code === "catalog_context_changed" ? "列表来源或账号已变更" : result.error || `HTTP ${response.status}`);error.status=response.status;error.details=result;throw error;
+   }
+   return result;
+ };
+diff --git a/internal/nas/web/catalog-pages.mjs b/internal/nas/web/catalog-pages.mjs
+index 1398c5d..25588a9 100644
+--- a/internal/nas/web/catalog-pages.mjs
++++ b/internal/nas/web/catalog-pages.mjs
+@@ -1,24 +1,32 @@
+-/** 通用曲目分页续队列：遵守来源 nextOffset，去重、有限跳过空页，失败不推进游标。 */
++/** 通用曲目分页续队列：固定来源/账号代际，保存安全游标，去重及有限跳空页。 */
++const methods = ['search', 'liked', 'playlist', 'artist', 'show'];
+ const tracksOf = (page, method) => method === 'show' ? page.episodes || [] : page.tracks || [];
+ const key = track => JSON.stringify([track.source, track.id, track.device || '']);
++const normalize = (tracks, source) => tracks.filter(track => track && typeof track.id === 'string' && track.id).map(track => ({...track, source: track.source || source}));
+ const continuation = (offset, page, count) => {
+   if (page.nextOffset !== undefined && page.nextOffset !== 0) {
+     return Number.isInteger(page.nextOffset) && page.nextOffset > offset && page.nextOffset <= 10000000 ? page.nextOffset : offset;
+   }
+   return Math.min(10000000, offset + count);
+ };
+-export const createTrackPageFeed = ({source, method, params, initial, load}) => {
+-  if (!['search', 'liked', 'playlist', 'artist', 'show'].includes(method) || !initial.more) return null;
+-  const normalize = tracks => tracks.filter(track => track && typeof track.id === 'string' && track.id).map(track => ({...track, source: track.source || source}));
+-  const original = normalize(tracksOf(initial, method)), known = new Set(original.map(key));
+-  const query = Object.fromEntries(Object.entries(params).filter(([name]) => ['id', 'query', 'kind'].includes(name)));
+-  let offset = continuation(params.offset || 0, initial, tracksOf(initial, method).length), more = offset > (params.offset || 0), pending;
+-  return () => {
++const validDescriptor = page => page && typeof page.source === 'string' && page.source.length > 0 && page.source.length <= 128 &&
++  typeof page.context === 'string' && /^[a-f0-9]{64}$/.test(page.context) && methods.includes(page.method) && Number.isInteger(page.offset) && page.offset >= 0 && page.offset <= 10000000 &&
++  (page.id === undefined || typeof page.id === 'string' && page.id.length <= 4096) && (page.query === undefined || typeof page.query === 'string' && page.query.length <= 8192) &&
++  (page.kind === undefined || typeof page.kind === 'string' && ['', 'tracks', 'resources', 'albums', 'artists', 'playlists', 'shows'].includes(page.kind)) &&
++  (!['playlist', 'artist', 'show'].includes(page.method) || Boolean(page.id));
++const makeFeed = ({source, method, context, query, offset: start}, tracks, load, available = true) => {
++  const known = new Set(normalize(tracks, source).map(key));
++  let offset = start, more = available, pending;
++  const snapshot = () => {
++    const page = {source, method, context, ...query, offset};
++    return more && validDescriptor(page) ? page : null;
++  };
++  const read = () => {
+     if (pending) return pending;
+     pending = (async () => {
+       for (let attempt = 0; more && attempt < 8; attempt++) {
+-        const page = await load(source, method, {...query, offset});
+-        const rows = tracksOf(page, method), fresh = normalize(rows).filter(track => { const id = key(track); if (known.has(id)) return false; known.add(id); return true; });
++        const page = await load(source, method, {...query, offset, ...(context ? {context} : {})});
++        const rows = tracksOf(page, method), fresh = normalize(rows, source).filter(track => { const id = key(track); if (known.has(id)) return false; known.add(id); return true; });
+         const next = continuation(offset, page, rows.length);
+         more = Boolean(page.more) && next > offset; offset = next;
+         if (fresh.length || !more) return {tracks: fresh, more};
+@@ -27,4 +35,17 @@ export const createTrackPageFeed = ({source, method, params, initial, load}) =>
+     })().finally(() => { pending = null; });
+     return pending;
+   };
++  read.snapshot = snapshot;
++  return read;
++};
++export const createTrackPageFeed = ({source, method, context, params, initial, load}) => {
++  if (!methods.includes(method) || !initial.more) return null;
++  const query = Object.fromEntries(Object.entries(params).filter(([name]) => ['id', 'query', 'kind'].includes(name)));
++  const offset = continuation(params.offset || 0, initial, tracksOf(initial, method).length);
++  return makeFeed({source, method, context, query, offset}, tracksOf(initial, method), load, offset > (params.offset || 0));
++};
++export const restoreTrackPageFeed = (page, tracks, load) => {
++  if (!validDescriptor(page)) return null;
++  const query = Object.fromEntries(Object.entries(page).filter(([name]) => ['id', 'query', 'kind'].includes(name)));
++  return makeFeed({source: page.source, method: page.method, context: page.context, offset: page.offset, query}, tracks, load);
+ };
+diff --git a/internal/nas/web/main.mjs b/internal/nas/web/main.mjs
+index 521ed24..81f4dcc 100644
+--- a/internal/nas/web/main.mjs
++++ b/internal/nas/web/main.mjs
+@@ -12,7 +12,7 @@ import {
+ import { createHistory } from "./history.mjs";
+ import { createSuggestions } from "./suggestions.mjs";
+ import { icon } from "./icons.mjs";
+-import { sourceNavigation, sourceDefaultRoute } from "./navigation.mjs";
++import { sourceNavigation, sourceDefaultRoute, availableRoute } from "./navigation.mjs";
+ import { createPlayer } from "./player.mjs";
+ import { createViews } from "./views.mjs";
+ import { pluginView, communityView, settingsView } from "./plugins.mjs";
+@@ -88,6 +88,7 @@ const refresh = async () => {
+   const boot = await requestApi("bootstrap");
+   ctx.boot = boot;
+   ctx.state = boot.state;
++  ctx.player?.refreshSources();
+   const source = document.querySelector("#source");
+   source.replaceChildren();
+   for (const item of boot.sources) {
+@@ -109,11 +110,10 @@ const refresh = async () => {
+ };
+ const render = async (route = ctx.route, push = true) => {
+   const epoch = ++ctx.epoch;
+-  route = { ...route, source: route.source || ctx.source };
++  route = availableRoute({ ...route, source: route.source || ctx.source }, ctx.boot.sources);
+   if (push) ctx.history.open(route);
+   const sourceChanged = route.source !== ctx.source;
+-  ctx.source = ctx.boot.sources.some(item => item.enabled && item.info.id === route.source) ? route.source : "local";
+-  if (ctx.source !== route.source) route = { ...sourceDefaultRoute(sourceInfo()), source: ctx.source };
++  ctx.source = route.source;
+   ctx.route = route;
+   if (route.method === "search") ctx.searches.set(ctx.source, route);
+   if (route.method === "search" || sourceChanged) document.querySelector("#query").value = route.query || "";
+diff --git a/internal/nas/web/navigation.mjs b/internal/nas/web/navigation.mjs
+index 145464e..1a9b7a3 100644
+--- a/internal/nas/web/navigation.mjs
++++ b/internal/nas/web/navigation.mjs
+@@ -32,3 +32,11 @@ export const sourceDefaultRoute = (source) => {
+   const entries=sourceNavigation(source);
+   return entries.find((item)=>item.key.startsWith("page:"))?.route || entries.find((item)=>item.key!=="library")?.route || { view: "library" };
+ };
++
++/** 来源失效时仅退出它的目录；插件管理等应用页面不应跟着被踢回首页。 */
++export const availableRoute = (route, sources) => {
++  if (sources.some(item => item.enabled !== false && item.info.id === route.source)) return {...route};
++  const independent = ["plugins", "community", "settings", "library", "now"].includes(route.view) || route.method === "fusion";
++  const fallback = sources.find(item => item.info.id === "local");
++  return {...(independent ? route : sourceDefaultRoute(fallback)), source: "local"};
++};
+diff --git a/internal/nas/web/player.mjs b/internal/nas/web/player.mjs
+index 5d4c3d5..eaac5f6 100644
+--- a/internal/nas/web/player.mjs
++++ b/internal/nas/web/player.mjs
+@@ -15,6 +15,7 @@ import {
+ import { mountMedia } from "./media-engine.mjs";
+ import { createRemoteController } from "./remote.mjs";
+ import { createPlayOrder } from "./play-order.mjs";
++import { restoreTrackPageFeed } from "./catalog-pages.mjs";
+ export const createPlayer = (ctx) => {
+   const audio = document.querySelector("#audio"),
+     video = document.querySelector("#video");
+@@ -44,19 +45,33 @@ export const createPlayer = (ctx) => {
+   const current = () => ctx.queue[ctx.index];
+   const save = () => {
+     const revision = ++saveRevision;
+-    const input = {operation: "session", queue: [...ctx.queue], order: order.entries(), settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0};
+-    const work = saveChain.catch(() => {}).then(() => stateApi(input)).then(next => { if (revision === saveRevision) ctx.state = next; });
++    const input = {operation: "session", queue: [...ctx.queue], order: order.entries(), continuation: feed?.snapshot?.() || null, settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0};
++    const work = saveChain.catch(() => {}).then(() => stateApi(input)).catch(error => {
++      if (error.details?.code !== "catalog_context_changed" || !input.continuation) throw error;
++      const active = feed?.snapshot?.();
++      if (active?.context === input.continuation.context && active.source === input.continuation.source) { cancelFeed(); renderQueue(); }
++      if (revision !== saveRevision) return null;
++      return stateApi({...input, continuation: null});
++    }).then(next => { if (next && revision === saveRevision) ctx.state = next; });
+     saveChain = work; return work;
+   };
+-  const cancelFeed = () => { ++pageEpoch; feed = null; pageJob = null; pageError = ""; };
++  const cancelFeed = () => { ++pageEpoch; ++orderEpoch; feed = null; pageJob = null; pageError = ""; };
++  const contextCurrent = page => {
++    if (!page) return true;
++    const source = ctx.boot.sources.find(item => item.info.id === page.source);
++    return source && source.enabled !== false && source.context === page.context && source.can.includes(page.method);
++  };
++  const refreshSources = () => { if (feed && !contextCurrent(feed.snapshot?.())) { cancelFeed(); renderQueue(); } };
+   const loadPage = () => {
+     if (pageJob) return pageJob.promise;
+     if (!feed) return Promise.resolve(false);
+     if (ctx.queue.length >= 2000) { feed = null; renderQueue(); toast("队列上限 2000"); return Promise.resolve(false); }
+-    const epoch = pageEpoch, nextPage = feed, job = {};
++    const epoch = pageEpoch, nextPage = feed, descriptor = nextPage.snapshot?.(), job = {};
++    if (!contextCurrent(descriptor)) { cancelFeed(); renderQueue(); return Promise.resolve(false); }
+     pageError = ""; pageJob = job;
+     job.promise = Promise.resolve().then(nextPage).then(async page => {
+       if (epoch !== pageEpoch) return false;
++      if (!contextCurrent(descriptor)) { cancelFeed(); renderQueue(); return false; }
+       const known = new Set(ctx.queue.map(track => JSON.stringify([track.source, track.id, track.device || ""])));
+       for (const track of page.tracks || []) {
+         const id = JSON.stringify([track.source, track.id, track.device || ""]);
+@@ -65,7 +80,7 @@ export const createPlayer = (ctx) => {
+       order.append(ctx.queue.length);
+       if (!page.more || ctx.queue.length >= 2000) feed = null;
+       await save(); return true;
+-    }).catch(error => { if (epoch === pageEpoch) { pageError = error.message; toast(error.message); } return false; }).finally(() => {
++    }).catch(error => { if (epoch === pageEpoch) { if (error.details?.code === "catalog_context_changed") { cancelFeed(); renderQueue(); void save().catch(error => toast(error.message)); } else pageError = error.message; toast(error.message); } return false; }).finally(() => {
+       if (pageJob === job) { pageJob = null; renderQueue(); }
+     });
+     renderQueue(); return job.promise;
+@@ -571,11 +586,13 @@ video.pause();
+  const refreshCaptions=()=>{if(!captionSelect)return;captionSelect.replaceChildren();const off=el("option","","关闭");off.value="-1";captionSelect.append(off);for(const [i,track] of Array.from(video.textTracks||[]).entries()){const option=el("option","",track.label||track.language||`字幕 ${i+1}`);option.value=String(i);option.selected=track.mode==="showing";captionSelect.append(option)}};
+  video.textTracks?.addEventListener?.("addtrack",refreshCaptions);video.addEventListener("loadedmetadata",refreshCaptions);
+  captionSelect?.addEventListener("change",()=>{const selected=Number(captionSelect.value);for(const [i,track]of Array.from(video.textTracks||[]).entries())track.mode=i===selected?"showing":"disabled";if(selected<0)videoTransport?.selectSubtitle(-1)});
++  if (contextCurrent(ctx.state.continuation)) feed = restoreTrackPageFeed(ctx.state.continuation, ctx.queue, sourceApi);
+   paintModes(); title();
+   return {
+     play,
+     playIndex,
+     enqueue,
++    refreshSources,
+     current,
+     seekTo,
+     toggleVideo,
+diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
+index f605e09..fdc6668 100644
+--- a/internal/nas/web/views.mjs
++++ b/internal/nas/web/views.mjs
+@@ -672,12 +672,14 @@ export const createViews = (ctx, target, epoch) => {
+       );
+       return;
+     }
++    const pageContext = info()?.context;
+     const data = await call(method, {
+       ...Object.fromEntries(
+         Object.entries(route).filter(([key]) =>
+           ["id", "page", "query", "kind", "offset"].includes(key),
+         ),
+       ),
++      ...(["search", "liked", "playlist", "artist", "show"].includes(method) && pageContext ? {context: pageContext} : {}),
+     });
+     if (method === "comments") return comments(route, data);
+     if (method === "home" || method === "browse") {
+@@ -804,7 +806,7 @@ export const createViews = (ctx, target, epoch) => {
+       return;
+     }
+     const pageSource = activeSource, pageParams = {...route};
+-    const pages = () => createTrackPageFeed({source: pageSource, method, params: pageParams, initial: data, load: sourceApi});
++    const pages = () => createTrackPageFeed({source: pageSource, method, context: pageContext, params: pageParams, initial: data, load: sourceApi});
+     if (data.tracks?.length) {
+       const play = button("播放", () => ctx.player.play(data.tracks.map(track => ({ ...track, source: track.source || pageSource })), 0, pages), "primary");
+       play.setAttribute("aria-label", "播放当前列表");
+diff --git a/scripts/test-nas-resume-pages.mjs b/scripts/test-nas-resume-pages.mjs
+new file mode 100644
+index 0000000..b72d6be
+--- /dev/null
++++ b/scripts/test-nas-resume-pages.mjs
+@@ -0,0 +1,58 @@
++/** 真实createPlayer整页会话续页、游标恢复与来源代际失效；不借助平台账号。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import vm from 'node:vm';
++import {fileURLToPath} from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++class Node{
++ constructor(){Object.assign(this,{children:[],handlers:{},value:'',src:'',currentTime:0,duration:24,paused:true});this.classList={add(){},remove(){},toggle(){}};}
++ append(...nodes){this.children.push(...nodes);}replaceChildren(...nodes){this.children=nodes;}setAttribute(k,v){this[k]=v;}removeAttribute(k){if(k==='src')this.src='';else delete this[k];}
++ addEventListener(k,fn,options){(this.handlers[k]||=[]).push({fn,once:options?.once});}removeEventListener(k,fn){this.handlers[k]=(this.handlers[k]||[]).filter(n=>n.fn!==fn);}async fire(k,event={}){for(const n of [...this.handlers[k]||[]]){if(n.once)this.removeEventListener(k,n.fn);await n.fn(event);}}
++ pause(){if(!this.paused){this.paused=true;void this.fire('pause');}}load(){this.currentTime=0;}async play(){this.paused=false;await this.fire('playing');}
++}
++const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
++const dom=new Map(),$=key=>{if(!dom.has(key))dom.set(key,new Node());return dom.get(key);};
++const flat=node=>[node,...node.children.flatMap(flat)];
++let state={settings:{},queue:[],index:-1,position:0},deferred,saveGate,requests=[],saved=[],notices=[],sourceReply,rejectCursorSave=false;
++const api={requestApi:async(route,input)=>{requests.push({route,input});if(deferred){const result=deferred;deferred=undefined;return result;}return{url:'./media/owned-'+input.id};},sourceApi:async(source,method,args)=>{requests.push({source,method,args});if(sourceReply&&method==='search')return sourceReply(source,method,args);return {tracks:[track("resumed")],more:false};},stateApi:async input=>{saved.push(input);if(rejectCursorSave&&input.continuation){rejectCursorSave=false;const e=Error('source revision retired');e.details={code:'catalog_context_changed'};throw e;}if(saveGate){const gate=saveGate;saveGate=null;await gate;}if(input.operation==='session')state={...state,queue:input.queue,index:input.index,position:input.position,order:input.order,continuation:input.continuation,settings:{...state.settings,...input.settings}};state=structuredClone(state);return structuredClone(state);},events:new EventTarget(),el:()=>new Node(),button:(label,fn)=>{const n=new Node();n.textContent=label;n.addEventListener('click',fn);return n;},toast:text=>notices.push(text),artists:t=>t.artists?.map(a=>a.name).join(', ')||'',formatTime:s=>String(s),image:()=>new Node(),navigate(){}};
++const context=vm.createContext({console,URL,Date,Math,Number,Promise,Event,setTimeout,clearTimeout,CustomEvent:class extends Event{constructor(k,o){super(k);this.detail=o.detail;}},document:{querySelector:$,baseURI:'https://fixture.test/apps/shanhai/',activeElement:null},navigator:{mediaSession:{setActionHandler(){}}},MediaMetadata:class{}});
++const modules=new Map();
++async function load(name){if(modules.has(name))return modules.get(name);const mod=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web',name),'utf8'),{context});modules.set(name,mod);await mod.link(spec=>{if(spec==='./api.mjs'){if(!modules.has('api'))modules.set('api',new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}));return modules.get('api');}return load(spec.slice(2));});return mod;}
++const mod=await load('player.mjs');await mod.evaluate();const ctx={state,boot:{sources:[{info:{id:'owned',playback:'stream'},context:'a'.repeat(64),enabled:true,can:['search']}]}};
++const track=id=>({id,source:'owned',name:id,duration:24000});let player=mod.namespace.createPlayer(ctx);
++const remove=(at)=>{const row=$('#queue-list').children[at];return flat(row).find(n=>n.textContent==='×'||String(n['aria-label']||'').startsWith('移除队列'))?.fire('click');};
++try{
++ player.dispose();dom.clear();ctx.state={settings:{},queue:['a','b','c'].map(track),index:0,position:7,continuation:{source:'owned',context:'a'.repeat(64),method:'search',query:'original',kind:'tracks',offset:990}};
++ player=mod.namespace.createPlayer(ctx);await player.restore();await $('#audio').fire('loadedmetadata');await $('#next').fire('click');await wait();await wait();
++ if(process.argv.includes('--probe'))console.log('RESTORED_QUEUE_LENGTH='+ctx.queue.length);
++ else{
++  assert.equal(ctx.queue.length,4);assert.equal(requests.find(r=>r.method==='search').args.offset,990);assert.equal(state.continuation,null);
++  const catalog=await load('catalog-pages.mjs');await catalog.evaluate();const {createTrackPageFeed,restoreTrackPageFeed}=catalog.namespace;
++  const descriptor={source:'owned',context:'a'.repeat(64),method:'search',query:'fixed',kind:'tracks',offset:707};
++  const invalid=[{...descriptor,method:'setSetting'},{...descriptor,context:'not-a-revision'},{...descriptor,offset:-1},{...descriptor,offset:10000001},{...descriptor,offset:1.5},{...descriptor,query:null},{...descriptor,id:7},{...descriptor,kind:7}];
++  for(const bad of invalid)assert.equal(restoreTrackPageFeed(bad,[],api.sourceApi),null);
++  const params={query:'fixed',kind:'tracks',cookie:'must-not-persist',url:'must-not-persist'};
++  const factory=()=>createTrackPageFeed({source:'owned',context:descriptor.context,method:'search',params,initial:{tracks:['a','b','c'].map(track),more:true,nextOffset:707},load:api.sourceApi});
++  let tries=0;sourceReply=async(_,__,args)=>{
++   if(args.offset===707)return {tracks:[track('a'),track('c'),track('d')],more:true,nextOffset:1400};
++   tries++;if(tries===1)throw Error('owned transient page failure');return{tracks:[track('d'),track('e')],more:false};
++  };
++  await player.play(['a','b','c'].map(track),0,factory);await $('#audio').fire('loadedmetadata');await player.seekTo(6.25);await player.save();const beforeLoad=requests.filter(r=>r.method==='search').length;
++  assert.equal(state.continuation.offset,707);assert.ok(!JSON.stringify(state.continuation).includes('cookie'));assert.ok(!JSON.stringify(state.continuation).includes('url'));
++  params.query='edited-after-play';player.dispose();dom.clear();ctx.state=state;player=mod.namespace.createPlayer(ctx);await player.restore();await $('#audio').fire('loadedmetadata');
++  assert.equal($('#audio').paused,true);assert.equal($('#audio').currentTime,6.25);assert.equal(requests.filter(r=>r.method==='search').length,beforeLoad,'restore keeps future cursor lazy when enough loaded entries remain');
++  await $('#next').fire('click');await wait();await wait();assert.equal(ctx.queue.length,4);assert.equal(ctx.queue.at(-1).id,'d');assert.equal(state.continuation.offset,1400);assert.equal(requests.filter(r=>r.method==='search').at(-1).args.query,'fixed');
++  player.dispose();dom.clear();ctx.state=state;player=mod.namespace.createPlayer(ctx);await player.restore();await $('#audio').fire('loadedmetadata');await $('#next').fire('click');await wait();await wait();
++  if(process.env.NAS_RESUME_DEBUG)console.error(JSON.stringify({continuation:state.continuation,queue:ctx.queue.map(t=>t.id),index:ctx.index,requests:requests.filter(r=>r.method==='search'),saved:saved.slice(-7).map(s=>({index:s.index,continuation:s.continuation,queue:s.queue.map(t=>t.id)})),notices}));
++  assert.equal(state.continuation.offset,1400,'failed cursor is retained for an explicit retry');const retry=flat($('#queue-page')).find(n=>n.textContent==='重试');assert.ok(retry);await retry.fire('click');assert.equal(ctx.queue.length,5);assert.equal(state.continuation,null);assert.equal(new Set(ctx.queue.map(t=>t.id)).size,5);
++  let release;params.query='fixed';sourceReply=()=>new Promise(resolve=>release=resolve);await player.play(['a','b','c'].map(track),0,factory);await $('#next').fire('click');await wait();const beforeStale=ctx.queue.length;
++  ctx.boot.sources[0].context='b'.repeat(64);player.refreshSources();release({tracks:[track('stale-account')],more:false});await wait();await wait();
++  assert.equal(ctx.queue.length,beforeStale,'refresh after account/plugin change must discard actual pending old page');assert.equal($('#queue-page').children.length,0);ctx.boot.sources[0].context=descriptor.context;
++  sourceReply=async()=>{const e=Error('catalog retired');e.details={code:'catalog_context_changed'};throw e;};await player.play(['a','b','c'].map(track),0,factory);await $('#next').fire('click');await wait();await wait();
++  assert.equal(ctx.queue.length,3);assert.equal(state.continuation,null);assert.equal($('#queue-page').children.length,0,'a retired source must not leave a disabled loading/retry control');
++  rejectCursorSave=true;await player.play(['a','b','c'].map(track),0,factory);await wait();assert.equal(state.continuation,null,'session conflict clears only the obsolete cursor, retaining loaded queue');assert.equal(ctx.queue.length,3);
++  const beforeRetired=requests.filter(r=>r.method==='search').length;player.dispose();dom.clear();ctx.state={settings:{},queue:['a','b','c'].map(track),index:0,position:2,continuation:descriptor};ctx.boot.sources[0].enabled=false;player=mod.namespace.createPlayer(ctx);await player.restore();await $('#next').fire('click');await wait();assert.equal(requests.filter(r=>r.method==='search').length,beforeRetired);assert.equal(ctx.queue.length,3);
++  console.log('PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist');
++ }
++}finally{player.dispose();}
+diff --git a/scripts/test-nas-shell.mjs b/scripts/test-nas-shell.mjs
+index 2cedbb4..2e16db7 100644
+--- a/scripts/test-nas-shell.mjs
++++ b/scripts/test-nas-shell.mjs
+@@ -2,7 +2,7 @@
+ import assert from 'node:assert/strict';
+ import { createHistory } from '../internal/nas/web/history.mjs';
+ import { createSuggestions } from '../internal/nas/web/suggestions.mjs';
+-import { sourceNavigation, sourceDefaultRoute } from '../internal/nas/web/navigation.mjs';
++import { sourceNavigation, sourceDefaultRoute, availableRoute } from '../internal/nas/web/navigation.mjs';
+ const a={view:'discover',source:'local'}, b={method:'search',source:'fixture',query:'first'}, c={view:'settings',source:'fixture'};
+ const history=createHistory(a);
+ assert.equal(history.canBack,false);history.open(b);history.open({...b});assert.deepEqual(history.back(),a);assert.equal(history.canBack,false);
+@@ -23,3 +23,9 @@ assert.equal(sourceDefaultRoute({can:['browse'],info:{navigation:[{page:'songs',
+ const nav=sourceNavigation({can:['home','browse','playlists'],info:{navigation:[{builtin:'home',title:'精选'},{page:'p'},{page:'p'}]}});
+ assert.equal(nav.filter(item=>item.key==='page:p').length,1);assert.equal(nav.filter(item=>item.route.view==='plugins'||item.route.view==='settings').length,0);
+ console.log('PASS capability routes are deduplicated; source-independent tools do not pollute source navigation');
++const sources=[{info:{id:'local'},enabled:true,can:['home']},{info:{id:'retired'},enabled:false,can:['search']}];
++assert.deepEqual(availableRoute({view:'plugins',source:'retired'},sources),{view:'plugins',source:'local'});
++assert.deepEqual(availableRoute({view:'settings',source:'retired',plugin:'retired'},sources),{view:'settings',source:'local',plugin:'retired'});
++assert.deepEqual(availableRoute({method:'search',source:'retired',query:'private-old-query'},sources),{view:'discover',source:'local'});
++assert.deepEqual(availableRoute({view:'now',source:'retired'},sources),{view:'now',source:'local'});
++console.log('PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query');
+diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
+index f04e0eb..506dddf 100644
+--- a/scripts/verify-nas-cenc.py
++++ b/scripts/verify-nas-cenc.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Extend the original four roles with CENC, --song-menu, --queue or --play-order; native binary patches.
++"""Extend the original four roles with CENC, --song-menu, --queue, --play-order or --resume-pages; native binary patches.
+ 
+ Every rollback is executed on a disposable source copy. Installed accounts,
+ production and the live NAS instance are never read or written by this script.
+@@ -29,6 +29,7 @@ INPUTS = ["internal/music/music.go", "internal/nas/backups.go", "internal/nas/me
+           "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
+           "scripts/verify-nas-cenc.py"]
+ INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
++RESUME = "--resume-pages" in sys.argv
+ ORDER = "--play-order" in sys.argv
+ QUEUE = "--queue" in sys.argv
+ MENU = "--song-menu" in sys.argv
+@@ -55,9 +56,17 @@ if ORDER:
+               "internal/nas/web/remote.mjs", "internal/nas/state.go", "internal/nas/api.go", "internal/nas/backups.go",
+               "internal/nas/play_order_test.go", "internal/nas/queue_browser_test.go",
+               "scripts/test-nas-play-order.mjs", "scripts/verify-nas-cenc.py"]
+-BEFORE = "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
+-AFTER = "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
+-PATCH_NAME = "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if RESUME:
++    BASE = "1953d27f50857b9b094e81faebf0e49a32d0bc5a"
++    REV = OUT / "revisions/resume-pages-0.1.13"
++    INPUTS = ["internal/nas/web/player.mjs", "internal/nas/web/play-order.mjs", "internal/nas/web/catalog-pages.mjs",
++              "internal/nas/web/views.mjs", "internal/nas/web/main.mjs", "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs",
++              "internal/nas/state.go", "internal/nas/api.go", "internal/nas/source.go", "internal/nas/catalog.go", "internal/nas/catalog_test.go",
++              "internal/nas/plugins.go", "internal/nas/signin.go", "internal/nas/nodes.go", "internal/nas/backups.go", "internal/nas/queue_browser_test.go",
++              "scripts/test-nas-resume-pages.mjs", "scripts/test-nas-shell.mjs", "internal/nas/web/api.mjs", "internal/nas/web/navigation.mjs", "scripts/verify-nas-cenc.py"]
++BEFORE = "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
+ sha = lambda b: hashlib.sha256(b).hexdigest()
+ 
+ 
+@@ -82,7 +91,9 @@ def git_bytes(ref, name):
+ 
+ 
+ def command(args, label, cwd=ROOT, env=None):
+-    if ORDER:
++    if RESUME:
++        label = label.replace("CENC", "QUEUE_RESUME")
++    elif ORDER:
+         label = label.replace("CENC", "PLAY_ORDER")
+     elif QUEUE:
+         label = label.replace("CENC", "QUEUE")
+@@ -182,7 +193,9 @@ CENC_PAYLOAD
+  exit 0
+ fi
+ '''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
+-if ORDER:
++if RESUME:
++    mode = mode.replace("--cenc-previous", "--resume-pages-previous").replace("pristine 0.1.11", "pristine 0.1.13 fixed-order baseline").replace("shanhai-cenc-rollback", "shanhai-resume-pages-rollback")
++elif ORDER:
+     mode = mode.replace("--cenc-previous", "--play-order-previous").replace("pristine 0.1.11", "pristine 0.1.13 queue baseline").replace("shanhai-cenc-rollback", "shanhai-play-order-rollback")
+ elif QUEUE:
+     mode = mode.replace("--cenc-previous", "--queue-previous").replace("pristine 0.1.11", "pristine 0.1.13 menu baseline").replace("shanhai-cenc-rollback", "shanhai-queue-rollback")
+@@ -198,6 +211,9 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
+     write_files(copy, old)
+     overlay = copy / "overlay.json"
+     def probe(label):
++        if RESUME:
++            return command(["node", ROOT / "scripts/test-nas-resume-pages.mjs", "--probe"], label,
++                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
+         if ORDER:
+             return command(["node", ROOT / "scripts/test-nas-play-order.mjs", "--probe"], label,
+                            env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
+@@ -222,7 +238,7 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
+     assert all((copy / name).read_bytes() == data for name, data in new.items())
+     modified = probe("MODIFIED_CENC")
+     assert AFTER in modified["stdout"]
+-    command([rollback, "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
+     assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
+     restored_probe = probe("ROLLBACK_CENC")
+     assert BEFORE in restored_probe["stdout"]
+@@ -236,8 +252,8 @@ with tempfile.TemporaryDirectory(prefix=".cenc-full-patch-", dir=OUT) as directo
+     command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
+     assert all((copy / name).read_bytes() == data for name, data in payload.items())
+     assert all(not (copy / name).exists() for name in set(original) - set(payload))
+-report = dict(target=str(ROOT), branch="nas", changedSymbol="createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
+-              scope="deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
+               BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
+               restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
+               baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
+@@ -249,4 +265,4 @@ for name in ROLES:
+     entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
+     report["roles"].append(entry)
+     print(json.dumps(entry))
+-(OUT / ("play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

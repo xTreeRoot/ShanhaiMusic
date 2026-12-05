@@ -1,0 +1,112 @@
+{
+  "scope": "current-source real Go installer + JS VM + authored24sWAV in Codex opaque IAB; not frozen native package or real platform account",
+  "beforeReload": {
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航"
+    ],
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.208413
+    }
+  },
+  "firstReload": {
+    "name": "清晨",
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航"
+    ],
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.208413
+    },
+    "pageReads": "1"
+  },
+  "firstContinuation": {
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航",
+      "雨后"
+    ],
+    "name": "海岸线",
+    "audio": {
+      "paused": true,
+      "ready": 4,
+      "time": 0.1956
+    },
+    "pageReads": "2"
+  },
+  "secondReload": {
+    "name": "海岸线",
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航",
+      "雨后"
+    ],
+    "audio": {
+      "paused": true,
+      "ready": 4,
+      "time": 0.1956
+    },
+    "pageReads": "2"
+  },
+  "secondContinuation": {
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航",
+      "雨后",
+      "山间"
+    ],
+    "name": "夜航",
+    "pageReads": "3"
+  },
+  "appendedPlayback": {
+    "name": "雨后",
+    "audio": {
+      "duration": 24,
+      "error": null,
+      "paused": true,
+      "ready": 4,
+      "time": 0.21262
+    },
+    "lyrics": [
+      "歌词-d"
+    ]
+  },
+  "afterDisable": {
+    "managerEnableVisible": true,
+    "queueCount": "3",
+    "continuationControls": 0,
+    "pageReads": "4"
+  },
+  "afterEnable": {
+    "managerDisableVisible": true,
+    "queueCount": "3",
+    "continuationControls": 0,
+    "pageReads": "4"
+  },
+  "console": [],
+  "productionTouched": false,
+  "realAccountDATAWrites": 0,
+  "notes": [
+    "Initial manager route jump retained in browser-first.json; corrected availableRoute and actual same disable/enable UI now stays in manager.",
+    "Re-enable was observed completed before a CUA report-variable declaration error; only read current enabled controls afterward, not replayed.",
+    "Only catalog source/id/query/kind/offset and opaque revision persist; no account identifiers, cookies, headers or original media URL in descriptor."
+  ],
+  "actualJSOffsetTrace": [
+    0,
+    990,
+    1400,
+    0
+  ],
+  "offsetTraceNote": "first0/990/1400 are the two-reload continuation proof; final0 starts a fresh queue for disable/enable manager regression"
+}

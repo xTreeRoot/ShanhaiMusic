@@ -21,16 +21,18 @@ import (
 )
 
 type State struct {
-	Version   int               `json:"version"`
-	Settings  map[string]string `json:"settings"`
-	Queue     []music.Track     `json:"queue"`
-	Order     []int             `json:"order,omitempty"`
-	Index     int               `json:"index"`
-	Position  float64           `json:"position"`
-	Favorites []music.Track     `json:"favorites"`
-	History   []music.Track     `json:"history"`
-	Fusion    fusion.Library    `json:"fusion"`
-	Disabled  map[string]bool   `json:"disabled"`
+	Version        int                `json:"version"`
+	Settings       map[string]string  `json:"settings"`
+	Queue          []music.Track      `json:"queue"`
+	Order          []int              `json:"order,omitempty"`
+	Continuation   *queueContinuation `json:"continuation,omitempty"`
+	SourceContexts map[string]string  `json:"sourceContexts,omitempty"`
+	Index          int                `json:"index"`
+	Position       float64            `json:"position"`
+	Favorites      []music.Track      `json:"favorites"`
+	History        []music.Track      `json:"history"`
+	Fusion         fusion.Library     `json:"fusion"`
+	Disabled       map[string]bool    `json:"disabled"`
 }
 
 type user struct {
@@ -162,6 +164,13 @@ func (s *Server) user(subject string) (*user, error) {
 		p.SetHTTPTransport(u.networkTransport())
 		s.bindPlugin(u, p)
 		u.plugins[p.Info().ID] = p
+	}
+	if err := u.ensureCatalogContexts(); err != nil {
+		for _, p := range u.plugins {
+			p.Close()
+		}
+		u.local.StopScanning()
+		return nil, err
 	}
 	s.users[subject] = u
 	return u, nil

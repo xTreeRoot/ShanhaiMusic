@@ -1,0 +1,45 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-player.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74751) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-player.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74752) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-player.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74753) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-player.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74754) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-player.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74756) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+EXIT_STATUS=0

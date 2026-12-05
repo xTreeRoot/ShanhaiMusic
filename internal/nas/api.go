@@ -49,7 +49,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
 					can = append(can, name)
 				}
 			}
-			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID], "originalName": originalName}
+			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID], "originalName": originalName, "context": state.SourceContexts[info.ID]}
 			if p, ok := src.(*plugin.Plugin); ok {
 				item["discovery"] = map[string]any{"legacyHome": len(src.Info().Discovery) == 0 && src.Can("home"), "sections": discoveryDefinitions(src), "selection": presentDiscovery(u.discoverySelection(src)), "defaults": presentDiscovery(discoveryprefs.Empty().Resolve(info.ID, discoveryDeclarations(src)))}
 				item["permissions"] = p.Permissions()
@@ -123,15 +123,16 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
 }
 
 type stateEdit struct {
-	Operation string            `json:"operation"`
-	Settings  map[string]string `json:"settings,omitempty"`
-	Queue     []music.Track     `json:"queue,omitempty"`
-	Order     []int             `json:"order,omitempty"`
-	Index     int               `json:"index,omitempty"`
-	Position  float64           `json:"position,omitempty"`
-	Track     music.Track       `json:"track,omitempty"`
-	On        bool              `json:"on,omitempty"`
-	Fusion    fusion.Request    `json:"fusion,omitempty"`
+	Operation    string             `json:"operation"`
+	Settings     map[string]string  `json:"settings,omitempty"`
+	Queue        []music.Track      `json:"queue,omitempty"`
+	Order        []int              `json:"order,omitempty"`
+	Continuation *queueContinuation `json:"continuation,omitempty"`
+	Index        int                `json:"index,omitempty"`
+	Position     float64            `json:"position,omitempty"`
+	Track        music.Track        `json:"track,omitempty"`
+	On           bool               `json:"on,omitempty"`
+	Fusion       fusion.Request     `json:"fusion,omitempty"`
 }
 
 func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
@@ -147,6 +148,18 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
 	req.Track = s.restoreTrack(u, req.Track)
 	for i := range req.Queue {
 		req.Queue[i] = s.restoreTrack(u, req.Queue[i])
+	}
+	if req.Operation == "session" && req.Continuation != nil {
+		page := req.Continuation
+		if !page.valid() {
+			problem(w, 400, "invalid queue continuation")
+			return
+		}
+		src, err := s.validateSource(u, page.Source)
+		if err != nil || !src.Can(page.Method) || !u.catalogMatches(page.Source, page.Context) {
+			catalogConflict(w)
+			return
+		}
 	}
 	var resolvedLinks []fusion.Link
 	if req.Operation == "fusion" {
@@ -216,6 +229,9 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
 			if req.Order != nil && !validQueueOrder(req.Order, len(req.Queue)) {
 				return errors.New("invalid play order")
 			}
+			if req.Continuation != nil && !catalogMatches(state, req.Continuation.Source, req.Continuation.Context) {
+				return errCatalogChanged
+			}
 			for key, value := range req.Settings {
 				if key == "shuffle" && (value == "true" || value == "false") || key == "repeat" && (value == "off" || value == "all" || value == "one") {
 					state.Settings[key] = value
@@ -225,6 +241,7 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
 			}
 			state.Queue = req.Queue
 			state.Order = req.Order
+			state.Continuation = req.Continuation
 			state.Index = req.Index
 			state.Position = req.Position
 		case "favorite":
@@ -252,6 +269,10 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
 		return nil
 	})
 	if err != nil {
+		if errors.Is(err, errCatalogChanged) {
+			catalogConflict(w)
+			return
+		}
 		problem(w, 400, err.Error())
 		return
 	}

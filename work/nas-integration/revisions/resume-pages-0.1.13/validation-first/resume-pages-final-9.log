@@ -1,0 +1,25 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-shell.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-shell.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-shell.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-shell.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-shell.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+EXIT_STATUS=0

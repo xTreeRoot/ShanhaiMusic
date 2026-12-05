@@ -178,6 +178,9 @@ func (s *Server) nodeAPI(w http.ResponseWriter, r *http.Request, u *user) {
 				}
 			}
 		} else {
+			if err = u.rotateCatalog(req.Source); err != nil {
+				break
+			}
 			account, choices, e := service.Restore(ctx, req.Source, ticket, migrator, req.Ref)
 			err = e
 			result = map[string]any{"account": account, "choices": choices}

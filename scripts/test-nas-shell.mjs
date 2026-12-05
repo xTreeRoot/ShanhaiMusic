@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHistory } from '../internal/nas/web/history.mjs';
 import { createSuggestions } from '../internal/nas/web/suggestions.mjs';
-import { sourceNavigation, sourceDefaultRoute } from '../internal/nas/web/navigation.mjs';
+import { sourceNavigation, sourceDefaultRoute, availableRoute } from '../internal/nas/web/navigation.mjs';
 const a={view:'discover',source:'local'}, b={method:'search',source:'fixture',query:'first'}, c={view:'settings',source:'fixture'};
 const history=createHistory(a);
 assert.equal(history.canBack,false);history.open(b);history.open({...b});assert.deepEqual(history.back(),a);assert.equal(history.canBack,false);
@@ -23,3 +23,9 @@ assert.equal(sourceDefaultRoute({can:['browse'],info:{navigation:[{page:'songs',
 const nav=sourceNavigation({can:['home','browse','playlists'],info:{navigation:[{builtin:'home',title:'精选'},{page:'p'},{page:'p'}]}});
 assert.equal(nav.filter(item=>item.key==='page:p').length,1);assert.equal(nav.filter(item=>item.route.view==='plugins'||item.route.view==='settings').length,0);
 console.log('PASS capability routes are deduplicated; source-independent tools do not pollute source navigation');
+const sources=[{info:{id:'local'},enabled:true,can:['home']},{info:{id:'retired'},enabled:false,can:['search']}];
+assert.deepEqual(availableRoute({view:'plugins',source:'retired'},sources),{view:'plugins',source:'local'});
+assert.deepEqual(availableRoute({view:'settings',source:'retired',plugin:'retired'},sources),{view:'settings',source:'local',plugin:'retired'});
+assert.deepEqual(availableRoute({method:'search',source:'retired',query:'private-old-query'},sources),{view:'discover',source:'local'});
+assert.deepEqual(availableRoute({view:'now',source:'retired'},sources),{view:'now',source:'local'});
+console.log('PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query');

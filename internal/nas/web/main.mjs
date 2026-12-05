@@ -12,7 +12,7 @@ import {
 import { createHistory } from "./history.mjs";
 import { createSuggestions } from "./suggestions.mjs";
 import { icon } from "./icons.mjs";
-import { sourceNavigation, sourceDefaultRoute } from "./navigation.mjs";
+import { sourceNavigation, sourceDefaultRoute, availableRoute } from "./navigation.mjs";
 import { createPlayer } from "./player.mjs";
 import { createViews } from "./views.mjs";
 import { pluginView, communityView, settingsView } from "./plugins.mjs";
@@ -88,6 +88,7 @@ const refresh = async () => {
   const boot = await requestApi("bootstrap");
   ctx.boot = boot;
   ctx.state = boot.state;
+  ctx.player?.refreshSources();
   const source = document.querySelector("#source");
   source.replaceChildren();
   for (const item of boot.sources) {
@@ -109,11 +110,10 @@ const refresh = async () => {
 };
 const render = async (route = ctx.route, push = true) => {
   const epoch = ++ctx.epoch;
-  route = { ...route, source: route.source || ctx.source };
+  route = availableRoute({ ...route, source: route.source || ctx.source }, ctx.boot.sources);
   if (push) ctx.history.open(route);
   const sourceChanged = route.source !== ctx.source;
-  ctx.source = ctx.boot.sources.some(item => item.enabled && item.info.id === route.source) ? route.source : "local";
-  if (ctx.source !== route.source) route = { ...sourceDefaultRoute(sourceInfo()), source: ctx.source };
+  ctx.source = route.source;
   ctx.route = route;
   if (route.method === "search") ctx.searches.set(ctx.source, route);
   if (route.method === "search" || sourceChanged) document.querySelector("#query").value = route.query || "";

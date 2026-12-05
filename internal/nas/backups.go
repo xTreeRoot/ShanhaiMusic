@@ -506,6 +506,14 @@ func (s *Server) restoreBackup(ctx context.Context, u *user, b *backupStage) err
 	if _, e := readBackupState(filepath.Join(b.unpacked, "native/web/state.json")); e != nil && !errors.Is(e, os.ErrNotExist) {
 		return e
 	}
+	// Continuations belong to this account/code revision, not to portable backups.
+	for source := range state.SourceContexts {
+		invalidateCatalog(&state, source)
+	}
+	for _, p := range b.manifest.Plugins {
+		invalidateCatalog(&state, p.ID)
+	}
+	state.Continuation = nil
 	if err = atomicJSON(filepath.Join(candidate, "state.json"), state); err != nil {
 		return err
 	}

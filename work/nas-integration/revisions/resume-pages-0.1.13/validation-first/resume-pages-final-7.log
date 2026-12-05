@@ -1,0 +1,25 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-song-menu.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:74762) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-song-menu.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:74763) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-song-menu.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:74764) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-song-menu.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:74765) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-song-menu.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:74766) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0

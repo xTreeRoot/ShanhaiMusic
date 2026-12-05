@@ -1,0 +1,123 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "changedSymbol": "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation",
+  "scope": "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state",
+  "BASELINE": {
+    "command": [
+      "node",
+      "/Users/xugenyin/file/MB/scripts/test-nas-resume-pages.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "RESTORED_QUEUE_LENGTH=3\n",
+    "stderr": "(node:75749) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "MODIFIED": {
+    "command": [
+      "node",
+      "/Users/xugenyin/file/MB/scripts/test-nas-resume-pages.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "RESTORED_QUEUE_LENGTH=4\n",
+    "stderr": "(node:75757) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "ROLLBACK": {
+    "command": [
+      "node",
+      "/Users/xugenyin/file/MB/scripts/test-nas-resume-pages.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "RESTORED_QUEUE_LENGTH=3\n",
+    "stderr": "(node:75957) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "REAPPLIED": {
+    "command": [
+      "node",
+      "/Users/xugenyin/file/MB/scripts/test-nas-resume-pages.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "RESTORED_QUEUE_LENGTH=4\n",
+    "stderr": "(node:75959) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "restoredHashesEqualBaseline": true,
+  "binaryFixtureReconstructed": true,
+  "baselineSHA256": {
+    "internal/nas/web/player.mjs": "f3ee48a079e30c70223adcb1f4458892a385c69d51831e1b29d81d50b5fb7b0f",
+    "internal/nas/web/play-order.mjs": "0cff5521d9be1ed369ec1d78177577eedcbcdfa94df41e35876bd9d32535249b",
+    "internal/nas/web/catalog-pages.mjs": "89be51d754ed4447fc347ca67328a2f4dce8f9d1efeccb53ed4f29e2b863f81c",
+    "internal/nas/web/views.mjs": "893db1be5c0e0aae42411fa535228e1bd943850f234a411008e8baf5236bd1fa",
+    "internal/nas/web/main.mjs": "8388189f7013cad760c25fcf029f91296be8cdd933c763289e72f453e61f12c8",
+    "internal/nas/web/media-engine.mjs": "aec1faf20bfdc963414286f6ac0591135e5bf683336f88e236245a1ce367dee8",
+    "internal/nas/web/remote.mjs": "5ba0be73227d4948dfbfa463fa34e4adceed913cc09c5df6caab05518e0985de",
+    "internal/nas/state.go": "16e798c66caa2af9bbb1dc64b2b10a3601ef8e5aaf18b5a1c7bade902d59bd1e",
+    "internal/nas/api.go": "e4316570f88bebb4fc64f80e9efd64bae3ee9b5f4f880bd476617240eab1022e",
+    "internal/nas/source.go": "ed4dfcab9baece20a40de8ba63b5858fd1138891f5ae90a1b545b72694166cb0",
+    "internal/nas/catalog.go": null,
+    "internal/nas/catalog_test.go": null,
+    "internal/nas/plugins.go": "87f144742055e8f1a02a66448b199a7b93d5c4c31ab6e30dfcda086a0464f243",
+    "internal/nas/signin.go": "2f3d3ea636a2b97bf9def57b62373faea4cf3f39b3108fa0c9636bcb5349d316",
+    "internal/nas/nodes.go": "ea92896df8483be9a7e30f3190f5e066bd83f0610eb06db087cc61537afe1ba1",
+    "internal/nas/backups.go": "20ec75b202a2c2b46e49dc421a4f5d88fc50fd45d8e9664787da403c5a69d92c",
+    "internal/nas/queue_browser_test.go": "6ea0340e56e08f874894b07c98cfc7eeb005d03804c1b3634b5df07a206f532c",
+    "scripts/test-nas-resume-pages.mjs": null,
+    "scripts/test-nas-shell.mjs": "36d7b39211badea9e3947f4217c86e4985eae85f90327aa35e51b5c24b762c08",
+    "internal/nas/web/api.mjs": "dbb6192f367c9563668153a2ce8f964799c5db3ee034ab72f010160a2741fba7",
+    "internal/nas/web/navigation.mjs": "120ba7a22ab5f1313ca883f06f40af7eb5d2f49c885a55c419be09d8bfc13fb1",
+    "scripts/verify-nas-cenc.py": "ae97f9a3057e7b48f3505f224b104db0b3faac9a3d352bf8841bd971096242e7"
+  },
+  "modifiedSHA256": {
+    "internal/nas/web/player.mjs": "0626b29d1290686a0a824664173b7a73b1657bcfd60a8e208b5c8427298b006b",
+    "internal/nas/web/play-order.mjs": "0cff5521d9be1ed369ec1d78177577eedcbcdfa94df41e35876bd9d32535249b",
+    "internal/nas/web/catalog-pages.mjs": "6276990cce048e0e5986139fe85abe6a6106fa5d1d6743925460255bbc5889aa",
+    "internal/nas/web/views.mjs": "d43030fc29b5c0af742e8115d4d40fc56cad36bb3b2ae740e187ae43aba83e45",
+    "internal/nas/web/main.mjs": "77409377e220129f5980ba2953b4005e50a23445632fc49b6cb2703cf50b2798",
+    "internal/nas/web/media-engine.mjs": "aec1faf20bfdc963414286f6ac0591135e5bf683336f88e236245a1ce367dee8",
+    "internal/nas/web/remote.mjs": "5ba0be73227d4948dfbfa463fa34e4adceed913cc09c5df6caab05518e0985de",
+    "internal/nas/state.go": "98cd1023417c7e65b284db74339d4b03b3424abed198177e25f66f1cbd6dbd47",
+    "internal/nas/api.go": "f50b6d021f071c3c5cfacf31244205cc0f254cd1aa696f89925a00188ea837ad",
+    "internal/nas/source.go": "047f92ea32dff11b3c7cdd19ad291260a41774a839c3887898d01dc5f512d26f",
+    "internal/nas/catalog.go": "5d171422aa75a5a6fc78e4f393b30dfc08009090469554a570aaaf850a82cea7",
+    "internal/nas/catalog_test.go": "3e3244858953379a827ff8f74f5ee3f398c1abf4124c805d711473fec36a551a",
+    "internal/nas/plugins.go": "e31dcfa3eb150dfc4b355344beb54f25f80d2f876206980d987b6038f5b9368e",
+    "internal/nas/signin.go": "3d3bfb321b1b48d636dd82212b6568c2385a1ca4db40b40447ba9422d288b442",
+    "internal/nas/nodes.go": "dfc7033481ddf959046b1b8693e54c1bf0504e691a4258cfe04d8cd026df8a86",
+    "internal/nas/backups.go": "aa2033dcfed5fb5b66fb841677b666b4cac1a78cc7fc71af06c99e320ee02590",
+    "internal/nas/queue_browser_test.go": "dd781d8d00aba49ea1e8db6a670a8c433e4fd5bd0cf1ffd88405b8dd0211ce14",
+    "scripts/test-nas-resume-pages.mjs": "6fc345a2684608cacb39f1f6fe3f3ca61734f48ed3cc6ad661c998dc489a5422",
+    "scripts/test-nas-shell.mjs": "dc46a78ace2691a1965998f19d97c984cb539f326387b8dbff956636d42647f1",
+    "internal/nas/web/api.mjs": "a0f82f7cb2c9038a7177b147fd88d29bc6280d4101748f79d7e34d455209ca08",
+    "internal/nas/web/navigation.mjs": "d334b4cc6afa5a13ced06d129ee0e075f6b3e9c2a93fe94f54119ee048bfaeb5",
+    "scripts/verify-nas-cenc.py": "cf8d42987ee58f6ffb1a67eb9e5e32e0312b09032cedef0771733079c970e240"
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 1511591,
+      "sha256": "2dd265084f737d3b6247c789a38fb1a4a83a8423fe0d2ad499a3684e028b5419"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 2538448,
+      "sha256": "458706466aefa568c1e2a7d434f2a3b3237aa2a5439fd5f1ef59a642724776c1"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 991110,
+      "sha256": "0ed46978c52250ff6fe178b402b694836b41031ae42e1d06004862611e039590"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 1696381,
+      "sha256": "6a9eee5cf251e5554da138a0b68016c618e8cbe05df618709721126d2a2c9ab1"
+    }
+  ],
+  "reopenedCurrentSourceCount": 180
+}

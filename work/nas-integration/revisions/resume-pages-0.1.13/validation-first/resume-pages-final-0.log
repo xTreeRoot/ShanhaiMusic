@@ -1,0 +1,25 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-resume-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74723) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-resume-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74724) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-resume-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74725) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-resume-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74726) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-resume-pages.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74727) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+EXIT_STATUS=0

@@ -1,0 +1,25 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-clipboard.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:74767) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-clipboard.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:74768) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-clipboard.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:74770) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-clipboard.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:74771) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-clipboard.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:74772) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0

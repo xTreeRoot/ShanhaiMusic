@@ -11,6 +11,7 @@ import (
 type sourceCall struct {
 	Source   string                       `json:"source"`
 	Method   string                       `json:"method"`
+	Context  string                       `json:"context,omitempty"`
 	ID       string                       `json:"id,omitempty"`
 	Query    string                       `json:"query,omitempty"`
 	Kind     music.SearchKind             `json:"kind,omitempty"`
@@ -37,12 +38,34 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 		problem(w, 400, "invalid source request")
 		return
 	}
+	if req.Context != "" {
+		switch req.Method {
+		case "search", "liked", "playlist", "artist", "show":
+		default:
+			problem(w, 400, "source context is only valid for catalog reads")
+			return
+		}
+	}
 	u.mu.RLock()
 	defer u.mu.RUnlock()
 	src, err := s.validateSource(u, req.Source)
 	if err != nil {
+		if req.Context != "" {
+			catalogConflict(w)
+			return
+		}
 		problem(w, 404, err.Error())
 		return
+	}
+	if req.Context != "" && !u.catalogMatches(req.Source, req.Context) {
+		catalogConflict(w)
+		return
+	}
+	if req.Method == "signOut" || req.Method == "setSetting" {
+		if err := u.rotateCatalog(req.Source); err != nil {
+			s.sourceError(w, err)
+			return
+		}
 	}
 	var out any
 	// Stream URLs and credentials deliberately have no generic RPC route.
@@ -187,6 +210,10 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 		err = src.RemoteUse(req.ID)
 	default:
 		err = music.ErrUnsupported
+	}
+	if req.Context != "" && !u.catalogMatches(req.Source, req.Context) {
+		catalogConflict(w)
+		return
 	}
 	if err != nil {
 		s.sourceError(w, err)

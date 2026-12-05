@@ -1,0 +1,101 @@
+{
+  "scope": "real opaque IAB current source, owned JS/WAV",
+  "beforeReload": {
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航"
+    ],
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.191964
+    },
+    "pageReads": "1"
+  },
+  "firstReload": {
+    "name": "清晨",
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航"
+    ],
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.191964
+    },
+    "pageReads": "1"
+  },
+  "firstContinuation": {
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航",
+      "雨后"
+    ],
+    "name": "海岸线",
+    "audio": {
+      "paused": true,
+      "ready": 4,
+      "time": 0.19409
+    },
+    "pageReads": "2"
+  },
+  "secondReload": {
+    "name": "海岸线",
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航",
+      "雨后"
+    ],
+    "audio": {
+      "paused": true,
+      "ready": 4,
+      "time": 0.19409
+    },
+    "pageReads": "2"
+  },
+  "secondContinuation": {
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航",
+      "雨后",
+      "山间"
+    ],
+    "name": "夜航",
+    "pageReads": "3"
+  },
+  "appendedPlayback": {
+    "name": "雨后",
+    "audio": {
+      "duration": 24,
+      "error": null,
+      "paused": true,
+      "ready": 4,
+      "time": 0.188622
+    },
+    "lyrics": [
+      "歌词-d"
+    ]
+  },
+  "afterDisable": {
+    "queue": [
+      "清晨",
+      "海岸线",
+      "夜航"
+    ],
+    "continuationControls": 0,
+    "sourcePages": "4"
+  },
+  "uiFailure": {
+    "action": "re-enable from plugin manager",
+    "error": "No enable button: disabling current source changed the app-level plugins route to local default view",
+    "observedLocalHeading": 1
+  },
+  "noProductionOrRealDATA": true
+}

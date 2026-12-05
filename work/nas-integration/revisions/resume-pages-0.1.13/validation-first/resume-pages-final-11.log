@@ -1,0 +1,35 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-discovery.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74783) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-discovery.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74784) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-discovery.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74785) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-discovery.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74786) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-discovery.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74787) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+EXIT_STATUS=0

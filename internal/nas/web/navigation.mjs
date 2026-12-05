@@ -32,3 +32,11 @@ export const sourceDefaultRoute = (source) => {
   const entries=sourceNavigation(source);
   return entries.find((item)=>item.key.startsWith("page:"))?.route || entries.find((item)=>item.key!=="library")?.route || { view: "library" };
 };
+
+/** 来源失效时仅退出它的目录；插件管理等应用页面不应跟着被踢回首页。 */
+export const availableRoute = (route, sources) => {
+  if (sources.some(item => item.enabled !== false && item.info.id === route.source)) return {...route};
+  const independent = ["plugins", "community", "settings", "library", "now"].includes(route.view) || route.method === "fusion";
+  const fallback = sources.find(item => item.info.id === "local");
+  return {...(independent ? route : sourceDefaultRoute(fallback)), source: "local"};
+};

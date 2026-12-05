@@ -28,7 +28,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	s := testServer(t, "")
 	script := `const tracks=[{id:'a',name:'清晨',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'b',name:'海岸线',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'c',name:'夜航',duration:24000}];
  export function home(){return {sections:[]}};
- export function search({offset=0}){const seen=host.storage.get('offsets')||[];seen.push(offset);host.storage.set('offsets',seen);if(offset===0)return{tracks:tracks.slice(0,1),more:true,nextOffset:707};if(offset===707)return{tracks,more:false};throw Error('unexpected cursor')};
+ export function search({offset=0,query}){const seen=host.storage.get('offsets')||[];seen.push(offset);host.storage.set('offsets',seen);if(query==='resume'){if(offset===0)return{tracks,more:true,nextOffset:990};if(offset===990)return{tracks:[tracks[2],{id:'d',name:'雨后',duration:24000}],more:true,nextOffset:1400};if(offset===1400)return{tracks:[{id:'d',name:'雨后',duration:24000},{id:'e',name:'山间',duration:24000}],more:false};throw Error('unexpected resume cursor')};if(offset===0)return{tracks:tracks.slice(0,1),more:true,nextOffset:707};if(offset===707)return{tracks,more:false};throw Error('unexpected cursor')};
  export async function stream({id}){if(id==='c')await new Promise(resolve=>setTimeout(resolve,1600));return{url:'file://'+host.dir+'/owned.wav',type:'wav'}};
  export function lyrics({id}){return{lines:[{start:0,text:'歌词-'+id}]}};
  export function artist(){return{artist:{id:'author',name:'自有测试'},tracks}};`
@@ -52,15 +52,15 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	}
 	pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
 	unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
-	var completed atomic.Int32
+	var completed, pages atomic.Int32
 	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/probe/status" {
-			reply(w, map[string]any{"completed": completed.Load()})
+			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load()})
 			return
 		}
 		if r.URL.Path == "/" {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = io.WriteString(w, `<!doctype html><title>山海队列验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/apps/shanhai/" style="width:100%;height:90vh;border:0"></iframe><output id="completed" data-count="0"></output><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const o=document.querySelector('#completed');o.dataset.count=String(s.completed);o.textContent=String(s.completed)}),100)</script>`)
+			_, _ = io.WriteString(w, `<!doctype html><title>山海队列验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/apps/shanhai/" style="width:100%;height:90vh;border:0"></iframe><output id="completed" data-count="0"></output><output id="source-pages" data-count="0"></output><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const o=document.querySelector('#completed');o.dataset.count=String(s.completed);o.textContent=String(s.completed);const p=document.querySelector('#source-pages');p.dataset.count=String(s.pages);p.textContent=String(s.pages)}),100)</script>`)
 			return
 		}
 		origin := r.Header.Get("Origin")
@@ -81,6 +81,14 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		r.Header.Del("Sec-Fetch-Site")
 		r.Header.Set("X-NAS-App-Token", testToken)
 		r.Header.Set("X-NAS-User", "queue-browser")
+		catalogRead := false
+		if r.URL.Path == "/apps/shanhai/api/source" {
+			body, _ := io.ReadAll(r.Body)
+			r.Body = io.NopCloser(bytes.NewReader(body))
+			var input sourceCall
+			_ = json.Unmarshal(body, &input)
+			catalogRead = input.Method == "search"
+		}
 		recorder := httptest.NewRecorder()
 		s.ServeHTTP(recorder, r)
 		for name, values := range recorder.Header() {
@@ -95,9 +103,12 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		if r.URL.Path == "/apps/shanhai/api/play" {
 			completed.Add(1)
 		}
+		if catalogRead && recorder.Code == 200 {
+			pages.Add(1)
+		}
 	}))
 	defer local.Close()
-	b, _ := json.MarshalIndent(map[string]any{"url": local.URL + "/", "pid": os.Getpid(), "syntheticOnly": true, "stopFile": filepath.Join(directory, "stop")}, "", "  ")
+	b, _ := json.MarshalIndent(map[string]any{"url": local.URL + "/", "pid": os.Getpid(), "syntheticOnly": true, "dataRoot": s.cfg.DataDir, "stopFile": filepath.Join(directory, "stop")}, "", "  ")
 	if err := os.WriteFile(filepath.Join(directory, "server.json"), b, 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +127,17 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 				for _, track := range state.Queue {
 					ids = append(ids, track.ID)
 				}
-				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position}, "", "  ")
+				var dataBytes int64
+				_ = filepath.Walk(s.cfg.DataDir, func(_ string, info os.FileInfo, err error) error {
+					if err == nil && info.Mode().IsRegular() {
+						dataBytes += info.Size()
+					}
+					return err
+				})
+				offsets, _ := os.ReadFile(filepath.Join(u.dir, "plugin-data", "queue-owned", "storage.json"))
+				var storage map[string]any
+				_ = json.Unmarshal(offsets, &storage)
+				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
 				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
 					t.Fatal(err)
 				}

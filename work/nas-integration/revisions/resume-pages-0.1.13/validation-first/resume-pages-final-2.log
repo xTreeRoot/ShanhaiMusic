@@ -1,0 +1,25 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74733) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74734) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74735) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74736) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-queue.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74737) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+EXIT_STATUS=0

@@ -1,0 +1,65 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-plugins.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74778) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-plugins.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74779) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-plugins.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74780) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-plugins.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74781) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-plugins.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74782) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+EXIT_STATUS=0

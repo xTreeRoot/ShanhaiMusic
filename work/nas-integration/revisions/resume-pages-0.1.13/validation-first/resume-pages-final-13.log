@@ -1,0 +1,49 @@
+ROUND 1/1 COMMAND ["go", "test", "./internal/nas", "-run", "^TestCatalog", "-count=5", "-v"] ENV {"CGO_ENABLED": "0"}
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:121: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.14s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:198: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.27s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:234: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:121: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.08s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:198: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.28s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:234: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:121: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.08s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:198: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.27s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:234: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:121: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.08s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:198: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.28s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:234: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:121: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.08s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:198: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.27s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:234: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+PASS
+ok  	mygo-music/internal/nas	3.891s
+EXIT_STATUS=0

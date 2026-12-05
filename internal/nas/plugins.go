@@ -209,6 +209,10 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 		u.mu.Lock()
 		defer u.mu.Unlock()
 		old := u.plugins[p.Manifest.ID]
+		if err := u.rotateCatalog(p.Manifest.ID); err != nil {
+			s.sourceError(w, err)
+			return
+		}
 		var previous plugin.Permissions
 		previousProcessGranted := false
 		if old != nil {
@@ -274,7 +278,11 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 			problem(w, 404, "plugin not found")
 			return
 		}
-		if err := u.change(func(state *State) error { state.Disabled[req.ID] = !req.Enabled; return nil }); err != nil {
+		if err := u.change(func(state *State) error {
+			state.Disabled[req.ID] = !req.Enabled
+			invalidateCatalog(state, req.ID)
+			return nil
+		}); err != nil {
 			s.sourceError(w, err)
 			return
 		}
@@ -294,6 +302,10 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 		expected := filepath.Join(u.dir, "plugins", req.ID)
 		if p.Dir() != expected {
 			problem(w, 500, "unexpected plugin directory")
+			return
+		}
+		if err := u.rotateCatalog(req.ID); err != nil {
+			s.sourceError(w, err)
 			return
 		}
 		if err := p.Remove(func(name string) error {

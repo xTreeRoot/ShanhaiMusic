@@ -1,0 +1,331 @@
+[
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-0.log",
+    "seconds": 0.297,
+    "sha256": "66fa1330bbf4092d18f277e64ad47432ec239a6e7c6962de8801a56e52d61e7a"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-1.log",
+    "seconds": 0.265,
+    "sha256": "e90777bc541cdd4288176fb96c59c658c3b1a2ba856e6d178f535487798e8193"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-2.log",
+    "seconds": 0.382,
+    "sha256": "45ee626e475f34bbcda942ffa5ca21857e737a95b021ad9cca40b44ce178e923"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-3.log",
+    "seconds": 0.178,
+    "sha256": "445e44594a64e5b391c1bcaf092eeb7185d19f6f9832b1899c9e4e156b5b4ed0"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-4.log",
+    "seconds": 0.195,
+    "sha256": "2cc71ea6777ab0c35b8d25c5bf2917a55a03687e055a60ba0ac555820741fa03"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-5.log",
+    "seconds": 0.29,
+    "sha256": "c21eb19dfe0a3f29ce9213f7b5cde56cbf1161cedae9777c0d96492d799e31fe"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-6.log",
+    "seconds": 0.187,
+    "sha256": "d6971e5576f7cf8d3a5636ad70344d44b110d0ce08b2a0740ace39d24b898c0d"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-7.log",
+    "seconds": 0.187,
+    "sha256": "052c8038fc1cb65c8a51e88d3a3a5c56aa3c38da74cac5f8e47c42d81c671fa9"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-8.log",
+    "seconds": 0.177,
+    "sha256": "3b2fc5a63d09c6107065bc147f189f1f0b74ccd99a786ed1583fb0cf9daf5f53"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-9.log",
+    "seconds": 0.173,
+    "sha256": "21fe3bcdf206be607435c3799e08e24621d1fc1bae16124330cab81a1fa17d9e"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-10.log",
+    "seconds": 0.235,
+    "sha256": "decc77d3704e61f9ac8fffe18a84c3bef13f2b7405cb260041274bce191b2710"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-11.log",
+    "seconds": 0.181,
+    "sha256": "dd5d6eeaf37c1d9df889048e946c45e2c4c308e443af1f4ad62e89c988dc2d27"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-12.log",
+    "seconds": 0.184,
+    "sha256": "69b224e0cab808ac34780689ee8b50292bb4c4049293d25615f00c9156406675"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./internal/nas",
+      "-run",
+      "^TestCatalog",
+      "-count=5",
+      "-v"
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-13.log",
+    "seconds": 4.308,
+    "sha256": "f6747e67635c567676699c3f86e6b7f51391cf3ac4b4d42ae7c2a6cb0aa9eb8f"
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-14.log",
+    "seconds": 0.448,
+    "sha256": "895afec483130d3a53899aef770d5af4395547b0e73dae464cc483a056388a25"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      1
+    ],
+    "exitStatus": 1,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/revisions/resume-pages-0.1.13/validation-first/resume-pages-final-15.log",
+    "seconds": 7.947,
+    "sha256": "2dae23feb42e965d01b88e3da71c1900cf516875b8c7d43615998f9ddacc5ded"
+  }
+]

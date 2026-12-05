@@ -672,12 +672,14 @@ export const createViews = (ctx, target, epoch) => {
       );
       return;
     }
+    const pageContext = info()?.context;
     const data = await call(method, {
       ...Object.fromEntries(
         Object.entries(route).filter(([key]) =>
           ["id", "page", "query", "kind", "offset"].includes(key),
         ),
       ),
+      ...(["search", "liked", "playlist", "artist", "show"].includes(method) && pageContext ? {context: pageContext} : {}),
     });
     if (method === "comments") return comments(route, data);
     if (method === "home" || method === "browse") {
@@ -804,7 +806,7 @@ export const createViews = (ctx, target, epoch) => {
       return;
     }
     const pageSource = activeSource, pageParams = {...route};
-    const pages = () => createTrackPageFeed({source: pageSource, method, params: pageParams, initial: data, load: sourceApi});
+    const pages = () => createTrackPageFeed({source: pageSource, method, context: pageContext, params: pageParams, initial: data, load: sourceApi});
     if (data.tracks?.length) {
       const play = button("播放", () => ctx.player.play(data.tracks.map(track => ({ ...track, source: track.source || pageSource })), 0, pages), "primary");
       play.setAttribute("aria-label", "播放当前列表");

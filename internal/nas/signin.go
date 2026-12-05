@@ -104,6 +104,12 @@ func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, rout
 		problem(w, 409, "sign-in already in progress")
 		return
 	}
+	if err := u.rotateCatalog(id); err != nil {
+		u.promptMu.Unlock()
+		u.mu.RUnlock()
+		s.sourceError(w, err)
+		return
+	}
 	attempt := &signIn{ID: epoch, Status: "pending"}
 	if c, ok := src.(music.SignInCanceler); ok {
 		attempt.cancelSource = c.CancelSignIn
@@ -123,6 +129,9 @@ func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, rout
 	go func() {
 		defer u.mu.RUnlock()
 		account, err := src.SignIn()
+		if rotateErr := u.rotateCatalog(id); rotateErr != nil {
+			err = rotateErr
+		}
 		u.promptMu.Lock()
 		defer u.promptMu.Unlock()
 		if active := u.prompts[id]; active != nil && active.ID == epoch && active.Status == "pending" {

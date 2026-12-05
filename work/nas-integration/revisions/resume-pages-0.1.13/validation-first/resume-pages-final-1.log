@@ -1,0 +1,25 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-play-order.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74728) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-play-order.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74729) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-play-order.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74730) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-play-order.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74731) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-play-order.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+(node:74732) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+EXIT_STATUS=0

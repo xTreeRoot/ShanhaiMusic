@@ -1,0 +1,40 @@
+ROUND 1/5 COMMAND ["node", "scripts/test-nas-remote.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:74788) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 2/5 COMMAND ["node", "scripts/test-nas-remote.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:74789) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 3/5 COMMAND ["node", "scripts/test-nas-remote.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:74790) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 4/5 COMMAND ["node", "scripts/test-nas-remote.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:74791) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
+ROUND 5/5 COMMAND ["node", "scripts/test-nas-remote.mjs"] ENV {"NODE_OPTIONS": "--experimental-vm-modules"}
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:74792) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT_STATUS=0
