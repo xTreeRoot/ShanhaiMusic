@@ -146,5 +146,44 @@
     "stateFilesPreserved": {
       "users/d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35/state.json": "6070e9e6f47d48c00b90aaaf60b9ecfe95682d6d1aeff8b6e848c23ef2e2b44d"
     }
+  },
+  "publication": {
+    "sourceCommit": "21e6852a62a537a28fd72d38562bd6be64c6e5ce",
+    "sourceRemoteCommit": "21e6852a62a537a28fd72d38562bd6be64c6e5ce",
+    "branch": "nas",
+    "remote": "https://github.com/xTreeRoot/ShanhaiMusic.git",
+    "owner": "xTreeRoot",
+    "sourcePushVerified": true,
+    "metadataFollowsInSameBranch": true,
+    "productionDeployed": false
+  },
+  "roleArtifacts": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "sha256": "918b5c87aa7bd2f0659bbda97d24789f1aac63b07f741015bb4aa262ff13a9bd",
+      "bytes": 55966
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "sha256": "d9ccd0077e5d1e38a21ba3be6f65feefa3a2860d5fe1b11bab4dbf656936d569",
+      "bytes": 197163
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "sha256": "baa2beaa434efe7b9ef8bed08f0da3dc21b39417d75e7f5afaed6c01ec0d06a4",
+      "bytes": 46570
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "sha256": "3a930f99c12777aeb71f08895462df1f2c23b1877059649f41ac1835667a5fbc",
+      "bytes": 3756
+    }
+  ],
+  "disk": {
+    "projectEvidenceAndPackagesLogicalBytes": 33923867,
+    "resolvedDebugLogicalBytesRemoved": 154257,
+    "currentFreeBytes": 9763807232,
+    "preserved": "/Users/xugenyin/file/MB/work/nas-integration",
+    "reason": "final delivery, one known rollback and referenced initial lifecycle audit; no global/old user caches removed"
   }
 }

@@ -2,16 +2,18 @@
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
   "version": "0.1.2",
-  "LAST_CONFIRMED_RESULT": "final packages built; complete native/browser/real NAS checks passed; source commit/push pending final wrap-up",
-  "NEXT_EXECUTABLE_ACTION": "complete final lifecycle proof, regenerate and reopen same four roles, commit only owned new files and push nas; then report first usable vertical slice with explicit gaps",
+  "LAST_CONFIRMED_RESULT": "0.1.2 first usable vertical slice accepted: final two package SHAs verified, real NAS and real isolated OpenList/browser/lifecycle passed, source commit 21e6852a62a537a28fd72d38562bd6be64c6e5ce pushed to origin/nas",
+  "NEXT_EXECUTABLE_ACTION": "run a targeted PlaybackRemote mixed-source queue regression against createPlayer/playIndex, then complete remote pause/resume UI before considering the later desktop gaps",
   "INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/FINAL.json",
     "/Users/xugenyin/file/MB/work/nas-integration/STATUS.md",
     "/Users/xugenyin/file/MB/work/nas-integration/CONTRACT.md",
     "/Users/xugenyin/file/MB/work/nas-integration/FEATURES.md",
-    "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt"
+    "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+    "/Users/xugenyin/file/MB/work/nas-integration/PUBLICATION.json",
+    "/Users/xugenyin/file/MB/internal/nas/web/player.mjs"
   ],
-  "ACCEPTANCE_EVENT": "both final package SHAs reverified; source transaction rollback observed; xTreeRoot nas remote equals local source commit; first-slice delivery with honest gaps",
+  "ACCEPTANCE_EVENT": "current0.1.2 slice delivered; next milestone is an observed correct remote queue start index and pause/resume behavior without changing accepted0.1.2 artifacts",
   "ROLE_PATHS": {
     "MODIFIED_FILE.tar.gz": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
     "DIFF_FILE.patch": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
