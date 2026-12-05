@@ -4,6 +4,7 @@
 package music
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
@@ -309,6 +310,20 @@ type Stream struct {
 	Peak    float64           `json:"peak,omitempty"`
 	Gain    float64           `json:"gain,omitempty"`
 	Headers map[string]string `json:"headers,omitempty"`
+	// Encryption is a source-supplied authorization, consumed inside a capable
+	// host. It must never reach the browser, a log, or persistent media metadata.
+	Encryption *AudioEncryption `json:"encryption,omitempty"`
+}
+
+type AudioEncryption struct {
+	Scheme string `json:"scheme"`
+	Key    string `json:"key"`
+}
+
+// ContextStreamer lets preparation honor request cancellation without changing
+// legacy Source implementations or introducing any platform-specific protocol.
+type ContextStreamer interface {
+	StreamContext(context.Context, string, string) (*Stream, error)
 }
 
 // VideoStream is the picture accompanying a track. The shared player keeps

@@ -21,6 +21,7 @@
 package plugin
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -195,6 +196,7 @@ type Plugin struct {
 	prompt           func(music.SignInPrompt)
 	webSignInHandler func(WebSignIn) (string, error)
 	webSignInHTML    bool
+	prepareCENC      func(context.Context, *music.Stream) (*music.Stream, error)
 	httpTransport    http.RoundTripper
 }
 

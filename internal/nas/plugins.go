@@ -237,7 +237,8 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 			}
 		}
 		loaded.SetHTTPTransport(u.networkTransport())
-		s.bindWebSignIn(u, loaded)
+		s.bindPlugin(u, loaded)
+		s.forgetPrepared(u, p.Manifest.ID)
 		u.plugins[p.Manifest.ID] = loaded
 		reply(w, map[string]any{"ok": true, "info": loaded.Info(), "processGranted": loaded.Granted()})
 	case "processPermission":
@@ -279,6 +280,7 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 		}
 		if !req.Enabled {
 			p.Close()
+			s.forgetPrepared(u, req.ID)
 		}
 		reply(w, map[string]bool{"ok": true})
 	case "remove":
@@ -304,6 +306,7 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 			return
 		}
 		delete(u.plugins, req.ID)
+		s.forgetPrepared(u, req.ID)
 		reply(w, map[string]bool{"ok": true, "dataRetained": true})
 	default:
 		problem(w, 400, "unknown plugin operation")

@@ -1,0 +1,14 @@
+{
+  "scope": "Actual Codex IAB; owned encrypted AAC + real plugin JS + TLS fixture + app media handler; not a platform/DRM entitlement test",
+  "result": {
+    "currentTime": 0.15,
+    "duration": 0.15,
+    "ended": true,
+    "error": null,
+    "paused": true,
+    "readyState": 4,
+    "src": "/apps/shanhai/media/338f594a385c72742f1ba40301ec5e865d2ece13f01c3770bf97d6e0d744b56f",
+    "type": null
+  },
+  "console": []
+}

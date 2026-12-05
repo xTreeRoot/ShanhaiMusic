@@ -604,6 +604,7 @@ func readBackupState(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 func (s *Server) reloadBackupUser(u *user) error {
+	s.forgetPrepared(u, "")
 	raw, err := readBackupState(filepath.Join(u.dir, "state.json"))
 	if err != nil {
 		return err
@@ -628,7 +629,7 @@ func (s *Server) reloadBackupUser(u *user) error {
 	u.grantsMu.Unlock()
 	for _, p := range plugin.Discover(filepath.Join(u.dir, "plugins"), filepath.Join(u.dir, "plugin-data")) {
 		p.SetHTTPTransport(u.networkTransport())
-		s.bindWebSignIn(u, p)
+		s.bindPlugin(u, p)
 		u.plugins[p.Info().ID] = p
 	}
 	return nil

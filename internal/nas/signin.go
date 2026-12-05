@@ -130,6 +130,7 @@ func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, rout
 				active.Status = "error"
 				active.Error = err.Error()
 			} else {
+				s.forgetPrepared(u, id)
 				active.Status = "complete"
 				active.Account = account
 			}

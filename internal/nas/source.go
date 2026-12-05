@@ -139,6 +139,9 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 		out, err = src.Account()
 	case "signOut":
 		err = src.SignOut()
+		if err == nil {
+			s.forgetPrepared(u, req.Source)
+		}
 	case "setting":
 		out = src.Setting(req.Key)
 	case "setSetting":

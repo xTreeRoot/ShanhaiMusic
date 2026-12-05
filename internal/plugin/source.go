@@ -1,6 +1,7 @@
 package plugin
 
 import (
+	"context"
 	"errors"
 	"log"
 	"net/url"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/MoeForge/moejs"
 
+	"mygo-music/internal/cenc"
 	"mygo-music/internal/music"
 )
 
@@ -379,6 +381,13 @@ func (p *Plugin) Lyrics(id string) (*music.Lyrics, error) {
 }
 
 func (p *Plugin) Stream(id, quality string) (*music.Stream, error) {
+	return p.StreamContext(context.Background(), id, quality)
+}
+
+func (p *Plugin) StreamContext(ctx context.Context, id, quality string) (*music.Stream, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	var s music.Stream
 	if err := p.call("stream", map[string]string{"id": id, "quality": quality}, &s); err != nil {
 		return nil, err
@@ -390,6 +399,9 @@ func (p *Plugin) Stream(id, quality string) (*music.Stream, error) {
 	// stream says itself.
 	if u, err := url.Parse(s.URL); err == nil {
 		if isTorrentStream(u) {
+			if s.Encryption != nil {
+				return nil, cenc.ErrInvalid
+			}
 			s.Headers = nil
 			return &s, nil
 		}
@@ -401,6 +413,24 @@ func (p *Plugin) Stream(id, quality string) (*music.Stream, error) {
 				s.Headers[k] = v
 			}
 		}
+	}
+	if s.Encryption != nil {
+		p.mu.Lock()
+		prepare := p.prepareCENC
+		p.mu.Unlock()
+		if prepare == nil {
+			return nil, music.Fail(music.ErrUnsupported, "this host cannot prepare authorized encrypted audio")
+		}
+		if s.Encryption.Scheme != "cenc" || s.Type != "m4a" {
+			return nil, cenc.ErrInvalid
+		}
+		if address, err := url.Parse(s.URL); err != nil || address.Scheme != "https" || address.User != nil || address.Host == "" {
+			return nil, cenc.ErrInvalid
+		}
+		if _, err := cenc.Key(s.Encryption.Key); err != nil {
+			return nil, err
+		}
+		return prepare(ctx, &s)
 	}
 	return &s, nil
 }

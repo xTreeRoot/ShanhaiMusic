@@ -26,7 +26,7 @@ import (
 	"time"
 )
 
-const Version = "0.1.11"
+const Version = "0.1.12"
 
 // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
 const SourceCompatibility = "0.1.30"
@@ -54,6 +54,9 @@ type Server struct {
 	users          map[string]*user
 	sessions       map[string]time.Time
 	closed         bool
+	preparedMu     sync.Mutex
+	prepared       map[string]preparedAudio
+	cencSlots      chan struct{}
 }
 
 func New(cfg Config) (*Server, error) {
@@ -89,11 +92,14 @@ func New(cfg Config) (*Server, error) {
 	i18n.SetLanguage(i18n.Chinese)
 	plugin.SetAppVersion(SourceCompatibility)
 	jobContext, jobCancel := context.WithCancel(context.Background())
-	return &Server{jobContext: jobContext, jobCancel: jobCancel, transcodeSlots: make(chan struct{}, 2), cfg: cfg, users: map[string]*user{}, sessions: map[string]time.Time{}}, nil
+	return &Server{jobContext: jobContext, jobCancel: jobCancel, transcodeSlots: make(chan struct{}, 2), cencSlots: make(chan struct{}, 2), prepared: map[string]preparedAudio{}, cfg: cfg, users: map[string]*user{}, sessions: map[string]time.Time{}}, nil
 }
 
 func (s *Server) Close() {
 	s.jobCancel()
+	s.preparedMu.Lock()
+	s.prepared = map[string]preparedAudio{}
+	s.preparedMu.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true

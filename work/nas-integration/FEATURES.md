@@ -1,3 +1,12 @@
+# 0.1.12 新候选：通用授权 CENC 音频
+
+- NAS 已实现非分片 AES-CTR AAC 准备；密钥由外部插件取得合法授权后提供，不推导、不绕过权益。纯 Go 解码，标准 8/16 字节 IV、clear subsample、stco/co64；16 MiB 上限。不是 EME/Widevine/任意 DRM 支持。
+- 插件只有在实际绑定处理器后看到 `host.capabilities.cencAudio=true`；普通桌面宿主保持 false，不能静默把密文交给播放器。
+- HTTPS 逐跳网络权限、跨域授权头剔除、认证 GET/HEAD/Range、用户/来源/实例隔离、退出/停用/卸载/升级/备份恢复撤销；后台内存缓存最多 8 项，准备最多 2 并发。数据不写 DATA/备份，UI 不拿密钥或原地址。
+- 实际 TLS + 安装器 + JS 回归、count5 race、35,277 次 fuzz、FFmpeg 解码自有 440Hz AAC 通过。Codex IAB 从真实山海页面点击播放，同一自有加密媒体解码到 0.15s 结尾，ready4/error=null/console=[]。不等于真实平台会员权益已验。
+- 当前新候选尚待冻结及 Intel 同包验收，不能覆盖 0.1.11，生产不部署。
+
+---
 # 0.1.11恢复竞态修复增量
 
 - 恢复中立即点播放复用同一请求，不重取流；原位置保留，旧点击/迟到失败不能自动播放新曲，失败后显式重试可用。5轮行为回归、同输入BASELINE2请求→MODIFIED1→ROLLBACK2→REAPPLY1及原哈希恢复通过。

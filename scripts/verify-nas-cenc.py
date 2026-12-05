@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Extend the original four roles with CENC; include native Git binary patches.
+
+Every rollback is executed on a disposable source copy. Installed accounts,
+production and the live NAS instance are never read or written by this script.
+"""
+import base64
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import tarfile
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "work/nas-integration"
+REV = OUT / "revisions/cenc-0.1.12"
+BASE = "31a9a40367901b7dd3de0fff517da201e8645897"
+ORIGINAL = "262daac8939acca8b550494e28e83eea5fdb65af"
+ROLES = ["MODIFIED_FILE.tar.gz", "DIFF_FILE.patch", "VERIFICATION.txt", "ROLLBACK.sh"]
+INPUTS = ["internal/music/music.go", "internal/nas/backups.go", "internal/nas/media.go",
+          "internal/nas/plugins.go", "internal/nas/server.go", "internal/nas/signin.go",
+          "internal/nas/source.go", "internal/nas/state.go", "internal/plugin/host.go",
+          "internal/plugin/plugin.go", "internal/plugin/source.go", "internal/plugin/cenc.go",
+          "internal/plugin/cenc_test.go", "internal/nas/cenc.go", "internal/nas/cenc_test.go",
+          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
+          "scripts/verify-nas-cenc.py"]
+INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
+sha = lambda b: hashlib.sha256(b).hexdigest()
+
+
+def archive_bytes(files):
+    result = io.BytesIO()
+    with tarfile.open(fileobj=result, mode="w:gz") as archive:
+        for name, data in sorted(files.items()):
+            item = tarfile.TarInfo(name)
+            item.size, item.mode, item.mtime = len(data), 0o644, 0
+            archive.addfile(item, io.BytesIO(data))
+    return result.getvalue()
+
+
+def read_archive(value):
+    with tarfile.open(fileobj=io.BytesIO(value)) as archive:
+        return {m.name: archive.extractfile(m).read() for m in archive if m.isfile()}
+
+
+def git_bytes(ref, name):
+    r = subprocess.run(["git", "show", ref + ":" + name], cwd=ROOT, capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def command(args, label, cwd=ROOT, env=None):
+    r = subprocess.run(list(map(str, args)), cwd=cwd, env={**os.environ, **(env or {})},
+                       capture_output=True, text=True)
+    record = dict(command=list(map(str, args)), cwd=str(cwd), stdout=r.stdout,
+                  stderr=r.stderr, exitStatus=r.returncode)
+    with (OUT / "VERIFICATION.txt").open("a") as f:
+        f.write("\n" + label + "\n" + json.dumps(record, ensure_ascii=False, indent=2) + "\n")
+    print(label, r.returncode, r.stdout[-350:], flush=True)
+    assert r.returncode == 0, record
+    return record
+
+
+def write_files(root, files):
+    for name, data in files.items():
+        if data is not None:
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+
+
+def make_patch(old, new):
+    parts = []
+    with tempfile.TemporaryDirectory(prefix=".cenc-diff-", dir=OUT) as directory:
+        tmp = Path(directory)
+        write_files(tmp / "old", old)
+        write_files(tmp / "new", new)
+        for name in sorted(set(old) | set(new)):
+            if old.get(name) == new.get(name):
+                continue
+            args = ["git", "diff", "--no-index", "--binary", "--",
+                    "old/" + name if old.get(name) is not None else "/dev/null",
+                    "new/" + name if new.get(name) is not None else "/dev/null"]
+            r = subprocess.run(args, cwd=tmp, capture_output=True)
+            assert r.returncode == 1, (args, r.stderr)
+            lines = r.stdout.decode().splitlines(keepends=True)
+            for line in lines:
+                if line.startswith(("diff --git ", "--- ", "+++ ")):
+                    for prefix in ["a/old/", "a/new/", "b/old/", "b/new/"]:
+                        line = line.replace(prefix, prefix[:2])
+                parts.append(line)
+    return "".join(parts).encode()
+
+
+REV.mkdir(parents=True, exist_ok=True)
+backup = REV / "roles-before.tar.gz"
+if not backup.exists():
+    backup.write_bytes(archive_bytes({name: (OUT / name).read_bytes() for name in ROLES}))
+previous_roles = read_archive(backup.read_bytes())
+payload = read_archive(previous_roles["MODIFIED_FILE.tar.gz"])
+old = {name: git_bytes(BASE, name) for name in INPUTS}
+new = {name: (ROOT / name).read_bytes() for name in INPUTS}
+delta = {name for name in new if old[name] != new[name]}
+payload.update(new)
+patch = make_patch(old, new)
+(REV / "cenc.patch").write_bytes(patch)
+
+# Rebuild the cumulative native patch from original baselines, not sequential
+# edits of the same path. Git binary blocks preserve the authored AAC fixture.
+original = {name: git_bytes(ORIGINAL, name) for name in payload if not name.startswith("external-")}
+for entry in json.loads((OUT / "plugin-four-in-one-baseline.json").read_text()):
+    prefix = "external-maintained-plugins/" + Path(entry["path"]).name + "/"
+    original.update({prefix + name: data for name, data in read_archive(Path(entry["baselineArchive"]).read_bytes()).items()})
+cumulative = make_patch(original, payload)
+(OUT / "DIFF_FILE.patch").write_bytes(cumulative)
+(OUT / "MODIFIED_FILE.tar.gz").write_bytes(archive_bytes(payload))
+checks = "".join(sha(new[name]) + " " + name + "\n" for name in sorted(delta))
+restored = "".join(sha(old[name]) + " " + name + "\n" for name in sorted(delta) if old[name] is not None)
+remove = "\n".join(' rm -f -- "$root/' + name + '"' for name in sorted(delta) if old[name] is None)
+encoded = base64.encodebytes(archive_bytes({name: old[name] for name in delta if old[name] is not None})).decode().strip()
+mode = '''if [ "$#" -eq 2 ] && [ "$1" = --cenc-previous ]; then
+ root=$(CDPATH='' cd -- "$2" && pwd -P)
+ [ "$root" != / ] || exit 2
+ hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
+ cat <<'CENC_CURRENT' | while read -r expected relative; do
+@CHECKS@CENC_CURRENT
+ part=$relative
+ while [ "$part" != . ]; do [ ! -L "$root/$part" ] || exit 3; part=$(dirname "$part"); done
+ [ -f "$root/$relative" ] && [ "$(hash "$root/$relative")" = "$expected" ] || { echo "Changed copy refused: $relative" >&2; exit 4; }
+ done
+ tmp=$(mktemp -d "${TMPDIR:-/tmp}/shanhai-cenc-rollback.XXXXXX")
+ trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
+ if [ "$(uname -s)" = Darwin ]; then flag=-D; else flag=-d; fi
+ base64 "$flag" > "$tmp/baseline.tar.gz" <<'CENC_PAYLOAD'
+@PAYLOAD@
+CENC_PAYLOAD
+ tar -xzf "$tmp/baseline.tar.gz" -C "$root"
+@REMOVE@
+ cat <<'CENC_RESTORED' | while read -r expected relative; do
+@RESTORED@CENC_RESTORED
+ [ "$(hash "$root/$relative")" = "$expected" ] || exit 5
+ done
+ printf 'ROLLBACK: pristine 0.1.11 source restored; no account DATA touched\\n'
+ exit 0
+fi
+'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
+rollback = OUT / "ROLLBACK.sh"
+rollback.write_text(previous_roles["ROLLBACK.sh"].decode().replace("set -eu\n", "set -eu\n" + mode, 1))
+rollback.chmod(0o755)
+command(["sh", "-n", rollback], "CENC_ROLLBACK_SYNTAX")
+
+with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
+    copy = Path(directory)
+    write_files(copy, old)
+    overlay = copy / "overlay.json"
+    def probe(label):
+        replacements = {str(ROOT / name): str(copy / name) if (copy / name).is_file() else ""
+                        for name in INPUTS if name.endswith(".go")}
+        # One unchanged black-box JS installer probe at every source state.
+        name = "internal/nas/cenc_policy_probe_test.go"
+        replacements[str(ROOT / name)] = str(ROOT / name)
+        overlay.write_text(json.dumps({"Replace": replacements}))
+        return command(["go", "test", "-overlay", overlay, "./internal/nas", "-run",
+                        "^TestCENCPolicyTransactionProbe$", "-count=1", "-v"], label,
+                       env={"CGO_ENABLED": "0"})
+    baseline = probe("BASELINE_CENC")
+    assert "CENC_POLICY=false" in baseline["stdout"]
+    command(["git", "apply", "--binary", REV / "cenc.patch"], "APPLY_CENC", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
+    assert all((copy / name).read_bytes() == data for name, data in new.items())
+    modified = probe("MODIFIED_CENC")
+    assert "CENC_POLICY=true" in modified["stdout"]
+    command([rollback, "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
+    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
+    restored_probe = probe("ROLLBACK_CENC")
+    assert "CENC_POLICY=false" in restored_probe["stdout"]
+    command(["git", "apply", "--binary", REV / "cenc.patch"], "REAPPLY_CENC", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
+    reapplied = probe("REAPPLIED_CENC")
+    assert "CENC_POLICY=true" in reapplied["stdout"]
+    assert all((copy / name).read_bytes() == data for name, data in new.items())
+with tempfile.TemporaryDirectory(prefix=".cenc-full-patch-", dir=OUT) as directory:
+    copy = Path(directory)
+    write_files(copy, original)
+    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
+    assert all((copy / name).read_bytes() == data for name, data in payload.items())
+    assert all(not (copy / name).exists() for name in set(original) - set(payload))
+report = dict(target=str(ROOT), branch="nas", changedSymbol="host.capabilities.cencAudio + music.Stream.Encryption",
+              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
+              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
+              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
+              modifiedSHA256={n: sha(b) for n, b in new.items()})
+report["roles"] = []
+for name in ROLES:
+    path = OUT / name
+    data = path.read_bytes()
+    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
+    report["roles"].append(entry)
+    print(json.dumps(entry))
+(OUT / "cenc-0.1.12-transaction.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

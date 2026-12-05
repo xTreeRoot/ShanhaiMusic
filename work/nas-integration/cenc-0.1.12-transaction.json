@@ -1,0 +1,147 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "changedSymbol": "host.capabilities.cencAudio + music.Stream.Encryption",
+  "BASELINE": {
+    "command": [
+      "go",
+      "test",
+      "-overlay",
+      "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd/overlay.json",
+      "./internal/nas",
+      "-run",
+      "^TestCENCPolicyTransactionProbe$",
+      "-count=1",
+      "-v"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=false\n--- PASS: TestCENCPolicyTransactionProbe (0.07s)\nPASS\nok  \tmygo-music/internal/nas\t0.661s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "MODIFIED": {
+    "command": [
+      "go",
+      "test",
+      "-overlay",
+      "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd/overlay.json",
+      "./internal/nas",
+      "-run",
+      "^TestCENCPolicyTransactionProbe$",
+      "-count=1",
+      "-v"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=true\n--- PASS: TestCENCPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.626s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "ROLLBACK": {
+    "command": [
+      "go",
+      "test",
+      "-overlay",
+      "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd/overlay.json",
+      "./internal/nas",
+      "-run",
+      "^TestCENCPolicyTransactionProbe$",
+      "-count=1",
+      "-v"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=false\n--- PASS: TestCENCPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.626s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "REAPPLIED": {
+    "command": [
+      "go",
+      "test",
+      "-overlay",
+      "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd/overlay.json",
+      "./internal/nas",
+      "-run",
+      "^TestCENCPolicyTransactionProbe$",
+      "-count=1",
+      "-v"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=true\n--- PASS: TestCENCPolicyTransactionProbe (0.03s)\nPASS\nok  \tmygo-music/internal/nas\t0.614s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "restoredHashesEqualBaseline": true,
+  "binaryFixtureReconstructed": true,
+  "baselineSHA256": {
+    "internal/music/music.go": "fdc66dde3b83a4f54a4a00730f12f9fb628cf19e954ca8df1ba41c37b0cc17ac",
+    "internal/nas/backups.go": "0f4a5841798ce277e4099c14f540374ff58c0972ced35d8ea31445d9dcd5d9bd",
+    "internal/nas/media.go": "2f861878bd5045cb2288f5712c46937da0573e67d7117331f9c449045ff43c22",
+    "internal/nas/plugins.go": "d3571d3545317887f963c0afe93c14b8575f89f0565cb069caeee980faf60a66",
+    "internal/nas/server.go": "ee3aef12f8a26dfa5ec9286a9467ef43c82311e74160fb61504939273f69ad0a",
+    "internal/nas/signin.go": "f9305cd2eb1840370b412434a3389bafd0ccd04ac2965ddeb35bace25d069243",
+    "internal/nas/source.go": "f1c69bf29bfbd4e85deac69eafb37fa7a33edfdadb8eed846d460a4825e4444a",
+    "internal/nas/state.go": "bb7d484a92083908413fe621c47a5cc6a3b1d907c2fbe1c2c94bddb484ac351a",
+    "internal/plugin/host.go": "4e511ce01496d2a72e1b15dd86980b5ebaeeb23204f69bb1b73a5b7643f924c1",
+    "internal/plugin/plugin.go": "e1c804477f87182f30eadfc5674fb175c0d2839cbdc8772e811aa33626c7fa6e",
+    "internal/plugin/source.go": "9f8fc53e175c6e3d4568e2c5f71981bcc4ea1519002c8576377fb3da012e32b5",
+    "internal/plugin/cenc.go": null,
+    "internal/plugin/cenc_test.go": null,
+    "internal/nas/cenc.go": null,
+    "internal/nas/cenc_test.go": null,
+    "internal/nas/cenc_policy_probe_test.go": null,
+    "plugins/README.md": "7c360016d0e88b8e475f7fdb319721d269e9a4a262e42f8b790db79ec43579a5",
+    "nas/app.json": "a08134e8c54134c1421ec1cc830383d830a0b695eee6b81116de2997107dc74a",
+    "scripts/verify-nas-cenc.py": null,
+    "internal/cenc/audio.go": null,
+    "internal/cenc/audio_test.go": null,
+    "internal/cenc/testdata/README.md": null,
+    "internal/cenc/testdata/authored-cenc.m4a": null
+  },
+  "modifiedSHA256": {
+    "internal/music/music.go": "7ea58b08e38ba31a42bbd547d406a09735fca7dd385c8f1a29c06ee7aaca531f",
+    "internal/nas/backups.go": "66bf497462a979e088ace98df08714815f8d8241ca6dabada2af6b8682077e29",
+    "internal/nas/media.go": "31cfe4e75abded24019751c599d0b98f50f5072300f6e2e557f4029238e13aac",
+    "internal/nas/plugins.go": "87f144742055e8f1a02a66448b199a7b93d5c4c31ab6e30dfcda086a0464f243",
+    "internal/nas/server.go": "d08a4fef8ed07f76e198087a8ce2ecce7bbf9a01be40e962a42b89f76d943770",
+    "internal/nas/signin.go": "2f3d3ea636a2b97bf9def57b62373faea4cf3f39b3108fa0c9636bcb5349d316",
+    "internal/nas/source.go": "ed4dfcab9baece20a40de8ba63b5858fd1138891f5ae90a1b545b72694166cb0",
+    "internal/nas/state.go": "8119aefd3e32abfd6fc1f94b3e7438bf8fd95966c56915aac5395b4d9099829a",
+    "internal/plugin/host.go": "ec6c84f878fa8a3e09d3a0416a510f5355c5a53787aa81f3f18106884350ee97",
+    "internal/plugin/plugin.go": "093877203be2d05d8881178ad40f8fb058a9bfc0e2b3de6b5ab4801aa031bb57",
+    "internal/plugin/source.go": "8536abf52be958af83e45ee99c656ec4ddfa0c76135b13b92740a8ca200701e1",
+    "internal/plugin/cenc.go": "d47610c0bc678ac11b4fcfa6aeacb5db1bf51499acc531b830701a93928b9c9e",
+    "internal/plugin/cenc_test.go": "a786ad0820c1490738a44eaf90f11cd7a2aac2a6c86aa3b799b5c1711d6bd893",
+    "internal/nas/cenc.go": "c398b0ad49555293b9cb8db20b8365caa47ee4b6d7bb71933f307fa3eb9c2dfd",
+    "internal/nas/cenc_test.go": "9d33ce82ff58ac238db31a03f6ffd29ce1b546c22f6d2dbde42b4049a4558982",
+    "internal/nas/cenc_policy_probe_test.go": "81f6ac1fd9128d39b86743afbf9e9fc506372b1e5d09c718c6ab41434dbcc137",
+    "plugins/README.md": "8c30cac85c1be6dff632b5965a4875ef016b2d43aa3aa69306f9d779089ccaa3",
+    "nas/app.json": "537f28929505ac483780feab44afce7f163532795f0a87403dcbc67b9fc079ea",
+    "scripts/verify-nas-cenc.py": "a81645e8b30e95fabb5b256c1ce0ea47896bfcb397ef3588da9b0aa871f6929d",
+    "internal/cenc/audio.go": "4138a6a9c90bc0a1e704598b74347894f3d6255a2b908d5aa8e1e38b50ae53b0",
+    "internal/cenc/audio_test.go": "8d5baf93ddee8bbb801f2d2c85cccf1ebfa4b931ec570599f657aaf331a67270",
+    "internal/cenc/testdata/README.md": "a222f4ac4d3eecf58a156865d5ce2d4083358fea40a6044a7510ccb24eb5989d",
+    "internal/cenc/testdata/authored-cenc.m4a": "a958232f082cf3e6b13d298ec82b16874deb5e4c03a72eb3ac5cdd0143bc13ad"
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 1482971,
+      "sha256": "c95ab3b0832510b0e9377851310a71aede5880e1de0a49613396540d0efa2430"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 2401445,
+      "sha256": "f55bedee7228117dadede4775ed130cb06a87237c10870d33eec6220dc6c5af2"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 775990,
+      "sha256": "59189349bf8c3a811b439f2f90e687a2001b73890eb4b21601c371b5e8992fd3"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 1488991,
+      "sha256": "10a137308ff33b1ccb37b8a711019df4067f83d8885ff480fd831a666f2455ee"
+    }
+  ]
+}

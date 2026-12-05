@@ -34,6 +34,7 @@ type State struct {
 
 type user struct {
 	deviceID       string
+	preparedEpoch  atomic.Uint64
 	network        atomic.Pointer[appNetwork]
 	networkMu      sync.Mutex
 	lifecycle      sync.RWMutex
@@ -130,7 +131,7 @@ func (s *Server) user(subject string) (*user, error) {
 			continue
 		}
 		p.SetHTTPTransport(u.networkTransport())
-		s.bindWebSignIn(u, p)
+		s.bindPlugin(u, p)
 		u.plugins[p.Info().ID] = p
 	}
 	s.users[subject] = u

@@ -14043,3 +14043,618 @@ CODEX_IAB_011_AUTHORED_DELAYED_SOURCE
   "final": "paused",
   "productionTouched": false
 }
+
+CENC_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_CENC
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-tf2lu15k/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestCENCPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=false\n--- PASS: TestCENCPolicyTransactionProbe (0.07s)\nPASS\nok  \tmygo-music/internal/nas\t1.637s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+APPLY_CENC
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/cenc-0.1.12/cenc.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-tf2lu15k",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CENC_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_CENC
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-ko93xx06/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestCENCPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=false\n--- PASS: TestCENCPolicyTransactionProbe (0.23s)\nPASS\nok  \tmygo-music/internal/nas\t0.816s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+APPLY_CENC
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/cenc-0.1.12/cenc.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-ko93xx06",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_CENC
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-ko93xx06/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestCENCPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=true\n--- PASS: TestCENCPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.626s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_CENC_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--cenc-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-ko93xx06"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.11 source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_CENC
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-ko93xx06/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestCENCPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=false\n--- PASS: TestCENCPolicyTransactionProbe (0.05s)\nPASS\nok  \tmygo-music/internal/nas\t0.627s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLY_CENC
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/cenc-0.1.12/cenc.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-ko93xx06",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_CENC
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-ko93xx06/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestCENCPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=true\n--- PASS: TestCENCPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.630s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+FULL_CENC_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-ctl9r3dc",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18335: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18342: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+CENC_ROLE_INITIAL_ERROR
+Source: scripts/verify-nas-cenc.py assertion after git apply; process exit=1. git apply exit=0 in a nested repository subdirectory skipped root-relative paths. Correction: GIT_CEILING_DIRECTORIES binds the disposable copy as outside the parent repository. Original failure log preserved: /Users/xugenyin/file/MB/work/nas-integration/private/cenc-transaction-first-failure.log. No actual source or account DATA was changed by this failed copy test.
+SOURCE_WHITESPACE_CHECK
+Command: git diff --check -- internal nas plugins scripts
+stdout: (empty)
+stderr: (empty)
+exitStatus: 0
+Note: checking a generated patch as if it were source reports its mandatory context-space blank lines; the native patch was instead applied and reconstructed byte-for-byte.
+
+CENC_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_CENC
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestCENCPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=false\n--- PASS: TestCENCPolicyTransactionProbe (0.07s)\nPASS\nok  \tmygo-music/internal/nas\t0.661s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+APPLY_CENC
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/cenc-0.1.12/cenc.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_CENC
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestCENCPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=true\n--- PASS: TestCENCPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.626s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_CENC_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--cenc-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.11 source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_CENC
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestCENCPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=false\n--- PASS: TestCENCPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.626s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLY_CENC
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/cenc-0.1.12/cenc.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_CENC
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-7nwb6ngd/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestCENCPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestCENCPolicyTransactionProbe\n    cenc_policy_probe_test.go:35: CENC_POLICY=true\n--- PASS: TestCENCPolicyTransactionProbe (0.03s)\nPASS\nok  \tmygo-music/internal/nas\t0.614s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+FULL_CENC_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-af_jrpov",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18335: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18342: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+CENC_FINAL_VALIDATION
+{"command": ["npm", "run", "test:plugins"], "env": {}, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-0.log", "exitStatus": 0, "seconds": 3.248, "sha256": "3ec26150502245f64cb4ebda9f5860b5c3af96998a126c4bce7f846d7e7d605d"}
+stdout+stderr (captured together, exit stated above):
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	1.962s
+
+
+CENC_FINAL_VALIDATION
+{"command": ["go", "tool", "mygo", "vet", "."], "env": {}, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-1.log", "exitStatus": 0, "seconds": 3.562, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+stdout+stderr (captured together, exit stated above):
+
+
+CENC_FINAL_VALIDATION
+{"command": ["go", "test", "./..."], "env": {"CGO_ENABLED": "0"}, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-2.log", "exitStatus": 0, "seconds": 6.915, "sha256": "211d3c2de467955a3a28d5c9303365eb21f972b754c1df6cad41c3418a706655"}
+stdout+stderr (captured together, exit stated above):
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/cenc	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	0.535s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	2.883s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+
+
+CENC_FINAL_VALIDATION
+{"command": ["go", "test", "-race", "-ldflags=-linkmode=external", "./internal/cenc", "./internal/plugin", "./internal/nas", "./internal/network"], "env": {"CGO_ENABLED": "1", "SHANHAI_TEST_FFMPEG": "/opt/homebrew/bin/ffmpeg"}, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-3.log", "exitStatus": 0, "seconds": 9.525, "sha256": "e1628ad3a5216382bf8ee715e0c93f7e7fcc4b5b31f7905972033af9b3fc94a5"}
+stdout+stderr (captured together, exit stated above):
+ok  	mygo-music/internal/cenc	1.664s
+ok  	mygo-music/internal/plugin	5.170s
+ok  	mygo-music/internal/nas	4.863s
+ok  	mygo-music/internal/network	(cached)
+
+
+/Users/xugenyin/file/MB/work/nas-integration/private/cenc-policy-count5.log
+=== RUN   TestAuthoredAACAndInvalidContainers
+--- PASS: TestAuthoredAACAndInvalidContainers (0.00s)
+=== RUN   TestAuthoredAACActuallyDecodesWithSystemTool
+    audio_test.go:56: set explicit ffmpeg path to check actual decoding without downloads
+--- SKIP: TestAuthoredAACActuallyDecodesWithSystemTool (0.00s)
+=== RUN   TestClearSubsamplesChunkMapsAndIVWidths
+--- PASS: TestClearSubsamplesChunkMapsAndIVWidths (0.00s)
+=== RUN   TestAuthoredAACAndInvalidContainers
+--- PASS: TestAuthoredAACAndInvalidContainers (0.00s)
+=== RUN   TestAuthoredAACActuallyDecodesWithSystemTool
+    audio_test.go:56: set explicit ffmpeg path to check actual decoding without downloads
+--- SKIP: TestAuthoredAACActuallyDecodesWithSystemTool (0.00s)
+=== RUN   TestClearSubsamplesChunkMapsAndIVWidths
+--- PASS: TestClearSubsamplesChunkMapsAndIVWidths (0.00s)
+=== RUN   TestAuthoredAACAndInvalidContainers
+--- PASS: TestAuthoredAACAndInvalidContainers (0.00s)
+=== RUN   TestAuthoredAACActuallyDecodesWithSystemTool
+    audio_test.go:56: set explicit ffmpeg path to check actual decoding without downloads
+--- SKIP: TestAuthoredAACActuallyDecodesWithSystemTool (0.00s)
+=== RUN   TestClearSubsamplesChunkMapsAndIVWidths
+--- PASS: TestClearSubsamplesChunkMapsAndIVWidths (0.00s)
+=== RUN   TestAuthoredAACAndInvalidContainers
+--- PASS: TestAuthoredAACAndInvalidContainers (0.00s)
+=== RUN   TestAuthoredAACActuallyDecodesWithSystemTool
+    audio_test.go:56: set explicit ffmpeg path to check actual decoding without downloads
+--- SKIP: TestAuthoredAACActuallyDecodesWithSystemTool (0.00s)
+=== RUN   TestClearSubsamplesChunkMapsAndIVWidths
+--- PASS: TestClearSubsamplesChunkMapsAndIVWidths (0.00s)
+=== RUN   TestAuthoredAACAndInvalidContainers
+--- PASS: TestAuthoredAACAndInvalidContainers (0.00s)
+=== RUN   TestAuthoredAACActuallyDecodesWithSystemTool
+    audio_test.go:56: set explicit ffmpeg path to check actual decoding without downloads
+--- SKIP: TestAuthoredAACActuallyDecodesWithSystemTool (0.00s)
+=== RUN   TestClearSubsamplesChunkMapsAndIVWidths
+--- PASS: TestClearSubsamplesChunkMapsAndIVWidths (0.00s)
+PASS
+ok  	mygo-music/internal/cenc	1.455s
+=== RUN   TestCENCAudioOnlyAdvertisedByAnImplementedHost
+--- PASS: TestCENCAudioOnlyAdvertisedByAnImplementedHost (0.00s)
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/forged-host-handle
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/unknown-scheme
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-type
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-key
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/plain-http
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/credentials
+--- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation (0.01s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/forged-host-handle (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/unknown-scheme (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-type (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-key (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/plain-http (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/credentials (0.00s)
+=== RUN   TestCENCAudioOnlyAdvertisedByAnImplementedHost
+--- PASS: TestCENCAudioOnlyAdvertisedByAnImplementedHost (0.00s)
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/unknown-scheme
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-type
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-key
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/plain-http
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/credentials
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/forged-host-handle
+--- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation (0.01s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/unknown-scheme (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-type (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-key (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/plain-http (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/credentials (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/forged-host-handle (0.00s)
+=== RUN   TestCENCAudioOnlyAdvertisedByAnImplementedHost
+--- PASS: TestCENCAudioOnlyAdvertisedByAnImplementedHost (0.00s)
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-key
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/plain-http
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/credentials
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/forged-host-handle
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/unknown-scheme
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-type
+--- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation (0.01s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-key (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/plain-http (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/credentials (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/forged-host-handle (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/unknown-scheme (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-type (0.00s)
+=== RUN   TestCENCAudioOnlyAdvertisedByAnImplementedHost
+--- PASS: TestCENCAudioOnlyAdvertisedByAnImplementedHost (0.00s)
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/unknown-scheme
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-type
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-key
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/plain-http
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/credentials
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/forged-host-handle
+--- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation (0.01s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/unknown-scheme (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-type (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-key (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/plain-http (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/credentials (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/forged-host-handle (0.00s)
+=== RUN   TestCENCAudioOnlyAdvertisedByAnImplementedHost
+--- PASS: TestCENCAudioOnlyAdvertisedByAnImplementedHost (0.00s)
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/unknown-scheme
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-type
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-key
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/plain-http
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/credentials
+=== RUN   TestCENCRejectsInvalidDeclarationsBeforePreparation/forged-host-handle
+--- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation (0.01s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/unknown-scheme (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-type (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/wrong-key (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/plain-http (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/credentials (0.00s)
+    --- PASS: TestCENCRejectsInvalidDeclarationsBeforePreparation/forged-host-handle (0.00s)
+PASS
+ok  	mygo-music/internal/plugin	1.600s
+=== RUN   TestCENCActualTLSPluginPreparationRangeAndIsolation
+    cenc_test.go:199: actual TLS+real JS+AES-CTR prepare+authenticated GET/HEAD/Range passed; redirect header/permission checks, cache, signout and user isolation; no platform content/credentials
+--- PASS: TestCENCActualTLSPluginPreparationRangeAndIsolation (0.07s)
+=== RUN   TestCENCRejectsCancellationAndClosedHost
+--- PASS: TestCENCRejectsCancellationAndClosedHost (0.02s)
+=== RUN   TestCENCActualTLSPluginPreparationRangeAndIsolation
+    cenc_test.go:199: actual TLS+real JS+AES-CTR prepare+authenticated GET/HEAD/Range passed; redirect header/permission checks, cache, signout and user isolation; no platform content/credentials
+--- PASS: TestCENCActualTLSPluginPreparationRangeAndIsolation (0.04s)
+=== RUN   TestCENCRejectsCancellationAndClosedHost
+--- PASS: TestCENCRejectsCancellationAndClosedHost (0.02s)
+=== RUN   TestCENCActualTLSPluginPreparationRangeAndIsolation
+    cenc_test.go:199: actual TLS+real JS+AES-CTR prepare+authenticated GET/HEAD/Range passed; redirect header/permission checks, cache, signout and user isolation; no platform content/credentials
+--- PASS: TestCENCActualTLSPluginPreparationRangeAndIsolation (0.04s)
+=== RUN   TestCENCRejectsCancellationAndClosedHost
+--- PASS: TestCENCRejectsCancellationAndClosedHost (0.02s)
+=== RUN   TestCENCActualTLSPluginPreparationRangeAndIsolation
+    cenc_test.go:199: actual TLS+real JS+AES-CTR prepare+authenticated GET/HEAD/Range passed; redirect header/permission checks, cache, signout and user isolation; no platform content/credentials
+--- PASS: TestCENCActualTLSPluginPreparationRangeAndIsolation (0.04s)
+=== RUN   TestCENCRejectsCancellationAndClosedHost
+--- PASS: TestCENCRejectsCancellationAndClosedHost (0.02s)
+=== RUN   TestCENCActualTLSPluginPreparationRangeAndIsolation
+    cenc_test.go:199: actual TLS+real JS+AES-CTR prepare+authenticated GET/HEAD/Range passed; redirect header/permission checks, cache, signout and user isolation; no platform content/credentials
+--- PASS: TestCENCActualTLSPluginPreparationRangeAndIsolation (0.04s)
+=== RUN   TestCENCRejectsCancellationAndClosedHost
+--- PASS: TestCENCRejectsCancellationAndClosedHost (0.02s)
+PASS
+ok  	mygo-music/internal/nas	2.290s
+
+
+/Users/xugenyin/file/MB/work/nas-integration/private/cenc-race-count5.log
+ok  	mygo-music/internal/cenc	2.225s
+ok  	mygo-music/internal/plugin	1.748s
+ok  	mygo-music/internal/nas	3.102s
+
+
+/Users/xugenyin/file/MB/work/nas-integration/private/cenc-fuzz.log
+fuzz: elapsed: 0s, gathering baseline coverage: 0/2 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 2/2 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 35277 (11753/sec), new interesting: 6 (total: 8)
+fuzz: elapsed: 6s, execs: 35277 (0/sec), new interesting: 6 (total: 8)
+fuzz: elapsed: 9s, execs: 35277 (0/sec), new interesting: 6 (total: 8)
+fuzz: elapsed: 12s, execs: 35277 (0/sec), new interesting: 6 (total: 8)
+fuzz: elapsed: 15s, execs: 35277 (0/sec), new interesting: 6 (total: 8)
+fuzz: elapsed: 18s, execs: 35277 (0/sec), new interesting: 6 (total: 8)
+fuzz: elapsed: 21s, execs: 35277 (0/sec), new interesting: 6 (total: 8)
+fuzz: elapsed: 21s, execs: 35277 (0/sec), new interesting: 6 (total: 8)
+PASS
+ok  	mygo-music/internal/cenc	21.539s
+
+
+/Users/xugenyin/file/MB/work/nas-integration/private/cenc-browser.log
+=== RUN   TestCENCActualBrowserProbe
+    cenc_test.go:396: CENC_BROWSER_READY http://127.0.0.1:65134
+    cenc_test.go:408: ACTUAL_CENC_TLS_FETCHES=1
+--- PASS: TestCENCActualBrowserProbe (41.05s)
+PASS
+ok  	mygo-music/internal/nas	41.699s
+
+
+CENC_BROWSER_ACTUAL_OBSERVATION
+{
+  "scope": "Actual Codex IAB; owned encrypted AAC + real plugin JS + TLS fixture + app media handler; not a platform/DRM entitlement test",
+  "result": {
+    "currentTime": 0.15,
+    "duration": 0.15,
+    "ended": true,
+    "error": null,
+    "paused": true,
+    "readyState": 4,
+    "src": "/apps/shanhai/media/338f594a385c72742f1ba40301ec5e865d2ece13f01c3770bf97d6e0d744b56f",
+    "type": null
+  },
+  "console": []
+}
+
+PUBLIC_FIXTURE_NETWORK_ATTEMPTS
+{
+  "command": [
+    "/usr/bin/curl",
+    "https://raw.githubusercontent.com/xTreeRoot/ShanhaiMusic/ios/ios/Tests/MBFoundationTests/Fixtures/cenc-aac.m4a"
+  ],
+  "exitStatus": 35,
+  "stdoutBytes": 0,
+  "stderr": "curl: (35) Recv failure: Connection reset by peer\n",
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "equalsAuthoredFixture": false,
+  "previousAttempt": {
+    "url": "https://raw.githubusercontent.com/xTreeRoot/ShanhaiMusic/ios/ios/Tests/MBFoundationTests/Fixtures/cenc-aac.m4a",
+    "exitStatus": 35,
+    "stdoutBytes": 0,
+    "stderr": "curl: (35) Recv failure: Connection reset by peer\n",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equalsAuthoredFixture": false
+  }
+}
+
+BUILD_SCOPE
+This nas branch has no mygo.json nor desktop runtime SDK output. Desktop application packaging was not claimed; shared source was covered by full Go, plugin tests and MyGo vet. Native NAS packages are built through scripts/build-nas.sh, reusing only verified runtime bytes from 0.1.11. No additional SDK download was attempted at 2.9GiB free.

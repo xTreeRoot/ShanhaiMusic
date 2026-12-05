@@ -76,6 +76,7 @@ func (p *Plugin) installHost(v *vm) error {
 	rt := v.rt
 	p.mu.Lock()
 	webHTML := p.webSignInHTML
+	cencAudio := p.prepareCENC != nil
 	p.mu.Unlock()
 	logFn := func(_ *moejs.Realm, _ moejs.Value, args []moejs.Value) (moejs.Value, error) {
 		parts := make([]string, len(args))
@@ -96,7 +97,7 @@ func (p *Plugin) installHost(v *vm) error {
 	return rt.SetGlobal("host", map[string]any{
 		"platform":     runtime.GOOS,
 		"arch":         runtime.GOARCH,
-		"capabilities": map[string]any{"torrent": true, "torrentStreaming": true, "webSignInHTML": webHTML},
+		"capabilities": map[string]any{"torrent": true, "torrentStreaming": true, "webSignInHTML": webHTML, "cencAudio": cencAudio},
 		"torrent":      moejs.NativeFunc(p.torrentRequest(v)),
 		"dir":          p.dir,
 		"dataDir":      p.data,

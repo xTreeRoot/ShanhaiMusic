@@ -1,6 +1,7 @@
 package nas
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -130,7 +131,14 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
 		g.address, g.headers, g.kind = out.URL, out.Headers, "video"
 		kind, selectedQuality, width, height = out.Type, out.Quality, out.Width, out.Height
 	} else {
-		out, err := src.Stream(req.ID, req.Quality)
+		var out *music.Stream
+		var err error
+		if contextual, ok := src.(music.ContextStreamer); ok {
+			ctx := context.WithValue(r.Context(), preparedEpochKey{}, u.preparedEpoch.Load())
+			out, err = contextual.StreamContext(ctx, req.ID, req.Quality)
+		} else {
+			out, err = src.Stream(req.ID, req.Quality)
+		}
 		if err != nil {
 			s.sourceError(w, err)
 			return
@@ -200,6 +208,12 @@ func (s *Server) authorize(u *user, g mediaGrant) error {
 	address, err := url.Parse(g.address)
 	if err != nil || address.User != nil {
 		return errors.New("invalid media address")
+	}
+	if address.Scheme == preparedAudioScheme {
+		if _, ok := s.preparedBytes(u, g); ok {
+			return nil
+		}
+		return errors.New("prepared audio expired; resolve playback again")
 	}
 	if address.Scheme == "file" {
 		if g.transcode != "" {
@@ -326,6 +340,17 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
 		return
 	}
 	address, _ := url.Parse(grant.address)
+	if address.Scheme == preparedAudioScheme {
+		data, ok := s.preparedBytes(u, grant)
+		if !ok {
+			problem(w, 404, "prepared audio expired; resolve playback again")
+			return
+		}
+		w.Header().Set("Content-Type", "audio/mp4")
+		w.Header().Set("Cache-Control", "private, no-store")
+		http.ServeContent(w, r, "authorized.m4a", time.Time{}, bytes.NewReader(data))
+		return
+	}
 	if address.Scheme == "file" {
 		f, err := s.openMedia(u, grant)
 		if err != nil {

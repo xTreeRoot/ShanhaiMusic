@@ -1,0 +1,62 @@
+[
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-0.log",
+    "exitStatus": 0,
+    "seconds": 3.248,
+    "sha256": "3ec26150502245f64cb4ebda9f5860b5c3af96998a126c4bce7f846d7e7d605d"
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "env": {},
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-1.log",
+    "exitStatus": 0,
+    "seconds": 3.562,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-2.log",
+    "exitStatus": 0,
+    "seconds": 6.915,
+    "sha256": "211d3c2de467955a3a28d5c9303365eb21f972b754c1df6cad41c3418a706655"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-ldflags=-linkmode=external",
+      "./internal/cenc",
+      "./internal/plugin",
+      "./internal/nas",
+      "./internal/network"
+    ],
+    "env": {
+      "CGO_ENABLED": "1",
+      "SHANHAI_TEST_FFMPEG": "/opt/homebrew/bin/ffmpeg"
+    },
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-3.log",
+    "exitStatus": 0,
+    "seconds": 9.525,
+    "sha256": "e1628ad3a5216382bf8ee715e0c93f7e7fcc4b5b31f7905972033af9b3fc94a5"
+  }
+]
