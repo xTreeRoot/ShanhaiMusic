@@ -1,0 +1,251 @@
+{
+  "status": "native integration candidate verified with explicit remaining real-account boundaries; NOT full parity complete and NOT production deployed",
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "262daac8939acca8b550494e28e83eea5fdb65af",
+  "noNewBranchOrWorktree": true,
+  "mainSourceUncommitted": true,
+  "desktopBuildThisFollowup": false,
+  "desktopBuildBoundary": "only5-6GiB available; no new desktop SDK/native engine download. Web app two architecture frozen binaries really built/verified. No new desktop installation claim.",
+  "mainPackages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.7-darwin-arm64.tar.gz",
+      "bytes": 163078724,
+      "sha256": "230b11e77746eabdc229a474e6b4602295961ddbafc491afa6511a49863961e3",
+      "manifestPayloadHashesVerified": true,
+      "compileInputsCount": 107,
+      "compileInputsMatchedAt017Freeze": true
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.7-darwin-amd64.tar.gz",
+      "bytes": 177332911,
+      "sha256": "58941ebd94b351632bbe402a21250fe0c8f3367fe2598f448ac5dcbec8a5a3ac",
+      "manifestPayloadHashesVerified": true,
+      "compileInputsCount": 107,
+      "compileInputsMatchedAt017Freeze": true
+    }
+  ],
+  "externalPlugins": [
+    {
+      "id": "netease",
+      "version": "0.1.21",
+      "package": "/Users/xugenyin/file/MB/work/nas-integration/packages/netease-0.1.21.zip",
+      "sha256": "3c4bdb34df37bc0e9ec932649b5c30705f174459b8bb60a6bd000c1297d807b8",
+      "bytes": 32940,
+      "sourcePath": "/Users/xugenyin/file/MB/work/nas-integration/private/netease-0.1.21",
+      "accountHTTP": 200,
+      "realQRAccountPresent": true,
+      "storageHashesBefore": "3fa9c01261e024e2d0545765bf21a0913e5132372af7bc857e07ee7d157a466a  /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/netease/storage.json\n2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7  /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/bilibili/storage.json\n",
+      "storageHashesAfterInstall": "3fa9c01261e024e2d0545765bf21a0913e5132372af7bc857e07ee7d157a466a  /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/netease/storage.json\n2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7  /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/bilibili/storage.json\n",
+      "codeOnlyInstallDataByteIdentical": true,
+      "accountValidationStorageChanged": true,
+      "sourceFiles": {
+        "index.js": "a1402bf74eb06a4e26e894322a66b3c2be0eb4ac9af454fe0fa5dd58ab2203c9",
+        "plugin.json": "8a7bb68d535ef4b468ef4e01c36cd7274ec4ade0934c1806a5f5b91fe3fc653e"
+      }
+    },
+    {
+      "id": "bilibili",
+      "version": "1.1.5",
+      "package": "/Users/xugenyin/file/MB/work/nas-integration/packages/bilibili-1.1.5.zip",
+      "sha256": "d44bb43b2fca1321fd11beca417be7777d87cd394eb8983a76130867e677eb85",
+      "bytes": 28691,
+      "sourcePath": "/Users/xugenyin/file/MB/work/nas-integration/private/bilibili-1.1.5",
+      "accountHTTP": 200,
+      "realQRAccountPresent": true,
+      "storageHashesBefore": "e6effe2e25001a1df79c7830cf3da1cf210640b997a27c60f7ad5e29eccd6769  /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/netease/storage.json\n2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7  /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/bilibili/storage.json\n",
+      "storageHashesAfterInstall": "e6effe2e25001a1df79c7830cf3da1cf210640b997a27c60f7ad5e29eccd6769  /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/netease/storage.json\n2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7  /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/bilibili/storage.json\n",
+      "codeOnlyInstallDataByteIdentical": true,
+      "accountValidationStorageChanged": false,
+      "sourceFiles": {
+        "index.js": "b746f7bea0df6b971d13796f7fd2c81e029992b6386018f45e74388cf5de69b8",
+        "plugin.json": "c3be26050164a70b483f96266219b55a838151a65ff86171e0d49e457a105fa2"
+      }
+    }
+  ],
+  "fourRoles": [
+    {
+      "role": "MODIFIED_FILE.tar.gz",
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 768442,
+      "sha256": "1910d675169217d24f82ee667307ee01154d74ccda59cea7b0547f9bdfb16809"
+    },
+    {
+      "role": "DIFF_FILE.patch",
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 1985013,
+      "sha256": "d6249c7c7510610d8aff3a7c07acd88e680bf940683a2b0806d9f5ee03bc8f04"
+    },
+    {
+      "role": "VERIFICATION.txt",
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 363537,
+      "sha256": "4dd0293363feaf624a0bae2d200f2099945ce4bb79af3c34c5ad6a4e5b25be82"
+    },
+    {
+      "role": "ROLLBACK.sh",
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 364634,
+      "sha256": "331b9bdb9d76c695928228f2af233267c58bd49c3bf0bf9199ccd33b828499f8"
+    }
+  ],
+  "mainThreeState": {
+    "BASELINE": "NETWORK=404 NODE=404 BACKUP=404 VENDOR=404",
+    "MODIFIED": "NETWORK=200 NODE=200 BACKUP=200 VENDOR=200",
+    "ROLLBACK": "NETWORK=404 NODE=404 BACKUP=404 VENDOR=404",
+    "rollbackHashesEqualOriginal": true,
+    "newModifiedProbeReexecutedThisFollowup": true,
+    "historicalThreeStateReport": "/Users/xugenyin/file/MB/work/nas-integration/candidate-transaction-0.1.7.json"
+  },
+  "livePlatformThreeState": {
+    "scope": "actual Intel MacBook retained independent DATA / code-only plugin lifecycle / same main0.1.7",
+    "productionDeployment": false,
+    "records": [
+      {
+        "id": "netease",
+        "request": {
+          "route": "api/play",
+          "id": "1454662812",
+          "quality": "standard",
+          "video": false
+        },
+        "rollbackPublicSourceSHA256": "944199e244270ca90af9b10545da83b0b43afa9419b286d75610859917ef3b24",
+        "BASELINE": {
+          "HTTP": 403,
+          "output": {
+            "error": "media host is outside the plugin's declared network permission"
+          }
+        },
+        "MODIFIED": {
+          "HTTP": 200,
+          "output": {
+            "kind": "audio",
+            "quality": "standard",
+            "type": "mp3"
+          }
+        },
+        "ROLLBACK": {
+          "HTTP": 403,
+          "output": {
+            "error": "media host is outside the plugin's declared network permission"
+          }
+        },
+        "REAPPLIED": {
+          "HTTP": 200,
+          "output": {
+            "kind": "audio",
+            "quality": "standard",
+            "type": "mp3"
+          }
+        }
+      },
+      {
+        "id": "bilibili",
+        "request": {
+          "route": "api/play",
+          "id": "BV1h441137Uc",
+          "quality": "standard",
+          "video": true
+        },
+        "rollbackPublicSourceSHA256": "f5b8c11839cae5e70394655b2383924c9d211a7e2644e77b49532209e740c224",
+        "BASELINE": {
+          "HTTP": 200,
+          "output": {
+            "kind": "video",
+            "quality": "",
+            "type": "mp4"
+          }
+        },
+        "MODIFIED": {
+          "HTTP": 200,
+          "output": {
+            "height": "480",
+            "kind": "video",
+            "quality": "32",
+            "type": "mp4",
+            "width": "852"
+          }
+        },
+        "ROLLBACK": {
+          "HTTP": 200,
+          "output": {
+            "kind": "video",
+            "quality": "",
+            "type": "mp4"
+          }
+        },
+        "REAPPLIED": {
+          "HTTP": 200,
+          "output": {
+            "height": "480",
+            "kind": "video",
+            "quality": "32",
+            "type": "mp4",
+            "width": "852"
+          }
+        }
+      }
+    ],
+    "rollbackCommand": {
+      "command": [
+        "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+        "--platform-plugins-previous",
+        "/Users/xugenyin/file/MB/work/nas-integration/.live-platform-rollback-chux0un6"
+      ],
+      "stdout": "ROLLBACK: public external-plugin bytes restored; no account data accessed\n",
+      "stderr": "",
+      "exit": 0
+    },
+    "passed": true
+  },
+  "evidence": {
+    "parity-0.1.7-intel-netease.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-intel-netease.json",
+    "parity-0.1.7-intel-bilibili.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-intel-bilibili.json",
+    "parity-0.1.7-intel-entitlement.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-intel-entitlement.json",
+    "parity-0.1.7-intel-real-subtitles.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-intel-real-subtitles.json",
+    "parity-0.1.7-intel-web-platform.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-intel-web-platform.json",
+    "parity-0.1.7-intel-real-account-restart.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-intel-real-account-restart.json",
+    "parity-0.1.7-intel-netease-playlist-confirmed.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-intel-netease-playlist-confirmed.json",
+    "parity-0.1.7-intel-bilibili-playlist-final.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-intel-bilibili-playlist-final.json",
+    "parity-0.1.7-intel-playlist-iab.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-intel-playlist-iab.json",
+    "parity-0.1.7-bilibili-private-preservation-retest.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-bilibili-private-preservation-retest.json",
+    "parity-0.1.7-real-cloud-backup.json": "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-real-cloud-backup.json"
+  },
+  "nativeIntelEvidence": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.7-native-test/FINAL.json",
+  "regression": {
+    "externalPluginNode": {
+      "netease": 63,
+      "bilibili": 33,
+      "newBehaviorConsecutiveRounds": 5
+    },
+    "mainFullCGO0Go": true,
+    "mainPluginGo": true,
+    "mygoVet": true,
+    "raceNASNetworkPlugin": true,
+    "frontend": [
+      "player",
+      "plugins",
+      "discovery",
+      "remote"
+    ],
+    "failedRunsPreserved": true
+  },
+  "remaining": [
+    "Real external-platform native web sign-in completion not done: actual native site opening/cancellation and synthetic cookie completion passed; no QR cookie injected to fake web login",
+    "Current account full FLAC235.632381s/seek196.8116s proved; VIP-membership-only content independently not proved",
+    "DRM/EME compatibility not verified; no access-control bypass",
+    "Real cross-device platform-account migration not performed; signed catalog verification unchanged",
+    "Public comments/follows/subscriptions outside user authorized disposable playlist write scope; not tested"
+  ],
+  "retainedIntelData": {
+    "root": "/tmp/shanhai-017-native-20261205.YQhMAd",
+    "hostPID": 53813,
+    "appPID": 56078,
+    "cleanupAllowed": false,
+    "containsFreshRealUserPlatformAccounts": true,
+    "noAccountDataCopied": true
+  },
+  "noProductionDeployment": true,
+  "productionHostOtherTaskChangesNotReverted": true,
+  "historicalStatus": "0.1.7 was verified at its freeze; subsequent0.1.8 UI changes mean these frozen packages are not the current working-source build. No0.1.7 overwrite."
+}

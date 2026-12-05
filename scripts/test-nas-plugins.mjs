@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = process.env.NAS_SOURCE_ROOT || root;
 const source = await fs.readFile(path.join(sourceRoot, 'internal/nas/web/plugins.mjs'), 'utf8');
 class Element {
-  constructor(tag, cls='', text='') { this.classList={add(){},remove(){}}; this.tagName=tag; this.className=cls; this.textContent=text; this.children=[]; this.handlers={}; this.disabled=false; this.value=''; }
+  constructor(tag, cls='', text='') { this.classList={add(){},remove(){}}; this.tagName=tag; this.className=cls; this.textContent=text; this.children=[]; this.dataset={}; this.handlers={}; this.disabled=false; this.value=''; }
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children=nodes; }
   setAttribute(name,value) { this[name]=value; }
@@ -31,7 +31,7 @@ const exports={requestApi:async(route,input)=>{calls.push({route,input});return 
 const context=vm.createContext({console,Event,FormData,URL,setTimeout,clearTimeout,document:{baseURI:'https://test/app/',querySelector(){return dialog;}}});
 const api=new vm.SyntheticModule(Object.keys(exports),function(){for(const [k,v]of Object.entries(exports))this.setExport(k,v);},{context});
 const mod=new vm.SourceTextModule(source,{context});await mod.link(async(spec)=>{
- if(spec==="./discovery.mjs") {const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web/discovery.mjs'),'utf8'),{context});await helper.link(()=>api);return helper;}
+ if(spec==="./discovery.mjs"||spec==="./web-login.mjs"||spec==="./device-settings.mjs") {const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web',spec.slice(2)),'utf8'),{context});await helper.link(()=>api);return helper;}
  return api;
 });await mod.evaluate();
 const {communityView,pluginView}=mod.namespace;
@@ -55,13 +55,13 @@ assert.equal(calls.at(-1).route,'plugins/community?query=&page=1');assert.match(
 await find(target,'加载更多').fire();await drain();assert.equal(calls.at(-1).route,'plugins/community?query=&page=2');assert.match(text(target),/owner\/two/);assert.equal(walk(target).filter(n=>n.tagName==='article').length,2);
 const form=walk(target).find(n=>n.tagName==='form'),input=walk(target).find(n=>n.type==='search');input.value='new & query';await form.fire('submit');await drain();assert.equal(calls.at(-1).route,'plugins/community?query=new%20%26%20query&page=1');assert.equal(walk(target).filter(n=>n.tagName==='article').length,1);
 console.log('PASS community first page, append page two, search resets page and escapes query');
-let attempts=0;respond=async()=>{if(!attempts++)throw Error('offline fixture');return {Listings:[],More:false};};target=el('div');await communityView(ctx,target);await drain();assert.match(text(target),/offline fixture/);await find(target,'重试').fire();await drain();assert.match(text(target),/没有可显示项目/);assert.equal(walk(target).find(n=>n.type==='search').disabled,false);
+let attempts=0;respond=async()=>{if(!attempts++)throw Error('offline fixture');return {Listings:[],More:false};};target=el('div');await communityView(ctx,target);await drain();assert.match(text(target),/offline fixture/);await find(target,'重试').fire();await drain();assert.match(text(target),/暂无插件/);assert.equal(walk(target).find(n=>n.type==='search').disabled,false);
 console.log('PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled');
 let finish;respond=()=>new Promise(r=>finish=r);target=el('div');await communityView(ctx,target);ctx.route={view:'plugins'};finish({Listings:[{Repo:'stale/response'}],More:false});await drain();assert.doesNotMatch(text(target),/stale\/response/);
 console.log('PASS stale community response ignored after route change');
 ctx.boot.sources=[{info:{id:'fixture',name:'Fixture'},can:['search'],enabled:false,processGranted:true,permissions:{process:['helper']},permissionsSHA256:'server-exact-digest',requestHeaderScopes:[{hosts:['media.test'],kinds:['audio'],headerNames:['Cookie']}]}];respond=async()=>({});target=el('div');await pluginView(ctx,target);assert.match(text(target),/media.test/);assert.match(text(target),/Cookie/);await find(target,'停止允许运行本机程序').fire();assert.equal(calls.at(-1).input.permissionsSHA256,'server-exact-digest');assert.equal(calls.at(-1).input.enabled,false);assert.equal(refreshes,1);
 console.log('PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed');
-ctx.boot.sources=[];target=el('div');await pluginView(ctx,target);assert.match(text(target),/还没有安装信息源/);find(target,'发现社区插件');find(target,'从 GitHub 安装');find(target,'安装 ZIP');
+ctx.boot.sources=[];target=el('div');await pluginView(ctx,target);assert.match(text(target),/尚未安装插件/);find(target,'发现社区插件');find(target,'从 GitHub 安装');find(target,'安装 ZIP');
 console.log('PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source');
 
 // Closing before the start POST returns must cancel the exact returned attempt.

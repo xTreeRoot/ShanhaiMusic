@@ -279,7 +279,13 @@ func (p *Plugin) webSignIn(v *vm) native {
 		o.Plugin, o.Name = p.manifest.ID, p.manifest.Name
 		promise, settle := v.loop.NewPromise()
 		go func() {
-			cookie, err := webSignIn(o)
+			p.mu.Lock()
+			show := p.webSignInHandler
+			p.mu.Unlock()
+			if show == nil {
+				show = webSignIn
+			}
+			cookie, err := show(o)
 			settle(func(rt *moejs.Runtime) (moejs.Value, error) {
 				if err != nil {
 					return moejs.Undefined(), err

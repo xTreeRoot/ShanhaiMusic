@@ -190,7 +190,7 @@ func githubSend(ctx context.Context, url, accept string) (*http.Response, error)
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
 		}
-		res, err := installClient.Do(req)
+		res, err := scopedClient(ctx, installClient).Do(req)
 		if err != nil || token == "" || res.StatusCode != http.StatusUnauthorized {
 			return res, err
 		}

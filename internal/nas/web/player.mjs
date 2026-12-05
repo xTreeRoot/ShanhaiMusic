@@ -12,6 +12,7 @@ import {
   image,
   navigate,
 } from "./api.mjs";
+import { mountMedia } from "./media-engine.mjs";
 import { createRemoteController } from "./remote.mjs";
 export const createPlayer = (ctx) => {
   const audio = document.querySelector("#audio"),
@@ -23,7 +24,7 @@ export const createPlayer = (ctx) => {
     videoMode = false,
     lastSave = 0,
     lastRecorded = "",
-    videoGeneration = 0, remoteState = null;
+    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="";
   ctx.queue = ctx.state.queue || [];
   ctx.index = ctx.state.index ?? -1;
   volume.value = ctx.state.settings.volume ?? "70";
@@ -35,7 +36,7 @@ export const createPlayer = (ctx) => {
       operation: "session",
       queue: ctx.queue,
       index: ctx.index,
-      position: isRemote() ? Math.max(0,Number(remoteState?.position || 0)/1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+      position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0,Number(remoteState?.position || 0)/1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
     });
     ctx.state = next;
   };
@@ -80,10 +81,10 @@ export const createPlayer = (ctx) => {
   const title = () => {
     const track = current();
     document.querySelector("#track-name").textContent =
-      track?.name || "还没有播放内容";
+      track?.name || "尚未播放";
     document.querySelector("#track-artist").textContent = track
       ? artists(track)
-      : "选择歌曲，或安装信息源插件";
+      : "";
     const cover = document.querySelector("#now-cover");
     cover.replaceChildren();
     if (track?.album?.imageUrl) cover.append(image(track.album.imageUrl));
@@ -111,19 +112,22 @@ export const createPlayer = (ctx) => {
   const stopVideo = () => {
     videoGeneration++;
     videoMode = false;
-    video.pause();
+    videoTransport?.destroy();videoTransport=undefined;for(const track of video.querySelectorAll?.("track")||[])track.remove();
+video.pause();
     video.removeAttribute("src");
     document.querySelector("#video-stage").classList.add("hidden");
   };
-  const playIndex = async (index, position = 0, autoplay = true) => {
+  const playIndex = async (index, position = 0, autoplay = true, onFailure) => {
     if (index < 0 || index >= ctx.queue.length) return;
     const epoch = ++generation;
+    pendingPosition = Math.max(0, position);
     stopVideo();
     audio.pause();
     ctx.index = index;
     const track = current();
     title();
-    audio.removeAttribute("src");
+    audioTransport?.destroy();audioTransport=undefined;audioURL="";audioType="";
+ audio.removeAttribute("src");
     audio.load();
     if (track.unavailable) {
       toast(track.unavailableReason || "该内容不可播放");
@@ -132,6 +136,7 @@ export const createPlayer = (ctx) => {
     const info = ctx.boot.sources.find((item) => item.info.id === track.source);
     if (info?.info.playback === "remote") {
       await remote.play(track.source, ctx.queue, index, position, autoplay);
+      pendingPosition = null;
       await save();
       return;
     }
@@ -141,27 +146,35 @@ export const createPlayer = (ctx) => {
     const media = await requestApi("play", {
       source: track.source,
       id: track.id,
+      device: track.device || "",
       quality: ctx.state.settings.quality || "high",
       video: false,
+      engine: ctx.state.settings.engine || "native",
     });
     if (epoch !== generation) return;
-    audio.src = new URL(media.url, document.baseURI).href;
-    audio.load();
-    audio.addEventListener(
-      "loadedmetadata",
-      () => {
-        if (epoch !== generation) return;
-        if (position > 0)
-          audio.currentTime = Math.min(position, audio.duration || position);
-      },
-      { once: true },
-    );
+    audioURL = new URL(media.url, document.baseURI).href;
+    audioType = media.type;
+    const adaptive = /hls|m3u8|mpegurl|dash|mpd/i.test(media.type);
+    audio.addEventListener("loadedmetadata", () => {
+      if (epoch !== generation) return;
+      audio.currentTime = Math.min(position, audio.duration || position);
+      pendingPosition = null;
+      void save().catch(error => toast(error.message));
+    }, { once: true });
+    audioTransport = mountMedia(audio, audioURL, media.type, error => {
+      if (epoch !== generation) return;
+      if (onFailure) void onFailure(error, epoch);
+      else toast(error.message);
+    }, autoplay && adaptive);
     events.dispatchEvent(new CustomEvent("track", { detail: track }));
-    if (autoplay) {
+    if (autoplay && !adaptive) {
       try {
         await audio.play();
       } catch (error) {
-        if (epoch === generation) toast(`播放尚未开始：${error.message}`);
+        if (epoch === generation) {
+          if (onFailure) void onFailure(error, epoch);
+          else toast(`播放尚未开始：${error.message}`);
+        }
       }
     }
     await save();
@@ -218,6 +231,7 @@ export const createPlayer = (ctx) => {
     if (!Number.isFinite(seconds)) return;
     if (isRemote()) return remote.seek(seconds).then(save);
     if (!audio.src) return;
+    pendingPosition = null;
     audio.currentTime = Math.max(0, seconds);
     if (videoMode) video.currentTime = audio.currentTime;
     void save().catch((error) => toast(error.message));
@@ -234,11 +248,17 @@ export const createPlayer = (ctx) => {
     const media = await requestApi("play", {
       source: track.source,
       id: track.id,
+      device: track.device || "",
       quality: ctx.state.settings.videoQuality || "auto",
       video: true,
+      engine: ctx.state.settings.engine || "native",
     });
     if (epoch !== videoGeneration) return;
-    video.src = new URL(media.url, document.baseURI).href;
+    videoTransport=mountMedia(video,new URL(media.url,document.baseURI).href,media.type,(error)=>{if(epoch===videoGeneration)toast(error.message)});
+    if(ctx.boot.sources.find(x=>x.info.id===track.source)?.can.includes("lyrics")){
+     const captions=document.createElement("track");captions.kind="subtitles";captions.label="歌词 / 字幕";captions.srclang="zh";captions.default=true;
+     const address=new URL("./api/subtitles",document.baseURI);address.searchParams.set("source",track.source);address.searchParams.set("id",track.id);address.searchParams.set("duration",String(track.duration||0));captions.src=address.href;video.append(captions);
+    }
     videoMode = true;
     document.querySelector("#video-stage").classList.remove("hidden");
     video.addEventListener(
@@ -282,7 +302,7 @@ export const createPlayer = (ctx) => {
     }
   });
   audio.addEventListener("pause", () => {
-    if (isRemote()) return;
+    if (isRemote() || pendingPosition !== null) return;
     document.querySelector("#play-pause").textContent = "▶";
     document.querySelector("#play-pause").setAttribute("aria-label", "播放");
     video.pause();
@@ -295,17 +315,8 @@ export const createPlayer = (ctx) => {
       void audio.play().catch((error) => toast(error.message));
     } else void next().catch((error) => toast(error.message));
   });
-  audio.addEventListener("error", () => {
-    if (audio.src)
-      toast(
-        `浏览器未能解码媒体（${audio.error?.code || "未知"}）。HLS、分离音视频及原生 VLC 格式不保证等价支持。`,
-      );
-  });
-  video.addEventListener("error", () =>
-    toast("视频解码失败；音频保持独立播放。"),
-  );
   audio.addEventListener("timeupdate", () => {
-    if (isRemote()) return;
+    if (isRemote() || pendingPosition !== null) return;
     const duration = audio.duration || 0;
     seek.value = String(duration ? (audio.currentTime / duration) * 1000 : 0);
     document.querySelector("#elapsed").textContent = formatTime(
@@ -406,6 +417,51 @@ export const createPlayer = (ctx) => {
       }
     }
   }
+  const qualityChanged = async event => {
+    if (!current() || isRemote()) return;
+    if (["quality", "engine"].includes(event.detail.key)) {
+      const position = pendingPosition ?? audio.currentTime ?? 0;
+      const paused = audio.paused, oldURL = audioURL, oldType = audioType, oldVideo = videoMode;
+      let restored = false, lease;
+      const recover = async (error, epoch) => {
+        if (generation !== epoch || restored) return;
+        restored = true;
+        if (oldURL) {
+          pendingPosition = position;
+          audioTransport?.destroy();
+          audioURL = oldURL; audioType = oldType;
+          audio.addEventListener("loadedmetadata", () => {
+            if (generation !== epoch) return;
+            audio.currentTime = Math.min(position, audio.duration || position);
+            pendingPosition = null;
+            if (!paused) void audio.play().catch(e => toast(e.message));
+            void save().catch(e => toast(e.message));
+          }, { once: true });
+          audioTransport = mountMedia(audio, oldURL, oldType, e => toast(e.message), false);
+          if (oldVideo) void toggleVideo().catch(e => toast(e.message));
+        }
+        if (event.detail.previous !== undefined) {
+          ctx.state = await stateApi({operation:"settings", settings:{[event.detail.key]:event.detail.previous}});
+          events.dispatchEvent(new Event("refresh"));
+        }
+        toast("新音质加载失败，已尝试恢复上一播放：" + error.message);
+      };
+      try {
+        const change = playIndex(ctx.index, position, !paused, recover);
+        const epoch = lease = generation;
+        await change;
+        if (oldVideo && generation === epoch && !restored) await toggleVideo();
+      } catch (error) { await recover(error, lease); }
+    } else if (event.detail.key === "videoQuality" && videoMode) {
+      stopVideo();
+      try { await toggleVideo(); } catch (error) { toast("新画质加载失败，音频继续播放：" + error.message); }
+    }
+  };
+  events.addEventListener("quality-change",qualityChanged);
+ const captionSelect=document.querySelector("#subtitle-track");
+ const refreshCaptions=()=>{if(!captionSelect)return;captionSelect.replaceChildren();const off=el("option","","关闭");off.value="-1";captionSelect.append(off);for(const [i,track] of Array.from(video.textTracks||[]).entries()){const option=el("option","",track.label||track.language||`字幕 ${i+1}`);option.value=String(i);option.selected=track.mode==="showing";captionSelect.append(option)}};
+ video.textTracks?.addEventListener?.("addtrack",refreshCaptions);video.addEventListener("loadedmetadata",refreshCaptions);
+ captionSelect?.addEventListener("change",()=>{const selected=Number(captionSelect.value);for(const [i,track]of Array.from(video.textTracks||[]).entries())track.mode=i===selected?"showing":"disabled";if(selected<0)videoTransport?.selectSubtitle(-1)});
   title();
   return {
     play,
@@ -415,7 +471,7 @@ export const createPlayer = (ctx) => {
     seekTo,
     toggleVideo,
     save,
-    dispose: () => remote.dispose(),
+    dispose: () => {remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
     restore: () => {
       if (current())
         return playIndex(ctx.index, ctx.state.position || 0, false);

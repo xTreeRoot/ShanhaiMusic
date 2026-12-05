@@ -282,7 +282,11 @@ if __name__ == '__main__':
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     if args.transaction:
-        transaction()
+        if (ROOT / "internal/nas/network.go").is_file():
+            import runpy
+            runpy.run_path(str(ROOT / "scripts/verify-nas-parity.py"),run_name="__main__")
+        else:
+            transaction()
     elif args.command:
         command = args.command[1:] if args.command[0] == '--' else args.command
         raise SystemExit(run(command).returncode)

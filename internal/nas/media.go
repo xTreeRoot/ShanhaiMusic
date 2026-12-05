@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
+	"math"
 	"mime"
 	"net"
 	"net/http"
@@ -12,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,16 +23,22 @@ import (
 )
 
 type mediaGrant struct {
-	address string
-	headers map[string]string
-	source  string
-	kind    string
-	expires time.Time
+	address      string
+	headers      map[string]string
+	source       string
+	kind         string
+	expires      time.Time
+	transcode    string
+	dashTemplate string
 }
 
 func (s *Server) grant(u *user, g mediaGrant) (string, error) {
+	// BT is a local capability, not an origin for platform authorization.
+	if p := u.plugins[g.source]; p != nil && p.OwnsTorrentStream(g.address) {
+		g.headers = nil
+	}
 	// Reuse desktop declaration expansion for protected images/video as well as audio.
-	if p := u.plugins[g.source]; p != nil {
+	if p := u.plugins[g.source]; p != nil && !p.OwnsTorrentStream(g.address) {
 		address, _ := url.Parse(g.address)
 		kind := plugin.KindAudio
 		if g.kind == "image" {
@@ -56,6 +65,13 @@ func (s *Server) grant(u *user, g mediaGrant) (string, error) {
 	u.grantsMu.Lock()
 	defer u.grantsMu.Unlock()
 	u.pruneGrants()
+	for id, prior := range u.grants {
+		if g.kind != "image" && prior.address == g.address && prior.source == g.source && prior.kind == g.kind && prior.transcode == g.transcode && prior.dashTemplate == g.dashTemplate && maps.Equal(prior.headers, g.headers) {
+			prior.expires = time.Now().Add(6 * time.Hour)
+			u.grants[id] = prior
+			return "./media/" + id, nil
+		}
+	}
 	if len(u.grants) >= 2048 {
 		return "", errors.New("media capacity reached")
 	}
@@ -70,12 +86,16 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
 		Source  string `json:"source"`
 		ID      string `json:"id"`
 		Quality string `json:"quality"`
+		Engine  string `json:"engine"`
+		Device  string `json:"device"`
 		Video   bool   `json:"video"`
 	}
 	if decode(w, r, &req) != nil {
 		problem(w, 400, "invalid playback request")
 		return
 	}
+	u.nodeMu.Lock()
+	defer u.nodeMu.Unlock()
 	u.mu.RLock()
 	defer u.mu.RUnlock()
 	src, err := s.validateSource(u, req.Source)
@@ -84,8 +104,19 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
 		return
 	}
 	g := mediaGrant{source: req.Source, kind: "audio"}
-	kind := ""
-	if req.Video {
+	kind, selectedQuality := "", ""
+	width, height := 0, 0
+	if req.Source == "local" && req.Device != "" && req.Device != u.localDevice() && req.Device != u.deviceID && req.Device != "nas" {
+		if req.Video {
+			problem(w, 422, "shared local video is not supported by the audio library")
+			return
+		}
+		g, err = u.sharedFusionMedia(r.Context(), req.Device, req.ID)
+		if err != nil {
+			problem(w, 400, err.Error())
+			return
+		}
+	} else if req.Video {
 		v, ok := src.(music.VideoSource)
 		if !ok || !src.Can("video") {
 			problem(w, 422, "source has no video capability")
@@ -97,6 +128,7 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
 			return
 		}
 		g.address, g.headers, g.kind = out.URL, out.Headers, "video"
+		kind, selectedQuality, width, height = out.Type, out.Quality, out.Width, out.Height
 	} else {
 		out, err := src.Stream(req.ID, req.Quality)
 		if err != nil {
@@ -104,18 +136,51 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
 			return
 		}
 		g.address, g.headers = out.URL, out.Headers
-		kind = out.Type
+		kind, selectedQuality = out.Type, out.Quality
 	}
 	if err := s.authorize(u, g); err != nil {
 		problem(w, 403, err.Error())
 		return
+	}
+	if kind == "" {
+		if address, e := url.Parse(g.address); e == nil {
+			switch strings.ToLower(filepath.Ext(address.Path)) {
+			case ".m3u8":
+				kind = "hls"
+			case ".mpd":
+				kind = "dash"
+			}
+		}
+	}
+	if req.Engine != "" && req.Engine != "native" && req.Engine != "vlc" {
+		problem(w, 400, "unknown playback engine")
+		return
+	}
+	if req.Engine == "vlc" {
+		// The relay acquires the read lock independently; do not wait for VLC while
+		// holding it in front of a queued writer.
+		u.mu.RUnlock()
+		g, err = s.startTranscode(u, g)
+		u.mu.RLock()
+		if err != nil {
+			problem(w, 422, err.Error())
+			return
+		}
+		kind = "hls"
 	}
 	href, err := s.grant(u, g)
 	if err != nil {
 		problem(w, 429, err.Error())
 		return
 	}
-	reply(w, map[string]string{"url": href, "type": kind, "kind": g.kind})
+	response := map[string]string{"url": href, "type": kind, "kind": g.kind, "quality": selectedQuality}
+	if width > 0 {
+		response["width"] = strconv.Itoa(width)
+	}
+	if height > 0 {
+		response["height"] = strconv.Itoa(height)
+	}
+	reply(w, response)
 }
 
 func networkAllows(p plugin.Permissions, host string) bool {
@@ -137,14 +202,26 @@ func (s *Server) authorize(u *user, g mediaGrant) error {
 		return errors.New("invalid media address")
 	}
 	if address.Scheme == "file" {
+		if g.transcode != "" {
+			if u.transcodeFile(g) {
+				return nil
+			}
+			return errors.New("VLC conversion expired")
+		}
 		if address.Host != "" || address.RawQuery != "" || address.Fragment != "" {
 			return errors.New("invalid local media address")
 		}
-		roots := []string{filepath.Join(u.dir, "uploads"), filepath.Join(u.dir, "local", "covers")}
+		roots := []string{filepath.Join(u.dir, "uploads"), filepath.Join(u.dir, "local", "covers"), filepath.Join(u.dir, "local", "restored"), filepath.Join(u.dir, "local", "shared")}
+		if root := u.transcodeRoot(g); root != "" {
+			roots = append(roots, root)
+		}
 		if g.source == "local" {
 			roots = append(roots, s.cfg.MediaRoots...)
 		} else {
 			roots = append(roots, filepath.Join(u.dir, "plugins", g.source))
+			if p := u.plugins[g.source]; p != nil && p.Permissions().Torrent {
+				roots = append(roots, filepath.Join(u.dir, "plugin-data", g.source, "torrent", "downloads"))
+			}
 		}
 		for _, root := range roots {
 			if actual, err := withinRoot(root, address.Path); err == nil {
@@ -160,6 +237,9 @@ func (s *Server) authorize(u *user, g mediaGrant) error {
 		return errors.New("unsupported media protocol")
 	}
 	p := u.plugins[g.source]
+	if p != nil && s.cfg.TorrentEnabled && p.OwnsTorrentStream(g.address) {
+		return nil
+	}
 	if p == nil || !networkAllows(p.Permissions(), address.Hostname()) {
 		return errors.New("media host is outside the plugin's declared network permission")
 	}
@@ -170,7 +250,19 @@ func (s *Server) authorize(u *user, g mediaGrant) error {
 }
 
 func (s *Server) transport(u *user, g mediaGrant) *http.Transport {
-	return &http.Transport{Proxy: nil, ResponseHeaderTimeout: 20 * time.Second, DisableCompression: true, TLSHandshakeTimeout: 10 * time.Second, DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+	if p := u.plugins[g.source]; p != nil && s.cfg.TorrentEnabled && p.OwnsTorrentStream(g.address) {
+		parsed, _ := url.Parse(g.address)
+		return &http.Transport{Proxy: nil, ResponseHeaderTimeout: 30 * time.Second, DialContext: func(ctx context.Context, networkName, address string) (net.Conn, error) {
+			if address != parsed.Host || !p.OwnsTorrentStream(g.address) {
+				return nil, errors.New("BT stream capability expired")
+			}
+			return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, networkName, address)
+		}}
+	}
+	return &http.Transport{Proxy: u.proxy, ResponseHeaderTimeout: 20 * time.Second, DisableCompression: true, TLSHandshakeTimeout: 10 * time.Second, DialContext: func(ctx context.Context, networkName, address string) (net.Conn, error) {
+		if u.networkEndpoint(address) {
+			return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, networkName, address)
+		}
 		host, port, err := net.SplitHostPort(address)
 		if err != nil {
 			return nil, err
@@ -189,7 +281,7 @@ func (s *Server) transport(u *user, g mediaGrant) *http.Transport {
 		}
 		var last error
 		for _, ip := range ips {
-			conn, err := (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
+			conn, err := (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, networkName, net.JoinHostPort(ip.IP.String(), port))
 			if err == nil {
 				return conn, nil
 			}
@@ -200,11 +292,27 @@ func (s *Server) transport(u *user, g mediaGrant) *http.Transport {
 }
 
 func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id string) {
+	capability, suffix, _ := strings.Cut(id, "/")
 	u.grantsMu.Lock()
-	grant, ok := u.grants[id]
+	grant, ok := u.grants[capability]
 	u.grantsMu.Unlock()
 	if !ok || time.Now().After(grant.expires) {
 		problem(w, 404, "media grant expired; resolve playback again")
+		return
+	}
+	if grant.dashTemplate != "" {
+		if suffix != "segment" {
+			problem(w, 404, "invalid template resource")
+			return
+		}
+		expanded, err := expandDASH(grant, r.URL.Query())
+		if err != nil {
+			problem(w, 400, err.Error())
+			return
+		}
+		grant = expanded
+	} else if suffix != "" {
+		problem(w, 404, "unknown media suffix")
 		return
 	}
 	u.mu.RLock()
@@ -233,6 +341,48 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
 		typ := mime.TypeByExtension(filepath.Ext(address.Path))
 		if typ == "" {
 			typ = "application/octet-stream"
+		}
+		if strings.EqualFold(filepath.Ext(address.Path), ".mpd") {
+			if info.Size() > 4<<20 {
+				problem(w, 413, "DASH manifest exceeds limit")
+				return
+			}
+			body, err := io.ReadAll(io.LimitReader(f, 4<<20))
+			if err != nil {
+				problem(w, 502, "cannot read DASH manifest")
+				return
+			}
+			manifest, err := s.dashManifest(u, grant, address, body)
+			if err != nil {
+				problem(w, 403, "DASH contains an unauthorized or unsupported resource")
+				return
+			}
+			w.Header().Set("Content-Type", "application/dash+xml")
+			if r.Method != "HEAD" {
+				_, _ = io.WriteString(w, manifest)
+			}
+			return
+		}
+		if strings.EqualFold(filepath.Ext(address.Path), ".m3u8") {
+			if info.Size() > 4<<20 {
+				problem(w, 413, "HLS manifest exceeds limit")
+				return
+			}
+			body, err := io.ReadAll(io.LimitReader(f, 4<<20))
+			if err != nil {
+				problem(w, 502, "cannot read HLS manifest")
+				return
+			}
+			manifest, err := s.playlist(u, grant, address, string(body))
+			if err != nil {
+				problem(w, 403, "HLS manifest contains an unauthorized resource")
+				return
+			}
+			w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+			if r.Method != "HEAD" {
+				_, _ = io.WriteString(w, manifest)
+			}
+			return
 		}
 		w.Header().Set("Content-Type", typ)
 		http.ServeContent(w, r, info.Name(), info.ModTime(), f)
@@ -296,6 +446,29 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
 			w.Header().Set(name, v)
 		}
 	}
+	if typ == "application/dash+xml" || strings.EqualFold(filepath.Ext(res.Request.URL.Path), ".mpd") {
+		if r.Method == "HEAD" {
+			w.WriteHeader(res.StatusCode)
+			return
+		}
+		body, err := io.ReadAll(io.LimitReader(res.Body, (4<<20)+1))
+		if err != nil || len(body) > 4<<20 {
+			problem(w, 502, "invalid DASH manifest")
+			return
+		}
+		manifest, err := s.dashManifest(u, grant, res.Request.URL, body)
+		if err != nil {
+			problem(w, 502, "DASH permission or template validation failed")
+			return
+		}
+		for _, header := range []string{"Content-Length", "Content-Range", "ETag"} {
+			w.Header().Del(header)
+		}
+		w.Header().Set("Content-Type", "application/dash+xml")
+		w.WriteHeader(res.StatusCode)
+		_, _ = io.WriteString(w, manifest)
+		return
+	}
 	if typ == "application/vnd.apple.mpegurl" || typ == "application/x-mpegurl" || strings.EqualFold(filepath.Ext(address.Path), ".m3u8") {
 		if r.Method == "HEAD" {
 			w.WriteHeader(res.StatusCode)
@@ -353,6 +526,26 @@ func (s *Server) playlist(u *user, parent mediaGrant, base *url.URL, body string
 			return ""
 		}
 		return strings.TrimPrefix(href, "./media/")
+	}
+	// VLC 3 livehttp may retain configured target duration when a codec
+	// only emitted a longer first GOP. Native HLS rejects that invalid playlist.
+	if parent.transcode != "" {
+		var longest float64
+		for _, line := range strings.Split(body, "\n") {
+			if value, ok := strings.CutPrefix(strings.TrimSpace(line), "#EXTINF:"); ok {
+				seconds, _ := strconv.ParseFloat(strings.Split(value, ",")[0], 64)
+				longest = math.Max(longest, seconds)
+			}
+		}
+		if longest > 0 {
+			lines := strings.Split(body, "\n")
+			for i, line := range lines {
+				if strings.HasPrefix(line, "#EXT-X-TARGETDURATION:") {
+					lines[i] = "#EXT-X-TARGETDURATION:" + strconv.Itoa(int(math.Ceil(longest)))
+				}
+			}
+			body = strings.Join(lines, "\n")
+		}
 	}
 	lines := strings.Split(body, "\n")
 	for i, line := range lines {
@@ -441,11 +634,17 @@ func (s *Server) openMedia(u *user, g mediaGrant) (*os.File, error) {
 	if err != nil || parsed.Scheme != "file" {
 		return nil, errors.New("invalid local media")
 	}
-	roots := []string{filepath.Join(u.dir, "uploads"), filepath.Join(u.dir, "local", "covers")}
+	roots := []string{filepath.Join(u.dir, "uploads"), filepath.Join(u.dir, "local", "covers"), filepath.Join(u.dir, "local", "restored"), filepath.Join(u.dir, "local", "shared")}
+	if root := u.transcodeRoot(g); root != "" {
+		roots = append(roots, root)
+	}
 	if g.source == "local" {
 		roots = append(roots, s.cfg.MediaRoots...)
 	} else {
 		roots = append(roots, filepath.Join(u.dir, "plugins", g.source))
+		if p := u.plugins[g.source]; p != nil && p.Permissions().Torrent {
+			roots = append(roots, filepath.Join(u.dir, "plugin-data", g.source, "torrent", "downloads"))
+		}
 	}
 	for _, root := range roots {
 		relative, err := filepath.Rel(root, parsed.Path)

@@ -8,11 +8,13 @@ import (
 )
 
 type signIn struct {
-	ID      string             `json:"id"`
-	Status  string             `json:"status"`
-	Prompt  music.SignInPrompt `json:"prompt"`
-	Account *music.Account     `json:"account,omitempty"`
-	Error   string             `json:"error,omitempty"`
+	cancelSource func()
+	ID           string             `json:"id"`
+	Status       string             `json:"status"`
+	Prompt       music.SignInPrompt `json:"prompt"`
+	Account      *music.Account     `json:"account,omitempty"`
+	Error        string             `json:"error,omitempty"`
+	Web          *webChallenge      `json:"web,omitempty"`
 }
 
 func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, route string) {
@@ -60,28 +62,33 @@ func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, rout
 		return
 	}
 	id = req.Source
+	if req.Cancel {
+		u.promptMu.Lock()
+		if req.ID != "" && (u.prompts[id] == nil || u.prompts[id].ID != req.ID) {
+			u.promptMu.Unlock()
+			reply(w, map[string]bool{"ok": true, "canceled": false})
+			return
+		}
+		var stop func()
+		if active := u.prompts[id]; active != nil {
+			if active.Web != nil {
+				active.Web.cancel()
+			}
+			stop = active.cancelSource
+		}
+		u.prompts[id] = &signIn{ID: randomID(), Status: "canceled"}
+		u.promptMu.Unlock()
+		if stop != nil {
+			stop()
+		}
+		reply(w, map[string]bool{"ok": true})
+		return
+	}
 	u.mu.RLock()
 	src, err := s.validateSource(u, id)
 	if err != nil {
 		u.mu.RUnlock()
 		problem(w, 404, "source unavailable")
-		return
-	}
-	if req.Cancel {
-		u.promptMu.Lock()
-		if req.ID != "" && (u.prompts[id] == nil || u.prompts[id].ID != req.ID) {
-			u.promptMu.Unlock()
-			u.mu.RUnlock()
-			reply(w, map[string]bool{"ok": true, "canceled": false})
-			return
-		}
-		u.prompts[id] = &signIn{ID: randomID(), Status: "canceled"}
-		u.promptMu.Unlock()
-		if c, ok := src.(music.SignInCanceler); ok {
-			c.CancelSignIn()
-		}
-		u.mu.RUnlock()
-		reply(w, map[string]bool{"ok": true})
 		return
 	}
 	if !src.Can("signIn") {
@@ -97,7 +104,11 @@ func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, rout
 		problem(w, 409, "sign-in already in progress")
 		return
 	}
-	u.prompts[id] = &signIn{ID: epoch, Status: "pending"}
+	attempt := &signIn{ID: epoch, Status: "pending"}
+	if c, ok := src.(music.SignInCanceler); ok {
+		attempt.cancelSource = c.CancelSignIn
+	}
+	u.prompts[id] = attempt
 	u.promptMu.Unlock()
 	if p, ok := src.(music.Prompter); ok {
 		p.OnSignInPrompt(func(prompt music.SignInPrompt) {

@@ -36,10 +36,15 @@ var communityCache struct {
 
 // Community searches only the maintained list. Metadata cannot add repositories.
 func Community(query string, page int) (*CommunityPage, error) {
+	return CommunityContext(context.Background(), query, page)
+}
+
+// CommunityContext reuses the same public catalog with request-scoped transport.
+func CommunityContext(parent context.Context, query string, page int) (*CommunityPage, error) {
 	communityCache.Lock()
 	defer communityCache.Unlock()
 	if communityCache.at.IsZero() || time.Since(communityCache.at) >= time.Hour {
-		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+		ctx, cancel := context.WithTimeout(parent, 25*time.Second)
 		defer cancel()
 		repos, err := communityRepositories(ctx, CommunityCatalog)
 		if err != nil {

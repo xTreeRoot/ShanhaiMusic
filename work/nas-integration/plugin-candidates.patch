@@ -1,0 +1,523 @@
+--- a/netease/index.js
++++ b/netease/index.js
+@@ -449,7 +449,24 @@
+   const started = ++epoch;
+   loginEpoch = started;
+   stagedRestore = null;
+-  try { return await qrSignIn(started); }
++  try {
++    if (typeof host.setting === "function" && host.setting("signInMethod") === "web") {
++      const result = await host.webSignIn({ url: `${SITE}/`, cookiesOf: SITE, until: ["MUSIC_U"], userAgent: UA });
++      if (epoch !== started) throw new Error("登录已取消或被替换");
++      const cookies = {};
++      for (const pair of String(result.cookie || "").split(";")) {
++        const at = pair.indexOf("=");
++        if (at > 0 && COOKIE_NAMES.includes(pair.slice(0, at).trim())) cookies[pair.slice(0, at).trim()] = pair.slice(at + 1).trim();
++      }
++      if (!cookies.MUSIC_U) throw fail("signIn", "网页登录未返回有效的网易云会话");
++      const pending = { cookies, profile: null };
++      pending.profile = await profileFor(pending);
++      if (epoch !== started) throw new Error("登录已取消或被替换");
++      if (!pending.profile) throw fail("signIn", "平台未确认该网页登录账号");
++      applySession(pending); return pending.profile;
++    }
++    return await qrSignIn(started);
++  }
+   finally { if (loginEpoch === started) loginEpoch = null; }
+ }
+ 
+@@ -670,6 +687,62 @@
+     if (!data.more || items.length < 200) return result;
+     if (offset >= 1800) throw new Error("账号歌单超过首版支持的 2000 个，暂时无法完整加载");
+   }
++}
++
++// The platform owns these mutations. Recheck both account epoch and playlist
++// ownership before writing; never retry a mutation after an uncertain reply.
++function playlistName(value) {
++  if (typeof value !== "string" || !value.trim() || value.length > 40 || /[\x00-\x1f\x7f]/.test(value)) {
++    throw new Error("歌单名称须为 1 到 40 字符，不能包含控制字符");
++  }
++  return value.trim();
++}
++
++async function ownedPlaylist(id, activeSession, generation) {
++  const profile = await requireAccount();
++  checkAccountSession(activeSession, generation);
++  const data = await request("/api/v6/playlist/detail", { id, n: 0 }, { session: activeSession, keepSession: true });
++  checkAccountSession(activeSession, generation);
++  const item = data.playlist;
++  if (String(item?.id) !== id || String(item.creator?.userId) !== profile.id || Number(item.specialType) === 5) {
++    throw fail("unavailable", "只能编辑自己的普通歌单，不能修改喜欢列表或他人歌单");
++  }
++  return item;
++}
++
++export async function createPlaylist({ name }) {
++  name = playlistName(name);
++  const activeSession = currentSession(), generation = epoch;
++  const profile = await requireAccount();
++  checkAccountSession(activeSession, generation);
++  // Default to private: a test or a newly created playlist is not published.
++  const data = await eapi("/api/playlist/create", { name, privacy: "10", type: "NORMAL" }, { session: activeSession, keepSession: true });
++  checkAccountSession(activeSession, generation);
++  let item = data.playlist;
++  if (!item?.id) throw new Error("平台未确认新歌单，请先刷新歌单列表，不要重复创建");
++  // A successful create may omit creator/name. Read the returned ID only;
++  // never repeat the write to fill in a partial response.
++  if (String(item.creator?.userId) !== profile.id || item.name !== name) {
++    item = await ownedPlaylist(idOf(item.id), activeSession, generation);
++  }
++  if (item.name !== name) throw new Error("新歌单名称未能确认，请先刷新，不要重复创建");
++  return toPlaylist(item);
++}
++
++export async function renamePlaylist({ id, name }) {
++  id = idOf(id); name = playlistName(name);
++  const activeSession = currentSession(), generation = epoch;
++  await ownedPlaylist(id, activeSession, generation);
++  await eapi("/api/playlist/update/name", { id, name }, { session: activeSession, keepSession: true });
++  checkAccountSession(activeSession, generation);
++}
++
++export async function deletePlaylist({ id }) {
++  id = idOf(id);
++  const activeSession = currentSession(), generation = epoch;
++  await ownedPlaylist(id, activeSession, generation);
++  await eapi("/api/playlist/remove", { ids: JSON.stringify([Number(id)]) }, { session: activeSession, keepSession: true });
++  checkAccountSession(activeSession, generation);
+ }
+ 
+ export async function playlist({ id }) {
+--- a/netease/plugin.json
++++ b/netease/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "netease",
+   "name": "网易云音乐",
+-  "version": "0.1.20",
++  "version": "0.1.21",
+   "minAppVersion": "0.1.21",
+   "main": "index.js",
+   "playback": "stream",
+@@ -9,7 +9,9 @@
+     "network": [
+       "music.163.com",
+       "interfacepc.music.163.com",
+-      "*.vod.126.net"
++      "*.vod.126.net",
++      "music.126.net",
++      "*.music.126.net"
+     ]
+   },
+   "navigation": [
+@@ -101,5 +103,22 @@
+       "title": "我的播客",
+       "builtin": "shows"
+     }
++  ],
++  "settings": [
++    {
++      "key": "signInMethod",
++      "label": "登录方式",
++      "type": "select",
++      "options": [
++        {
++          "value": "qr",
++          "label": "App 扫码"
++        },
++        {
++          "value": "web",
++          "label": "隔离网页 / 本人 Cookie"
++        }
++      ]
++    }
+   ]
+ }
+--- a/netease/package.json
++++ b/netease/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "mygo-music-netease",
+-  "version": "0.1.20",
++  "version": "0.1.21",
+   "private": true,
+   "type": "module",
+   "license": "AGPL-3.0-only",
+--- a/netease/index.test.mjs
++++ b/netease/index.test.mjs
+@@ -1138,3 +1138,81 @@
+   const result = await plugin.artist({ id: '5' });
+   assert.equal(result.artist.id, '5'); assert.equal(result.artist.name, 'Artist'); assert.deepEqual(result.albums, []);
+ });
++
++test('playlist mutations validate ownership and use private creation without mutation retries', async () => {
++  const calls=[];
++  const {plugin}=await setup(async(address,init)=>{
++    const url=new URL(address);
++    if(url.pathname==='/api/nuser/account/get')return response({code:200,profile:{userId:42,nickname:'Fixture'}});
++    if(url.pathname==='/api/v6/playlist/detail')return response({code:200,playlist:{id:8,creator:{userId:42}}});
++    const {path,data}=decode(init.body);calls.push({path,data});
++    if(path==='/api/playlist/create')return response({code:200,playlist:{id:8,name:data.name,creator:{userId:42}}});
++    return response({code:200});
++  },{cookies:{MUSIC_U:'synthetic'}});
++  assert.equal((await plugin.createPlaylist({name:' Isolated test '})).id,'8');
++  await plugin.renamePlaylist({id:'8',name:'Renamed'});
++  await plugin.deletePlaylist({id:'8'});
++  assert.deepEqual(calls.map(x=>x.path),['/api/playlist/create','/api/playlist/update/name','/api/playlist/remove']);
++  assert.equal(calls[0].data.privacy,'10');
++  assert.equal(calls[1].data.name,'Renamed');
++  assert.equal(calls[2].data.ids,'[8]');
++  await assert.rejects(plugin.createPlaylist({name:' '}));
++  await assert.rejects(plugin.renamePlaylist({id:'8',name:'x\n'}));
++  assert.equal(calls.length,3);
++});
++
++test('playlist mutations reject foreign/fixed playlists and never retry uncertain writes', async()=>{
++  for(const playlist of [{id:8,creator:{userId:99}},{id:8,creator:{userId:42},specialType:5}]){
++    let writes=0;
++    const {plugin}=await setup(async(address)=>{
++      const path=new URL(address).pathname;
++      if(path==='/api/nuser/account/get')return response({code:200,profile:{userId:42}});
++      if(path==='/api/v6/playlist/detail')return response({code:200,playlist});
++      writes++;return response({code:200});
++    },{cookies:{MUSIC_U:'synthetic'}});
++    await assert.rejects(plugin.renamePlaylist({id:'8',name:'No'}),{code:'unavailable'});
++    await assert.rejects(plugin.deletePlaylist({id:'8'}),{code:'unavailable'});
++    assert.equal(writes,0);
++  }
++  let writes=0;
++  const {plugin}=await setup(async(address)=>{
++    if(new URL(address).pathname==='/api/nuser/account/get')return response({code:200,profile:{userId:42}});
++    writes++;throw new Error('uncertain transport');
++  },{cookies:{MUSIC_U:'synthetic'}});
++  await assert.rejects(plugin.createPlaylist({name:'No automatic retry'}),{code:'network'});
++  assert.equal(writes,1);
++});
++
++test('partial create response resolves returned ID once without recreating',async()=>{
++  let writes=0,reads=0;
++  const {plugin}=await setup(async(address,init)=>{
++    const path=new URL(address).pathname;
++    if(path==='/api/nuser/account/get')return response({code:200,profile:{userId:42}});
++    if(path==='/api/v6/playlist/detail'){reads++;return response({code:200,playlist:{id:8,name:'Private',creator:{userId:42}}});}
++    writes++;assert.equal(decode(init.body).path,'/api/playlist/create');return response({code:200,playlist:{id:8}});
++  },{cookies:{MUSIC_U:'synthetic'}});
++  const made=await plugin.createPlaylist({name:'Private'});
++  assert.equal(made.id,'8');assert.equal(made.mine,true);assert.equal(writes,1);assert.equal(reads,1);
++});
++
++test('explicit isolated web sign-in validates platform account and stores only declared cookies',async()=>{
++ const {plugin,storage}=await setup(async(address,init)=>{
++  assert.equal(new URL(address).pathname,'/api/nuser/account/get');
++  assert.equal(init.headers.Cookie,'MUSIC_U=web-synthetic; __csrf=csrf');
++  return response({code:200,profile:{userId:42,nickname:'WebFixture'}});
++ });
++ host.setting=()=> 'web';
++ host.webSignIn=async options=>{assert.deepEqual(options.until,['MUSIC_U']);assert.equal(options.cookiesOf,'https://music.163.com');return {cookie:'MUSIC_U=web-synthetic; __csrf=csrf; unknown=excluded'};};
++ assert.equal((await plugin.signIn()).id,'42');
++ assert.deepEqual(storage.get('session').cookies,{MUSIC_U:'web-synthetic',__csrf:'csrf'});
++});
++test('canceled or failed web sign-in leaves original account data untouched',async()=>{
++ let finish;
++ const old={cookies:{MUSIC_U:'prior'},profile:{id:'7'}};
++ const {plugin,storage}=await setup(async()=>response({code:200,profile:{userId:42}}),old);
++ host.setting=()=> 'web';host.webSignIn=()=>new Promise(resolve=>{finish=resolve;});
++ const pending=plugin.signIn();plugin.cancelSignIn();finish({cookie:'MUSIC_U=late'});
++ await assert.rejects(pending,/取消|替换/);assert.deepEqual(storage.get('session'),old);
++ host.webSignIn=async()=>{throw new Error('user canceled');};
++ await assert.rejects(plugin.signIn(),/user canceled/);assert.deepEqual(storage.get('session'),old);
++});
+--- a/bilibili/index.js
++++ b/bilibili/index.js
+@@ -237,6 +237,7 @@
+   folderMetadata = new Map();
+   likedState = new Map();
+   loginAttempt = null;
++  accountGeneration = 0;
+   visitorRequest = null;
+ 
+   headers() {
+@@ -377,7 +378,13 @@
+       signal.throwIfAborted();
+       if (!account) {
+         if (cookie) this.forgetSession(cookie);
+-        ({ cookie, account } = await this.scanLogin(signal));
++        if (typeof host.setting === "function" && host.setting("signInMethod") === "web") {
++          const result = await loginWait(host.webSignIn({ url: `${passportOrigin}/login`, cookiesOf: siteOrigin,
++            until: ["SESSDATA", "bili_jct", "DedeUserID"], userAgent }), signal);
++          cookie = text(result.cookie);
++          account = await this.checkCookie(cookie, signal);
++          if (!account) throw signedOut();
++        } else ({ cookie, account } = await this.scanLogin(signal));
+       }
+       signal.throwIfAborted();
+       this.rememberSession(cookie, true);
+@@ -468,6 +475,7 @@
+   }
+ 
+   resetAccount() {
++    this.accountGeneration++;
+     this.cookie = "";
+     this.accountSnapshot = null;
+     this.wbiKey = "";
+@@ -675,6 +683,85 @@
+       fixed: false,
+     }));
+   }
++
++  playlistName(value) {
++    if (typeof value !== "string" || !value.trim() || value.length > 20 || /[\x00-\x1f\x7f]/.test(value)) {
++      throw fail("invalid", "收藏夹名称须为 1 到 20 字符，不能包含控制字符");
++    }
++    return value.trim();
++  }
++
++  async folderWriteContext(id) {
++    const cookie = this.cookie, generation = this.accountGeneration;
++    const account = await this.requireAccount();
++    this.assertFolderSession(cookie, generation);
++    const csrf = cookie.match(/(?:^|;\s*)bili_jct=([^;]+)/)?.[1];
++    if (!csrf) throw signedOut();
++    let folder;
++    if (id !== undefined) {
++      if (!/^[1-9]\d*$/.test(String(id))) throw fail("invalid", "无效的收藏夹 ID");
++      folder = await this.request("/x/v3/fav/folder/info", { media_id: String(id) });
++      this.assertFolderSession(cookie, generation);
++      if (text(folder.id) !== String(id) || text(folder.upper?.mid) !== account.id) {
++        throw fail("unavailable", "只能修改自己的收藏夹");
++      }
++    }
++    return { cookie, csrf, account, folder, generation };
++  }
++
++  assertFolderSession(cookie, generation = this.accountGeneration) {
++    if (!cookie || this.cookie !== cookie || generation !== this.accountGeneration) throw fail("signIn", "账号状态已改变，请重试");
++  }
++
++  async folderMutation(path, data, context) {
++    this.assertFolderSession(context.cookie, context.generation);
++    // Mutations are never retried after an uncertain network response.
++    const result = await this.request(path, {}, { body: new URLSearchParams({ ...data, csrf: context.csrf, csrf_token: context.csrf }).toString() });
++    this.assertFolderSession(context.cookie, context.generation);
++    this.folderMetadata.clear();
++    return result;
++  }
++
++  async createPlaylist({ name }) {
++    name = this.playlistName(name);
++    const context = await this.folderWriteContext();
++    const made = await this.folderMutation("/x/v3/fav/folder/add", { title: name, intro: "", privacy: "1", cover: "" }, context);
++    if (!/^[1-9]\d*$/.test(text(made.id))) throw new Error("平台未确认收藏夹 ID，请刷新，不要重复创建");
++    const checked = await this.folderWriteContext(text(made.id));
++    if (text(checked.folder.title) !== name) throw new Error("新收藏夹名称未确认，请刷新，不要重复创建");
++    return { id: text(made.id), name, mine: true, fixed: false, trackCount: number(checked.folder.media_count) };
++  }
++
++  async renamePlaylist({ id, name }) {
++    name = this.playlistName(name);
++    const context = await this.folderWriteContext(id);
++    // Preserve description/cover/privacy when the only requested edit is name.
++    const attr = Number(context.folder.attr);
++    if (!Number.isSafeInteger(attr) || attr < 0) throw new Error("平台未返回收藏夹隐私状态，已拒绝修改");
++    await this.folderMutation("/x/v3/fav/folder/edit", { media_id: String(id), title: name,
++      intro: text(context.folder.intro), cover: text(context.folder.cover), privacy: attr & 2 ? "1" : "0" }, context);
++  }
++
++  async deletePlaylist({ id }) {
++    const context = await this.folderWriteContext(id);
++    await this.folderMutation("/x/v3/fav/folder/del", { media_ids: String(id) }, context);
++  }
++
++  async editPlaylistTracks({ id, trackIds }, remove) {
++    if (!Array.isArray(trackIds) || trackIds.length > 100) throw fail("invalid", "无效的收藏视频列表");
++    const context = await this.folderWriteContext(id);
++    for (const bvid of [...new Set(trackIds)]) {
++      if (!bvidOf(bvid)) throw fail("invalid", "无效的视频 ID");
++      const detail = await this.detail(bvid);
++      this.assertFolderSession(context.cookie, context.generation);
++      if (!/^[1-9]\d*$/.test(text(detail.aid))) throw fail("invalid", "平台未返回视频资源 ID");
++      await this.folderMutation("/x/v3/fav/resource/deal", { rid: text(detail.aid), type: "2",
++        add_media_ids: remove ? "" : String(id), del_media_ids: remove ? String(id) : "" }, context);
++    }
++  }
++
++  async addToPlaylist(input) { return this.editPlaylistTracks(input, false); }
++  async removeFromPlaylist(input) { return this.editPlaylistTracks(input, true); }
+ 
+   async favoritesPage() {
+     const playlists = await this.playlists();
+@@ -717,7 +804,7 @@
+       description: text(metadata.intro),
+       owner: text(metadata.upper?.name),
+       trackCount: number(metadata.media_count),
+-      mine: true,
++      mine: !!this.accountSnapshot && text(metadata.upper?.mid) === this.accountSnapshot.id,
+       more: data.has_more === true || data.has_more === 1,
+       tracks: await this.tracksFrom(data.medias),
+     };
+@@ -873,12 +960,12 @@
+     return { tracks: await this.tracksFrom(list), more: page * 25 < total };
+   }
+ 
+-  async playbackInfo(id) {
++  async playbackInfo(id, quality = "auto") {
+     const bvid = bvidOf(id);
+     const detail = await this.detail(bvid);
+     // Use Zhuoqi's signed playback endpoint; current video pages may omit __playinfo__ entirely.
+     const data = await this.request("/x/player/wbi/playurl", {
+-      bvid, cid: text(detail.cid), qn: "80", fnval: "4048", fnver: "0", fourk: "1",
++      bvid, cid: text(detail.cid), qn: quality === "standard" ? "32" : quality === "high" ? "80" : "80", fnval: "4048", fnver: "0", fourk: "1",
+       gaia_source: "view-card", from_client: "BROWSER", is_main_page: "false",
+       need_fragment: "false", isGaiaAvoided: "true", voice_balance: "1", web_location: "1315873",
+     }, { wbi: true });
+@@ -904,17 +991,18 @@
+     };
+   }
+ 
+-  async video({ id }) {
+-    const { dash } = await this.playbackInfo(id);
++  async video({ id, quality = "auto" }) {
++    const { dash } = await this.playbackInfo(id, quality);
+     const streams = array(dash.video).filter((stream) => text(stream.base_url ?? stream.baseUrl));
+     // AVC is supported by every system media framework used by the app.
+     const avc = streams.filter((stream) => number(stream.codecid) === 7 || text(stream.codecs).startsWith("avc1"));
+     const video = (avc.length ? avc : streams).sort((a, b) => {
+-      const score = (stream) => Math.abs(number(stream.height) - 720);
++      const target = quality === "standard" ? 480 : quality === "high" ? 1080 : 720;
++      const score = (stream) => Math.abs(number(stream.height) - target);
+       return score(a) - score(b) || number(a.bandwidth) - number(b.bandwidth);
+     })[0];
+     if (!video) throw fail("unavailable", host.t("This track has no playable MV."));
+-    return { url: text(video.base_url ?? video.baseUrl), type: "mp4", headers: requestHeaders(),
++    return { url: text(video.base_url ?? video.baseUrl), type: "mp4", quality: String(video.id ?? ""), width: number(video.width), height: number(video.height), headers: requestHeaders(),
+       backupUrls: array(video.backup_url ?? video.backupUrl).map(text).filter(url => /^https?:\/\//.test(url)) };
+   }
+ 
+@@ -1153,3 +1241,9 @@
+     tracks: section.tracks.slice(offset % 25), more: Boolean(section.morePage), empty: section.empty,
+   };
+ }
++
++export function createPlaylist(input) { return activePlatformStrategy().createPlaylist(input); }
++export function renamePlaylist(input) { return activePlatformStrategy().renamePlaylist(input); }
++export function deletePlaylist(input) { return activePlatformStrategy().deletePlaylist(input); }
++export function addToPlaylist(input) { return activePlatformStrategy().addToPlaylist(input); }
++export function removeFromPlaylist(input) { return activePlatformStrategy().removeFromPlaylist(input); }
+--- a/bilibili/plugin.json
++++ b/bilibili/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "bilibili",
+   "name": "Bilibili",
+-  "version": "1.1.4",
++  "version": "1.1.5",
+   "minAppVersion": "0.1.0",
+   "main": "index.js",
+   "playback": "stream",
+@@ -88,5 +88,22 @@
+       "title": "我的关注",
+       "page": "following"
+     }
++  ],
++  "settings": [
++    {
++      "key": "signInMethod",
++      "label": "登录方式",
++      "type": "select",
++      "options": [
++        {
++          "value": "qr",
++          "label": "App 扫码"
++        },
++        {
++          "value": "web",
++          "label": "隔离网页 / 本人 Cookie"
++        }
++      ]
++    }
+   ]
+ }
+--- a/bilibili/package.json
++++ b/bilibili/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "mygo-music-bilibili",
+-  "version": "1.1.4",
++  "version": "1.1.5",
+   "type": "module",
+   "private": true,
+   "license": "AGPL-3.0",
+--- /dev/null
++++ b/bilibili/test/writes.test.mjs
+@@ -0,0 +1,70 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++let serial=0;
++const response=data=>({ok:true,status:200,json:async()=>({code:0,data})});
++async function load(handler){
++ const storage=new Map([['session',{active:true,cookie:'SESSDATA=synthetic; DedeUserID=42; bili_jct=csrf'}]]);
++ globalThis.host={t:x=>x,crypto:{md5:()=> 'signed'},storage:{get:k=>structuredClone(storage.get(k)),set:(k,v)=>storage.set(k,structuredClone(v))}};
++ globalThis.fetch=handler;
++ return import(`../index.js?writes=${++serial}`);
++}
++test('dedicated folder mutations preserve privacy and target only one requested folder',async()=>{
++ const calls=[];
++ const plugin=await load(async(address,init)=>{
++  const url=new URL(address);calls.push({path:url.pathname,form:new URLSearchParams(init.body||'')});
++  if(url.pathname==='/x/web-interface/nav')return response({isLogin:true,mid:42,uname:'Fixture'});
++  if(url.pathname==='/x/v3/fav/folder/info')return response({id:8,title:'Test',upper:{mid:42},attr:2,intro:'Keep',cover:'https://i0.hdslb.com/keep'});
++  if(url.pathname==='/x/web-interface/view')return response({aid:7,cid:9,bvid:'BVtest'});
++  if(url.pathname==='/x/v3/fav/folder/add')return response({id:8});
++  return response({});
++ });
++ assert.equal((await plugin.createPlaylist({name:'Test'})).id,'8');
++ await plugin.renamePlaylist({id:'8',name:'Renamed'});
++ await plugin.addToPlaylist({id:'8',trackIds:['BVtest','BVtest']});
++ await plugin.removeFromPlaylist({id:'8',trackIds:['BVtest']});
++ await plugin.deletePlaylist({id:'8'});
++ const mutations=calls.filter(x=>x.form.size);
++ assert.deepEqual(mutations.map(x=>x.path),['/x/v3/fav/folder/add','/x/v3/fav/folder/edit','/x/v3/fav/resource/deal','/x/v3/fav/resource/deal','/x/v3/fav/folder/del']);
++ assert.equal(mutations[0].form.get('privacy'),'1');
++ assert.equal(mutations[1].form.get('privacy'),'1');assert.equal(mutations[1].form.get('intro'),'Keep');
++ assert.equal(mutations[2].form.get('add_media_ids'),'8');assert.equal(mutations[2].form.get('del_media_ids'),'');
++ assert.equal(mutations[3].form.get('del_media_ids'),'8');assert.equal(mutations[3].form.get('add_media_ids'),'');
++ assert.equal(mutations[4].form.get('media_ids'),'8');
++ assert.ok(mutations.every(x=>x.form.get('csrf')==='csrf'));
++});
++test('foreign folders, invalid names and stale sessions do not produce writes',async()=>{
++ let writes=0;
++ const plugin=await load(async(address,init)=>{
++  if(init.body)writes++;
++  if(new URL(address).pathname==='/x/web-interface/nav')return response({isLogin:true,mid:42});
++  return response({id:8,upper:{mid:99},attr:2});
++ });
++ await assert.rejects(plugin.renamePlaylist({id:'8',name:'No'}),{code:'unavailable'});
++ await assert.rejects(plugin.deletePlaylist({id:'8'}),{code:'unavailable'});
++ await assert.rejects(plugin.createPlaylist({name:'x\n'}),{code:'invalid'});
++ assert.equal(writes,0);
++});
++test('video preferences choose different actual AVC tracks and retain default720',async()=>{
++ const plugin=await load(async(address)=>{
++  const url=new URL(address);
++  if(url.pathname==='/x/web-interface/view')return response({aid:7,cid:9});
++  if(url.pathname==='/x/web-interface/nav')return response({isLogin:true,mid:42,wbi_img:{img_url:'https://i/'+ 'a'.repeat(32)+'.png',sub_url:'https://i/'+ 'b'.repeat(32)+'.png'}});
++  return response({dash:{video:[480,720,1080].map(height=>({height,width:height*16/9,id:height,codecid:7,base_url:`https://media.bilivideo.com/${height}`}))}});
++ });
++ assert.equal((await plugin.video({id:'BVtest'})).height,720);
++ assert.equal((await plugin.video({id:'BVtest',quality:'standard'})).height,480);
++ assert.equal((await plugin.video({id:'BVtest',quality:'high'})).height,1080);
++});
++
++test('web login is explicit, validates before storing, and canceled late results are ignored',async()=>{
++ const oldFetch=globalThis.fetch;
++ const storage=new Map();let finish;
++ globalThis.host={t:x=>x,setting:()=> 'web',webSignIn:()=>new Promise(resolve=>{finish=resolve;}),crypto:{md5:()=> 'signed'},storage:{get:k=>structuredClone(storage.get(k)),set:(k,v)=>storage.set(k,structuredClone(v))}};
++ globalThis.fetch=async()=>response({isLogin:true,mid:42,uname:'Fixture'});
++ const p=await import('../index.js?web-explicit');
++ const canceled=p.signIn();await Promise.resolve();p.cancelSignIn();finish({cookie:'SESSDATA=synthetic; DedeUserID=42; bili_jct=csrf'});
++ await assert.rejects(canceled);assert.equal(storage.has('session'),false);
++ host.webSignIn=async o=>{assert.equal(o.cookiesOf,'https://www.bilibili.com');assert.ok(o.until.includes('SESSDATA'));return {cookie:'SESSDATA=synthetic; DedeUserID=42; bili_jct=csrf'};};
++ assert.equal((await p.signIn()).id,'42');assert.equal(storage.get('session').active,true);
++ globalThis.fetch=oldFetch;
++});

@@ -1,0 +1,109 @@
+{
+  "id": "bilibili",
+  "name": "Bilibili",
+  "version": "1.1.5",
+  "minAppVersion": "0.1.0",
+  "main": "index.js",
+  "playback": "stream",
+  "requestHeaders": [
+    {
+      "hosts": [
+        "*.hdslb.com"
+      ],
+      "kinds": [
+        "image"
+      ],
+      "headers": {
+        "Referer": "https://www.bilibili.com/",
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/134.0.0.0 Safari/537.36"
+      }
+    }
+  ],
+  "permissions": {
+    "network": [
+      "api.bilibili.com",
+      "passport.bilibili.com",
+      "www.bilibili.com",
+      "*.hdslb.com",
+      "*.bilivideo.com",
+      "*.bilivideo.cn"
+    ]
+  },
+  "navigation": [
+    {
+      "builtin": "home"
+    },
+    {
+      "builtin": "liked"
+    },
+    {
+      "title": "Favorites",
+      "page": "favorites",
+      "icon": "playlist"
+    },
+    {
+      "title": "Watch History",
+      "page": "history",
+      "icon": "calendar"
+    },
+    {
+      "title": "Following",
+      "page": "following",
+      "icon": "artist"
+    }
+  ],
+  "discovery": [
+    {
+      "id": "recommended",
+      "title": "为你推荐",
+      "page": "recommended"
+    },
+    {
+      "id": "chart",
+      "title": "音乐榜",
+      "page": "chart"
+    },
+    {
+      "id": "rank",
+      "title": "音乐区热门",
+      "page": "rank"
+    },
+    {
+      "id": "fresh",
+      "title": "新鲜投稿",
+      "page": "fresh"
+    },
+    {
+      "id": "favorites",
+      "title": "我的收藏",
+      "page": "favorites"
+    },
+    {
+      "id": "history",
+      "title": "观看历史",
+      "page": "history"
+    },
+    {
+      "id": "following",
+      "title": "我的关注",
+      "page": "following"
+    }
+  ],
+  "settings": [
+    {
+      "key": "signInMethod",
+      "label": "登录方式",
+      "type": "select",
+      "options": [
+        {
+          "value": "qr",
+          "label": "App 扫码"
+        },
+        {
+          "value": "web",
+          "label": "隔离网页 / 本人 Cookie"
+        }
+      ]
+    }
+  ]
+}

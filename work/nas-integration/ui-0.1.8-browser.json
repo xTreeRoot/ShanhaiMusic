@@ -1,0 +1,64 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "version": "0.1.8",
+  "browser": "Codex in-app browser only",
+  "subject": "dedicated dev-owner test DATA with authored CC0 fixture, not real platform account or NAS production",
+  "entry": "http://127.0.0.1:18802/apps/shanhai/",
+  "frozenExecutable": "/Users/xugenyin/file/MB/work/nas-integration/private/shanhai-ui-0.1.8-frozen",
+  "checks": {
+    "desktopDiscoverNeutralPaletteSidebar": true,
+    "keyboardSuggestionDedupAndSelection": true,
+    "crossSourceBackForwardKeepsSource": true,
+    "sidebarOwnedSavedPlaylists": true,
+    "settingsAccountNameVisible": true,
+    "pluginManagementNoReferenceError": true,
+    "nativeWAVDuration": 24,
+    "audioReadyState": 4,
+    "audioDecodeError": null,
+    "qualitySelectionKeepsPositionObserved": 21.442707,
+    "queueCount": 3,
+    "fusionLink": true,
+    "fusionMergeThreeItems": true,
+    "frozenProcessRestartStateByteIdentical": true,
+    "mobile": {
+      "width": 390,
+      "documentWidth": 390,
+      "playerWidth": 390,
+      "sidebarClosedX": -256
+    },
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "noDiscoverEyebrowOrSubtitle": true,
+    "frozenPackageNativeCapabilitiesConfigured": [
+      "bt",
+      "vlc",
+      "browser"
+    ],
+    "frozenNativeLibraryStatePreserved": true
+  },
+  "screenshots": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.8-screenshots/desktop.jpg",
+      "bytes": 38155,
+      "sha256": "98ed47e10a80739ff24c3431208b219e4ceb9daa6464823793f55182681e3105"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.8-screenshots/mobile.jpg",
+      "bytes": 22347,
+      "sha256": "9d85ada760c30c059b5681b7a59ce4e1862279dbd51b8af0075d65a9cfd8942f"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.8-screenshots/player.jpg",
+      "bytes": 32741,
+      "sha256": "076e64f77de0607cbfe9c724d3261f72c8182670800b8cd985d8da8e5debd209"
+    }
+  ],
+  "limits": [
+    "authored contract fixture is not a real external platform test",
+    "0.1.7 Intel real account/media evidence retained separately",
+    "light palette code implemented; this browser used dark OS appearance",
+    "no production deployment",
+    "no fresh native webpage login while user asleep"
+  ]
+}

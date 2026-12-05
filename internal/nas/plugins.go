@@ -17,7 +17,7 @@ import (
 )
 
 // fetchCommunityPage reuses the desktop-maintained GitHub Stars list; tests replace it.
-var fetchCommunityPage = plugin.Community
+var fetchCommunityPage = plugin.CommunityContext
 
 // Only expose declared header names/scopes, never literal header values or storage.
 type headerScope struct {
@@ -72,7 +72,7 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 			problem(w, 400, "search query is too long")
 			return
 		}
-		out, err := fetchCommunityPage(query, page)
+		out, err := fetchCommunityPage(plugin.WithHTTPTransport(r.Context(), u.networkTransport()), query, page)
 		if err != nil {
 			problem(w, 502, "community catalog unavailable")
 			return
@@ -180,7 +180,7 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 			s.sourceError(w, err)
 			return
 		}
-		pending, err := plugin.FetchContext(r.Context(), repo, filepath.Join(u.dir, "plugins"))
+		pending, err := plugin.FetchContext(plugin.WithHTTPTransport(r.Context(), u.networkTransport()), repo, filepath.Join(u.dir, "plugins"))
 		if err != nil {
 			s.sourceError(w, err)
 			return
@@ -198,7 +198,7 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 			problem(w, 404, "pending plugin not found")
 			return
 		}
-		if p.Manifest.ID == "local" || p.Manifest.Permissions.Torrent {
+		if p.Manifest.ID == "local" || p.Manifest.Permissions.Torrent && !s.cfg.TorrentEnabled {
 			problem(w, 422, "This build has no packaged BT engine; torrent permission cannot be enabled")
 			return
 		}
@@ -236,6 +236,8 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 				return
 			}
 		}
+		loaded.SetHTTPTransport(u.networkTransport())
+		s.bindWebSignIn(u, loaded)
 		u.plugins[p.Manifest.ID] = loaded
 		reply(w, map[string]any{"ok": true, "info": loaded.Info(), "processGranted": loaded.Granted()})
 	case "processPermission":
@@ -317,5 +319,5 @@ func (s *Server) pending(w http.ResponseWriter, u *user, p *plugin.Pending) {
 	u.pending[ticket] = p
 	manifest := p.Manifest
 	manifest.RequestHeaders = nil // Scopes below suffice for review; never send header values to the browser.
-	reply(w, map[string]any{"ticket": ticket, "manifest": manifest, "permissionsSHA256": permissionsHash(p.Manifest.Permissions), "supported": !p.Manifest.Permissions.Torrent, "processPermissionRequiresOptIn": len(p.Manifest.Permissions.Process) > 0, "requestHeaderScopes": declaredHeaderScopes(p.Manifest.RequestHeaders), "warning": "Plugin JavaScript and network requests run on the device hosting Shanhai. Process programs stay disabled until separately allowed in the installed-plugin settings. Torrent is unavailable because this package has no BT engine."})
+	reply(w, map[string]any{"ticket": ticket, "manifest": manifest, "permissionsSHA256": permissionsHash(p.Manifest.Permissions), "supported": !p.Manifest.Permissions.Torrent || s.cfg.TorrentEnabled, "torrentEngineAvailable": s.cfg.TorrentEnabled, "processPermissionRequiresOptIn": len(p.Manifest.Permissions.Process) > 0, "requestHeaderScopes": declaredHeaderScopes(p.Manifest.RequestHeaders), "warning": "Plugin JavaScript and network requests run on the device hosting Shanhai. Process programs stay disabled until separately allowed in the installed-plugin settings. Torrent plugins require the explicitly configured packaged engine."})
 }

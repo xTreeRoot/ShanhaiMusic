@@ -186,13 +186,15 @@ type Plugin struct {
 	likesIDs   map[string]bool
 	likesAt    time.Time
 
-	mu       sync.Mutex // guards what follows
-	settings map[string]string
-	storage  map[string]json.RawMessage
-	torrent  *torrent.Client
-	granted  bool // the listener let it start programs
-	vm       *vm
-	prompt   func(music.SignInPrompt)
+	mu               sync.Mutex // guards what follows
+	settings         map[string]string
+	storage          map[string]json.RawMessage
+	torrent          *torrent.Client
+	granted          bool // the listener let it start programs
+	vm               *vm
+	prompt           func(music.SignInPrompt)
+	webSignInHandler func(WebSignIn) (string, error)
+	httpTransport    http.RoundTripper
 }
 
 // OnSignInPrompt says what to do with what the plugin wants shown as it signs in.
@@ -562,7 +564,7 @@ func (p *Plugin) webOptions() webapi.Options {
 	if len(hosts) == 0 {
 		return webapi.Options{}
 	}
-	opts := webapi.Options{Client: &http.Client{Timeout: 10 * time.Minute}}
+	opts := webapi.Options{Client: &http.Client{Timeout: 10 * time.Minute, Transport: p.httpTransport}}
 	for _, h := range hosts {
 		if h == "*" {
 			return opts

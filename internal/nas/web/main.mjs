@@ -9,6 +9,9 @@ import {
   toast,
   navigate,
 } from "./api.mjs";
+import { createHistory } from "./history.mjs";
+import { createSuggestions } from "./suggestions.mjs";
+import { icon } from "./icons.mjs";
 import { sourceNavigation, sourceDefaultRoute } from "./navigation.mjs";
 import { createPlayer } from "./player.mjs";
 import { createViews } from "./views.mjs";
@@ -18,9 +21,10 @@ const ctx = {
   state: null,
   source: "local",
   route: { view: "discover" },
-  stack: [],
+  history: createHistory({ view: "discover", source: "local" }),
   epoch: 0,
   player: null,
+  searches: new Map(),
 };
 const view = document.querySelector("#view");
 document
@@ -32,9 +36,53 @@ const navigation = () => {
   const nav = document.querySelector("#navigation");
   nav.replaceChildren();
   for (const item of sourceNavigation(sourceInfo())) {
-    const active = item.route.view ? ctx.route.view === item.route.view : ctx.route.method === item.route.method && ctx.route.page === item.route.page;
-    nav.append(button(item.title, () => navigate(item.route), active ? "active" : ""));
+    const active = item.route.view
+      ? ctx.route.view === item.route.view
+      : ctx.route.method === item.route.method && ctx.route.page === item.route.page;
+    const entry = button("", () => navigate(item.route), active ? "active" : "");
+    entry.append(icon(item.key), el("span", "", item.title));
+    entry.setAttribute("aria-current", active ? "page" : "false");
+    nav.append(entry);
   }
+  const lastSearch = ctx.searches.get(ctx.source);
+  if (lastSearch) {
+    const entry = button("", () => navigate(lastSearch), ctx.route.method === "search" ? "active" : "");
+    entry.append(icon("search"), el("span", "", "搜索结果")); nav.append(entry);
+  }
+  const tabs = document.querySelector("#source-tabs");
+  tabs.replaceChildren();
+  for (const item of ctx.boot.sources) {
+    if (!item.enabled) continue;
+    const tab = button(item.info.name, () => navigate({ ...sourceDefaultRoute(item), source: item.info.id }), ctx.source === item.info.id ? "active" : "");
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-selected", String(ctx.source === item.info.id));
+    tabs.append(tab);
+  }
+  document.querySelector("#back").disabled = !ctx.history.canBack;
+  document.querySelector("#forward").disabled = !ctx.history.canForward;
+  for (const [id, active] of [["open-plugins", ["plugins", "community"].includes(ctx.route.view)], ["open-settings", ctx.route.view === "settings"]]) document.querySelector("#" + id).classList.toggle("active", active);
+  const searchable = Boolean(sourceInfo()?.can.includes("search"));
+  for (const selector of ["#query", "#search-kind", "#search-form button"]) document.querySelector(selector).disabled = !searchable;
+};
+let playlistGeneration = 0;
+const refreshPlaylists = async () => {
+  const epoch = ++playlistGeneration, source = ctx.source, target = document.querySelector("#sidebar-playlists");
+  target.replaceChildren();
+  if (!sourceInfo()?.can.includes("playlists")) return;
+  try {
+    const lists = await sourceApi(source, "playlists");
+    if (epoch !== playlistGeneration || source !== ctx.source) return;
+    for (const [name, selected] of [["我的歌单", (lists || []).filter(item => item.mine)], ["收藏歌单", (lists || []).filter(item => !item.mine)]]) {
+      if (!selected.length) continue;
+      const group = el("details", "sidebar-group"); group.open = true;
+      group.append(el("summary", "", name));
+      for (const item of selected) {
+        const entry = button(item.name, () => navigate({ source, method: "playlist", id: item.id }));
+        entry.setAttribute("title", item.name); group.append(entry);
+      }
+      target.append(group);
+    }
+  } catch (error) { if (epoch === playlistGeneration) target.append(button("重新读取歌单", refreshPlaylists)); }
 };
 const refresh = async () => {
   const boot = await requestApi("bootstrap");
@@ -55,14 +103,25 @@ const refresh = async () => {
   document.querySelector("#query").disabled=!searchable;
   document.querySelector("#search-kind").disabled=!searchable;
   document.querySelector("#search-form button").disabled=!searchable;
-  document.querySelector("#connection").textContent = `NAS · ${boot.version}`;
+  document.querySelector("#connection").textContent = boot.version;
   navigation();
+  void refreshPlaylists();
 };
 const render = async (route = ctx.route, push = true) => {
   const epoch = ++ctx.epoch;
-  if (push && ctx.route !== route) ctx.stack.push(ctx.route);
+  route = { ...route, source: route.source || ctx.source };
+  if (push) ctx.history.open(route);
+  const sourceChanged = route.source !== ctx.source;
+  ctx.source = ctx.boot.sources.some(item => item.enabled && item.info.id === route.source) ? route.source : "local";
+  if (ctx.source !== route.source) route = { ...sourceDefaultRoute(sourceInfo()), source: ctx.source };
   ctx.route = route;
+  if (route.method === "search") ctx.searches.set(ctx.source, route);
+  if (route.method === "search" || sourceChanged) document.querySelector("#query").value = route.query || "";
+  document.querySelector("#source").value = ctx.source;
+  if (sourceChanged) { suggestions.dismiss(); void refreshPlaylists(); }
   navigation();
+  document.body.classList.remove("sidebar-open");
+  document.querySelector("#sidebar-toggle").setAttribute("aria-expanded", "false");
   view.replaceChildren(el("div", "empty", "正在读取…"));
   const next = el("div");
   try {
@@ -91,35 +150,69 @@ events.addEventListener("refresh", () =>
     .then(() => render(ctx.route, false))
     .catch((error) => toast(error.message)),
 );
-document.querySelector("#source").addEventListener("change", async (event) => {
-  ctx.source = event.target.value;
-  ctx.stack = [];
-  await render(sourceDefaultRoute(sourceInfo()), false);
+document.querySelector("#source").addEventListener("change", (event) => {
+  const item = ctx.boot.sources.find(item => item.info.id === event.target.value);
+  navigate({ ...sourceDefaultRoute(item), source: item.info.id });
 });
-document.querySelector("#back").addEventListener("click", () => {
-  const previous = ctx.stack.pop();
-  if (previous) void render(previous, false);
+document.querySelector("#sidebar-toggle").addEventListener("click", () => {
+  const open = document.body.classList.toggle("sidebar-open");
+  document.querySelector("#sidebar-toggle").setAttribute("aria-expanded", String(open));
 });
+document.querySelector("#sidebar-scrim").addEventListener("click", () => {
+  document.body.classList.remove("sidebar-open");
+  document.querySelector("#sidebar-toggle").setAttribute("aria-expanded", "false");
+});
+document.querySelector("#open-plugins").addEventListener("click", () => navigate({ view: "plugins" }));
+document.querySelector("#open-settings").addEventListener("click", () => navigate({ view: "settings" }));
+document.querySelector("#back").addEventListener("click", () => { if (ctx.history.canBack) void render(ctx.history.back(), false); });
+document.querySelector("#forward").addEventListener("click", () => { if (ctx.history.canForward) void render(ctx.history.forward(), false); });
 document.querySelector("#refresh").addEventListener("click", () => {
   void refresh()
     .then(() => render(ctx.route, false))
     .catch((error) => toast(error.message));
 });
-document.querySelector("#search-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const query = document.querySelector("#query").value.trim();
-  if (query)
-    navigate({
-      method: "search",
-      query,
-      kind: document.querySelector("#search-kind").value,
-      offset: 0,
+const queryInput = document.querySelector("#query"), suggestionsList = document.querySelector("#suggestions");
+let suggestionIndex = -1, suggestionValues = [];
+const search = (query = queryInput.value.trim()) => {
+  suggestions.dismiss();
+  if (query) { queryInput.value = query; navigate({ method: "search", query, kind: document.querySelector("#search-kind").value, offset: 0 }); }
+};
+const suggestions = createSuggestions({
+  request: (source, query) => sourceApi(source, "suggest", { query }),
+  publish: (items) => {
+    suggestionValues = items; suggestionIndex = -1; suggestionsList.replaceChildren();
+    queryInput.setAttribute("aria-expanded", String(Boolean(items.length))); queryInput.removeAttribute("aria-activedescendant");
+    items.forEach((value, index) => {
+      const item = button(value, () => search(value)); item.id = "suggestion-" + index; item.setAttribute("role", "option"); item.setAttribute("aria-selected", "false"); suggestionsList.append(item);
     });
+    suggestionsList.classList.toggle("hidden", !items.length);
+  },
+});
+queryInput.addEventListener("input", () => {
+  if (sourceInfo()?.can.includes("suggest")) suggestions.change(ctx.source, queryInput.value);
+  else suggestions.dismiss();
+});
+queryInput.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") { suggestions.dismiss(); return; }
+  if (event.key === "Enter" && suggestionIndex >= 0) { event.preventDefault(); search(suggestionValues[suggestionIndex]); return; }
+  if (!["ArrowDown", "ArrowUp"].includes(event.key) || !suggestionValues.length) return;
+  event.preventDefault(); suggestionIndex = (suggestionIndex + (event.key === "ArrowDown" ? 1 : -1) + suggestionValues.length) % suggestionValues.length;
+  [...suggestionsList.children].forEach((item, index) => item.setAttribute("aria-selected", String(index === suggestionIndex)));
+  queryInput.setAttribute("aria-activedescendant", "suggestion-" + suggestionIndex);
+});
+document.addEventListener("pointerdown", (event) => { if (!document.querySelector("#search-form").contains(event.target)) suggestions.dismiss(); });
+document.querySelector("#search-form").addEventListener("submit", (event) => { event.preventDefault(); search(); });
+document.addEventListener("keydown", (event) => {
+  const editable = event.target.closest("input, textarea, select, [contenteditable=true]");
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") { event.preventDefault(); queryInput.focus(); queryInput.select(); }
+  else if ((event.metaKey || event.altKey) && ["[", "]", "ArrowLeft", "ArrowRight"].includes(event.key) && !editable) {
+    event.preventDefault(); document.querySelector(["[", "ArrowLeft"].includes(event.key) ? "#back" : "#forward").click();
+  } else if (event.code === "Space" && !editable && !document.querySelector("dialog[open]")) { event.preventDefault(); document.querySelector("#play-pause").click(); }
 });
 try {
   await refresh();
   ctx.player = createPlayer(ctx);
-  await render({ view: "discover" }, false);
+  await render({ ...sourceDefaultRoute(sourceInfo()), source: ctx.source }, false);
   await Promise.resolve(ctx.player.restore()).catch((error) => toast("播放位置未恢复：" + error.message));
 } catch (error) {
   view.replaceChildren(el("div", "empty", error.message));

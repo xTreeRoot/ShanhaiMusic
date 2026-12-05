@@ -12,7 +12,7 @@ export const button = (text, action, className = "") => {
   const node = el("button", className, text);
   node.type = "button";
   node.addEventListener("click", () =>
-    Promise.resolve(action()).catch((error) => toast(error.message)),
+    Promise.resolve().then(action).catch((error) => toast(error.message)),
   );
   return node;
 };
@@ -70,8 +70,8 @@ export const requestApi = async (route, input, options = {}) => {
     .catch(() => ({ error: `HTTP ${response.status}` }));
   if (!response.ok) {
     if (response.status === 401)
-      toast("NAS 授权已失效，请从 NAS 重新打开山海。");
-    throw new Error(result.error || `HTTP ${response.status}`);
+      toast("授权已失效");
+    const error=new Error(result.error || `HTTP ${response.status}`);error.status=response.status;error.details=result;throw error;
   }
   return result;
 };

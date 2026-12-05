@@ -128,7 +128,7 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 	case "lyrics":
 		var raw *music.Lyrics
 		raw, err = src.Lyrics(req.ID)
-		if err == nil {
+		if err == nil && raw != nil {
 			normalized := &music.Lyrics{LRC: raw.LRC, Translation: raw.Translation}
 			for _, line := range lyrics.FromSource(raw) {
 				normalized.Lines = append(normalized.Lines, music.LyricLine{Start: int64(line.At / time.Millisecond), End: int64(line.End / time.Millisecond), Text: line.Text, Translation: line.Translation})

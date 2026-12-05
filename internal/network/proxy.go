@@ -53,6 +53,9 @@ func (p *Policy) SetHosts(hosts []string) error {
 // Proxy asks the system only for an allowlisted destination. Other requests
 // stay direct even when a process-wide proxy environment variable is present.
 func (p *Policy) Proxy(req *http.Request) (*url.URL, error) {
+	if configured := explicit.Load(); configured != nil {
+		return configured.Proxy(req)
+	}
 	return p.proxy(req, netproxy.Proxy)
 }
 

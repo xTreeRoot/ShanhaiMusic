@@ -9,8 +9,10 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"mygo-music/internal/discoveryprefs"
+	"mygo-music/internal/edge"
 	"mygo-music/internal/fusion"
 	"mygo-music/internal/local"
 	"mygo-music/internal/music"
@@ -31,6 +33,17 @@ type State struct {
 }
 
 type user struct {
+	deviceID       string
+	network        atomic.Pointer[appNetwork]
+	networkMu      sync.Mutex
+	lifecycle      sync.RWMutex
+	transcodeStart sync.Mutex
+	transcodeMu    sync.Mutex
+	transcodes     map[string]*transcodeJob
+	backups        map[string]*backupStage
+	nodeMu         sync.Mutex
+	nodes          *edge.Nodes
+	node           *edge.Node
 	discoveryPrefs *discoveryprefs.Store
 	discoveryDoc   discoveryprefs.Document
 	discoveryMu    sync.RWMutex
@@ -72,7 +85,20 @@ func (s *Server) user(subject string) (*user, error) {
 			return nil, err
 		}
 	}
-	u := &user{dir: dir, state: emptyState(), plugins: map[string]*plugin.Plugin{}, grants: map[string]mediaGrant{}, prompts: map[string]*signIn{}, pending: map[string]*plugin.Pending{}}
+	u := &user{transcodes: map[string]*transcodeJob{}, dir: dir, state: emptyState(), plugins: map[string]*plugin.Plugin{}, grants: map[string]mediaGrant{}, prompts: map[string]*signIn{}, pending: map[string]*plugin.Pending{}, backups: map[string]*backupStage{}}
+	identityPath := filepath.Join(dir, "device-id")
+	identity, identityErr := os.ReadFile(identityPath)
+	if os.IsNotExist(identityErr) {
+		identity = []byte(randomID())
+		identityErr = os.WriteFile(identityPath, identity, 0600)
+	}
+	if identityErr != nil {
+		return nil, identityErr
+	}
+	if len(identity) != 64 {
+		return nil, errors.New("invalid private device identity")
+	}
+	u.deviceID = string(identity)
 	data, err := os.ReadFile(filepath.Join(dir, "state.json"))
 	if err == nil {
 		if err = json.Unmarshal(data, &u.state); err != nil {
@@ -90,6 +116,12 @@ func (s *Server) user(subject string) (*user, error) {
 	if err := u.loadDiscoveryPreferences(); err != nil {
 		return nil, err
 	}
+	if err := u.loadNetwork(); err != nil {
+		return nil, err
+	}
+	if err := u.loadNode(); err != nil {
+		return nil, err
+	}
 	u.local = local.New(filepath.Join(dir, "local"))
 	u.local.AddFolders(filepath.Join(dir, "uploads"))
 	for _, p := range plugin.Discover(filepath.Join(dir, "plugins"), filepath.Join(dir, "plugin-data")) {
@@ -97,6 +129,8 @@ func (s *Server) user(subject string) (*user, error) {
 			p.Close()
 			continue
 		}
+		p.SetHTTPTransport(u.networkTransport())
+		s.bindWebSignIn(u, p)
 		u.plugins[p.Info().ID] = p
 	}
 	s.users[subject] = u

@@ -8,7 +8,6 @@ export const editDiscovery = (source) => {
   let draft=copy(before),busy=false,closed=false;
   const content=el("div"),list=el("div","section"),actions=el("div","actions");
   content.append(el("h2","",`${source.info.name} · 首页栏目`));
-  if (config.legacyHome) content.append(el("p","subtitle","旧版插件的“首页”整体加载；其他栏目使用各自的独立入口。"));
   const save=button("保存栏目",async()=>{
     if (busy||closed) return;
     busy=true;save.disabled=true;reset.disabled=true;save.textContent="正在保存…";render();

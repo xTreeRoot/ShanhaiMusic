@@ -1,0 +1,23 @@
+[
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.8-darwin-arm64.tar.gz",
+    "bytes": 163088700,
+    "sha256": "25376c4ff5d1f4845ff5a8df4c64b7ec62b44238a8b3b7e6890115c315327714",
+    "payloadVerified": true,
+    "sourceInputsVerified": 111,
+    "runtimeFiles": 567,
+    "runtimePayloadByteIdenticalTo017": true,
+    "freshIntelExecutionThisRevision": false,
+    "extractedExecutable": "/Users/xugenyin/file/MB/work/nas-integration/private/shanhai-ui-0.1.8-frozen"
+  },
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.8-darwin-amd64.tar.gz",
+    "bytes": 177352435,
+    "sha256": "d9ce25a5251efba9b25e96b854b76b429c1f00b1e86c8189a803932184cb695f",
+    "payloadVerified": true,
+    "sourceInputsVerified": 111,
+    "runtimeFiles": 573,
+    "runtimePayloadByteIdenticalTo017": true,
+    "freshIntelExecutionThisRevision": false
+  }
+]

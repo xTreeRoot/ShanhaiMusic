@@ -1,0 +1,22 @@
+[
+  {
+    "package": "hls.js",
+    "version": "1.7.4",
+    "origin": "https://registry.npmjs.org/hls.js/-/hls.js-1.7.4.tgz",
+    "npmIntegrity": "sha512-3GlxGdPvT2YHvQYOt+yOzT/DEior/qJVNIylHA77kgeoBTdQQqi70GwefNEUmHQeNGyjC8U62+bruqW/Tpm+tg==",
+    "upstreamFile": "package/dist/hls.min.mjs",
+    "sha256": "5501f1d9091b6f749e0ef61aff4b9ea3ba13fd5fa5e2aefb6fc0ff871847a531",
+    "bytes": 597142,
+    "license": "hls.min.mjs.LICENSE"
+  },
+  {
+    "package": "dashjs",
+    "version": "5.3.0",
+    "origin": "https://registry.npmjs.org/dashjs/-/dashjs-5.3.0.tgz",
+    "npmIntegrity": "sha512-2Pe1gl4kUX30RkjmGVywT8Frje0a5reGqmqXDqsD/YC/3EkfN1XFuDoBg1p4gnfaHIDcL2KwD/4iqpCKz8tuwA==",
+    "upstreamFile": "package/dist/modern/umd/dash.all.min.js",
+    "sha256": "dfd9f5cb0e3d5372d3e5eec709bdda644f21c381af4a01be2f7a62439d01e3db",
+    "bytes": 831115,
+    "license": "dash.all.min.mjs.LICENSE"
+  }
+]

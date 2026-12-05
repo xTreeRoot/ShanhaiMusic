@@ -30,6 +30,8 @@ type Album struct {
 }
 
 type Track struct {
+	// Device optionally identifies the owning device of a local fusion reference.
+	Device            string   `json:"device,omitempty"`
 	ResourceParentID  string   `json:"resourceParentId,omitempty"`
 	ResourceFileIndex int      `json:"resourceFileIndex,omitempty"`
 	ResourceSize      *int64   `json:"resourceSize,omitempty"`
@@ -312,6 +314,11 @@ type Stream struct {
 // VideoStream is the picture accompanying a track. The shared player keeps
 // responsibility for its sound and playback position.
 type VideoStream struct {
+	// Type and chosen quality describe the actual source response, not a UI wish.
+	Type    string            `json:"type,omitempty"`
+	Quality string            `json:"quality,omitempty"`
+	Width   int               `json:"width,omitempty"`
+	Height  int               `json:"height,omitempty"`
 	URL     string            `json:"url"`
 	Headers map[string]string `json:"headers,omitempty"`
 }

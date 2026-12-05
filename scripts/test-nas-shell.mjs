@@ -1,0 +1,25 @@
+/** 回归桌面式页面历史和可取消搜索建议；真实媒体解码另由浏览器验收。 */
+import assert from 'node:assert/strict';
+import { createHistory } from '../internal/nas/web/history.mjs';
+import { createSuggestions } from '../internal/nas/web/suggestions.mjs';
+import { sourceNavigation, sourceDefaultRoute } from '../internal/nas/web/navigation.mjs';
+const a={view:'discover',source:'local'}, b={method:'search',source:'fixture',query:'first'}, c={view:'settings',source:'fixture'};
+const history=createHistory(a);
+assert.equal(history.canBack,false);history.open(b);history.open({...b});assert.deepEqual(history.back(),a);assert.equal(history.canBack,false);
+assert.equal(history.canForward,true);assert.deepEqual(history.forward(),b);assert.equal(history.canForward,false);
+history.open(c);history.back();history.open({view:'plugins',source:'fixture'});assert.equal(history.canForward,false);
+assert.deepEqual(history.back(),b);assert.deepEqual(history.back(),a);
+console.log('PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward');
+const jobs=new Map(),received=[],pending=[];let id=0;
+const suggestions=createSuggestions({request:(source,query)=>new Promise((resolve,reject)=>pending.push({source,query,resolve,reject})),publish:items=>received.push(items),schedule:fn=>{jobs.set(++id,fn);return id;},cancel:key=>jobs.delete(key)});
+const fire=()=>{const fn=jobs.values().next().value;jobs.clear();return fn();};
+suggestions.change('first','old');const old=fire();suggestions.change('second',' new ');const next=fire();
+pending[1].resolve(['new','new','another',null,'']);await next;assert.deepEqual(received.at(-1),['new','another']);
+pending[0].resolve(['stale']);await old;assert.deepEqual(received.at(-1),['new','another']);assert.equal(pending[1].source,'second');assert.equal(pending[1].query,'new');
+suggestions.change('second','pending');const finishing=fire();suggestions.dismiss();pending[2].resolve(['late']);await finishing;assert.deepEqual(received.at(-1),[]);
+suggestions.change('second','scheduled');suggestions.change('second','');assert.equal(jobs.size,0);
+console.log('PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions');
+assert.equal(sourceDefaultRoute({can:['browse'],info:{navigation:[{page:'songs',title:'歌曲'}]}}).page,'songs');
+const nav=sourceNavigation({can:['home','browse','playlists'],info:{navigation:[{builtin:'home',title:'精选'},{page:'p'},{page:'p'}]}});
+assert.equal(nav.filter(item=>item.key==='page:p').length,1);assert.equal(nav.filter(item=>item.route.view==='plugins'||item.route.view==='settings').length,0);
+console.log('PASS capability routes are deduplicated; source-independent tools do not pollute source navigation');

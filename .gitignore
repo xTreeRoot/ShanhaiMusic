@@ -17,3 +17,5 @@ mygo_windows_*.syso
 /resources/darwin-amd64/vlc/
 
 __pycache__/
+
+/resources/darwin-amd64/bt-engine/

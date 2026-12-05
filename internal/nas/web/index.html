@@ -1,119 +1,97 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="color-scheme" content="dark light" />
-    <title>山海 · NAS</title>
+    <meta name="color-scheme" content="light dark" />
+    <title>山海</title>
     <link rel="stylesheet" href="./style.css" />
     <script type="module" src="./main.mjs"></script>
   </head>
   <body>
     <div id="shell">
-      <aside class="sidebar">
-        <a class="brand" href="./"
-          ><span class="brand-icon">山</span
-          ><span>山海<small>万端归一 · NAS</small></span></a
-        ><label class="source-label" for="source">信息源</label
-        ><select id="source" aria-label="信息源"></select>
-        <nav id="navigation" aria-label="主导航"></nav>
-        <div class="sidebar-bottom">
-          <span class="live-dot"></span><span id="connection">正在连接</span
-          ><button id="refresh" aria-label="刷新应用">↻</button>
+      <button id="sidebar-scrim" tabindex="-1" aria-label="关闭侧栏"></button>
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="./" aria-label="山海">
+          <span class="brand-icon" aria-hidden="true">山</span>
+          <strong>山海</strong>
+        </a>
+        <form id="search-form" class="sidebar-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="query" type="search" placeholder="搜索" aria-label="搜索关键词" role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" autocomplete="off" />
+          <select id="search-kind" aria-label="搜索类型">
+            <option value="tracks">歌曲 / 视频</option>
+            <option value="albums">专辑</option>
+            <option value="artists">作者</option>
+            <option value="playlists">歌单</option>
+            <option value="shows">播客</option>
+          </select>
+          <button type="submit" aria-label="搜索">↵</button>
+          <div id="suggestions" class="suggestions hidden" role="listbox" aria-label="搜索建议"></div>
+        </form>
+        <div class="sidebar-scroll"><nav id="navigation" aria-label="资料库"></nav><div id="sidebar-playlists"></div></div>
+        <div class="sidebar-tools">
+          <button id="open-plugins" aria-label="插件中心"><span>⌘</span>插件中心</button>
+          <button id="open-settings" aria-label="设置"><span>⚙</span>设置</button>
         </div>
+        <div class="sidebar-bottom">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="connection" class="connection"></span>
+          <button id="refresh" aria-label="刷新">↻</button>
+        </div>
+        <select id="source" class="source-compat" aria-label="信息源"></select>
       </aside>
       <main>
         <header class="topbar">
-          <button id="back" aria-label="返回上一页">←</button>
-          <form id="search-form">
-            <input
-              id="query"
-              type="search"
-              placeholder="搜索音乐、视频、专辑、播客…"
-              aria-label="搜索关键词"
-            /><select id="search-kind" aria-label="搜索类型">
-              <option value="tracks">歌曲 / 视频</option>
-              <option value="albums">专辑</option>
-              <option value="artists">作者</option>
-              <option value="playlists">歌单</option>
-              <option value="shows">播客</option></select
-            ><button type="submit">搜索</button>
-          </form>
-          <button id="queue-toggle" aria-label="显示播放队列">
-            队列 <span id="queue-count">0</span>
-          </button>
+          <button id="sidebar-toggle" aria-label="打开侧栏" aria-expanded="false" aria-controls="sidebar">☰</button>
+          <div class="history-controls">
+            <button id="back" aria-label="返回上一页" title="返回上一页">‹</button>
+            <button id="forward" aria-label="前进" title="前进">›</button>
+          </div>
+          <nav id="source-tabs" role="tablist" aria-label="信息源"></nav>
+          <select id="mode" aria-label="播放模式">
+            <option value="sequence">顺序</option>
+            <option value="loop">单曲循环</option>
+            <option value="shuffle">随机</option>
+          </select>
+          <button id="queue-toggle" aria-label="播放队列">☷ <span id="queue-count">0</span></button>
         </header>
-        <section id="view" aria-live="polite">
-          <div class="empty">正在打开山海…</div>
-        </section>
+        <section id="view" aria-live="polite"></section>
       </main>
-      <aside id="queue-panel" class="queue-panel hidden">
-        <div class="section-heading">
-          <h2>播放队列</h2>
-          <button id="queue-close" aria-label="关闭播放队列">×</button>
-        </div>
+      <aside id="queue-panel" class="queue-panel hidden" aria-label="播放队列">
+        <div class="queue-heading"><strong>播放队列</strong><button id="queue-close" aria-label="关闭队列">×</button></div>
         <ol id="queue-list"></ol>
       </aside>
       <footer class="player">
         <button id="now-title" class="now-title" aria-label="打开正在播放">
-          <span id="now-cover" class="cover-placeholder">♫</span
-          ><span
-            ><strong id="track-name">还没有播放内容</strong
-            ><small id="track-artist">选择歌曲，或安装信息源插件</small></span
-          >
+          <span id="now-cover" class="cover-placeholder" aria-hidden="true">♫</span>
+          <span class="track-identity"><strong id="track-name">尚未播放</strong><small id="track-artist"></small></span>
         </button>
         <div class="transport">
           <div class="transport-buttons">
-            <select id="mode" aria-label="播放模式">
-              <option value="sequence">顺序</option>
-              <option value="loop">单曲循环</option>
-              <option value="shuffle">随机</option></select
-            ><button id="previous" aria-label="上一首">⏮</button
-            ><button id="play-pause" class="primary round" aria-label="播放">
-              ▶</button
-            ><button id="next" aria-label="下一首">⏭</button
-            ><button id="video-toggle" aria-label="切换视频">视频</button>
+            <button id="previous" aria-label="上一首">◀◀</button>
+            <button id="play-pause" class="primary round" aria-label="播放">▶</button>
+            <button id="next" aria-label="下一首">▶▶</button>
+            <button id="video-toggle" aria-label="切换视频">▣</button>
           </div>
           <div class="timeline">
-            <time id="elapsed">0:00</time
-            ><input
-              id="seek"
-              type="range"
-              min="0"
-              max="1000"
-              value="0"
-              aria-label="播放进度"
-            /><time id="duration">0:00</time>
+            <time id="elapsed">0:00</time>
+            <input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放进度" />
+            <time id="duration">0:00</time>
           </div>
         </div>
-        <div class="volume">
-          <span>音量</span
-          ><input
-            id="volume"
-            type="range"
-            min="0"
-            max="100"
-            value="70"
-            aria-label="音量"
-          />
-        </div>
+        <div class="volume"><span aria-hidden="true">◖</span><input id="volume" type="range" min="0" max="100" value="70" aria-label="音量" /></div>
       </footer>
     </div>
     <div id="video-stage" class="video-stage hidden">
-      <div class="section-heading">
-        <span>视频 · 音频共用时间轴</span>
-        <div>
-          <button id="pip">画中画</button><button id="fullscreen">全屏</button
-          ><button id="video-close" aria-label="收起视频">×</button>
-        </div>
+      <div class="video-controls">
+        <label><span class="visually-hidden">字幕</span><select id="subtitle-track" aria-label="视频字幕"><option value="-1">关闭</option></select></label>
+        <button id="pip">画中画</button><button id="fullscreen">全屏</button><button id="video-close" aria-label="收起视频">×</button>
       </div>
-      <video id="video" playsinline muted></video>
+      <video id="video" playsinline muted crossorigin="anonymous"></video>
     </div>
     <audio id="audio" preload="metadata"></audio>
     <div id="toast" role="status" class="toast hidden"></div>
-    <dialog id="modal">
-      <div id="modal-content"></div>
-      <button id="modal-close">关闭</button>
-    </dialog>
+    <dialog id="modal"><div id="modal-content"></div><button id="modal-close" aria-label="关闭">关闭</button></dialog>
   </body>
 </html>

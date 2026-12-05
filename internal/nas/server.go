@@ -2,6 +2,7 @@
 package nas
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -25,7 +26,7 @@ import (
 	"time"
 )
 
-const Version = "0.1.6"
+const Version = "0.1.8"
 
 // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
 const SourceCompatibility = "0.1.30"
@@ -34,19 +35,25 @@ const SourceCompatibility = "0.1.30"
 var assets embed.FS
 
 type Config struct {
-	DataDir    string
-	BasePath   string
-	Token      string
-	DevLogin   bool
-	MediaRoots []string
+	DataDir        string
+	BasePath       string
+	Token          string
+	DevLogin       bool
+	MediaRoots     []string
+	VLCLibrary     string
+	BrowserBinary  string
+	TorrentEnabled bool
 }
 
 type Server struct {
-	cfg      Config
-	mu       sync.Mutex
-	users    map[string]*user
-	sessions map[string]time.Time
-	closed   bool
+	jobContext     context.Context
+	jobCancel      context.CancelFunc
+	transcodeSlots chan struct{}
+	cfg            Config
+	mu             sync.Mutex
+	users          map[string]*user
+	sessions       map[string]time.Time
+	closed         bool
 }
 
 func New(cfg Config) (*Server, error) {
@@ -81,21 +88,42 @@ func New(cfg Config) (*Server, error) {
 	}
 	i18n.SetLanguage(i18n.Chinese)
 	plugin.SetAppVersion(SourceCompatibility)
-	return &Server{cfg: cfg, users: map[string]*user{}, sessions: map[string]time.Time{}}, nil
+	jobContext, jobCancel := context.WithCancel(context.Background())
+	return &Server{jobContext: jobContext, jobCancel: jobCancel, transcodeSlots: make(chan struct{}, 2), cfg: cfg, users: map[string]*user{}, sessions: map[string]time.Time{}}, nil
 }
 
 func (s *Server) Close() {
+	s.jobCancel()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true
 	for _, u := range s.users {
+		u.promptMu.Lock()
+		for _, attempt := range u.prompts {
+			if attempt.Web != nil {
+				attempt.Web.cancel()
+			}
+			if attempt.cancelSource != nil {
+				attempt.cancelSource()
+			}
+			attempt.Status = "canceled"
+		}
+		u.promptMu.Unlock()
 		u.installMu.Lock()
 		for ticket, pending := range u.pending {
 			pending.Discard()
 			delete(u.pending, ticket)
 		}
 		u.installMu.Unlock()
+		u.transcodeStart.Lock()
+		u.transcodeMu.Lock()
+		for _, job := range u.transcodes {
+			job.close()
+		}
+		u.transcodeMu.Unlock()
+		u.transcodeStart.Unlock()
 		u.mu.Lock()
+		u.local.StopScanning()
 		for _, p := range u.plugins {
 			p.Close()
 		}
@@ -222,6 +250,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			problem(w, 500, "user data unavailable; no data was reset")
 			return
 		}
+		if !strings.HasPrefix(rel, "api/backup") {
+			u.lifecycle.RLock()
+			defer u.lifecycle.RUnlock()
+		}
 		s.route(w, r, u, rel)
 		return
 	}
@@ -236,7 +268,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) static(w http.ResponseWriter, r *http.Request, name string) {
-	if !fs.ValidPath(name) || strings.Contains(name, "/") {
+	// Embedded vendor modules are nested; ValidPath still rejects traversal and
+	// ReadFile limits access to the compiled web tree rather than the filesystem.
+	if !fs.ValidPath(name) {
 		http.NotFound(w, r)
 		return
 	}

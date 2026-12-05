@@ -1,3 +1,51 @@
+# 山海 Web 0.1.8：桌面界面重构与资料库补齐（未生产部署）
+
+- 工作树 `/Users/xugenyin/file/MB`，`nas`；桌面参考本地 `main`（仓库没有 `master`），只读 `ui_main.go`/`ui_player.go`/`ui_kit.go`。
+- 重构中性亮暗配色、232px侧栏、来源tab、搜索建议/键盘选择、前进后退、侧栏平台歌单、底部播放栏、封面歌词播放页、紧凑设置；删除副标题、eyebrow、说明横幅和长操作提示，保留权限审阅/安全确认/真实错误。
+- 修复跨来源历史串页、返回后前进栈失效、设置页不显示账号、播放页和设置页默认音质不同；加平台歌单重排/收藏入口。
+- 真实补齐fusion关联/取消关联/跨源合并；后台从已安装Source取真实metadata与全部分页，不信任浏览器传回歌单内容；通过既有加密CAS同步。失败/游标不推进/跨用户/重启保留count5与race通过。
+- 同输入BASELINE `LINKED=0 MERGED_TRACKS=0` → MODIFIED `LINKED=1 MERGED_TRACKS=2` → ROLLBACK `LINKED=0 MERGED_TRACKS=0` → REAPPLY `1/2`；原哈希恢复，四角色沿用，新增`ROLLBACK.sh --ui-previous COPY`，不碰DATA。
+- 0.1.8两架构原生包已构建，111项编译/嵌入输入均与当前源码一致，全部manifest SHA复核；BT/VLC/browser runtime文件与0.1.7逐字一致，不重新下载依赖。
+- Codex IAB独立空DATA+原创CC0 fixture实测发现/搜索键盘建议/侧栏歌单/跨来源历史/插件/设置/播放页/队列/关联合并；24秒真实音频ready4，音质切换21.442707秒续播；390px document/player均390，无水平溢出；console error/warn=[]。不是外部真实账号成功证明。
+- CGO0全量Go、插件回归、MyGo vet、nas/network/plugin race及5轮Web行为测试通过；实际桌面整包未新构建，磁盘不足6GiB，不降测试要求，不清用户数据。
+- Intel0.1.8交叉验收复用原18796独立实例，升级不复制账号、不改生产；结果待协作会话回报。旧0.1.7账号验收DATA仍cleanupAllowed=false。
+- 当前不是“满血全部验收”：真实网页登录、会员/DRM权益、真实账号跨设备迁移、未授权评论关注等边界仍保留。没有0.1.8生产部署。
+
+最新清单 `DELIVERY-0.1.8.json`；截图 `ui-0.1.8-screenshots/`；原始命令在同一`VERIFICATION.txt`。
+
+---
+以下为0.1.7历史：
+
+# 山海 Web 0.1.7：原生候选与真实两平台验收（未生产部署）
+
+- 工作对象 `/Users/xugenyin/file/MB` / `nas`，HEAD `262daac8939acca8b550494e28e83eea5fdb65af`，0.1.7改动尚未提交。本次没有切分支、新建工作树、修改其他端或宿主环境。
+- 两个0.1.7原生包冻结并同包验证：arm64 `230b11e77746eabdc229a474e6b4602295961ddbafc491afa6511a49863961e3`/163078724B；amd64 `58941ebd94b351632bbe402a21250fe0c8f3367fe2598f448ac5dcbec8a5a3ac`/177332911B。107项传递源码/嵌入输入均与当前工作区一致，未覆盖冻结0.1.6/生产0.1.2。
+- Intel实际MacBook同一包完成隔离Chrome/合成HttpOnly Cookie promise+取消清理、libVLC Theora/Vorbis→H264/AAC真实转码、真实libtorrent BEP9/BEP3自有WAV完整+Range一致；不以--version代替功能。
+- 用户在实际Intel独立DATA重新完成B站和网易云App扫码。没有复制开发机Cookie。两账号经历应用进程53817→56078真实重启仍有效；重启后平台请求前storage字节一致。网易云在线account会更新metadata，代码安装和在线验证已分开记账。
+- 外部网易云候选0.1.21补回既有流校验器对应的music.126.net媒体权限、私有歌单创建/改名/删除、显式隔离网页/Cookie登录设置。外部B站候选1.1.5补本人私有收藏夹增删改/加移视频、实际480/720/1080选择、同类网页登录设置。平台逻辑仅在可独立安装ZIP及公开源码副本，不编译/打包进主应用；原两个插件仓库逐字未改。
+- Codex IAB从Intel播放网易云209.538503秒MP3/FLAC，seek104.769秒、高音质续播；《句号》实际FLAC235.632381秒、后段196.8116秒正常解码与真实歌词。未凭曲名或成功状态推断VIP权益。
+- Codex IAB从Intel播放B站官方6:14分离AV，720p/seek；实际480p853×480→1080p1920×1080续播。另一个真实CC视频91条字幕、中文cue实际画面显示和关闭均确认；只看到textTracks cues0的DOM诊断不作为失败或成功依据。
+- 两平台专用私有测试歌单/收藏夹创建→改名→加入→移除→删除逐项HTTP真实读回，并确认原列表ID保持不变；网易云IAB新建/改名/删除另独立真测清理。没有评论、关注、修改原有收藏或订阅。
+- 首次网易云媒体403、创建不完整响应、B站名称限制与最终一致性、复制额外Go测试造成全量失败均保留；没有重复创建、不自动重放写操作、只修自有副本。
+- 网页应用代理已实现per-user transport和显式UI；本机/私网/NO_PROXY直连，插件权限照旧。NAS YAML/Mihomo/系统代理不归山海管。
+- 节点绑定/同步、TLS双设备偏好+融合歌单+本地音频共享、ZIP备份恢复与故障回退已验。用户授权后，真实music节点已从arm64验收库上传395280B密文备份、下载解密审阅、同profile合并恢复；未因重复确认再上传，没有跨设备复制登录。
+- 新插件Node网易云63/B站33全过，新行为连续5轮；主仓库CGO0全量Go、npm插件Go、MyGo vet、nas/network/plugin race通过；前端player/plugins/discovery/remote行为通过。第一次全量因自有副本多带外部桌面Go测试失败，已移除四份无须发布副本后原入口通过，原仓库测试未改。
+- 同四角色已扩展公开插件源码和新回退模式`--platform-plugins-previous COPY`，原模式全部保留。实际API同输入：网易云403→200→403→200；B站旧无quality/height字段→480p/32→旧字段→480p/32，原源码hash回退恢复。
+- 真实账号独立DATA `/tmp/shanhai-017-native-20261205.YQhMAd`交接保留（cleanupAllowed=false），不得按临时缓存清理；本轮没有生产部署。
+
+## 仍未完成，不能宣称满血全部验收
+
+1. 真实平台隔离网页登录完成：真实网站在Intel独立引擎可打开/取消，合成Cookie完成回归通过；用户当前不在，不拿已有扫码Cookie灌入冒充。
+2. VIP专属/DRM内容：真实账号完整FLAC及普通B站视频已过；独立会员权益证明、付费专属/EME未测，不绕过平台权限。
+3. 真实账号跨设备迁移未执行，继续要求节点签名目录验证；加密资料/融合库/备份不等于账号自动迁移。
+4. 写操作按人类授权只验专用歌单，不发评论、不关注、不订阅；这些未测操作不报通过。
+5. 桌面包本轮未新构建：磁盘现不足6GiB，原生Web包已真实构建且107项源码匹配；不再下载或复制一整套桌面runtime，未宣称桌面新安装包已验收。
+
+详表见 `FEATURES.md`；公开结果见 `parity-0.1.7-progress.json`；原始命令、错误、回退见同一路径`VERIFICATION.txt`。
+
+---
+以下为冻结0.1.6历史，不能当本轮当前状态：
+
 # 山海 Web 功能补齐：当前 0.1.6 候选
 
 - 工作对象固定 `/Users/xugenyin/file/MB` / `nas`；没有新建worktree/切分支，没有改接手前android/ios/server/output/tmp和browser-18789.json。

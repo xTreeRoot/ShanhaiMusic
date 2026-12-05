@@ -73,7 +73,7 @@ try {
   const iframe = page.frameLocator("iframe");
   await iframe
     .locator("#connection")
-    .filter({ hasText: "NAS" })
+    .filter({ hasText: /^0\./ })
     .waitFor({ timeout: 20000 });
   let frame = page.frames().find((item) => item !== page.mainFrame());
   const isolation = await frame.evaluate(() => {
@@ -229,7 +229,7 @@ try {
   await page
     .frameLocator("iframe")
     .locator("#connection")
-    .filter({ hasText: "NAS" })
+    .filter({ hasText: /^0\./ })
     .waitFor();
   await frame.waitForFunction(
     () => document.querySelector("#audio").readyState >= 1,

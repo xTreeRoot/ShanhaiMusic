@@ -66,7 +66,7 @@ func StarsRepositories(ctx context.Context, input string) ([]string, error) {
 	}
 	request.Header.Set("Accept", "text/html, */*;q=0.8")
 	request.Header.Set("User-Agent", "MB-Desktop")
-	response, err := catalogClient.Do(request)
+	response, err := scopedClient(ctx, catalogClient).Do(request)
 	if err != nil {
 		return nil, err
 	}

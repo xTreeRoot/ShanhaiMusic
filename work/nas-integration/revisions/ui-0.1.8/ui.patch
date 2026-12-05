@@ -1,0 +1,3041 @@
+diff --git a/internal/nas/api.go b/internal/nas/api.go
+--- a/internal/nas/api.go
++++ b/internal/nas/api.go
+@@ -147,7 +147,17 @@
+ 	for i := range req.Queue {
+ 		req.Queue[i] = s.restoreTrack(u, req.Queue[i])
+ 	}
++	var resolvedLinks []fusion.Link
+ 	if req.Operation == "fusion" {
++		links, entries, err := u.resolveFusionLists(r.Context(), req.Fusion)
++		if err != nil {
++			problem(w, 400, err.Error())
++			return
++		}
++		resolvedLinks = links
++		if req.Fusion.Operation == "merge" {
++			req.Fusion.Tracks = entries
++		}
+ 		if req.Fusion.Operation == "share" {
+ 			doc, err := u.shareFusionMedia(r.Context(), req.Fusion.Tracks)
+ 			if err == nil {
+@@ -169,11 +179,11 @@
+ 			req.Fusion.Tracks = tracks
+ 		}
+ 		if u.node != nil && u.node.Sync.Authorized() {
+-			id, _, err := fusion.Edit(req.Fusion, nil, req.Fusion.Tracks)
++			id, _, err := fusion.Edit(req.Fusion, resolvedLinks, req.Fusion.Tracks)
+ 			if err == nil {
+ 				req.Fusion.Playlist = id
+ 				var doc fusion.Library
+-				doc, _, _, err = u.node.Sync.FusionCached(r.Context(), &fusion.Mutation{Request: req.Fusion, Tracks: req.Fusion.Tracks})
++				doc, _, _, err = u.node.Sync.FusionCached(r.Context(), &fusion.Mutation{Request: req.Fusion, Links: resolvedLinks, Tracks: req.Fusion.Tracks})
+ 				if err == nil {
+ 					err = u.change(func(state *State) error { state.Fusion = doc; return nil })
+ 				}
+@@ -219,7 +229,7 @@
+ 		case "clearHistory":
+ 			state.History = []music.Track{}
+ 		case "fusion":
+-			_, edit, err := fusion.Edit(req.Fusion, nil, req.Fusion.Tracks)
++			_, edit, err := fusion.Edit(req.Fusion, resolvedLinks, req.Fusion.Tracks)
+ 			if err != nil {
+ 				return err
+ 			}
+diff --git a/internal/nas/fusion_library.go b/internal/nas/fusion_library.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/fusion_library.go
+@@ -0,0 +1,92 @@
++package nas
++
++import (
++	"context"
++	"errors"
++	"strings"
++
++	"mygo-music/internal/fusion"
++	"mygo-music/internal/music"
++)
++
++// resolveFusionLists follows the desktop's platform-playlist contract. Metadata
++// and entries are resolved from the installed source, never accepted from a client.
++func (u *user) resolveFusionLists(ctx context.Context, request fusion.Request) ([]fusion.Link, []fusion.Track, error) {
++	if request.Operation != "link" && request.Operation != "unlink" && request.Operation != "merge" {
++		return nil, nil, nil
++	}
++	if len(request.Lists) == 0 || len(request.Lists) > 100 {
++		return nil, nil, fusion.ErrInvalid
++	}
++	var links []fusion.Link
++	var tracks []fusion.Track
++	for _, ref := range request.Lists {
++		if !ref.Valid() || request.Operation != "unlink" && ref.Source == "local" && ref.Device != u.localDevice() {
++			return nil, nil, fusion.ErrInvalid
++		}
++		if request.Operation == "unlink" {
++			continue
++		}
++		source := u.source(ref.Source)
++		if source == nil || !source.Can("playlist") {
++			return nil, nil, music.ErrUnsupported
++		}
++		page, err := source.Playlist(ref.ID)
++		if err != nil {
++			return nil, nil, err
++		}
++		if page == nil {
++			return nil, nil, fusion.ErrMissing
++		}
++		link := fusion.Link{Ref: ref, Title: strings.TrimSpace(page.Name), Artwork: fusion.PublicArtwork(page.ImageURL), Count: max(page.TrackCount, len(page.Tracks))}
++		if link.Title == "" {
++			return nil, nil, fusion.ErrMissing
++		}
++		links = append(links, link)
++		if request.Operation != "merge" {
++			continue
++		}
++		for offset, pages := 0, 0; ; pages++ {
++			if pages >= 200 || len(page.Tracks) > 2500-len(tracks) {
++				return nil, nil, fusion.ErrTooLarge
++			}
++			for _, track := range page.Tracks {
++				title := strings.TrimSpace(track.Name)
++				if title == "" {
++					title = track.ID
++				}
++				kind := "audio"
++				if page.TrackLayout == music.TrackLayoutVideos || track.ResourceType == "video" || strings.HasPrefix(track.ResourceType, "video/") {
++					kind = "video"
++				}
++				tracks = append(tracks, fusion.Track{Ref: fusion.Ref{Source: ref.Source, ID: track.ID, Device: ref.Device}, Title: title, Artist: track.ArtistNames(), Artwork: fusion.PublicArtwork(track.Album.ImageURL), Duration: track.Duration, Kind: kind})
++			}
++			if !page.More {
++				break
++			}
++			pager, ok := source.(music.PlaylistPager)
++			if !ok {
++				return nil, nil, music.ErrUnsupported
++			}
++			next := page.NextOffset
++			if next == 0 && len(page.Tracks) > 0 {
++				next = offset + len(page.Tracks)
++			}
++			if next <= offset {
++				return nil, nil, errors.New("platform playlist pagination did not advance")
++			}
++			if err := ctx.Err(); err != nil {
++				return nil, nil, err
++			}
++			offset = next
++			page, err = pager.PlaylistPage(ref.ID, offset)
++			if err != nil {
++				return nil, nil, err
++			}
++			if page == nil {
++				return nil, nil, fusion.ErrMissing
++			}
++		}
++	}
++	return links, tracks, nil
++}
+diff --git a/internal/nas/fusion_library_test.go b/internal/nas/fusion_library_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/fusion_library_test.go
+@@ -0,0 +1,101 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"encoding/json"
++	"fmt"
++	"os"
++	"path/filepath"
++	"testing"
++
++	"mygo-music/internal/fusion"
++)
++
++func installFusionListFixture(t *testing.T, s *Server) {
++	t.Helper()
++	var archive bytes.Buffer
++	z := zip.NewWriter(&archive)
++	manifest, _ := z.Create("plugin.json")
++	fmt.Fprint(manifest, `{"id":"fusion-list-fixture","name":"List fixture","version":"1.0.0","main":"index.js","permissions":{"network":[]}}`)
++	script, _ := z.Create("index.js")
++	fmt.Fprint(script, `
++ export function playlists(){return [{id:'list',name:'Resolved playlist',mine:true}];}
++ export function playlist({id,offset}){
++   if(id==='broken')return {name:'Broken',tracks:[],more:true,nextOffset:4};
++   return {id,name:'Resolved playlist',imageUrl:'https://public.example/cover.jpg',tracks:[{id:offset?'second':'first',name:offset?'Second':'First',artists:[{name:'Author'}]}],more:!offset,nextOffset:offset?0:17};
++ }
++ `)
++	if err := z.Close(); err != nil {
++		t.Fatal(err)
++	}
++	pending := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "fusion.zip", archive.Bytes()))
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
++}
++
++// The identical probe is used with baseline/modified/restored source overlays.
++func TestFusionLibraryTransactionProbe(t *testing.T) {
++	s := testServer(t, "")
++	installFusionListFixture(t, s)
++	list := fusion.Ref{Source: "fusion-list-fixture", ID: "list"}
++	linked := unpack[State](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "fusion", "fusion": fusion.Request{Operation: "link", Lists: []fusion.Ref{list}}}))
++	merged := unpack[State](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "fusion", "fusion": fusion.Request{Operation: "merge", Title: "Merged", Lists: []fusion.Ref{list}}}))
++	fmt.Printf("LINKED=%d MERGED_TRACKS=%d\n", len(linked.Fusion.Links), len(merged.Fusion.Playlists[0].Tracks))
++}
++
++func TestFusionLibraryResolvePersistenceIsolationAndFailure(t *testing.T) {
++	directory := t.TempDir()
++	s := testServer(t, directory)
++	installFusionListFixture(t, s)
++	ref := fusion.Ref{Source: "fusion-list-fixture", ID: "list"}
++	edit := func(operation string) State {
++		return unpack[State](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "fusion", "fusion": fusion.Request{Operation: operation, Title: "Merged", Lists: []fusion.Ref{ref}}}))
++	}
++	linked := edit("link")
++	if len(linked.Fusion.Links) != 1 || linked.Fusion.Links[0].Title != "Resolved playlist" {
++		t.Fatal(linked.Fusion)
++	}
++	linked = edit("link")
++	if len(linked.Fusion.Links) != 1 {
++		t.Fatal("duplicate association")
++	}
++	merged := edit("merge")
++	tracks := merged.Fusion.Playlists[0].Tracks
++	if len(tracks) != 2 || tracks[0].ID != "first" || tracks[1].ID != "second" || tracks[0].Source != ref.Source {
++		t.Fatal(tracks)
++	}
++	bob := unpack[State](t, request(t, s, "bob", "GET", "api/state", nil))
++	if len(bob.Fusion.Links) != 0 || len(bob.Fusion.Playlists) != 0 {
++		t.Fatal("cross-user library")
++	}
++	u, _ := s.user("alice")
++	name := filepath.Join(u.dir, "state.json")
++	before, _ := os.ReadFile(name)
++	invalids := []fusion.Request{
++		{Operation: "merge", Title: "Bad", Lists: []fusion.Ref{{Source: ref.Source, ID: "broken"}}},
++		{Operation: "link", Lists: []fusion.Ref{{Source: "local", ID: "forged", Device: "another-device"}}},
++		{Operation: "link", Lists: []fusion.Ref{{Source: "missing", ID: "forged"}}},
++	}
++	for _, input := range invalids {
++		w := request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "fusion", "fusion": input})
++		if w.Code != 400 {
++			t.Fatal(w.Code, w.Body.String())
++		}
++		after, _ := os.ReadFile(name)
++		if !bytes.Equal(before, after) {
++			t.Fatal("failed resolve mutated library")
++		}
++	}
++	s.Close()
++	s = testServer(t, directory)
++	restored := unpack[State](t, request(t, s, "alice", "GET", "api/state", nil))
++	a, _ := json.Marshal(merged.Fusion)
++	b, _ := json.Marshal(restored.Fusion)
++	if !bytes.Equal(a, b) {
++		t.Fatal("library did not persist")
++	}
++	unlinked := unpack[State](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "fusion", "fusion": fusion.Request{Operation: "unlink", Lists: []fusion.Ref{ref}}}))
++	if len(unlinked.Fusion.Links) != 0 || len(unlinked.Fusion.Playlists[0].Tracks) != 2 {
++		t.Fatal("unlink removed merged content")
++	}
++}
+diff --git a/internal/nas/nodes_test.go b/internal/nas/nodes_test.go
+--- a/internal/nas/nodes_test.go
++++ b/internal/nas/nodes_test.go
+@@ -116,6 +116,7 @@
+ 	dir := t.TempDir()
+ 	s := testServer(t, dir)
+ 	installDiscoveryFixture(t, s, "1.0.0", false)
++	installFusionListFixture(t, s)
+ 	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "name", "id": "discovery-contract-fixture", "name": "shared-alias"}))
+ 	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "fusion", "fusion": map[string]any{"operation": "create", "title": "private-fixture-title"}}))
+ 	for _, who := range []string{"alice", "bob"} {
+@@ -180,6 +181,23 @@
+ 	if w := request(t, s, "charlie", "POST", "api/play", map[string]any{"source": "local", "id": owned.ID, "device": sender}); w.Code != 400 {
+ 		t.Fatal("unbound user read shared media")
+ 	}
++	listRef := fusion.Ref{Source: "fusion-list-fixture", ID: "list"}
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "fusion", "fusion": fusion.Request{Operation: "link", Lists: []fusion.Ref{listRef}}}))
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "fusion", "fusion": fusion.Request{Operation: "merge", Title: "Resolved encrypted platform list", Lists: []fusion.Ref{listRef}}}))
++	unpack[map[string]any](t, request(t, s, "bob", "POST", "api/node", map[string]any{"operation": "sync"}))
++	linked := unpack[State](t, request(t, s, "bob", "GET", "api/state", nil))
++	if len(linked.Fusion.Links) != 1 || linked.Fusion.Links[0].Title != "Resolved playlist" {
++		t.Fatal("resolved link metadata did not cross encrypted CAS", linked.Fusion.Links)
++	}
++	var mergedCount int
++	for _, list := range linked.Fusion.Playlists {
++		if list.Title == "Resolved encrypted platform list" {
++			mergedCount = len(list.Tracks)
++		}
++	}
++	if mergedCount != 2 {
++		t.Fatal("all source playlist pages did not cross encrypted CAS", mergedCount)
++	}
+ 	s.Close()
+ 	s = testServer(t, dir)
+ 	binding := unpack[map[string]any](t, request(t, s, "alice", "GET", "api/node", nil))
+diff --git a/internal/nas/server.go b/internal/nas/server.go
+--- a/internal/nas/server.go
++++ b/internal/nas/server.go
+@@ -26,7 +26,7 @@
+ 	"time"
+ )
+ 
+-const Version = "0.1.7"
++const Version = "0.1.8"
+ 
+ // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
+ const SourceCompatibility = "0.1.30"
+diff --git a/internal/nas/web/api.mjs b/internal/nas/web/api.mjs
+--- a/internal/nas/web/api.mjs
++++ b/internal/nas/web/api.mjs
+@@ -12,7 +12,7 @@
+   const node = el("button", className, text);
+   node.type = "button";
+   node.addEventListener("click", () =>
+-    Promise.resolve(action()).catch((error) => toast(error.message)),
++    Promise.resolve().then(action).catch((error) => toast(error.message)),
+   );
+   return node;
+ };
+@@ -70,7 +70,7 @@
+     .catch(() => ({ error: `HTTP ${response.status}` }));
+   if (!response.ok) {
+     if (response.status === 401)
+-      toast("NAS 授权已失效，请从 NAS 重新打开山海。");
++      toast("授权已失效");
+     const error=new Error(result.error || `HTTP ${response.status}`);error.status=response.status;error.details=result;throw error;
+   }
+   return result;
+diff --git a/internal/nas/web/device-settings.mjs b/internal/nas/web/device-settings.mjs
+--- a/internal/nas/web/device-settings.mjs
++++ b/internal/nas/web/device-settings.mjs
+@@ -1,35 +1,154 @@
+-/** 通用节点、加密同步、备份恢复与应用联网状态；不包含 NAS 环境、平台端点或生产凭据。 */
+-import {requestApi,el,button,events,toast,confirmAction} from './api.mjs';
+-export const deviceSettings=async(ctx,parent)=>{
+- const root=el('section','panel');parent.append(root);root.append(el('h2','','节点与加密同步'));
+- const state=await requestApi('node');const status=el('p','subtitle',state.bound?`已绑定 ${state.address}`:'尚未绑定节点');root.append(status);
+- const address=el('input');address.placeholder='MB Server HTTPS 地址';address.value=state.address||'';address.setAttribute('aria-label','MB Server 地址');
+- const password=el('input');password.type='password';password.autocomplete='off';password.placeholder='节点密码';password.setAttribute('aria-label','节点密码');
+- const controls=el('div','actions');controls.append(address,password,button('绑定节点',async()=>{const secret=password.value;password.value='';try{await requestApi('node',{operation:'join',address:address.value.trim(),password:secret});}catch(error){if(error.status!==409||!error.details?.key)throw error;const key=error.details.key;if(!await confirmAction(`节点签名公钥发生变化：${key}。请先核对节点管理员提供的公钥；确认一致后才继续。`))return;await requestApi('node',{operation:'join',address:address.value.trim(),password:secret,approvedKey:key});}toast('节点已绑定；尚未上传账号');events.dispatchEvent(new Event('refresh'));}));
+- if(state.bound)controls.append(button('同步资料与融合歌单',async()=>{await requestApi('node',{operation:'sync'});toast('加密同步完成');events.dispatchEvent(new Event('refresh'));}),button('解除本机绑定',async()=>{if(await confirmAction('仅解除本机绑定，保留本机资料和云端内容？')){await requestApi('node',{operation:'unbind'});events.dispatchEvent(new Event('refresh'));}}));root.append(controls);
+- if(state.bound){
+-  const accounts=el('div','section');accounts.append(el('h3','','插件账号迁移'));
+-  for(const source of ctx.boot.sources.filter(x=>x.info.id!=='local')){
+-   const row=el('div','actions');row.append(el('strong','',source.info.name),button('加密上传此账号',async()=>{if(await confirmAction(`将 ${source.info.name} 当前账号加密同步到已绑定节点？仅支持节点签名目录验证通过的插件。`)){await requestApi('node',{operation:'publishAccount',source:source.info.id});toast('账号已加密同步');}}),button('从节点恢复账号',async()=>{const result=await requestApi('node',{operation:'restoreAccount',source:source.info.id});if(result.account){toast('已恢复并验证账号');events.dispatchEvent(new Event('refresh'));}else{const picker=el('div','actions');for(const item of result.choices||[])picker.append(button(item.Label||item.Ref,async()=>{await requestApi('node',{operation:'restoreAccount',source:source.info.id,ref:item.Ref});events.dispatchEvent(new Event('refresh'));}));row.append(picker);if(!result.choices?.length)toast('节点没有可恢复的账号');}}));accounts.append(row);
+-  }root.append(accounts);
+- }
+- const backup=el('section','panel');parent.append(backup);backup.append(el('h2','','设备备份与恢复'),el('p','subtitle','备份包含插件独立账号资料，请只保存在你信任的位置。恢复先审阅包与权限，默认合并，不覆盖现有账号，也不继承程序执行授权。'));
+- const download=el('a','button','下载设备备份');download.href=new URL('./api/backup/export',document.baseURI).href;download.download='shanhai-device.zip';
+- const upload=el('input');upload.type='file';upload.accept='.zip';upload.setAttribute('aria-label','选择设备备份 ZIP');const review=el('div','section');
+- const displayReview=(pending)=>{review.replaceChildren(el('p','subtitle',`已解析：${pending.tracks} 首本地音频，${pending.plugins.length} 个插件。SHA256 ${pending.sha256}`));for(const p of pending.plugins)review.append(el('p','',`${p.name} · ${p.id} · 权限 ${JSON.stringify(p.permissions)}`));const actions=el('div','actions');actions.append(button('确认权限并合并恢复',async()=>{await requestApi('backup',{operation:'restore',ticket:pending.ticket,sha256:pending.sha256,confirm:true});toast('恢复完成，前一份数据保留为恢复副本');events.dispatchEvent(new Event('refresh'));}),button('放弃恢复',async()=>{await requestApi('backup',{operation:'discard',ticket:pending.ticket});review.replaceChildren();}));review.append(actions)};
+- upload.addEventListener('change',async()=>{const file=upload.files[0];if(!file)return;upload.disabled=true;try{const body=new FormData();body.append('file',file);const pending=await requestApi('backup/upload',body);displayReview(pending);}catch(e){toast(e.message)}finally{upload.disabled=false;upload.value='';}});
+- backup.append(download,upload,review);
+- if(state.bound){
+-  const cloud=el('div','actions'),devices=el('div','section');cloud.append(button('加密上传本机备份',async()=>{if(!await confirmAction('将本机完整备份加密上传到当前节点？备份包含插件登录数据，节点只接收密文。'))return;const result=await requestApi('backup/cloud',{operation:'upload'});toast(`加密备份已上传，${result.backup.bytes} 字节`);}),button('查看节点设备备份',async()=>{const list=await requestApi('backup/cloud');devices.replaceChildren();for(const item of list){const row=el('div','actions');row.append(el('span','',`${item.device.name} · ${item.device.platform}`));if(item.backup)row.append(button('下载并审阅恢复',async()=>{const pending=await requestApi('backup/cloud',{operation:'reviewDownload',device:item.device.key});displayReview(pending);}));else row.append(el('small','subtitle','暂无备份'));devices.append(row)}}));backup.append(cloud,devices);
+- }
++/** 桌面同款节点、插件账号迁移、设备备份和应用网络控件。 */
++import { requestApi, el, button, events, toast, confirmAction } from "./api.mjs";
+ 
+- const network=el('section','panel');parent.append(network);
+- const proxy=await requestApi('network');network.append(el('h2','','应用网络'));
+- const enabled=el('input');enabled.type='checkbox';enabled.checked=proxy.explicitProxy;enabled.setAttribute('aria-label','启用应用代理');
+- const toggle=el('label','field','启用应用代理');toggle.append(enabled);network.append(toggle);
+- const fields={};
+- for(const [key,label] of [['http','HTTP 代理'],['https','HTTPS 代理'],['noProxy','直连域名 / CIDR']]){
+-  const wrap=el('label','field',label),input=el('input');input.setAttribute('aria-label',label);input.value=proxy[key]||'';if(key!=='noProxy')input.placeholder='http://127.0.0.1:PORT';wrap.append(input);network.append(wrap);fields[key]=input;
+- }
+- network.append(button('保存应用代理',async()=>{await requestApi('network',{enabled:enabled.checked,http:fields.http.value.trim(),https:fields.https.value.trim(),noProxy:fields.noProxy.value.trim()});toast('已保存，仅影响当前用户接下来的应用请求；本机与私网始终直连。');}),el('small','subtitle','只接受本机回环 HTTP(S) 代理；不导入 YAML，不启动代理服务，不修改系统设置。'));
++export const deviceSettings = async (ctx, parent) => {
++  const node = el("section", "settings-group node-settings");
++  parent.append(node);
++  const state = await requestApi("node");
++  const status = el("span", "node-status", state.bound ? state.address : "未绑定");
++  node.append(el("h2", "", "服务"), status);
++  const address = el("input");
++  address.placeholder = "MB Server 地址";
++  address.value = state.address || "";
++  address.setAttribute("aria-label", "MB Server 地址");
++  const password = el("input");
++  password.type = "password";
++  password.autocomplete = "off";
++  password.placeholder = "节点密码";
++  password.setAttribute("aria-label", "节点密码");
++  const nodeActions = el("div", "actions");
++  nodeActions.append(address, password, button(state.bound ? "重新绑定" : "绑定", async () => {
++    const secret = password.value;
++    password.value = "";
++    try {
++      await requestApi("node", { operation: "join", address: address.value.trim(), password: secret });
++    } catch (error) {
++      if (error.status !== 409 || !error.details?.key) throw error;
++      if (!await confirmAction(`节点签名公钥已变更：${error.details.key}。仍要绑定吗？`)) return;
++      await requestApi("node", { operation: "join", address: address.value.trim(), password: secret, approvedKey: error.details.key });
++    }
++    toast("已绑定");
++    events.dispatchEvent(new Event("refresh"));
++  }));
++  if (state.bound) {
++    nodeActions.append(
++      button("同步", async () => { await requestApi("node", { operation: "sync" }); toast("已同步"); events.dispatchEvent(new Event("refresh")); }),
++      button("解除绑定", async () => {
++        if (!await confirmAction("解除本机绑定？云端和本机资料均保留。")) return;
++        await requestApi("node", { operation: "unbind" });
++        events.dispatchEvent(new Event("refresh"));
++      }),
++    );
++  }
++  node.append(nodeActions);
++
++  if (state.bound) {
++    const migrations = el("div", "account-migrations");
++    for (const source of ctx.boot.sources.filter((item) => item.info.id !== "local")) {
++      const row = el("div", "account-migration");
++      row.append(el("strong", "", source.info.name));
++      row.append(button("加密上传账号", async () => {
++        if (!await confirmAction(`将 ${source.info.name} 当前账号加密上传到绑定节点？`)) return;
++        await requestApi("node", { operation: "publishAccount", source: source.info.id });
++        toast("已上传密文");
++      }));
++      row.append(button("恢复账号", async () => {
++        const result = await requestApi("node", { operation: "restoreAccount", source: source.info.id });
++        if (result.account) { toast("账号已验证并恢复"); events.dispatchEvent(new Event("refresh")); return; }
++        const choices = el("div", "actions");
++        for (const item of result.choices || []) choices.append(button(item.Label || item.Ref, async () => {
++          await requestApi("node", { operation: "restoreAccount", source: source.info.id, ref: item.Ref });
++          events.dispatchEvent(new Event("refresh"));
++        }));
++        row.append(choices);
++      }));
++      migrations.append(row);
++    }
++    node.append(migrations);
++  }
++
++  const backup = el("section", "settings-group backup-settings");
++  parent.append(backup);
++  backup.append(el("h2", "", "备份"));
++  const download = el("a", "button", "导出备份");
++  download.href = new URL("./api/backup/export", document.baseURI).href;
++  download.download = "shanhai-device.zip";
++  const upload = el("input", "file-input");
++  upload.type = "file";
++  upload.accept = ".zip";
++  upload.setAttribute("aria-label", "选择设备备份 ZIP");
++  const review = el("div", "backup-review");
++  const displayReview = (pending) => {
++    review.replaceChildren();
++    review.append(el("span", "backup-digest", pending.sha256));
++    for (const item of pending.plugins) {
++      const row = el("div", "backup-plugin");
++      row.append(el("strong", "", item.name), el("span", "", item.id), el("code", "", JSON.stringify(item.permissions)));
++      review.append(row);
++    }
++    const actions = el("div", "actions");
++    actions.append(button("合并恢复", async () => {
++      if (!await confirmAction(`确认合并 ${pending.tracks} 首本地音频和 ${pending.plugins.length} 个插件？`)) return;
++      await requestApi("backup", { operation: "restore", ticket: pending.ticket, sha256: pending.sha256, confirm: true });
++      toast("已恢复");
++      events.dispatchEvent(new Event("refresh"));
++    }, "primary"), button("取消", async () => {
++      await requestApi("backup", { operation: "discard", ticket: pending.ticket });
++      review.replaceChildren();
++    }));
++    review.append(actions);
++  };
++  upload.addEventListener("change", async () => {
++    const file = upload.files[0];
++    if (!file) return;
++    upload.disabled = true;
++    try { const form = new FormData(); form.append("file", file); displayReview(await requestApi("backup/upload", form)); }
++    catch (error) { toast(error.message); }
++    finally { upload.disabled = false; upload.value = ""; }
++  });
++  backup.append(download, upload, review);
++  if (state.bound) {
++    const cloud = el("div", "actions"), devices = el("div", "cloud-devices");
++    cloud.append(button("加密上传", async () => {
++      if (!await confirmAction("将完整本机备份加密上传到绑定节点？节点只接收密文。")) return;
++      const result = await requestApi("backup/cloud", { operation: "upload" });
++      toast(`已上传 ${result.backup.bytes} 字节密文`);
++    }), button("其他设备", async () => {
++      const list = await requestApi("backup/cloud");
++      devices.replaceChildren();
++      for (const item of list) {
++        const row = el("div", "actions");
++        row.append(el("span", "", item.device.name));
++        if (item.backup) row.append(button("审阅恢复", async () => displayReview(await requestApi("backup/cloud", { operation: "reviewDownload", device: item.device.key }))));
++        devices.append(row);
++      }
++    }));
++    backup.append(cloud, devices);
++  }
++
++  const network = el("section", "settings-group network-settings");
++  parent.append(network);
++  network.append(el("h2", "", "网络"));
++  const proxy = await requestApi("network"), enabled = el("input");
++  enabled.type = "checkbox";
++  enabled.checked = proxy.explicitProxy;
++  enabled.setAttribute("aria-label", "启用应用代理");
++  const toggle = el("label", "toggle-row", "应用代理");
++  toggle.prepend(enabled);
++  network.append(toggle);
++  const fields = {};
++  for (const [key, label] of [["http", "HTTP 代理"], ["https", "HTTPS 代理"], ["noProxy", "直连域名 / CIDR"]]) {
++    const input = el("input");
++    input.setAttribute("aria-label", label);
++    input.placeholder = key === "noProxy" ? label : "http://127.0.0.1:PORT";
++    input.value = proxy[key] || "";
++    const field = el("label", "field", label);
++    field.append(input);
++    network.append(field);
++    fields[key] = input;
++  }
++  network.append(button("保存代理", async () => {
++    await requestApi("network", { enabled: enabled.checked, http: fields.http.value.trim(), https: fields.https.value.trim(), noProxy: fields.noProxy.value.trim() });
++    toast("已保存");
++  }));
+ };
+diff --git a/internal/nas/web/discovery.mjs b/internal/nas/web/discovery.mjs
+--- a/internal/nas/web/discovery.mjs
++++ b/internal/nas/web/discovery.mjs
+@@ -8,7 +8,6 @@
+   let draft=copy(before),busy=false,closed=false;
+   const content=el("div"),list=el("div","section"),actions=el("div","actions");
+   content.append(el("h2","",`${source.info.name} · 首页栏目`));
+-  if (config.legacyHome) content.append(el("p","subtitle","旧版插件的“首页”整体加载；其他栏目使用各自的独立入口。"));
+   const save=button("保存栏目",async()=>{
+     if (busy||closed) return;
+     busy=true;save.disabled=true;reset.disabled=true;save.textContent="正在保存…";render();
+diff --git a/internal/nas/web/history.mjs b/internal/nas/web/history.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/history.mjs
+@@ -0,0 +1,17 @@
++/** 保存页面、来源及前进栈；新导航丢弃旧前进分支，返回不重复入栈。 */
++export const createHistory = (initial) => {
++  let current = initial;
++  const past = [], future = [];
++  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
++  return {
++    get current() { return current; },
++    get canBack() { return past.length > 0; },
++    get canForward() { return future.length > 0; },
++    open(route) {
++      if (!same(route, current)) { past.push(current); current = route; future.length = 0; }
++      return current;
++    },
++    back() { if (past.length) { future.push(current); current = past.pop(); } return current; },
++    forward() { if (future.length) { past.push(current); current = future.pop(); } return current; },
++  };
++};
+diff --git a/internal/nas/web/icons.mjs b/internal/nas/web/icons.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/icons.mjs
+@@ -0,0 +1,19 @@
++/** 通用播放器图标，使用静态 SVG，不包含信息源或平台分支。 */
++const paths = {
++  search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
++  library: '<path d="M4 4h6v16H4zM14 4h6v16h-6zM7 7h.01M17 7h.01"/>',
++  home: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>',
++  liked: '<path d="M20.8 5.6a5.4 5.4 0 0 0-8 0l-.8.8-.8-.8a5.4 5.4 0 0 0-8 7.2L12 21l8.8-8.2a5.4 5.4 0 0 0 0-7.2Z"/>',
++  playlists: '<path d="M4 6h12M4 11h12M4 16h7M18 13v8m-4-4h8"/>',
++  recent: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
++  savedAlbums: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
++  shows: '<path d="M8 17a7 7 0 1 1 8 0M5 20a11 11 0 1 1 14 0"/><circle cx="12" cy="10" r="2"/><path d="m10 15 1 7h2l1-7Z"/>',
++  stations: '<rect x="3" y="7" width="18" height="14" rx="3"/><path d="m5 7 13-5M6 11h12M16 16h2"/><circle cx="8" cy="16" r="2"/>',
++  resourceLibrary: '<path d="M3 7h7l2-3h9v16H3Z"/>',
++};
++export const icon = (name) => {
++  const node = document.createElement('span');
++  node.className = 'nav-icon'; node.setAttribute('aria-hidden', 'true');
++  node.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.playlists) + '</svg>';
++  return node;
++};
+diff --git a/internal/nas/web/index.html b/internal/nas/web/index.html
+--- a/internal/nas/web/index.html
++++ b/internal/nas/web/index.html
+@@ -1,119 +1,97 @@
+ <!doctype html>
+ <html lang="zh-CN">
+   <head>
+-    <meta charset="UTF-8" />
++    <meta charset="utf-8" />
+     <meta name="viewport" content="width=device-width,initial-scale=1" />
+-    <meta name="color-scheme" content="dark light" />
+-    <title>山海 · NAS</title>
++    <meta name="color-scheme" content="light dark" />
++    <title>山海</title>
+     <link rel="stylesheet" href="./style.css" />
+     <script type="module" src="./main.mjs"></script>
+   </head>
+   <body>
+     <div id="shell">
+-      <aside class="sidebar">
+-        <a class="brand" href="./"
+-          ><span class="brand-icon">山</span
+-          ><span>山海<small>万端归一 · NAS</small></span></a
+-        ><label class="source-label" for="source">信息源</label
+-        ><select id="source" aria-label="信息源"></select>
+-        <nav id="navigation" aria-label="主导航"></nav>
++      <button id="sidebar-scrim" tabindex="-1" aria-label="关闭侧栏"></button>
++      <aside class="sidebar" id="sidebar">
++        <a class="brand" href="./" aria-label="山海">
++          <span class="brand-icon" aria-hidden="true">山</span>
++          <strong>山海</strong>
++        </a>
++        <form id="search-form" class="sidebar-search">
++          <span aria-hidden="true">⌕</span>
++          <input id="query" type="search" placeholder="搜索" aria-label="搜索关键词" role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" autocomplete="off" />
++          <select id="search-kind" aria-label="搜索类型">
++            <option value="tracks">歌曲 / 视频</option>
++            <option value="albums">专辑</option>
++            <option value="artists">作者</option>
++            <option value="playlists">歌单</option>
++            <option value="shows">播客</option>
++          </select>
++          <button type="submit" aria-label="搜索">↵</button>
++          <div id="suggestions" class="suggestions hidden" role="listbox" aria-label="搜索建议"></div>
++        </form>
++        <div class="sidebar-scroll"><nav id="navigation" aria-label="资料库"></nav><div id="sidebar-playlists"></div></div>
++        <div class="sidebar-tools">
++          <button id="open-plugins" aria-label="插件中心"><span>⌘</span>插件中心</button>
++          <button id="open-settings" aria-label="设置"><span>⚙</span>设置</button>
++        </div>
+         <div class="sidebar-bottom">
+-          <span class="live-dot"></span><span id="connection">正在连接</span
+-          ><button id="refresh" aria-label="刷新应用">↻</button>
++          <span class="live-dot" aria-hidden="true"></span>
++          <span id="connection" class="connection"></span>
++          <button id="refresh" aria-label="刷新">↻</button>
+         </div>
++        <select id="source" class="source-compat" aria-label="信息源"></select>
+       </aside>
+       <main>
+         <header class="topbar">
+-          <button id="back" aria-label="返回上一页">←</button>
+-          <form id="search-form">
+-            <input
+-              id="query"
+-              type="search"
+-              placeholder="搜索音乐、视频、专辑、播客…"
+-              aria-label="搜索关键词"
+-            /><select id="search-kind" aria-label="搜索类型">
+-              <option value="tracks">歌曲 / 视频</option>
+-              <option value="albums">专辑</option>
+-              <option value="artists">作者</option>
+-              <option value="playlists">歌单</option>
+-              <option value="shows">播客</option></select
+-            ><button type="submit">搜索</button>
+-          </form>
+-          <button id="queue-toggle" aria-label="显示播放队列">
+-            队列 <span id="queue-count">0</span>
+-          </button>
++          <button id="sidebar-toggle" aria-label="打开侧栏" aria-expanded="false" aria-controls="sidebar">☰</button>
++          <div class="history-controls">
++            <button id="back" aria-label="返回上一页" title="返回上一页">‹</button>
++            <button id="forward" aria-label="前进" title="前进">›</button>
++          </div>
++          <nav id="source-tabs" role="tablist" aria-label="信息源"></nav>
++          <select id="mode" aria-label="播放模式">
++            <option value="sequence">顺序</option>
++            <option value="loop">单曲循环</option>
++            <option value="shuffle">随机</option>
++          </select>
++          <button id="queue-toggle" aria-label="播放队列">☷ <span id="queue-count">0</span></button>
+         </header>
+-        <section id="view" aria-live="polite">
+-          <div class="empty">正在打开山海…</div>
+-        </section>
++        <section id="view" aria-live="polite"></section>
+       </main>
+-      <aside id="queue-panel" class="queue-panel hidden">
+-        <div class="section-heading">
+-          <h2>播放队列</h2>
+-          <button id="queue-close" aria-label="关闭播放队列">×</button>
+-        </div>
++      <aside id="queue-panel" class="queue-panel hidden" aria-label="播放队列">
++        <div class="queue-heading"><strong>播放队列</strong><button id="queue-close" aria-label="关闭队列">×</button></div>
+         <ol id="queue-list"></ol>
+       </aside>
+       <footer class="player">
+         <button id="now-title" class="now-title" aria-label="打开正在播放">
+-          <span id="now-cover" class="cover-placeholder">♫</span
+-          ><span
+-            ><strong id="track-name">还没有播放内容</strong
+-            ><small id="track-artist">选择歌曲，或安装信息源插件</small></span
+-          >
++          <span id="now-cover" class="cover-placeholder" aria-hidden="true">♫</span>
++          <span class="track-identity"><strong id="track-name">尚未播放</strong><small id="track-artist"></small></span>
+         </button>
+         <div class="transport">
+           <div class="transport-buttons">
+-            <select id="mode" aria-label="播放模式">
+-              <option value="sequence">顺序</option>
+-              <option value="loop">单曲循环</option>
+-              <option value="shuffle">随机</option></select
+-            ><button id="previous" aria-label="上一首">⏮</button
+-            ><button id="play-pause" class="primary round" aria-label="播放">
+-              ▶</button
+-            ><button id="next" aria-label="下一首">⏭</button
+-            ><button id="video-toggle" aria-label="切换视频">视频</button>
++            <button id="previous" aria-label="上一首">◀◀</button>
++            <button id="play-pause" class="primary round" aria-label="播放">▶</button>
++            <button id="next" aria-label="下一首">▶▶</button>
++            <button id="video-toggle" aria-label="切换视频">▣</button>
+           </div>
+           <div class="timeline">
+-            <time id="elapsed">0:00</time
+-            ><input
+-              id="seek"
+-              type="range"
+-              min="0"
+-              max="1000"
+-              value="0"
+-              aria-label="播放进度"
+-            /><time id="duration">0:00</time>
++            <time id="elapsed">0:00</time>
++            <input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放进度" />
++            <time id="duration">0:00</time>
+           </div>
+         </div>
+-        <div class="volume">
+-          <span>音量</span
+-          ><input
+-            id="volume"
+-            type="range"
+-            min="0"
+-            max="100"
+-            value="70"
+-            aria-label="音量"
+-          />
+-        </div>
++        <div class="volume"><span aria-hidden="true">◖</span><input id="volume" type="range" min="0" max="100" value="70" aria-label="音量" /></div>
+       </footer>
+     </div>
+     <div id="video-stage" class="video-stage hidden">
+-      <div class="section-heading">
+-        <span>视频 · 音频共用时间轴</span>
+-        <div>
+-          <label>字幕 <select id="subtitle-track" aria-label="视频字幕"><option value="-1">关闭</option></select></label><button id="pip">画中画</button><button id="fullscreen">全屏</button
+-          ><button id="video-close" aria-label="收起视频">×</button>
+-        </div>
++      <div class="video-controls">
++        <label><span class="visually-hidden">字幕</span><select id="subtitle-track" aria-label="视频字幕"><option value="-1">关闭</option></select></label>
++        <button id="pip">画中画</button><button id="fullscreen">全屏</button><button id="video-close" aria-label="收起视频">×</button>
+       </div>
+       <video id="video" playsinline muted crossorigin="anonymous"></video>
+     </div>
+     <audio id="audio" preload="metadata"></audio>
+     <div id="toast" role="status" class="toast hidden"></div>
+-    <dialog id="modal">
+-      <div id="modal-content"></div>
+-      <button id="modal-close">关闭</button>
+-    </dialog>
++    <dialog id="modal"><div id="modal-content"></div><button id="modal-close" aria-label="关闭">关闭</button></dialog>
+   </body>
+ </html>
+diff --git a/internal/nas/web/main.mjs b/internal/nas/web/main.mjs
+--- a/internal/nas/web/main.mjs
++++ b/internal/nas/web/main.mjs
+@@ -9,6 +9,9 @@
+   toast,
+   navigate,
+ } from "./api.mjs";
++import { createHistory } from "./history.mjs";
++import { createSuggestions } from "./suggestions.mjs";
++import { icon } from "./icons.mjs";
+ import { sourceNavigation, sourceDefaultRoute } from "./navigation.mjs";
+ import { createPlayer } from "./player.mjs";
+ import { createViews } from "./views.mjs";
+@@ -18,9 +21,10 @@
+   state: null,
+   source: "local",
+   route: { view: "discover" },
+-  stack: [],
++  history: createHistory({ view: "discover", source: "local" }),
+   epoch: 0,
+   player: null,
++  searches: new Map(),
+ };
+ const view = document.querySelector("#view");
+ document
+@@ -32,9 +36,53 @@
+   const nav = document.querySelector("#navigation");
+   nav.replaceChildren();
+   for (const item of sourceNavigation(sourceInfo())) {
+-    const active = item.route.view ? ctx.route.view === item.route.view : ctx.route.method === item.route.method && ctx.route.page === item.route.page;
+-    nav.append(button(item.title, () => navigate(item.route), active ? "active" : ""));
+-  }
++    const active = item.route.view
++      ? ctx.route.view === item.route.view
++      : ctx.route.method === item.route.method && ctx.route.page === item.route.page;
++    const entry = button("", () => navigate(item.route), active ? "active" : "");
++    entry.append(icon(item.key), el("span", "", item.title));
++    entry.setAttribute("aria-current", active ? "page" : "false");
++    nav.append(entry);
++  }
++  const lastSearch = ctx.searches.get(ctx.source);
++  if (lastSearch) {
++    const entry = button("", () => navigate(lastSearch), ctx.route.method === "search" ? "active" : "");
++    entry.append(icon("search"), el("span", "", "搜索结果")); nav.append(entry);
++  }
++  const tabs = document.querySelector("#source-tabs");
++  tabs.replaceChildren();
++  for (const item of ctx.boot.sources) {
++    if (!item.enabled) continue;
++    const tab = button(item.info.name, () => navigate({ ...sourceDefaultRoute(item), source: item.info.id }), ctx.source === item.info.id ? "active" : "");
++    tab.setAttribute("role", "tab");
++    tab.setAttribute("aria-selected", String(ctx.source === item.info.id));
++    tabs.append(tab);
++  }
++  document.querySelector("#back").disabled = !ctx.history.canBack;
++  document.querySelector("#forward").disabled = !ctx.history.canForward;
++  for (const [id, active] of [["open-plugins", ["plugins", "community"].includes(ctx.route.view)], ["open-settings", ctx.route.view === "settings"]]) document.querySelector("#" + id).classList.toggle("active", active);
++  const searchable = Boolean(sourceInfo()?.can.includes("search"));
++  for (const selector of ["#query", "#search-kind", "#search-form button"]) document.querySelector(selector).disabled = !searchable;
++};
++let playlistGeneration = 0;
++const refreshPlaylists = async () => {
++  const epoch = ++playlistGeneration, source = ctx.source, target = document.querySelector("#sidebar-playlists");
++  target.replaceChildren();
++  if (!sourceInfo()?.can.includes("playlists")) return;
++  try {
++    const lists = await sourceApi(source, "playlists");
++    if (epoch !== playlistGeneration || source !== ctx.source) return;
++    for (const [name, selected] of [["我的歌单", (lists || []).filter(item => item.mine)], ["收藏歌单", (lists || []).filter(item => !item.mine)]]) {
++      if (!selected.length) continue;
++      const group = el("details", "sidebar-group"); group.open = true;
++      group.append(el("summary", "", name));
++      for (const item of selected) {
++        const entry = button(item.name, () => navigate({ source, method: "playlist", id: item.id }));
++        entry.setAttribute("title", item.name); group.append(entry);
++      }
++      target.append(group);
++    }
++  } catch (error) { if (epoch === playlistGeneration) target.append(button("重新读取歌单", refreshPlaylists)); }
+ };
+ const refresh = async () => {
+   const boot = await requestApi("bootstrap");
+@@ -55,14 +103,25 @@
+   document.querySelector("#query").disabled=!searchable;
+   document.querySelector("#search-kind").disabled=!searchable;
+   document.querySelector("#search-form button").disabled=!searchable;
+-  document.querySelector("#connection").textContent = `NAS · ${boot.version}`;
++  document.querySelector("#connection").textContent = boot.version;
+   navigation();
++  void refreshPlaylists();
+ };
+ const render = async (route = ctx.route, push = true) => {
+   const epoch = ++ctx.epoch;
+-  if (push && ctx.route !== route) ctx.stack.push(ctx.route);
++  route = { ...route, source: route.source || ctx.source };
++  if (push) ctx.history.open(route);
++  const sourceChanged = route.source !== ctx.source;
++  ctx.source = ctx.boot.sources.some(item => item.enabled && item.info.id === route.source) ? route.source : "local";
++  if (ctx.source !== route.source) route = { ...sourceDefaultRoute(sourceInfo()), source: ctx.source };
+   ctx.route = route;
++  if (route.method === "search") ctx.searches.set(ctx.source, route);
++  if (route.method === "search" || sourceChanged) document.querySelector("#query").value = route.query || "";
++  document.querySelector("#source").value = ctx.source;
++  if (sourceChanged) { suggestions.dismiss(); void refreshPlaylists(); }
+   navigation();
++  document.body.classList.remove("sidebar-open");
++  document.querySelector("#sidebar-toggle").setAttribute("aria-expanded", "false");
+   view.replaceChildren(el("div", "empty", "正在读取…"));
+   const next = el("div");
+   try {
+@@ -91,35 +150,69 @@
+     .then(() => render(ctx.route, false))
+     .catch((error) => toast(error.message)),
+ );
+-document.querySelector("#source").addEventListener("change", async (event) => {
+-  ctx.source = event.target.value;
+-  ctx.stack = [];
+-  await render(sourceDefaultRoute(sourceInfo()), false);
+-});
+-document.querySelector("#back").addEventListener("click", () => {
+-  const previous = ctx.stack.pop();
+-  if (previous) void render(previous, false);
+-});
++document.querySelector("#source").addEventListener("change", (event) => {
++  const item = ctx.boot.sources.find(item => item.info.id === event.target.value);
++  navigate({ ...sourceDefaultRoute(item), source: item.info.id });
++});
++document.querySelector("#sidebar-toggle").addEventListener("click", () => {
++  const open = document.body.classList.toggle("sidebar-open");
++  document.querySelector("#sidebar-toggle").setAttribute("aria-expanded", String(open));
++});
++document.querySelector("#sidebar-scrim").addEventListener("click", () => {
++  document.body.classList.remove("sidebar-open");
++  document.querySelector("#sidebar-toggle").setAttribute("aria-expanded", "false");
++});
++document.querySelector("#open-plugins").addEventListener("click", () => navigate({ view: "plugins" }));
++document.querySelector("#open-settings").addEventListener("click", () => navigate({ view: "settings" }));
++document.querySelector("#back").addEventListener("click", () => { if (ctx.history.canBack) void render(ctx.history.back(), false); });
++document.querySelector("#forward").addEventListener("click", () => { if (ctx.history.canForward) void render(ctx.history.forward(), false); });
+ document.querySelector("#refresh").addEventListener("click", () => {
+   void refresh()
+     .then(() => render(ctx.route, false))
+     .catch((error) => toast(error.message));
+ });
+-document.querySelector("#search-form").addEventListener("submit", (event) => {
+-  event.preventDefault();
+-  const query = document.querySelector("#query").value.trim();
+-  if (query)
+-    navigate({
+-      method: "search",
+-      query,
+-      kind: document.querySelector("#search-kind").value,
+-      offset: 0,
++const queryInput = document.querySelector("#query"), suggestionsList = document.querySelector("#suggestions");
++let suggestionIndex = -1, suggestionValues = [];
++const search = (query = queryInput.value.trim()) => {
++  suggestions.dismiss();
++  if (query) { queryInput.value = query; navigate({ method: "search", query, kind: document.querySelector("#search-kind").value, offset: 0 }); }
++};
++const suggestions = createSuggestions({
++  request: (source, query) => sourceApi(source, "suggest", { query }),
++  publish: (items) => {
++    suggestionValues = items; suggestionIndex = -1; suggestionsList.replaceChildren();
++    queryInput.setAttribute("aria-expanded", String(Boolean(items.length))); queryInput.removeAttribute("aria-activedescendant");
++    items.forEach((value, index) => {
++      const item = button(value, () => search(value)); item.id = "suggestion-" + index; item.setAttribute("role", "option"); item.setAttribute("aria-selected", "false"); suggestionsList.append(item);
+     });
++    suggestionsList.classList.toggle("hidden", !items.length);
++  },
++});
++queryInput.addEventListener("input", () => {
++  if (sourceInfo()?.can.includes("suggest")) suggestions.change(ctx.source, queryInput.value);
++  else suggestions.dismiss();
++});
++queryInput.addEventListener("keydown", (event) => {
++  if (event.key === "Escape") { suggestions.dismiss(); return; }
++  if (event.key === "Enter" && suggestionIndex >= 0) { event.preventDefault(); search(suggestionValues[suggestionIndex]); return; }
++  if (!["ArrowDown", "ArrowUp"].includes(event.key) || !suggestionValues.length) return;
++  event.preventDefault(); suggestionIndex = (suggestionIndex + (event.key === "ArrowDown" ? 1 : -1) + suggestionValues.length) % suggestionValues.length;
++  [...suggestionsList.children].forEach((item, index) => item.setAttribute("aria-selected", String(index === suggestionIndex)));
++  queryInput.setAttribute("aria-activedescendant", "suggestion-" + suggestionIndex);
++});
++document.addEventListener("pointerdown", (event) => { if (!document.querySelector("#search-form").contains(event.target)) suggestions.dismiss(); });
++document.querySelector("#search-form").addEventListener("submit", (event) => { event.preventDefault(); search(); });
++document.addEventListener("keydown", (event) => {
++  const editable = event.target.closest("input, textarea, select, [contenteditable=true]");
++  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") { event.preventDefault(); queryInput.focus(); queryInput.select(); }
++  else if ((event.metaKey || event.altKey) && ["[", "]", "ArrowLeft", "ArrowRight"].includes(event.key) && !editable) {
++    event.preventDefault(); document.querySelector(["[", "ArrowLeft"].includes(event.key) ? "#back" : "#forward").click();
++  } else if (event.code === "Space" && !editable && !document.querySelector("dialog[open]")) { event.preventDefault(); document.querySelector("#play-pause").click(); }
+ });
+ try {
+   await refresh();
+   ctx.player = createPlayer(ctx);
+-  await render({ view: "discover" }, false);
++  await render({ ...sourceDefaultRoute(sourceInfo()), source: ctx.source }, false);
+   await Promise.resolve(ctx.player.restore()).catch((error) => toast("播放位置未恢复：" + error.message));
+ } catch (error) {
+   view.replaceChildren(el("div", "empty", error.message));
+diff --git a/internal/nas/web/navigation.mjs b/internal/nas/web/navigation.mjs
+--- a/internal/nas/web/navigation.mjs
++++ b/internal/nas/web/navigation.mjs
+@@ -1,4 +1,4 @@
+-/** 按真实来源能力生成导航：内建项有名称兜底，自定义目录保留且不重复内建入口。 */
++/** 按桌面资料库顺序生成来源导航，工具项固定留在侧边栏底部。 */
+ export const sourceNavigation = (source) => {
+   const builtins = [
+     ["home", "发现", { view: "discover" }],
+@@ -22,8 +22,7 @@
+     pages.add(item.page);
+     entries.push({ key: "page:" + item.page, title: item.title || item.page, route: { method: "browse", page: item.page } });
+   }
+-  entries.splice(Math.min(1, entries.length), 0, { key: "library", title: "资料库", route: { view: "library" } });
+-  entries.push({ key: "plugins", title: "插件中心", route: { view: "plugins" } }, { key: "settings", title: "设置", route: { view: "settings" } });
++  entries.splice(0, 0, { key: "library", title: "资料库", route: { view: "library" } });
+   return entries;
+ };
+ 
+@@ -31,5 +30,5 @@
+ export const sourceDefaultRoute = (source) => {
+   if (source?.can.includes("home")) return { view: "discover" };
+   const entries=sourceNavigation(source);
+-  return entries.find((item)=>item.key.startsWith("page:"))?.route || entries.find((item)=>!["library","plugins","settings"].includes(item.key))?.route || { view: "library" };
++  return entries.find((item)=>item.key.startsWith("page:"))?.route || entries.find((item)=>item.key!=="library")?.route || { view: "library" };
+ };
+diff --git a/internal/nas/web/player.mjs b/internal/nas/web/player.mjs
+--- a/internal/nas/web/player.mjs
++++ b/internal/nas/web/player.mjs
+@@ -81,10 +81,10 @@
+   const title = () => {
+     const track = current();
+     document.querySelector("#track-name").textContent =
+-      track?.name || "还没有播放内容";
++      track?.name || "尚未播放";
+     document.querySelector("#track-artist").textContent = track
+       ? artists(track)
+-      : "选择歌曲，或安装信息源插件";
++      : "";
+     const cover = document.querySelector("#now-cover");
+     cover.replaceChildren();
+     if (track?.album?.imageUrl) cover.append(image(track.album.imageUrl));
+diff --git a/internal/nas/web/plugins.mjs b/internal/nas/web/plugins.mjs
+--- a/internal/nas/web/plugins.mjs
++++ b/internal/nas/web/plugins.mjs
+@@ -22,22 +22,26 @@
+   target.append(node);
+   return node;
+ };
+-const capabilityNames = [
+-  ["home", "首页"], ["browse", "目录"], ["search", "搜索"],
+-  ["stream", "播放"], ["video", "视频"], ["playlists", "歌单"],
+-  ["liked", "收藏"], ["lyrics", "歌词"], ["comments", "评论"],
+-  ["shows", "播客"], ["stations", "电台"], ["resourceLibrary", "资源库"],
+-  ["signIn", "账号"],
+-];
+ export const review = async (pending, onInstalled) => {
+   const content = el("div");
+-  content.append(el("h2", "", `安装 ${pending.manifest.name}`),
+-    el("p", "subtitle", `版本 ${pending.manifest.version || "未声明"} · ${pending.manifest.id}`),
+-    el("h3", "", "请求的权限"),
+-    el("pre", "", JSON.stringify({ permissions: pending.manifest.permissions, requestHeaders: pending.requestHeaderScopes || [] }, null, 2)),
+-    el("p", "subtitle", pending.manifest.permissions?.network?.includes("*") ? "该插件申请访问任意网络主机，只安装你信任的插件。" : "网络主机：" + ((pending.manifest.permissions?.network || []).join("、") || "无额外网络域")),
+-    pending.processPermissionRequiresOptIn ? el("p", "subtitle", "声明的程序：" + pending.manifest.permissions.process.join("、") + "。安装不会授权执行，需另行明确允许。") : el("p", "subtitle", "插件在运行山海的设备上安装和执行，账号与设置保存在独立插件数据中。"),
+-    pending.manifest.permissions?.torrent && !pending.torrentEngineAvailable ? el("p", "danger", "当前包未提供 BT 引擎，不能安装需要 torrent 的插件。") : el("p", "subtitle", "升级保留插件账号和数据。"));
++  const permissions = pending.manifest.permissions || {};
++  content.append(el("h2", "", pending.manifest.name));
++  const network = el("div", "permission-scope");
++  network.append(el("strong", "", "网络"), el("span", "", permissions.network?.length ? permissions.network.join(" · ") : "无"));
++  content.append(network);
++  for (const [name, values] of Object.entries(permissions).filter(([name]) => name !== "network")) {
++    const row = el("div", "permission-scope");
++    row.append(el("strong", "", name), el("span", "", Array.isArray(values) ? values.join(" · ") : String(values)));
++    content.append(row);
++  }
++  for (const scope of pending.requestHeaderScopes || []) {
++    const row = el("div", "permission-scope");
++    row.append(el("strong", "", "请求头"), el("span", "", `${scope.hosts.join(" · ")} · ${scope.headerNames.join(" · ")}`));
++    content.append(row);
++  }
++  if (permissions.network?.includes("*")) content.append(el("p", "danger", "此插件申请访问任意网络主机。"));
++  if (permissions.process?.length) content.append(el("p", "danger", `本机程序：${permissions.process.join(" · ")}`));
++  if (permissions.torrent && !pending.torrentEngineAvailable) content.append(el("p", "danger", "当前构建未提供 BT 引擎。"));
+   let finished = false, installing = false, closed = false, discard;
+   const abandon = () => discard ||= requestApi("plugins", { operation: "discard", ticket: pending.ticket });
+   const install = button("确认权限并安装", async () => {
+@@ -63,7 +67,7 @@
+ };
+ 
+ export const signIn = async (source) => {
+-  const content = el("div"), status = el("p", "subtitle", "正在请求登录方式…"), qr = el("img");
++  const content = el("div"), status = el("p", "signin-status", "…"), qr = el("img");
+   qr.width = qr.height = 240; qr.alt = "信息源登录二维码"; qr.classList.add("hidden");
+   content.append(el("h2", "", "登录信息源"), status, qr); showModal(content);
+   let closed = false, done = false, timer, id, webID, endWeb;
+@@ -98,7 +102,6 @@
+   await review(pending, installed);
+ };
+ export const pluginView = async (ctx, target) => {
+-  target.append(el("div", "eyebrow", "外部信息源"), el("h1", "", "插件中心"));
+   const installed = ctx.boot.sources.filter((item) => item.info.id !== "local");
+   const actions = el("div", "actions");
+   const zip = el("input", "hidden");
+@@ -116,30 +119,21 @@
+   );
+   target.append(actions);
+   if (!installed.length) {
+-    const empty = el("section", "panel section");
+-    empty.append(
+-      el("h2", "", "还没有安装信息源"),
+-      el("p", "subtitle", "先从社区发现外部信息源，查看权限后安装；也可以输入 GitHub 仓库或导入插件 ZIP。"),
+-      button("浏览社区插件", () => navigate({ view: "community", query: "", page: 1 }), "primary"),
+-    );
++    const empty = el("section", "empty plugin-empty", "尚未安装插件");
+     target.append(empty);
+   }
+   const grid = el("div", "settings-grid section");
+   for (const [index,item] of installed.entries()) {
+     const box = el("article", "panel plugin");
+-    const origin = item.origin?.repo ? "GitHub · " + item.origin.repo : "本地插件 ZIP";
+     box.append(el("h2", "", item.info.name),
+-      el("span", "badge", (item.info.version || "未声明版本") + " · " + (item.enabled ? "已启用" : "已停用")),
+-      el("p", "subtitle", origin));
+-    const caps = el("div", "actions");
+-    for (const pair of capabilityNames) if (item.can.includes(pair[0])) caps.append(el("span", "badge", pair[1]));
+-    box.append(caps);
++      el("span", "badge", (item.info.version || "—") + " · " + (item.enabled ? "已启用" : "已停用")));
++    box.dataset.origin = item.origin?.repo || "ZIP";
+     const controls = el("div", "actions");
+     controls.append(button(item.enabled ? "停用" : "启用", async () => {
+       await requestApi("plugins", { operation: "enabled", id: item.info.id, enabled: !item.enabled });
+       events.dispatchEvent(new Event("refresh"));
+     }));
+-    if (item.origin?.repo) controls.append(button("下载并审查更新", async () =>
++    if (item.origin?.repo) controls.append(button("检查更新", async () =>
+       openReview(ctx, () => requestApi("plugins", { operation: "fetch", repo: item.origin.repo })),
+     ));
+     if (item.permissions?.process?.length && (item.enabled || item.processGranted)) {
+@@ -163,14 +157,14 @@
+       events.dispatchEvent(new Event("refresh"));
+     });
+     up.disabled=index===0; down.disabled=index===installed.length-1;
+-    controls.append(up,down,button("本地改名",async()=>{
++    controls.append(up,down,button("改名",async()=>{
+       const name=await ask("插件显示名称（留空恢复原名）",item.info.name);
+       if(name!==null) {await requestApi("plugins",{operation:"name",id:item.info.id,name});events.dispatchEvent(new Event("refresh"));}
+     }));
+     if (item.can.includes("home") && item.discovery?.sections?.length) controls.append(button("首页栏目",()=>editDiscovery(item)));
+     controls.append(
+-      button("设置 / 账号", () => navigate({ view: "settings", plugin: item.info.id })),
+-      button("移除代码", async () => {
++      button("设置", () => navigate({ view: "settings", plugin: item.info.id })),
++      button("移除", async () => {
+         if (await confirmAction("移除“" + item.info.name + "”代码？该用户的 host.storage、账号和资料库会保留。")) {
+           await requestApi("plugins", { operation: "remove", id: item.info.id });
+           events.dispatchEvent(new Event("refresh"));
+@@ -193,15 +187,14 @@
+ };
+ 
+ export const communityView = async (ctx, target) => {
+-  target.append(el("div", "eyebrow", "桌面同一份维护的 GitHub Stars 列表"), el("h1", "", "发现信息源"));
+   const search = el("form", "actions");
+   const field = el("input");
+-  field.type = "search"; field.placeholder = "搜索名称、GitHub 仓库或简介"; field.setAttribute("aria-label", "搜索社区插件");
++  field.type = "search"; field.placeholder = "搜索社区插件"; field.setAttribute("aria-label", "搜索社区插件");
+   field.value = ctx.route.query || "";
+   const submit = el("button", "primary", "搜索"); submit.type = "submit";
+   search.append(field, submit, button("返回插件中心", () => navigate({ view: "plugins" })));
+   target.append(search);
+-  const status = el("p", "subtitle");
++  const status = el("p", "community-status");
+   const grid = el("div", "cards");
+   const footer = el("div", "actions");
+   target.append(status, grid, footer);
+@@ -212,7 +205,7 @@
+     busy = true;
+     const current = ++generation;
+     if (reset) { page = 1; seen.clear(); grid.replaceChildren(); }
+-    status.textContent = "正在读取社区插件目录…"; footer.replaceChildren();
++    status.textContent = "正在读取…"; footer.replaceChildren();
+     field.disabled = true; submit.disabled = true;
+     try {
+       const result = await requestApi("plugins/community?query=" + encodeURIComponent(query) + "&page=" + String(page));
+@@ -222,12 +215,12 @@
+         if (!item.Repo || seen.has(item.Repo.toLowerCase())) continue;
+         seen.add(item.Repo.toLowerCase());
+         const card = el("article", "card plugin-card");
+-        card.append(el("strong", "", item.Name || item.Repo), el("small", "", item.Repo), el("p", "subtitle", item.Description || "山海维护的外部插件"));
++        card.append(el("strong", "", item.Name || item.Repo), el("small", "", item.Repo));
+         const controls = el("div", "actions");
+         if (installed.has(item.Repo.toLowerCase())) controls.append(el("span", "badge", "已安装"));
+         else controls.append(button("查看权限并安装", async () => {
+           try {
+-            status.textContent = "正在从 GitHub 获取独立插件包…";
++            status.textContent = "正在下载…";
+             await openReview(ctx, () => requestApi("plugins", { operation: "fetch", repo: item.Repo }), () => navigate({ view: "plugins" }));
+           } catch (error) { status.textContent = "没有安装：" + error.message; }
+         }));
+@@ -235,12 +228,12 @@
+         card.append(controls); grid.append(card);
+       }
+       status.textContent = seen.size
+-        ? "第 " + page + " 页 · 已载入 " + seen.size + " 个候选插件；安装前仍需审阅权限。"
+-        : (query ? "没有匹配插件。仍可从 GitHub 输入 owner/repo。" : "维护目录当前没有可显示项目；可从 GitHub 输入 owner/repo。");
++        ? seen.size + " 个插件"
++        : (query ? "没有匹配插件" : "暂无插件");
+       if (result.More) footer.append(button("加载更多", async () => { if (busy) return; page += 1; await load(false); }, "primary"));
+     } catch (error) {
+       if (current !== generation || ctx.route.view !== "community") return;
+-      status.textContent = "社区目录暂不可用：" + error.message + "。不会自动安装；可返回插件中心输入 GitHub owner/repo。";
++      status.textContent = "目录不可用：" + error.message;
+       footer.append(button("重试", () => load(reset)));
+     } finally {
+       if (current === generation) { busy = false; field.disabled = false; submit.disabled = false; }
+@@ -251,12 +244,11 @@
+ };
+ 
+ export const settingsView = async (ctx, target) => {
+-  target.append(el("div", "eyebrow", "独立用户空间"), el("h1", "", "设置"));
+-  const grid = el("div", "settings-grid section");
++  const grid = el("div", "settings-list");
+   target.append(grid);
+   await deviceSettings(ctx,grid);
+-  const playback = el("div", "panel");
+-  playback.append(el("h2", "", "播放偏好"));
++  const playback = el("section", "settings-group playback-settings");
++  playback.append(el("h2", "", "播放"));
+   for (const [key, label, options] of [
+     ["quality", "音频音质", ["standard", "high", "lossless"]],
+     ["videoQuality", "视频画质", ["auto", "high", "standard"]],
+@@ -266,13 +258,13 @@
+       select = el("select");
+     select.setAttribute("aria-label", label);
+     for (const value of options) {
+-      const option = el("option", "", value);
++      const option = el("option", "", ({standard:"标准",high:"高",lossless:"无损",auto:"自动",native:"浏览器",vlc:"VLC"})[value] || value);
+       option.value = value;
+       select.append(option);
+     }
+-    select.value = ctx.state.settings[key] || options[0];
++    select.value = ctx.state.settings[key] || (key === "quality" ? "high" : options[0]);
+     select.addEventListener("change", async () => {
+-      const previous = ctx.state.settings[key] || options[0];
++      const previous = ctx.state.settings[key] || (key === "quality" ? "high" : options[0]);
+       ctx.state = await stateApi({
+         operation: "settings",
+         settings: { [key]: select.value },
+@@ -292,17 +284,9 @@
+     }),
+   );
+   grid.append(playback);
+-  const folders = el("div", "panel");
+-  folders.append(el("h2", "", "NAS 音频目录"));
++  const folders = el("section", "settings-group folder-settings");
++  folders.append(el("h2", "", "本地文件"));
+   const allowed = await requestApi("folders");
+-  if (!allowed.roots.length)
+-    folders.append(
+-      el(
+-        "p",
+-        "subtitle",
+-        "宿主未授权 NAS 目录。可在资料库上传音频；不会默认读取 NAS 磁盘或继承 OpenList 管理权限。",
+-      ),
+-    );
+   for (const root of allowed.roots) {
+     folders.append(
+       button(`添加授权目录 · ${root.name}`, async () => {
+@@ -322,11 +306,7 @@
+       await requestApi("folders", { rescan: true });
+       toast("扫描已启动");
+     }),
+-    el(
+-      "p",
+-      "subtitle",
+-      `已索引 ${allowed.count} 首${allowed.scanning ? " · 扫描中" : ""}`,
+-    ),
++    el("p", "index-count", `${allowed.count}${allowed.scanning ? " · 扫描中" : ""}`),
+   );
+   grid.append(folders);
+   for (const item of ctx.boot.sources.filter(
+@@ -334,10 +314,9 @@
+       item.info.id !== "local" &&
+       (!ctx.route.plugin || item.info.id === ctx.route.plugin),
+   )) {
+-    const box = el("section", "panel");
++    const box = el("section", "settings-group source-settings");
+     box.append(el("h2", "", item.info.name));
+     if (!item.enabled) {
+-      box.append(el("p", "subtitle", "插件已停用，启用后可配置和登录。"));
+       grid.append(box);
+       continue;
+     }
+@@ -346,7 +325,6 @@
+       try {
+         const devices = await sourceApi(source, "remoteDevices");
+         const deviceActions = el("div", "actions");
+-        if (!devices?.length) box.append(el("p", "subtitle", "来源没有返回在线播放设备。"));
+         for (const device of devices || []) {
+           const select = button((device.active ? "当前设备 · " : "切换到 · ") + device.name, async () => {
+             await sourceApi(source,"remoteUse",{id:device.id}); toast("播放设备已切换"); events.dispatchEvent(new Event("refresh"));
+@@ -354,7 +332,7 @@
+           select.disabled = Boolean(device.active) || !item.can.includes("remoteUse"); deviceActions.append(select);
+         }
+         box.append(deviceActions);
+-      } catch (error) { box.append(el("p","subtitle","播放设备读取失败："+error.message)); }
++      } catch (error) { box.append(el("p","inline-error",error.message)); }
+     }
+     const controls = el("div", "actions");
+     if (item.can.includes("signIn"))
+@@ -362,16 +340,15 @@
+     if (item.can.includes("account")) {
+       try {
+         const account = await sourceApi(source, "account");
+-        box.append(
+-          el("p", "subtitle", account ? `当前账号：${account.name}` : "未登录"),
+-        );
++        box.dataset.account = account?.name || "";
++        box.append(el("span", "account-name", account?.name || "未登录"));
+       } catch (error) {
+-        box.append(el("p", "subtitle", error.message));
++        box.append(el("p", "inline-error", error.message));
+       }
+     }
+     if (item.can.includes("signOut"))
+       controls.append(
+-        button("退出（保留登录缓存）", async () => {
++        button("退出登录", async () => {
+           await sourceApi(source, "signOut");
+           toast("账号已退出，插件私有存储未被宿主删除");
+           events.dispatchEvent(new Event("refresh"));
+@@ -410,19 +387,8 @@
+         toast("插件设置已保存");
+       });
+       label.append(input, save);
+-      if (setting.help) label.append(el("small", "subtitle", setting.help));
+       box.append(label);
+     }
+     grid.append(box);
+   }
+-  const limits = el("section", "panel");
+-  limits.append(
+-    el("h2", "", "当前 Web 能力边界"),
+-    el(
+-      "p",
+-      "subtitle",
+-      "托盘 / Dock → 页面播放栏与 Media Session；独立视频窗 → 全屏 / 画中画。网页登录、BT / VLC 需要本构建携带对应原生引擎；节点同步与备份复用现有加密协议。平台权益、编码兼容性按实际来源与浏览器验证，不能仅凭菜单出现认定支持。",
+-    ),
+-  );
+-  grid.append(limits);
+-};
++};
+diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
+--- a/internal/nas/web/style.css
++++ b/internal/nas/web/style.css
+@@ -1,897 +1,265 @@
++/* 与桌面 paletteFor 共用中性底色、珊瑚红强调色和 232px 侧栏。 */
+ :root {
+-  font-family:
+-    Inter,
+-    -apple-system,
+-    BlinkMacSystemFont,
+-    "PingFang SC",
+-    sans-serif;
+-  color: #e9eded;
+-  background: #101515;
+-  font-size: 14px;
+-  --accent: #8cdbc5;
+-  --muted: #8e9b98;
+-  --panel: #19201f;
+-  --line: #2b3533;
+-  --sidebar: 214px;
+-  color-scheme: dark;
+-}
+-* {
+-  box-sizing: border-box;
+-}
+-body {
+-  margin: 0;
+-}
+-button,
+-input,
+-select,
+-textarea {
+-  font: inherit;
+-}
+-button,
+-a,
+-input,
+-select {
+-  outline-offset: 4px;
+-}
+-button {
+-  border: 1px solid var(--line);
+-  border-radius: 8px;
+-  background: #202926;
+-  color: inherit;
+-  padding: 8px 12px;
+-  cursor: pointer;
+-  transition: background 0.15s;
+-}
+-button:hover {
+-  background: #30403a;
+-}
+-button:disabled {
+-  opacity: 0.4;
+-  cursor: default;
+-}
+-.primary {
+-  background: var(--accent);
+-  color: #102a23;
+-  border-color: transparent;
+-  font-weight: 700;
+-}
+-.primary:hover {
+-  background: #adf0dc;
+-}
+-.danger {
+-  color: #f3a3a3;
+-}
+-.quiet {
+-  background: transparent;
+-  border-color: transparent;
+-}
+-input,
+-select,
+-textarea {
+-  border: 1px solid var(--line);
+-  border-radius: 8px;
+-  background: #121917;
+-  color: inherit;
+-  padding: 9px 12px;
+-  min-width: 0;
+-}
+-input[type="range"] {
+-  accent-color: var(--accent);
+-  padding: 0;
+-  border: 0;
+-  cursor: pointer;
+-}
+-a {
+-  color: var(--accent);
+-  text-decoration: none;
+-}
+-.hidden {
+-  display: none !important;
+-}
+-#shell {
+-  display: grid;
+-  grid-template-columns: var(--sidebar) minmax(0, 1fr);
+-  grid-template-rows: calc(100dvh - 105px) 105px;
+-}
+-.sidebar {
+-  background: #141b19;
+-  border-right: 1px solid var(--line);
+-  padding: 28px 16px 16px;
+-  display: flex;
+-  flex-direction: column;
+-  gap: 15px;
+-}
+-.brand {
+-  display: flex;
+-  gap: 12px;
+-  align-items: center;
+-  font-weight: 700;
+-  font-size: 23px;
+-  color: #edf6f3;
+-  padding: 0 8px 15px;
+-}
+-.brand-icon {
+-  display: grid;
+-  place-items: center;
+-  border: 1px solid #507969;
+-  color: var(--accent);
+-  border-radius: 13px;
+-  font-size: 22px;
+-  font-weight: 400;
+-  background: linear-gradient(150deg, #294d3e, #16221d);
+-  width: 44px;
+-  height: 44px;
+-  flex-shrink: 0;
+-}
+-.brand small {
+-  display: block;
+-  font-size: 10px;
+-  color: var(--muted);
+-  letter-spacing: 2px;
+-  margin-top: 5px;
+-  font-weight: 400;
+-}
+-.source-label {
+-  color: var(--muted);
+-  font-size: 11px;
+-  margin-left: 9px;
+-}
+-#source {
+-  width: 100%;
+-  padding: 10px;
+-}
+-#navigation {
+-  display: flex;
+-  flex-direction: column;
+-  gap: 4px;
+-  overflow: auto;
+-}
+-#navigation button {
+-  text-align: left;
+-  border: 0;
+-  background: transparent;
+-  padding: 11px 14px;
+-  color: #a7b4b0;
+-}
+-#navigation button.active {
+-  background: #294339;
+-  color: var(--accent);
+-  font-weight: 600;
+-}
+-#navigation button:hover {
+-  background: #222e29;
+-}
+-.sidebar-bottom {
+-  display: flex;
+-  align-items: center;
+-  gap: 8px;
+-  color: var(--muted);
+-  font-size: 11px;
+-  margin-top: auto;
+-}
+-.sidebar-bottom button {
+-  margin-left: auto;
+-}
+-.live-dot {
+-  height: 6px;
+-  width: 6px;
+-  border-radius: 50%;
+-  background: var(--accent);
+-}
+-main {
+-  overflow: auto;
+-  min-width: 0;
+-  background:
+-    radial-gradient(ellipse at top right, #243a2c55, transparent 55%), #111715;
+-}
+-.topbar {
+-  position: sticky;
+-  top: 0;
+-  z-index: 5;
+-  background: #111715ed;
+-  backdrop-filter: blur(16px);
+-  display: flex;
+-  align-items: center;
+-  gap: 12px;
+-  padding: 20px 30px;
+-  border-bottom: 1px solid #ffffff06;
+-}
+-#search-form {
+-  display: flex;
+-  flex: 1;
+-  max-width: 800px;
+-  gap: 6px;
+-}
+-#query {
+-  width: 100%;
+-  background: #202926;
+-}
+-#search-kind {
+-  max-width: 140px;
+-}
+-#queue-toggle {
+-  margin-left: auto;
+-  white-space: nowrap;
+-}
+-#queue-count {
+-  color: var(--accent);
+-}
+-#view {
+-  padding: 24px 32px 50px;
+-}
+-h1 {
+-  font-size: 32px;
+-  margin: 8px 0 10px;
+-  letter-spacing: -1px;
+-}
+-h2 {
+-  font-size: 19px;
+-  margin: 0;
+-}
+-h3 {
+-  font-size: 15px;
+-}
+-.eyebrow {
+-  font-size: 11px;
+-  letter-spacing: 2px;
+-  color: var(--accent);
+-  text-transform: uppercase;
+-}
+-.subtitle {
+-  color: var(--muted);
+-  line-height: 1.65;
+-  white-space: pre-wrap;
+-}
+-.section {
+-  margin-top: 30px;
+-}
+-.section-heading {
+-  display: flex;
+-  justify-content: space-between;
+-  align-items: center;
+-  gap: 10px;
+-  margin-bottom: 16px;
+-}
+-.section-heading > div,
+-.actions {
+-  display: flex;
+-  flex-wrap: wrap;
+-  gap: 8px;
+-  align-items: center;
+-}
+-.section-heading small {
+-  color: var(--muted);
+-}
+-.cards {
+-  display: grid;
+-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+-  gap: 20px;
+-}
+-.card {
+-  padding: 12px;
+-  border: 1px solid #ffffff06;
+-  background: #1b2520;
+-  border-radius: 12px;
+-  text-align: left;
+-  display: flex;
+-  flex-direction: column;
+-  align-items: stretch;
+-  gap: 9px;
+-  min-width: 0;
+-}
+-.card .cover {
+-  aspect-ratio: 1;
+-  display: grid;
+-  place-items: center;
+-  background: linear-gradient(135deg, #365741, #223328);
+-  border-radius: 8px;
+-  overflow: hidden;
+-  font-size: 36px;
+-  color: #9ab8a7;
+-}
+-.card img {
+-  width: 100%;
+-  height: 100%;
+-  object-fit: cover;
+-}
+-.card strong {
+-  overflow: hidden;
+-  text-overflow: ellipsis;
+-  white-space: nowrap;
+-}
+-.card small {
+-  color: var(--muted);
+-}
+-.tracks {
+-  padding: 0;
+-  list-style: none;
+-  margin: 8px 0;
+-}
+-.track {
+-  display: flex;
+-  align-items: center;
+-  gap: 12px;
+-  border-bottom: 1px solid #ffffff06;
+-  padding: 9px 0;
+-}
+-.track-number {
+-  width: 26px;
+-  text-align: center;
+-  color: var(--muted);
+-  font-size: 11px;
+-}
+-.track-main {
+-  display: flex;
+-  gap: 12px;
+-  align-items: center;
+-  flex: 1;
+-  min-width: 0;
+-  border: 0;
+-  background: transparent;
+-  text-align: left;
+-  padding: 3px;
+-}
+-.track-main:hover {
+-  background: #25332b;
+-}
+-.track-cover {
+-  height: 42px;
+-  width: 42px;
+-  display: grid;
+-  place-items: center;
+-  flex-shrink: 0;
+-  border-radius: 6px;
+-  background: #263d2e;
+-  color: #a6c5b2;
+-  overflow: hidden;
+-}
+-.track-cover img {
+-  width: 100%;
+-  height: 100%;
+-  object-fit: cover;
+-}
+-.track-text {
+-  min-width: 0;
+-  flex: 1;
+-}
+-.track-text strong {
++  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+   font-size: 13px;
+-  font-weight: 500;
+-  display: block;
+-  overflow: hidden;
+-  text-overflow: ellipsis;
+-  white-space: nowrap;
+-}
+-.track-text small {
+-  display: block;
+-  color: var(--muted);
+-  font-size: 11px;
+-  margin-top: 5px;
+-}
+-.track-actions {
+-  display: flex;
+-  align-items: center;
+-  gap: 4px;
+-}
+-.track-actions button {
+-  padding: 6px 9px;
+-  background: transparent;
+-  border: 0;
+-  color: var(--muted);
+-}
+-.track-actions button:hover {
+-  color: var(--accent);
+-}
+-.track-time {
+-  font-size: 11px;
+-  color: var(--muted);
+-  min-width: 42px;
+-  text-align: right;
+-}
+-.empty {
+-  border: 1px dashed var(--line);
+-  border-radius: 12px;
+-  padding: 34px;
+-  text-align: center;
+-  color: var(--muted);
+-  line-height: 1.8;
+-  margin: 24px 0;
+-}
+-.empty button {
+-  margin-top: 12px;
+-}
+-.player {
+-  grid-column: 1/-1;
+-  background: #17201b;
+-  display: grid;
+-  grid-template-columns: minmax(180px, 1fr) minmax(280px, 1.5fr) minmax(
+-      100px,
+-      1fr
+-    );
+-  gap: 24px;
+-  align-items: center;
+-  padding: 13px 26px;
+-  border-top: 1px solid var(--line);
+-  z-index: 10;
+-}
+-.now-title {
+-  display: flex;
+-  align-items: center;
+-  gap: 12px;
+-  background: none;
+-  border: 0;
+-  text-align: left;
+-  min-width: 0;
+-  padding: 0;
+-}
+-.now-title > span:last-child {
+-  min-width: 0;
+-}
+-.now-title strong {
+-  display: block;
+-  white-space: nowrap;
+-  overflow: hidden;
+-  text-overflow: ellipsis;
+-  font-size: 13px;
+-}
+-.now-title small {
+-  display: block;
+-  font-size: 11px;
+-  color: var(--muted);
+-  margin-top: 5px;
+-  white-space: nowrap;
+-  overflow: hidden;
+-  text-overflow: ellipsis;
+-}
+-.cover-placeholder {
+-  height: 54px;
+-  width: 54px;
+-  background: #304b37;
+-  display: grid;
+-  place-items: center;
+-  border-radius: 8px;
+-  font-size: 25px;
+-  flex-shrink: 0;
+-  overflow: hidden;
+-}
+-.cover-placeholder img {
+-  width: 100%;
+-  height: 100%;
+-  object-fit: cover;
+-}
+-.transport {
+-  min-width: 0;
+-}
+-.transport-buttons {
+-  display: flex;
+-  justify-content: center;
+-  gap: 12px;
+-  align-items: center;
+-}
+-.transport-buttons button:not(.primary) {
+-  border: 0;
+-  background: none;
+-}
+-.transport-buttons select {
+-  font-size: 10px;
+-  padding: 5px;
+-  border: 0;
+-  background: none;
+-  color: var(--muted);
+-}
+-.round {
+-  border-radius: 50%;
+-  width: 36px;
+-  height: 36px;
+-  padding: 0;
+-}
+-.timeline {
+-  display: flex;
+-  gap: 10px;
+-  align-items: center;
+-  margin-top: 8px;
+-}
+-.timeline input {
+-  flex: 1;
+-  width: 100%;
+-}
+-time {
+-  color: var(--muted);
+-  font-size: 10px;
+-  min-width: 27px;
+-}
+-.volume {
+-  display: flex;
+-  justify-content: flex-end;
+-  align-items: center;
+-  gap: 12px;
+-  font-size: 11px;
+-  color: var(--muted);
+-}
+-.volume input {
+-  width: 95px;
+-}
+-.queue-panel {
+-  position: fixed;
+-  right: 0;
+-  top: 0;
+-  bottom: 105px;
+-  z-index: 20;
+-  width: 360px;
+-  max-width: 100vw;
+-  background: #17211cf7;
+-  border-left: 1px solid var(--line);
+-  padding: 22px;
+-  overflow: auto;
+-  backdrop-filter: blur(18px);
+-}
+-#queue-list {
+-  list-style: none;
+-  padding: 0;
+-}
+-.queue-row {
+-  display: flex;
+-  gap: 4px;
+-  align-items: center;
+-  padding: 7px 0;
+-  border-bottom: 1px solid var(--line);
+-}
+-.queue-row > button:first-child {
+-  flex: 1;
+-  min-width: 0;
+-  text-align: left;
+-  white-space: nowrap;
+-  overflow: hidden;
+-  text-overflow: ellipsis;
+-  border: 0;
+-  background: none;
+-  font-size: 12px;
+-}
+-.queue-row.current > button:first-child {
+-  color: var(--accent);
+-}
+-.queue-row button {
+-  padding: 5px;
+-}
+-.video-stage {
+-  position: fixed;
+-  right: 24px;
+-  bottom: 124px;
+-  width: min(760px, calc(100vw - 48px));
+-  background: #101713;
+-  border: 1px solid var(--line);
+-  padding: 12px;
+-  border-radius: 14px;
+-  z-index: 15;
+-  box-shadow: 0 20px 100px #000b;
+-}
+-.video-stage .section-heading {
+-  font-size: 11px;
+-  color: var(--muted);
+-  margin-bottom: 10px;
+-}
+-video {
+-  display: block;
+-  width: 100%;
+-  max-height: 60vh;
+-  background: #000;
+-}
+-.toast {
+-  position: fixed;
+-  bottom: 124px;
+-  left: 50%;
+-  transform: translateX(-50%);
+-  max-width: 85vw;
+-  background: #304c3c;
+-  color: #edfff5;
+-  border: 1px solid #649c7b;
+-  padding: 12px 20px;
+-  border-radius: 10px;
+-  z-index: 100;
+-  font-size: 13px;
+-  box-shadow: 0 8px 30px #0008;
+-}
+-dialog {
+-  border: 1px solid var(--line);
+-  border-radius: 16px;
+-  background: #1a251e;
+-  color: inherit;
+-  padding: 26px;
+-  max-width: min(650px, 90vw);
+-  max-height: 85vh;
+-}
+-dialog::backdrop {
+-  background: #0009;
+-}
+-#modal-close {
+-  margin-top: 20px;
+-}
+-pre {
+-  white-space: pre-wrap;
+-  overflow-wrap: anywhere;
+-  font-size: 12px;
+-  color: #a2b3a8;
+-}
+-.field {
+-  display: flex;
+-  flex-direction: column;
+-  gap: 8px;
+-  margin: 18px 0;
+-}
+-.field input,
+-.field textarea {
+-  width: 100%;
+-}
+-.settings-grid {
+-  display: grid;
+-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+-  gap: 22px;
+-}
+-.panel {
+-  background: #1b261f;
+-  border: 1px solid var(--line);
+-  border-radius: 12px;
+-  padding: 22px;
+-  min-width: 0;
+-}
+-.plugin {
+-  display: flex;
+-  flex-direction: column;
+-  gap: 10px;
+-}
+-.badge {
+-  font-size: 10px;
+-  border: 1px solid #4b6956;
+-  color: #b5cdbb;
+-  padding: 3px 6px;
+-  border-radius: 5px;
+-  width: max-content;
+-}
+-.comment {
+-  border-bottom: 1px solid var(--line);
+-  padding: 15px 0;
+-}
+-.comment p {
+-  line-height: 1.6;
+-  white-space: pre-wrap;
+-}
+-.comment small {
+-  color: var(--muted);
+-}
+-.lyrics {
+-  max-height: 46vh;
+-  overflow: auto;
+-  text-align: center;
+-  scroll-behavior: smooth;
+-}
+-.lyric-line {
+-  padding: 10px;
+-  line-height: 1.6;
+-  color: var(--muted);
+-  cursor: pointer;
+-}
+-.lyric-line.current {
+-  font-size: 20px;
+-  font-weight: 600;
+-  color: var(--accent);
+-}
+-.login-body {
+-  min-height: 100dvh;
+-  display: grid;
+-  place-items: center;
+-  background: radial-gradient(ellipse at 60% 20%, #2c4c35, #101713 65%);
+-}
+-.login-card {
+-  width: min(400px, 90vw);
+-  display: flex;
+-  flex-direction: column;
+-  gap: 16px;
+-  padding: 32px;
+-  border: 1px solid #45614d;
+-  border-radius: 18px;
+-  background: #17201be6;
+-}
+-.login-card p {
+-  font-size: 12px;
+-  color: var(--muted);
+-  line-height: 1.7;
+-}
+-.login-card h1 {
+-  margin: 0;
+-}
+-.loading {
+-  opacity: 0.55;
+-  pointer-events: none;
+-}
+-@media (max-width: 900px) {
+-  :root {
+-    --sidebar: 172px;
+-  }
+-  .sidebar {
+-    padding: 24px 10px 12px;
+-  }
+-  .topbar {
+-    padding: 16px;
+-    gap: 7px;
+-  }
+-  #view {
+-    padding: 20px;
+-  }
+-  .player {
+-    grid-template-columns: minmax(130px, 1fr) minmax(220px, 1.5fr);
+-    gap: 16px;
+-    padding: 12px 18px;
+-  }
+-  .volume {
+-    display: none;
+-  }
+-  .track-actions button:nth-child(n + 3) {
+-    display: none;
+-  }
+-  #search-kind {
+-    max-width: 105px;
+-  }
+-}
+-@media (max-width: 620px) {
+-  :root {
+-    --sidebar: 64px;
+-  }
+-  .sidebar {
+-    padding: 20px 5px 8px;
+-    gap: 12px;
+-  }
+-  .brand {
+-    padding: 0;
+-    justify-content: center;
+-  }
+-  .brand > span:last-child,
+-  .source-label,
+-  .sidebar-bottom span {
+-    display: none;
+-  }
+-  .brand-icon {
+-    width: 37px;
+-    height: 37px;
+-    font-size: 19px;
+-  }
+-  #source {
+-    font-size: 10px;
+-    padding: 6px 1px;
+-  }
+-  #navigation button {
+-    text-align: center;
+-    padding: 12px 2px;
+-    font-size: 10px;
+-  }
+-  .sidebar-bottom {
+-    justify-content: center;
+-  }
+-  .sidebar-bottom button {
+-    margin: 0;
+-  }
+-  .topbar {
+-    padding: 12px 10px;
+-    flex-wrap: wrap;
+-  }
+-  #back {
+-    display: none;
+-  }
+-  #search-form {
+-    gap: 4px;
+-    flex: 1;
+-    min-width: 0;
+-  }
+-  #query {
+-    padding: 8px;
+-    font-size: 12px;
+-    min-width: 70px;
+-  }
+-  #search-kind {
+-    display: none;
+-  }
+-  #search-form button {
+-    padding: 6px;
+-    font-size: 11px;
+-  }
+-  #queue-toggle {
+-    font-size: 10px;
+-    padding: 7px;
+-  }
+-  #view {
+-    padding: 16px 12px;
+-  }
+-  h1 {
+-    font-size: 25px;
+-  }
+-  .cards {
+-    grid-template-columns: repeat(2, minmax(0, 1fr));
+-    gap: 12px;
+-  }
+-  .card {
+-    padding: 9px;
+-  }
+-  .track {
+-    gap: 4px;
+-  }
+-  .track-number {
+-    display: none;
+-  }
+-  .track-cover {
+-    width: 35px;
+-    height: 35px;
+-  }
+-  .track-main {
+-    gap: 8px;
+-  }
+-  .track-actions button {
+-    padding: 6px;
+-  }
+-  .track-actions button:nth-child(n + 2) {
+-    display: none;
+-  }
+-  .track-time {
+-    display: none;
+-  }
+-  #shell {
+-    grid-template-rows: calc(100dvh - 135px) 135px;
+-  }
+-  .player {
+-    grid-template-columns: 1fr;
+-    grid-template-rows: 36px 60px;
+-    gap: 7px;
+-    padding: 10px 16px;
+-  }
+-  .now-title {
+-    max-width: 100%;
+-  }
+-  .cover-placeholder {
+-    height: 34px;
+-    width: 34px;
+-    font-size: 18px;
+-  }
+-  .now-title small {
+-    display: none;
+-  }
+-  .transport-buttons {
+-    gap: 16px;
+-  }
+-  .timeline {
+-    margin-top: 5px;
+-  }
+-  .queue-panel {
+-    bottom: 135px;
+-  }
+-  .video-stage {
+-    bottom: 150px;
+-  }
+-  .toast {
+-    bottom: 150px;
+-  }
+-  .settings-grid {
+-    grid-template-columns: 1fr;
+-  }
+-  .section-heading {
+-    align-items: flex-start;
+-  }
+-  .section-heading > div {
+-    gap: 5px;
+-  }
+-  .section-heading button {
+-    font-size: 11px;
+-    padding: 6px;
+-  }
+-}
+-
+-#search-form button {
+-  white-space: nowrap;
+-  flex-shrink: 0;
+-}
+-
+-/* 首页独立栏目编辑：紧凑横排，长标题允许换行。 */
+-.discovery-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
++  color-scheme: light dark;
++  color: var(--text);
++  background: var(--bg);
++  --bg: #fff;
++  --side: #f4f4f6;
++  --panel: #fff;
++  --text: #1d1d1f;
++  --muted: #77777e;
++  --line: #00000012;
++  --hover: #0000000a;
++  --press: #00000014;
++  --accent: oklch(60% .21 24);
++  --frost: #ffffffed;
++  --shadow: 0 14px 50px #0000001c;
++  --sidebar: 232px;
++  --player: 84px;
++}
++@media (prefers-color-scheme: dark) {
++  :root { --bg: #141416; --side: #1c1c1f; --panel: #222225; --text: #f5f5f7; --muted: #97979f; --line: #ffffff12; --hover: #ffffff0f; --press: #ffffff1a; --accent: oklch(66% .2 22); --frost: #141416ed; --shadow: 0 14px 50px #0006; }
++}
++* { box-sizing: border-box; }
++body { margin: 0; }
++button, input, select, textarea { font: inherit; color: inherit; }
++button, a, input, select, textarea, summary { outline-offset: 3px; }
++:focus-visible { outline: 2px solid var(--accent); }
++button, .button { display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 7px 12px; border: 0; border-radius: 7px; background: var(--hover); color: inherit; cursor: pointer; text-decoration: none; line-height: 1.35; }
++button:hover, .button:hover { background: var(--press); }
++button:disabled { opacity: .35; cursor: default; }
++.primary { background: var(--accent); color: #fff; font-weight: 600; }
++.primary:hover { background: color-mix(in srgb, var(--accent), var(--text) 12%); }
++.danger { color: var(--accent); }
++.quiet { background: transparent; }
++input, select, textarea { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 7px 9px; min-width: 0; max-width: 100%; }
++input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; flex: 0 0 auto; }
++input[type="range"] { accent-color: var(--accent); padding: 0; border: 0; height: 16px; cursor: pointer; }
++textarea { min-height: 80px; resize: vertical; width: 100%; }
++a { color: var(--accent); text-decoration: none; }
++.hidden, .source-compat { display: none !important; }
++.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
++#shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--player); height: 100dvh; overflow: hidden; }
++.sidebar { grid-row: 1 / 3; display: flex; flex-direction: column; gap: 14px; background: var(--side); border-right: 1px solid var(--line); padding: 22px 14px 12px; min-height: 0; z-index: 30; }
++.brand { display: flex; align-items: center; gap: 9px; padding: 0 9px; font-size: 18px; letter-spacing: 1px; color: var(--text); }
++.brand-icon { display: grid; place-items: center; width: 28px; height: 28px; color: var(--accent); font-size: 24px; font-weight: 700; }
++.sidebar-search { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr) 22px; align-items: center; gap: 1px; padding: 5px 7px; background: var(--press); border-radius: 8px; }
++.sidebar-search > span { font-size: 21px; color: var(--muted); }
++#query { border: 0; padding: 3px; width: 100%; background: transparent; font-size: 13px; }
++#search-form button { padding: 2px; background: transparent; }
++#search-kind { grid-row: 2; grid-column: 2 / 4; padding: 3px 0; border: 0; background: transparent; font-size: 11px; color: var(--muted); }
++.suggestions { position: absolute; top: calc(100% + 5px); left: 0; width: 100%; z-index: 45; padding: 5px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 8px; }
++.suggestions button { display: block; background: transparent; width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.suggestions button[aria-selected="true"], .suggestions button:hover { color: var(--accent); background: var(--press); }
++.sidebar-scroll { flex: 1; min-height: 0; overflow: auto; }
++#navigation { display: flex; flex-direction: column; gap: 4px; }
++#navigation button { justify-content: flex-start; text-align: left; padding: 8px 10px; background: transparent; min-height: 34px; font-size: 13.5px; font-weight: 500; gap: 10px; }
++#navigation button:hover, .sidebar-tools button:hover { background: var(--hover); }
++#navigation button.active { background: var(--press); }
++.nav-icon { display: inline-flex; width: 17px; height: 17px; flex: 0 0 17px; }
++.nav-icon svg { width: 100%; height: 100%; }
++#navigation button.active .nav-icon { color: var(--accent); }
++.sidebar-group { margin: 20px 0 4px; }
++.sidebar-group summary { color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px 8px; }
++.sidebar-group button { display: block; width: 100%; text-align: left; background: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 8px 12px; }
++.sidebar-group button:hover { background: var(--hover); }
++.sidebar-tools { display: flex; gap: 4px; }
++.sidebar-tools button { flex: 1; background: none; font-size: 12px; padding: 8px 2px; white-space: nowrap; }
++.sidebar-tools button.active { background: var(--press); color: var(--accent); }
++.sidebar-bottom { display: flex; gap: 6px; align-items: center; padding: 0 7px; color: var(--muted); font-size: 10px; }
++.sidebar-bottom button { margin-left: auto; padding: 3px 6px; background: transparent; font-size: 16px; }
++.live-dot { width: 5px; height: 5px; background: var(--muted); border-radius: 50%; }
++main { grid-column: 2; grid-row: 1; overflow: auto; min-width: 0; background: var(--bg); }
++.topbar { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 8px 24px; position: sticky; top: 0; z-index: 10; background: var(--frost); backdrop-filter: blur(22px); border-bottom: 1px solid var(--line); }
++.history-controls { display: flex; gap: 2px; }
++.history-controls button { background: transparent; font-size: 24px; width: 27px; height: 30px; padding: 0; font-weight: 300; }
++#source-tabs { display: flex; flex: 1; gap: 5px; min-width: 0; overflow: auto; scrollbar-width: none; }
++#source-tabs button { white-space: nowrap; background: none; font-size: 13px; padding: 6px 11px; border-radius: 16px; }
++#source-tabs button.active { color: var(--accent); background: var(--press); font-weight: 600; }
++#mode { padding: 4px; border: 0; background: none; font-size: 11px; color: var(--muted); max-width: 78px; }
++#queue-toggle { background: none; white-space: nowrap; font-size: 17px; padding: 5px; }
++#queue-count { font-size: 10px; color: var(--muted); }
++#sidebar-toggle, #sidebar-scrim { display: none; }
++#view { padding: 22px 28px 36px; }
++h1 { font-size: 28px; letter-spacing: -.7px; line-height: 1.2; margin: 4px 0 24px; font-weight: 700; }
++h2 { font-size: 18px; margin: 0; letter-spacing: -.3px; }
++h3 { font-size: 14px; margin: 0 0 12px; }
++.subtitle, .empty-inline { color: var(--muted); line-height: 1.6; white-space: pre-wrap; }
++.section { margin-top: 28px; }
++.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
++.section-heading > div, .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
++.actions + .actions { margin-top: 10px; }
++.section-heading button { padding: 4px 8px; font-size: 12px; background: transparent; color: var(--accent); }
++.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 18px; }
++.card { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 8px; background: none; padding: 0; min-width: 0; border-radius: 8px; }
++.card:hover { background: none; }
++.card .cover { aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: var(--side); color: var(--muted); font-size: 40px; box-shadow: 0 2px 6px #0000000d; transition: filter .15s; }
++.card:hover .cover { filter: brightness(.9); }
++.card img { width: 100%; height: 100%; object-fit: cover; }
++.card strong { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.card small { font-size: 11px; color: var(--muted); }
++.tracks { padding: 0; list-style: none; margin: 12px 0; }
++.track { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 6px; border-bottom: 1px solid var(--line); }
++.track:nth-child(even) { background: color-mix(in srgb, var(--side), transparent 45%); }
++.track:hover { background: var(--hover); }
++.track-number { width: 24px; text-align: center; color: var(--muted); font-size: 11px; }
++.track-main { display: flex; gap: 11px; align-items: center; flex: 1; min-width: 0; background: none; text-align: left; padding: 0; justify-content: flex-start; }
++.track-main:hover { background: none; }
++.track-cover { width: 38px; height: 38px; display: grid; place-items: center; flex-shrink: 0; background: var(--side); color: var(--muted); border-radius: 4px; overflow: hidden; }
++.track-cover img { width: 100%; height: 100%; object-fit: cover; }
++.track-text { min-width: 0; flex: 1; }
++.track-text strong { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.track-text small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
++.track-actions { display: flex; align-items: center; gap: 2px; }
++.track-actions button { background: none; padding: 6px; color: var(--muted); min-width: 26px; }
++.track-actions button:hover { color: var(--accent); background: var(--press); }
++.track-time { width: 42px; text-align: right; }
++.empty { text-align: center; color: var(--muted); padding: 48px 12px; line-height: 1.6; }
++.empty + button { margin-right: 8px; }
++.player { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: minmax(100px, 1fr) minmax(220px, 1.4fr) minmax(80px, 1fr); gap: 18px; align-items: center; padding: 11px 24px; background: var(--frost); backdrop-filter: blur(24px); border-top: 1px solid var(--line); z-index: 20; }
++.now-title { display: flex; align-items: center; gap: 10px; text-align: left; min-width: 0; padding: 0; justify-content: flex-start; background: none; }
++.now-title:hover { background: none; }
++.track-identity { min-width: 0; }
++.now-title strong, .now-title small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.now-title strong { font-size: 12px; font-weight: 600; }
++.now-title small { font-size: 11px; color: var(--muted); margin-top: 4px; }
++.cover-placeholder { display: grid; place-items: center; height: 46px; width: 46px; flex-shrink: 0; overflow: hidden; border-radius: 6px; background: var(--side); color: var(--muted); font-size: 24px; }
++.cover-placeholder img { width: 100%; height: 100%; object-fit: cover; }
++.transport { min-width: 0; }
++.transport-buttons { display: flex; justify-content: center; gap: 16px; align-items: center; }
++.transport-buttons button { background: none; padding: 3px; font-size: 16px; height: 28px; min-width: 26px; color: var(--text); }
++.transport-buttons .primary { font-size: 22px; }
++.transport-buttons button:hover { color: var(--accent); }
++.timeline { display: flex; gap: 8px; align-items: center; margin-top: 5px; }
++.timeline input { flex: 1; width: 100%; min-width: 0; }
++time { color: var(--muted); font-size: 10px; min-width: 27px; font-variant-numeric: tabular-nums; }
++.volume { display: flex; justify-content: flex-end; gap: 8px; align-items: center; color: var(--muted); }
++.volume input { width: 88px; }
++.queue-panel { position: fixed; right: 0; top: 54px; bottom: var(--player); z-index: 25; width: 330px; max-width: 100vw; background: var(--frost); border-left: 1px solid var(--line); box-shadow: var(--shadow); padding: 18px; overflow: auto; backdrop-filter: blur(22px); }
++.queue-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
++.queue-heading button { background: none; font-size: 18px; }
++#queue-list { list-style: none; padding: 0; }
++.queue-row { display: flex; gap: 4px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
++.queue-row button { padding: 5px; background: none; }
++.queue-row > button:first-child { display: block; flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
++.queue-row.current > button:first-child { color: var(--accent); }
++.video-stage { position: fixed; right: 24px; bottom: calc(var(--player) + 16px); width: min(760px, calc(100vw - 48px)); background: var(--panel); border: 1px solid var(--line); padding: 10px; border-radius: 12px; z-index: 28; box-shadow: var(--shadow); }
++.video-controls { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-bottom: 8px; }
++video { display: block; width: 100%; max-height: 60vh; background: #000; }
++.toast { position: fixed; bottom: calc(var(--player) + 16px); left: 50%; transform: translateX(-50%); max-width: min(480px, 90vw); background: var(--panel); border: 1px solid var(--line); padding: 11px 18px; border-radius: 10px; z-index: 100; font-size: 12px; box-shadow: var(--shadow); overflow-wrap: anywhere; }
++dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: inherit; padding: 24px; width: min(560px, calc(100vw - 32px)); max-height: 86dvh; box-shadow: var(--shadow); }
++dialog::backdrop { background: #0005; backdrop-filter: blur(3px); }
++dialog .actions { margin-top: 16px; }
++dialog h2 { margin-bottom: 18px; }
++#modal-close { margin-top: 20px; }
++pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; color: var(--muted); }
++.field { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
++.field input, .field select, .field textarea { margin-left: auto; width: min(280px, 55%); }
++.field input[type="checkbox"] { width: 16px; }
++.settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
++.panel { background: var(--side); border-radius: 10px; padding: 18px; min-width: 0; }
++.plugin { display: flex; flex-direction: column; gap: 14px; }
++.badge { font-size: 11px; color: var(--muted); }
++details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
++.settings-list { max-width: 780px; margin: 0 auto; }
++.settings-group { border-bottom: 1px solid var(--line); padding: 24px 0; min-width: 0; }
++.settings-group:first-child { padding-top: 0; }
++.settings-group h2 { font-size: 16px; margin-bottom: 18px; }
++.settings-group .actions { margin: 12px 0; }
++.settings-group > input { margin: 4px 8px 4px 0; }
++.node-status { display: block; color: var(--muted); margin-bottom: 10px; overflow-wrap: anywhere; }
++.node-settings .actions input { flex: 1 1 160px; }
++.account-migration { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
++.account-migration strong { flex: 1; }
++.account-name { display: block; color: var(--muted); margin: 10px 0; }
++.toggle-row { display: flex; align-items: center; gap: 8px; }
++.backup-settings > .button { margin: 0 8px 10px 0; }
++.file-input { max-width: 100%; font-size: 12px; }
++.backup-digest { font-size: 10px; color: var(--muted); overflow-wrap: anywhere; }
++.backup-plugin { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; }
++.backup-plugin code { width: 100%; font-size: 11px; overflow-wrap: anywhere; }
++.permission-scope { display: flex; gap: 16px; margin: 10px 0; font-size: 12px; }
++.permission-scope strong { flex: 0 0 44px; }
++.permission-scope span { overflow-wrap: anywhere; color: var(--muted); }
++.comment { padding: 16px 0; border-bottom: 1px solid var(--line); }
++.comment p { white-space: pre-wrap; line-height: 1.6; }
++.comment small { color: var(--muted); }
++.lyrics { max-height: 60vh; overflow: auto; text-align: center; scroll-behavior: smooth; padding: 16px 0; }
++.lyric-line { padding: 12px 0; color: var(--muted); font-size: 20px; line-height: 1.6; cursor: pointer; }
++.lyric-line small { display: block; font-size: 13px; }
++.lyric-line.current { font-size: 26px; font-weight: 600; color: var(--accent); }
++.discovery-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+ .discovery-label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+ .discovery-label span { overflow-wrap: anywhere; }
+-.discovery-label input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent); }
+-.discovery-row button { flex-shrink: 0; min-width: 36px; }
+-
+-.login-screen{display:block;width:100%;height:auto;max-width:900px;object-fit:contain;border-radius:8px;background:#fff;cursor:crosshair}
++.discovery-row button { flex-shrink: 0; min-width: 32px; }
++.login-screen { display: block; width: 100%; height: auto; object-fit: contain; border-radius: 6px; background: #fff; cursor: crosshair; }
++.login-body { min-height: 100dvh; display: grid; place-items: center; background: var(--side); }
++.login-card { width: min(360px, 90vw); display: flex; flex-direction: column; gap: 16px; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
++.login-card h1 { margin: 0; }
++.login-card p { font-size: 12px; color: var(--muted); }
++.loading { opacity: .55; pointer-events: none; }
++.inline-error { color: var(--accent); overflow-wrap: anywhere; }
++@media (max-width: 1000px) {
++  :root { --sidebar: 204px; }
++  .player { grid-template-columns: minmax(90px, 1fr) minmax(200px, 1.4fr); gap: 12px; padding: 10px 18px; }
++  .volume { display: none; }
++  #view { padding: 20px; }
++  .topbar { padding: 8px 16px; }
++}
++@media (max-width: 700px) {
++  :root { --player: 112px; }
++  #shell { grid-template-columns: minmax(0, 1fr); }
++  main, .player { grid-column: 1; }
++  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 256px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow); }
++  .sidebar-open .sidebar { transform: translateX(0); }
++  #sidebar-toggle { display: inline-flex; background: none; padding: 5px; }
++  .sidebar-open #sidebar-scrim { display: block; position: fixed; inset: 0; z-index: 29; background: #0005; border-radius: 0; }
++  .topbar { padding: 7px 12px; gap: 5px; min-height: 50px; }
++  .history-controls { gap: 0; }
++  .history-controls button { width: 22px; }
++  #source-tabs button { padding: 5px 10px; font-size: 12px; }
++  #mode { max-width: 64px; font-size: 10px; }
++  #view { padding: 20px 16px; }
++  h1 { font-size: 25px; margin-bottom: 20px; }
++  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
++  .track { gap: 5px; padding: 7px 3px; }
++  .track-number, .track-time { display: none; }
++  .track-actions { gap: 0; }
++  .track-actions button { padding: 5px; min-width: 24px; }
++  .track-main { gap: 9px; }
++  .track-cover { width: 34px; height: 34px; }
++  .player { grid-template-columns: minmax(0, 1fr); grid-template-rows: 32px 48px; gap: 3px; padding: 10px 16px; }
++  .cover-placeholder { height: 32px; width: 32px; font-size: 18px; }
++  .track-identity { display: flex; align-items: center; gap: 8px; flex: 1; }
++  .now-title strong { max-width: 65%; }
++  .now-title small { margin-top: 0; }
++  .transport-buttons { gap: 23px; height: 25px; }
++  .timeline { margin-top: 3px; }
++  .queue-panel { top: 50px; }
++  .video-stage { right: 8px; width: calc(100vw - 16px); bottom: calc(var(--player) + 8px); }
++  .video-controls button { font-size: 11px; padding: 5px 7px; }
++  .field { flex-wrap: wrap; gap: 8px; }
++  .field input, .field select { max-width: 100%; }
++  .field input:not([type="checkbox"]), .field textarea { flex: 1 1 180px; }
++  .settings-grid { grid-template-columns: minmax(0, 1fr); }
++  .permission-scope { gap: 8px; }
++  dialog { padding: 20px; }
++}
++@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
++.now-stage { display: grid; grid-template-columns: minmax(180px, 320px) minmax(0, 1fr); gap: 28px 40px; align-items: start; max-width: 1000px; margin: 24px auto; }
++.now-artwork { grid-column: 1; display: grid; place-items: center; aspect-ratio: 1; background: var(--side); border-radius: 14px; color: var(--muted); font-size: 88px; overflow: hidden; box-shadow: var(--shadow); }
++.now-artwork img { width: 100%; height: 100%; object-fit: cover; }
++.now-identity { grid-column: 1; }
++.now-identity h1 { margin: 0 0 9px; font-size: 24px; }
++.now-artist { color: var(--muted); }
++.now-qualities { margin: 18px 0; }
++.now-qualities label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 11px; }
++.now-qualities select { font-size: 11px; }
++.now-stage .lyrics { grid-column: 2; grid-row: 1 / 3; text-align: left; max-height: calc(100dvh - 240px); }
++@media (max-width: 900px) { .now-stage { grid-template-columns: minmax(150px, 230px) minmax(0, 1fr); gap: 24px; } }
++@media (max-width: 700px) { .now-stage { grid-template-columns: 100px minmax(0, 1fr); gap: 18px; margin: 0; } .now-identity { grid-column: 2; } .now-identity h1 { font-size: 20px; } .now-stage .lyrics { grid-column: 1 / -1; grid-row: auto; max-height: 48vh; text-align: center; } .now-qualities { margin: 12px 0; gap: 5px; } }
++.linked-playlist { display: flex; gap: 8px; border-bottom: 1px solid var(--line); padding: 8px 0; }
++.linked-playlist > button:first-child { flex: 1; justify-content: flex-start; text-align: left; background: none; }
++#modal-content .toggle-row { padding: 6px 0; }
+diff --git a/internal/nas/web/suggestions.mjs b/internal/nas/web/suggestions.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/suggestions.mjs
+@@ -0,0 +1,19 @@
++/** 可取消的来源搜索建议；过期请求和清空后的响应不能重新弹出结果。 */
++export const createSuggestions = ({ request, publish, fail = () => {}, schedule = (fn) => setTimeout(fn, 180), cancel = (id) => clearTimeout(id) }) => {
++  let generation = 0, timer;
++  const dismiss = () => { generation++; cancel(timer); publish([]); };
++  return {
++    dismiss,
++    change(source, query) {
++      dismiss();
++      if (!query.trim()) return;
++      const epoch = generation;
++      timer = schedule(async () => {
++        try {
++          const result = await request(source, query.trim());
++          if (epoch === generation) publish([...new Set((result || []).filter((item) => typeof item === 'string' && item.trim()))].slice(0, 8));
++        } catch (error) { if (epoch === generation) fail(error); }
++      });
++    },
++  };
++};
+diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
+--- a/internal/nas/web/views.mjs
++++ b/internal/nas/web/views.mjs
+@@ -22,13 +22,7 @@
+     ctx.boot.sources.find((item) => item.info.id === (id || activeSource));
+   const can = (name, id) => info(id)?.can.includes(name);
+   const call = (method, args = {}) => sourceApi(activeSource, method, args);
+-  const heading = (title, subtitle = "") => {
+-    target.append(
+-      el("div", "eyebrow", info()?.info.name || "山海资料库"),
+-      el("h1", "", title),
+-    );
+-    if (subtitle) target.append(el("p", "subtitle", subtitle));
+-  };
++  const heading = (title) => target.append(el("h1", "page-title", title));
+   const section = (title, action) => {
+     const wrap = el("section", "section"),
+       head = el("div", "section-heading");
+@@ -52,7 +46,6 @@
+   const addFusion = async (track) => {
+     ctx.state = await requestApi("state");
+     const content = el("div");
+-    content.append(el("h2", "", "加入融合歌单"));
+     for (const list of ctx.state.fusion.playlists) {
+       content.append(
+         button(list.title, async () => {
+@@ -89,7 +82,6 @@
+   };
+   const moreTrack = async (track) => {
+     const content = el("div");
+-    content.append(el("h2", "", track.name));
+     content.append(
+       button("加入融合歌单", () => addFusion(track)),
+       button("查看评论", () => {
+@@ -128,7 +120,6 @@
+         button("加入源内歌单", async () => {
+           const lists = await sourceApi(track.source, "playlists");
+           const picker = el("div");
+-          picker.append(el("h2", "", "选择你可写的歌单"));
+           for (const list of lists.filter(
+             (item) => item.mine || item.addable,
+           )) {
+@@ -215,6 +206,13 @@
+         button("⋯", () => moreTrack(track)),
+       );
+       actions.lastChild.setAttribute("aria-label", `更多 ${track.name}`);
++      if (options.move) {
++        const up = button("↑", () => options.move(index, index - 1));
++        const down = button("↓", () => options.move(index, index + 1));
++        up.disabled = index === 0; down.disabled = index === tracks.length - 1;
++        up.setAttribute("aria-label", `上移 ${track.name}`); down.setAttribute("aria-label", `下移 ${track.name}`);
++        actions.append(up, down);
++      }
+       if (options.remove)
+         actions.append(button("移除", () => options.remove(track, index)));
+       row.append(
+@@ -251,11 +249,7 @@
+       );
+       const cover = el("div", "cover", method === "artist" ? "◉" : "♫");
+       if (item.imageUrl) cover.replaceChildren(image(item.imageUrl));
+-      node.append(
+-        cover,
+-        el("strong", "", item.name || item.title || item.id),
+-        el("small", "", item.description?.slice(0, 65) || item.publisher || ""),
+-      );
++      node.append(cover, el("strong", "", item.name || item.title || item.id));
+       grid.append(node);
+     }
+     parent.append(grid);
+@@ -274,7 +268,7 @@
+     if (!data.more) return;
+     const next = data.nextOffset || (route.offset || 0) + count;
+     if (next <= (route.offset || 0)) {
+-      empty("数据源没有推进分页游标，已停止加载。");
++      empty("没有更多内容");
+       return;
+     }
+     target.append(button("下一页", () => navigate({ ...route, offset: next })));
+@@ -301,7 +295,6 @@
+               )
+             : null,
+       );
+-      if (part.subtitle) wrap.append(el("p", "subtitle", part.subtitle));
+       if (part.tracks) trackList(part.tracks, wrap);
+       cards(part.albums, "album", wrap);
+       cards(part.artists, "artist", wrap);
+@@ -310,35 +303,43 @@
+       cards(part.stations, "stationNext", wrap);
+       cards(part.links, "browse", wrap);
+       if (part.empty && !part.tracks?.length && !part.playlists?.length)
+-        wrap.append(el("p", "subtitle", part.empty));
+-    }
++        wrap.append(el("p", "empty-inline", "暂无内容"));
++    }
++  };
++  const linkLists = async () => {
++    const openedAt = ctx.epoch;
++    const content = el("div"), choices = [];
++    for (const item of ctx.boot.sources.filter(source => source.enabled && source.can.includes("playlists"))) {
++      const group = el("section", "section"); group.append(el("h3", "", item.info.name)); content.append(group);
++      try {
++        const lists = await sourceApi(item.info.id, "playlists");
++        for (const list of lists || []) {
++          const ref = { source: item.info.id, id: list.id, ...(item.info.id === "local" ? { device: ctx.boot.localDevice } : {}) };
++          const field = el("label", "toggle-row"), checkbox = el("input"); checkbox.type = "checkbox";
++          checkbox.setAttribute("aria-label", `${item.info.name} · ${list.name}`);
++          field.append(checkbox, el("span", "", list.name)); group.append(field); choices.push({ checkbox, ref });
++        }
++      } catch (error) { group.append(el("p", "inline-error", error.message)); }
++    }
++    const selected = () => choices.filter(item => item.checkbox.checked).map(item => item.ref);
++    const actions = el("div", "actions");
++    actions.append(button("关联歌单", async () => {
++      const lists = selected(); if (!lists.length) return;
++      ctx.state = await stateApi({ operation: "fusion", fusion: { operation: "link", lists } });
++      document.querySelector("#modal").close(); refresh();
++    }, "primary"), button("合为新歌单", async () => {
++      const lists = selected(); if (!lists.length) return;
++      const title = await ask("歌单名称"); if (!title) return;
++      ctx.state = await stateApi({ operation: "fusion", fusion: { operation: "merge", lists, title } });
++      document.querySelector("#modal").close(); refresh();
++    }));
++    content.append(actions); if (openedAt === ctx.epoch) showModal(content);
+   };
+   const library = async () => {
+     ctx.state = await requestApi("state");
+-    heading(
+-      "你的资料库",
+-      "融合歌单、资料库收藏和历史独立保存在 NAS；源内喜欢仍写入真实信息源。",
+-    );
++    heading("资料库");
+     const actions = el("div", "actions");
+-    actions.append(
+-      button(
+-        "新建融合歌单",
+-        async () => {
+-          const title = await ask("歌单名称");
+-          if (title) {
+-            ctx.state = await stateApi({
+-              operation: "fusion",
+-              fusion: { operation: "create", title, tracks: [] },
+-            });
+-            refresh();
+-          }
+-        },
+-        "primary",
+-      ),
+-      button("导入音频文件", () =>
+-        document.querySelector("#media-file").click(),
+-      ),
+-    );
++    actions.append(button("导入音频", () => document.querySelector("#media-file").click()), button("关联歌单", linkLists));
+     const input = el("input", "hidden");
+     input.id = "media-file";
+     input.type = "file";
+@@ -353,11 +354,14 @@
+     });
+     actions.append(input);
+     target.append(actions);
+-    const grid = section("融合歌单");
+-    if (!ctx.state.fusion.playlists.length)
+-      grid.append(
+-        el("p", "subtitle", "还没有融合歌单；不同信息源的曲目可以放在一起。"),
+-      );
++    const create = button("＋", async () => {
++      const title = await ask("歌单名称");
++      if (!title) return;
++      ctx.state = await stateApi({ operation: "fusion", fusion: { operation: "create", title, tracks: [] } });
++      refresh();
++    }, "icon-only");
++    create.setAttribute("aria-label", "新建融合歌单");
++    const grid = section("融合歌单", create);
+     cards(
+       ctx.state.fusion.playlists.map((item) => ({
+         id: item.id,
+@@ -367,6 +371,16 @@
+       "fusion",
+       grid,
+     );
++    if (ctx.state.fusion.links.length) {
++      const linked = section("平台歌单");
++      for (const item of ctx.state.fusion.links) {
++        const row = el("div", "linked-playlist");
++        row.append(button(item.title, () => navigate({ method: "playlist", source: item.source, id: item.id })), button("取消关联", async () => {
++          ctx.state = await stateApi({ operation: "fusion", fusion: { operation: "unlink", lists: [{ source: item.source, id: item.id, ...(item.device ? { device: item.device } : {}) }] } }); refresh();
++        }, "quiet"));
++        linked.append(row);
++      }
++    }
+     trackList(ctx.state.favorites, section("资料库收藏"));
+     trackList(ctx.state.history, section("最近播放"));
+   };
+@@ -463,11 +477,27 @@
+     const track = ctx.player.current();
+     if (!track) {
+       heading("正在播放");
+-      empty("选择一首内容后，歌词和评论会在这里显示。");
++      empty("暂无内容");
+       return;
+     }
+     activeSource = track.source;
+-    heading(track.name, artists(track));
++    target.classList.add("now-page");
++    const stage = el("section", "now-stage"), art = el("div", "now-artwork", "♫"), identity = el("div", "now-identity");
++    if (track.album?.imageUrl) art.replaceChildren(image(track.album.imageUrl));
++    identity.append(el("h1", "", track.name), el("span", "now-artist", artists(track)));
++    stage.append(art, identity); target.append(stage);
++    const qualities = el("div", "actions now-qualities");
++    for (const [key, label, options] of [["quality", "音质", [["standard", "标准"], ["high", "高"], ["lossless", "无损"]]], ...(can("video", track.source) ? [["videoQuality", "画质", [["auto", "自动"], ["standard", "标准"], ["high", "高"]]]] : [])]) {
++      const field = el("label", "", label), select = el("select"); select.setAttribute("aria-label", label);
++      for (const [value, title] of options) { const option = el("option", "", title); option.value = value; select.append(option); }
++      select.value = ctx.state.settings[key] || (key === "quality" ? "high" : "auto");
++      select.addEventListener("change", async () => {
++        const previous = ctx.state.settings[key]; ctx.state = await stateApi({ operation: "settings", settings: { [key]: select.value } });
++        events.dispatchEvent(new CustomEvent("quality-change", { detail: { key, value: select.value, previous } }));
++      });
++      field.append(select); qualities.append(field);
++    }
++    identity.append(qualities);
+     const actions = el("div", "actions");
+     actions.append(
+       button("评论", () =>
+@@ -483,9 +513,9 @@
+     );
+     if (can("video", track.source))
+       actions.append(button("打开视频", () => ctx.player.toggleVideo()));
+-    target.append(actions);
++    identity.append(actions);
+     if (!can("lyrics", track.source)) {
+-      empty("此信息源没有歌词能力");
++      empty("暂无歌词");
+       return;
+     }
+     const data = await call("lyrics", { id: track.id });
+@@ -501,7 +531,7 @@
+       lyrics.append(row);
+       return row;
+     });
+-    target.append(lyrics);
++    stage.append(lyrics);
+     const listener = (event) => {
+       if (ctx.epoch !== epoch) {
+         events.removeEventListener("time", listener);
+@@ -624,7 +654,7 @@
+     if (!method) throw new Error("未知页面");
+     if (!can(method)) {
+       heading(info()?.info.name || "信息源");
+-      empty("此信息源未提供当前能力，请切换其他页面或信息源。");
++      empty("不可用");
+       target.append(
+         button("打开插件中心", () => navigate({ view: "plugins" })),
+       );
+@@ -645,18 +675,18 @@
+       );
+       if (method === "home" && info()?.discovery?.sections?.length) {
+         target.append(button("首页栏目",()=>editDiscovery(info())));
+-        if (!data.sections?.length) empty(Object.values(info().discovery.selection.enabled).some(Boolean) ? "首页暂无内容。" : "首页栏目已全部关闭，可在“首页栏目”中重新开启。");
++        if (!data.sections?.length) empty("暂无内容");
+       }
+       browse(data);
+       if (activeSource === "local" && ctx.boot.localCount === 0) {
+         empty(
+           ctx.boot.scanning
+-            ? "正在扫描资料库，点击刷新读取结果。"
+-            : "资料库还没有音频。先导入本地文件，或者安装外部信息源插件。",
++            ? "正在扫描…"
++            : "暂无音频",
+         );
+         target.append(
+           button(
+-            "导入文件 / 融合资料库",
++            "导入音频",
+             () => navigate({ view: "library" }),
+             "primary",
+           ),
+@@ -696,6 +726,9 @@
+           "primary",
+         ),
+       );
++    if (method === "playlist" && can("savePlaylist") && !data.mine) target.append(button(data.saved ? "取消收藏" : "收藏歌单", async () => {
++      await call("savePlaylist", { id: route.id, on: !data.saved }); refresh();
++    }));
+     if (method === "playlist" && data.mine) {
+       const actions = el("div", "actions");
+       if (can("renamePlaylist"))
+@@ -760,7 +793,7 @@
+     }
+     if (data.tracks?.length)
+       target.append(
+-        button("播放当前页全部", () => ctx.player.play(data.tracks), "primary"),
++        button("播放当前页全部", () => ctx.player.play(data.tracks.map(track => ({ ...track, source: track.source || activeSource }))), "primary"),
+       );
+     if (method === "playlist")
+       trackList(
+@@ -768,6 +801,9 @@
+         target,
+         data.mine || data.removable
+           ? {
++              ...(data.mine && can("movePlaylistTrack") ? { move: async (from, to) => {
++                await call("movePlaylistTrack", { id: route.id, from: (route.offset || 0) + from, to: (route.offset || 0) + to }); refresh();
++              } } : {}),
+               remove: async (track, index) => {
+                 await call("removeFromPlaylist", {
+                   id: route.id,
+diff --git a/nas/app.json b/nas/app.json
+--- a/nas/app.json
++++ b/nas/app.json
+@@ -2,7 +2,7 @@
+   "schemaVersion": 1,
+   "id": "shanhai",
+   "name": "山海",
+-  "version": "0.1.7",
++  "version": "0.1.8",
+   "basePath": "/apps/shanhai/",
+   "runtime": {
+     "platform": "darwin",
+diff --git a/scripts/build-nas.sh b/scripts/build-nas.sh
+--- a/scripts/build-nas.sh
++++ b/scripts/build-nas.sh
+@@ -59,6 +59,34 @@
+         relative=path.relative_to(origin).as_posix();target=stage/'runtime'/folder/relative
+         target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(path,target)
+         runtime_files[folder+'/'+relative]=hashlib.sha256(target.read_bytes()).hexdigest()
++runtime_package=os.environ.get('SHANHAI_NAS_RUNTIME_PACKAGE')
++if runtime_package:
++    if runtime_files:raise SystemExit('Choose runtime roots or a verified existing runtime package, not both')
++    package=pathlib.Path(runtime_package).resolve()
++    with tarfile.open(package,'r:gz') as archive:
++        entries=archive.getmembers();names=[item.name for item in entries]
++        if len(names)!=len(set(names)) or len(names)>10000:raise SystemExit('Invalid runtime archive member list')
++        for item in entries:
++            name=pathlib.PurePosixPath(item.name)
++            if not item.isfile() or name.is_absolute() or '..' in name.parts or str(name)!=item.name:raise SystemExit('Unsafe runtime archive entry')
++        previous=json.load(archive.extractfile('app.json'))
++        if previous['runtime']['platform']!=sys.argv[2] or previous['runtime']['arch']!=sys.argv[3]:raise SystemExit('Runtime package platform/architecture mismatch')
++        if set(names)!={'app.json',*previous['files']}:raise SystemExit('Undeclared runtime package payload')
++        runtime=json.load(archive.extractfile('runtime/RUNTIME.json'))
++        if runtime['platform']!=sys.argv[2] or runtime['arch']!=sys.argv[3]:raise SystemExit('Runtime manifest target mismatch')
++        for item in entries:
++            if not item.name.startswith('runtime/'):continue
++            blob=archive.extractfile(item).read()
++            digest=hashlib.sha256(blob).hexdigest()
++            if previous['files'].get(item.name)!=digest:raise SystemExit('Runtime package payload digest mismatch')
++            if item.name!='runtime/RUNTIME.json':
++                relative=item.name.removeprefix('runtime/')
++                if runtime['files'].get(relative)!=digest:raise SystemExit('Runtime manifest digest mismatch')
++                runtime_files[relative]=digest
++            target=stage/item.name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(blob)
++        if set(runtime['files'])!=set(runtime_files):raise SystemExit('Runtime payload set mismatch')
++        runtime_entries={key:runtime[key] for key in ['bt','vlc','browser'] if runtime.get(key)}
++    source['runtimeReuse']={'package':package.name,'sha256':hashlib.sha256(package.read_bytes()).hexdigest(),'payloadVerified':True}
+ if runtime_files:
+     runtime={'schemaVersion':1,'platform':sys.argv[2],'arch':sys.argv[3],**runtime_entries,'files':runtime_files}
+     (stage/'runtime/RUNTIME.json').write_text(json.dumps(runtime,indent=2)+'\n')
+diff --git a/scripts/test-nas-browser.mjs b/scripts/test-nas-browser.mjs
+--- a/scripts/test-nas-browser.mjs
++++ b/scripts/test-nas-browser.mjs
+@@ -73,7 +73,7 @@
+   const iframe = page.frameLocator("iframe");
+   await iframe
+     .locator("#connection")
+-    .filter({ hasText: "NAS" })
++    .filter({ hasText: /^0\./ })
+     .waitFor({ timeout: 20000 });
+   let frame = page.frames().find((item) => item !== page.mainFrame());
+   const isolation = await frame.evaluate(() => {
+@@ -229,7 +229,7 @@
+   await page
+     .frameLocator("iframe")
+     .locator("#connection")
+-    .filter({ hasText: "NAS" })
++    .filter({ hasText: /^0\./ })
+     .waitFor();
+   await frame.waitForFunction(
+     () => document.querySelector("#audio").readyState >= 1,
+diff --git a/scripts/test-nas-plugins.mjs b/scripts/test-nas-plugins.mjs
+--- a/scripts/test-nas-plugins.mjs
++++ b/scripts/test-nas-plugins.mjs
+@@ -10,7 +10,7 @@
+ const sourceRoot = process.env.NAS_SOURCE_ROOT || root;
+ const source = await fs.readFile(path.join(sourceRoot, 'internal/nas/web/plugins.mjs'), 'utf8');
+ class Element {
+-  constructor(tag, cls='', text='') { this.classList={add(){},remove(){}}; this.tagName=tag; this.className=cls; this.textContent=text; this.children=[]; this.handlers={}; this.disabled=false; this.value=''; }
++  constructor(tag, cls='', text='') { this.classList={add(){},remove(){}}; this.tagName=tag; this.className=cls; this.textContent=text; this.children=[]; this.dataset={}; this.handlers={}; this.disabled=false; this.value=''; }
+   append(...nodes) { this.children.push(...nodes); }
+   replaceChildren(...nodes) { this.children=nodes; }
+   setAttribute(name,value) { this[name]=value; }
+@@ -55,13 +55,13 @@
+ await find(target,'加载更多').fire();await drain();assert.equal(calls.at(-1).route,'plugins/community?query=&page=2');assert.match(text(target),/owner\/two/);assert.equal(walk(target).filter(n=>n.tagName==='article').length,2);
+ const form=walk(target).find(n=>n.tagName==='form'),input=walk(target).find(n=>n.type==='search');input.value='new & query';await form.fire('submit');await drain();assert.equal(calls.at(-1).route,'plugins/community?query=new%20%26%20query&page=1');assert.equal(walk(target).filter(n=>n.tagName==='article').length,1);
+ console.log('PASS community first page, append page two, search resets page and escapes query');
+-let attempts=0;respond=async()=>{if(!attempts++)throw Error('offline fixture');return {Listings:[],More:false};};target=el('div');await communityView(ctx,target);await drain();assert.match(text(target),/offline fixture/);await find(target,'重试').fire();await drain();assert.match(text(target),/没有可显示项目/);assert.equal(walk(target).find(n=>n.type==='search').disabled,false);
++let attempts=0;respond=async()=>{if(!attempts++)throw Error('offline fixture');return {Listings:[],More:false};};target=el('div');await communityView(ctx,target);await drain();assert.match(text(target),/offline fixture/);await find(target,'重试').fire();await drain();assert.match(text(target),/暂无插件/);assert.equal(walk(target).find(n=>n.type==='search').disabled,false);
+ console.log('PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled');
+ let finish;respond=()=>new Promise(r=>finish=r);target=el('div');await communityView(ctx,target);ctx.route={view:'plugins'};finish({Listings:[{Repo:'stale/response'}],More:false});await drain();assert.doesNotMatch(text(target),/stale\/response/);
+ console.log('PASS stale community response ignored after route change');
+ ctx.boot.sources=[{info:{id:'fixture',name:'Fixture'},can:['search'],enabled:false,processGranted:true,permissions:{process:['helper']},permissionsSHA256:'server-exact-digest',requestHeaderScopes:[{hosts:['media.test'],kinds:['audio'],headerNames:['Cookie']}]}];respond=async()=>({});target=el('div');await pluginView(ctx,target);assert.match(text(target),/media.test/);assert.match(text(target),/Cookie/);await find(target,'停止允许运行本机程序').fire();assert.equal(calls.at(-1).input.permissionsSHA256,'server-exact-digest');assert.equal(calls.at(-1).input.enabled,false);assert.equal(refreshes,1);
+ console.log('PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed');
+-ctx.boot.sources=[];target=el('div');await pluginView(ctx,target);assert.match(text(target),/还没有安装信息源/);find(target,'发现社区插件');find(target,'从 GitHub 安装');find(target,'安装 ZIP');
++ctx.boot.sources=[];target=el('div');await pluginView(ctx,target);assert.match(text(target),/尚未安装插件/);find(target,'发现社区插件');find(target,'从 GitHub 安装');find(target,'安装 ZIP');
+ console.log('PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source');
+ 
+ // Closing before the start POST returns must cancel the exact returned attempt.
+diff --git a/scripts/test-nas-shell.mjs b/scripts/test-nas-shell.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/test-nas-shell.mjs
+@@ -0,0 +1,25 @@
++/** 回归桌面式页面历史和可取消搜索建议；真实媒体解码另由浏览器验收。 */
++import assert from 'node:assert/strict';
++import { createHistory } from '../internal/nas/web/history.mjs';
++import { createSuggestions } from '../internal/nas/web/suggestions.mjs';
++import { sourceNavigation, sourceDefaultRoute } from '../internal/nas/web/navigation.mjs';
++const a={view:'discover',source:'local'}, b={method:'search',source:'fixture',query:'first'}, c={view:'settings',source:'fixture'};
++const history=createHistory(a);
++assert.equal(history.canBack,false);history.open(b);history.open({...b});assert.deepEqual(history.back(),a);assert.equal(history.canBack,false);
++assert.equal(history.canForward,true);assert.deepEqual(history.forward(),b);assert.equal(history.canForward,false);
++history.open(c);history.back();history.open({view:'plugins',source:'fixture'});assert.equal(history.canForward,false);
++assert.deepEqual(history.back(),b);assert.deepEqual(history.back(),a);
++console.log('PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward');
++const jobs=new Map(),received=[],pending=[];let id=0;
++const suggestions=createSuggestions({request:(source,query)=>new Promise((resolve,reject)=>pending.push({source,query,resolve,reject})),publish:items=>received.push(items),schedule:fn=>{jobs.set(++id,fn);return id;},cancel:key=>jobs.delete(key)});
++const fire=()=>{const fn=jobs.values().next().value;jobs.clear();return fn();};
++suggestions.change('first','old');const old=fire();suggestions.change('second',' new ');const next=fire();
++pending[1].resolve(['new','new','another',null,'']);await next;assert.deepEqual(received.at(-1),['new','another']);
++pending[0].resolve(['stale']);await old;assert.deepEqual(received.at(-1),['new','another']);assert.equal(pending[1].source,'second');assert.equal(pending[1].query,'new');
++suggestions.change('second','pending');const finishing=fire();suggestions.dismiss();pending[2].resolve(['late']);await finishing;assert.deepEqual(received.at(-1),[]);
++suggestions.change('second','scheduled');suggestions.change('second','');assert.equal(jobs.size,0);
++console.log('PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions');
++assert.equal(sourceDefaultRoute({can:['browse'],info:{navigation:[{page:'songs',title:'歌曲'}]}}).page,'songs');
++const nav=sourceNavigation({can:['home','browse','playlists'],info:{navigation:[{builtin:'home',title:'精选'},{page:'p'},{page:'p'}]}});
++assert.equal(nav.filter(item=>item.key==='page:p').length,1);assert.equal(nav.filter(item=>item.route.view==='plugins'||item.route.view==='settings').length,0);
++console.log('PASS capability routes are deduplicated; source-independent tools do not pollute source navigation');
+diff --git a/scripts/verify-nas-ui.py b/scripts/verify-nas-ui.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/verify-nas-ui.py
+@@ -0,0 +1,121 @@
++#!/usr/bin/env python3
++"""Extend the same native roles with a 0.1.7 -> desktop-style UI transaction."""
++import base64,difflib,hashlib,io,json,os,pathlib,shlex,subprocess,tarfile,tempfile
++ROOT=pathlib.Path(__file__).resolve().parents[1];OUT=ROOT/'work/nas-integration';REV=OUT/'revisions/ui-0.1.8'
++sha=lambda b:hashlib.sha256(b).hexdigest()
++def readtar(path):
++ with tarfile.open(path) as t:return {m.name:t.extractfile(m).read() for m in t if m.isfile()}
++def command(args,label,env=None,cwd=ROOT):
++ r=subprocess.run(list(map(str,args)),cwd=cwd,env={**os.environ,**(env or {})},text=True,capture_output=True)
++ record={'command':list(map(str,args)),'cwd':str(cwd),'stdout':r.stdout,'stderr':r.stderr,'exitStatus':r.returncode}
++ with (OUT/'VERIFICATION.txt').open('a') as f:f.write('\n'+label+'\n'+json.dumps(record,ensure_ascii=False,indent=2)+'\n')
++ print(label,r.returncode,r.stdout[-700:],r.stderr[-200:]);assert r.returncode==0,label;return record
++prior_roles=readtar(REV/'roles-before.tar.gz')
++with tarfile.open(fileobj=io.BytesIO(prior_roles['MODIFIED_FILE.tar.gz'])) as t:prior={m.name:t.extractfile(m).read() for m in t if m.isfile()}
++# Freeze 0.1.7's accepted source rather than treating partially edited UI as pristine.
++names=set(prior)
++for folder in ['internal/nas/web']:
++ names.update(p.relative_to(ROOT).as_posix() for p in (ROOT/folder).rglob('*') if p.is_file())
++names.update(['internal/nas/fusion_library.go','internal/nas/fusion_library_test.go','internal/nas/nodes_test.go','scripts/test-nas-shell.mjs','scripts/test-nas-browser.mjs','scripts/test-nas-remote.mjs','scripts/test-nas-discovery.mjs','scripts/verify-nas-ui.py'])
++# Files omitted by the earlier role archive may still belong to its Git base.
++for n in names:
++ if n not in prior:
++  r=subprocess.run(['git','show','262daac8939acca8b550494e28e83eea5fdb65af:'+n],cwd=ROOT,capture_output=True)
++  if r.returncode==0:prior[n]=r.stdout
++current={n:prior[n] if n.startswith('external-plugin-candidates/') else (ROOT/n).read_bytes() for n in sorted(names)}
++delta={n:prior.get(n) for n in current if prior.get(n)!=current[n]}
++# Extend the original baseline patch, preserving the independent plugin source payloads.
++patch=OUT/'DIFF_FILE.patch'
++with patch.open('w') as f:
++ for n,data in current.items():
++  old=None
++  if not n.startswith('external-plugin-candidates/'):
++   r=subprocess.run(['git','show','262daac8939acca8b550494e28e83eea5fdb65af:'+n],cwd=ROOT,capture_output=True)
++   if r.returncode==0:old=r.stdout
++  if old==data:continue
++  f.write(f'diff --git a/{n} b/{n}\n')
++  if old is None:f.write('new file mode 100644\n')
++  for line in difflib.unified_diff((old or b'').decode().splitlines(keepends=True),data.decode().splitlines(keepends=True),fromfile='a/'+n if old is not None else '/dev/null',tofile='b/'+n):
++   f.write(line)
++   if not line.endswith('\n'):f.write('\n\\ No newline at end of file\n')
++# A separate focused diff reconstructs only this revision on the accepted snapshot.
++ui_patch=REV/'ui.patch'
++with ui_patch.open('w') as f:
++ for n,old in delta.items():
++  f.write(f'diff --git a/{n} b/{n}\n')
++  if old is None:f.write('new file mode 100644\n')
++  f.writelines(difflib.unified_diff((old or b'').decode().splitlines(keepends=True),current[n].decode().splitlines(keepends=True),fromfile='a/'+n if old is not None else '/dev/null',tofile='b/'+n))
++payload=io.BytesIO()
++with tarfile.open(fileobj=payload,mode='w:gz') as t:
++ for n,old in delta.items():
++  if old is not None:
++   i=tarfile.TarInfo(n);i.size=len(old);i.mode=0o644;t.addfile(i,io.BytesIO(old))
++checks=''.join(sha(current[n])+' '+n+'\n' for n in delta)
++remove='\n'.join(' rm -f -- "$root/'+n+'"' for n,old in delta.items() if old is None)
++restores=''.join(sha(old)+' '+n+'\n' for n,old in delta.items() if old is not None)
++mode='''if [ "$#" -eq 2 ] && [ "$1" = --ui-previous ]; then
++ root=$(CDPATH='' cd -- "$2" && pwd -P)
++ [ "$root" != / ] || exit 2
++ hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
++ cat <<'UI_CURRENT' | while read -r expected relative; do
++CHECKSUI_CURRENT
++ part=$relative
++ while [ "$part" != . ]; do [ ! -L "$root/$part" ] || exit 3; part=$(dirname "$part"); done
++ [ -f "$root/$relative" ] && [ "$(hash "$root/$relative")" = "$expected" ] || { echo "Changed copy refused: $relative" >&2; exit 4; }
++ done
++ tmp=$(mktemp -d "${TMPDIR:-/tmp}/shanhai-ui-rollback.XXXXXX")
++ trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
++ if [ "$(uname -s)" = Darwin ]; then flag=-D; else flag=-d; fi
++ base64 "$flag" > "$tmp/baseline.tar.gz" <<'UI_PAYLOAD'
++ENCODED
++UI_PAYLOAD
++ tar -xzf "$tmp/baseline.tar.gz" -C "$root"
++REMOVE
++ cat <<'UI_RESTORED' | while read -r expected relative; do
++RESTORESUI_RESTORED
++ [ "$(hash "$root/$relative")" = "$expected" ] || exit 5
++ done
++ printf 'ROLLBACK: frozen 0.1.7 source restored; no account DATA touched\\n'
++ exit 0
++fi
++'''.replace('CHECKS',checks).replace('ENCODED',base64.encodebytes(payload.getvalue()).decode().strip()).replace('REMOVE',remove).replace('RESTORES',restores)
++rollback=OUT/'ROLLBACK.sh';rollback.write_text(prior_roles['ROLLBACK.sh'].decode().replace('set -eu\n','set -eu\n'+mode,1));rollback.chmod(0o755)
++with tarfile.open(OUT/'MODIFIED_FILE.tar.gz','w:gz') as t:
++ for n,data in current.items():
++  i=tarfile.TarInfo(n);i.size=len(data);i.mode=0o755 if n.startswith('scripts/') else 0o644;t.addfile(i,io.BytesIO(data))
++with tempfile.TemporaryDirectory(prefix='.ui-role-',dir=OUT) as directory:
++ copy=pathlib.Path(directory);overlay=copy/'overlay.json'
++ for n,old in prior.items():
++  p=copy/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(old)
++ def make_overlay():
++  replace={}
++  for n in delta:
++   if n.endswith('.go') or n.startswith('internal/nas/web/'):
++    replace[str(ROOT/n)]=str(copy/n) if (copy/n).is_file() else ''
++  # The same new black-box probe runs at every state.
++  replace[str(ROOT/'internal/nas/fusion_library_test.go')]=str(ROOT/'internal/nas/fusion_library_test.go')
++  overlay.write_text(json.dumps({'Replace':replace}))
++ make_overlay();args=['go','test','-overlay',overlay,'./internal/nas','-run','^TestFusionLibraryTransactionProbe$','-count=1','-v']
++ baseline=command(args,'BASELINE_UI',{'CGO_ENABLED':'0'});assert 'LINKED=0 MERGED_TRACKS=0' in baseline['stdout']
++ command(['patch','-p1','--batch','-i',ui_patch],'APPLY_UI_PATCH',cwd=copy)
++ assert all((copy/n).read_bytes()==data for n,data in current.items())
++ make_overlay();modified=command(args,'MODIFIED_UI',{'CGO_ENABLED':'0'});assert 'LINKED=1 MERGED_TRACKS=2' in modified['stdout']
++ command([rollback,'--ui-previous',copy],'ROLLBACK_UI_BYTES')
++ assert all((copy/n).read_bytes()==old if old is not None else not(copy/n).exists() for n,old in delta.items())
++ make_overlay();restored=command(args,'ROLLBACK_UI',{'CGO_ENABLED':'0'});assert 'LINKED=0 MERGED_TRACKS=0' in restored['stdout']
++ command(['patch','-p1','--batch','-i',ui_patch],'REAPPLY_UI_PATCH',cwd=copy)
++ make_overlay();reapplied=command(args,'REAPPLIED_UI',{'CGO_ENABLED':'0'});assert 'LINKED=1 MERGED_TRACKS=2' in reapplied['stdout']
++ assert all((copy/n).read_bytes()==data for n,data in current.items())
++report={'target':str(ROOT),'branch':'nas','BASELINE':baseline,'MODIFIED':modified,'ROLLBACK':restored,'REAPPLIED':reapplied,'restoredHashesEqualBaseline':True,'changedFiles':list(delta),'baselineSHA256':{n:sha(v) if v is not None else None for n,v in delta.items()},'modifiedSHA256':{n:sha(current[n]) for n in delta}}
++(OUT/'ui-0.1.8-transaction.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
++command(['sh','-n',rollback],'ROLLBACK_UI_SYNTAX')
++# Verify the cumulative patch reconstructs every source from its original base.
++with tempfile.TemporaryDirectory(prefix='.ui-patch-',dir=OUT) as directory:
++ copy=pathlib.Path(directory)
++ for n in current:
++  r=subprocess.run(['git','show','262daac8939acca8b550494e28e83eea5fdb65af:'+n],cwd=ROOT,capture_output=True)
++  if r.returncode==0:p=copy/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(r.stdout)
++ command(['patch','-p1','--batch','-i',patch],'FULL_UI_PATCH_RECONSTRUCTION',cwd=copy)
++ assert all((copy/n).read_bytes()==data for n,data in current.items())
++for name in ['MODIFIED_FILE.tar.gz','DIFF_FILE.patch','VERIFICATION.txt','ROLLBACK.sh']:
++ p=OUT/name;data=p.read_bytes();print(json.dumps({'role':name,'path':str(p),'bytes':len(data),'sha256':sha(data)}))

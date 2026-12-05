@@ -3,6 +3,7 @@ package nas
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -139,7 +140,7 @@ func TestAuthenticationCSRFAndSubpathMIME(t *testing.T) {
 	if w := request(t, s, "", "GET", "healthz", nil); w.Code != 200 {
 		t.Fatal(w.Code)
 	}
-	for route, typ := range map[string]string{"": "text/html", "style.css": "text/css", "main.mjs": "text/javascript", "api.mjs": "text/javascript"} {
+	for route, typ := range map[string]string{"": "text/html", "style.css": "text/css", "main.mjs": "text/javascript", "api.mjs": "text/javascript", "vendor/hls.min.mjs": "text/javascript", "vendor/dash.all.min.mjs": "text/javascript"} {
 		w := request(t, s, "alice", "GET", route, nil)
 		if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), typ) {
 			t.Fatalf("MIME %s: %d %s", route, w.Code, w.Header())
@@ -434,7 +435,7 @@ func TestCommunitySearchAndPaginationForwardToDesktopCatalog(t *testing.T) {
 	defer func() { fetchCommunityPage = prior }()
 	var gotQuery string
 	var gotPage int
-	fetchCommunityPage = func(query string, page int) (*plugin.CommunityPage, error) {
+	fetchCommunityPage = func(_ context.Context, query string, page int) (*plugin.CommunityPage, error) {
 		gotQuery, gotPage = query, page
 		return &plugin.CommunityPage{Listings: []plugin.Listing{{Repo: "xTreeRoot/nas-page-fixture", Name: "nas-page-fixture"}}, More: page == 2}, nil
 	}

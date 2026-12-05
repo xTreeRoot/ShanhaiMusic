@@ -22,13 +22,7 @@ export const createViews = (ctx, target, epoch) => {
     ctx.boot.sources.find((item) => item.info.id === (id || activeSource));
   const can = (name, id) => info(id)?.can.includes(name);
   const call = (method, args = {}) => sourceApi(activeSource, method, args);
-  const heading = (title, subtitle = "") => {
-    target.append(
-      el("div", "eyebrow", info()?.info.name || "山海资料库"),
-      el("h1", "", title),
-    );
-    if (subtitle) target.append(el("p", "subtitle", subtitle));
-  };
+  const heading = (title) => target.append(el("h1", "page-title", title));
   const section = (title, action) => {
     const wrap = el("section", "section"),
       head = el("div", "section-heading");
@@ -43,7 +37,7 @@ export const createViews = (ctx, target, epoch) => {
   const portable = (track) => ({
     source: track.source,
     id: track.id,
-    ...(track.source === "local" ? { device: "nas" } : {}),
+    ...(track.source === "local" ? { device: track.device || ctx.boot.localDevice } : {}),
     title: track.name,
     artist: artists(track),
     kind: track.resourceType === "video" ? "video" : "audio",
@@ -52,7 +46,6 @@ export const createViews = (ctx, target, epoch) => {
   const addFusion = async (track) => {
     ctx.state = await requestApi("state");
     const content = el("div");
-    content.append(el("h2", "", "加入融合歌单"));
     for (const list of ctx.state.fusion.playlists) {
       content.append(
         button(list.title, async () => {
@@ -89,7 +82,6 @@ export const createViews = (ctx, target, epoch) => {
   };
   const moreTrack = async (track) => {
     const content = el("div");
-    content.append(el("h2", "", track.name));
     content.append(
       button("加入融合歌单", () => addFusion(track)),
       button("查看评论", () => {
@@ -128,7 +120,6 @@ export const createViews = (ctx, target, epoch) => {
         button("加入源内歌单", async () => {
           const lists = await sourceApi(track.source, "playlists");
           const picker = el("div");
-          picker.append(el("h2", "", "选择你可写的歌单"));
           for (const list of lists.filter(
             (item) => item.mine || item.addable,
           )) {
@@ -215,6 +206,13 @@ export const createViews = (ctx, target, epoch) => {
         button("⋯", () => moreTrack(track)),
       );
       actions.lastChild.setAttribute("aria-label", `更多 ${track.name}`);
+      if (options.move) {
+        const up = button("↑", () => options.move(index, index - 1));
+        const down = button("↓", () => options.move(index, index + 1));
+        up.disabled = index === 0; down.disabled = index === tracks.length - 1;
+        up.setAttribute("aria-label", `上移 ${track.name}`); down.setAttribute("aria-label", `下移 ${track.name}`);
+        actions.append(up, down);
+      }
       if (options.remove)
         actions.append(button("移除", () => options.remove(track, index)));
       row.append(
@@ -251,11 +249,7 @@ export const createViews = (ctx, target, epoch) => {
       );
       const cover = el("div", "cover", method === "artist" ? "◉" : "♫");
       if (item.imageUrl) cover.replaceChildren(image(item.imageUrl));
-      node.append(
-        cover,
-        el("strong", "", item.name || item.title || item.id),
-        el("small", "", item.description?.slice(0, 65) || item.publisher || ""),
-      );
+      node.append(cover, el("strong", "", item.name || item.title || item.id));
       grid.append(node);
     }
     parent.append(grid);
@@ -274,7 +268,7 @@ export const createViews = (ctx, target, epoch) => {
     if (!data.more) return;
     const next = data.nextOffset || (route.offset || 0) + count;
     if (next <= (route.offset || 0)) {
-      empty("数据源没有推进分页游标，已停止加载。");
+      empty("没有更多内容");
       return;
     }
     target.append(button("下一页", () => navigate({ ...route, offset: next })));
@@ -301,7 +295,6 @@ export const createViews = (ctx, target, epoch) => {
               )
             : null,
       );
-      if (part.subtitle) wrap.append(el("p", "subtitle", part.subtitle));
       if (part.tracks) trackList(part.tracks, wrap);
       cards(part.albums, "album", wrap);
       cards(part.artists, "artist", wrap);
@@ -310,35 +303,43 @@ export const createViews = (ctx, target, epoch) => {
       cards(part.stations, "stationNext", wrap);
       cards(part.links, "browse", wrap);
       if (part.empty && !part.tracks?.length && !part.playlists?.length)
-        wrap.append(el("p", "subtitle", part.empty));
+        wrap.append(el("p", "empty-inline", "暂无内容"));
     }
+  };
+  const linkLists = async () => {
+    const openedAt = ctx.epoch;
+    const content = el("div"), choices = [];
+    for (const item of ctx.boot.sources.filter(source => source.enabled && source.can.includes("playlists"))) {
+      const group = el("section", "section"); group.append(el("h3", "", item.info.name)); content.append(group);
+      try {
+        const lists = await sourceApi(item.info.id, "playlists");
+        for (const list of lists || []) {
+          const ref = { source: item.info.id, id: list.id, ...(item.info.id === "local" ? { device: ctx.boot.localDevice } : {}) };
+          const field = el("label", "toggle-row"), checkbox = el("input"); checkbox.type = "checkbox";
+          checkbox.setAttribute("aria-label", `${item.info.name} · ${list.name}`);
+          field.append(checkbox, el("span", "", list.name)); group.append(field); choices.push({ checkbox, ref });
+        }
+      } catch (error) { group.append(el("p", "inline-error", error.message)); }
+    }
+    const selected = () => choices.filter(item => item.checkbox.checked).map(item => item.ref);
+    const actions = el("div", "actions");
+    actions.append(button("关联歌单", async () => {
+      const lists = selected(); if (!lists.length) return;
+      ctx.state = await stateApi({ operation: "fusion", fusion: { operation: "link", lists } });
+      document.querySelector("#modal").close(); refresh();
+    }, "primary"), button("合为新歌单", async () => {
+      const lists = selected(); if (!lists.length) return;
+      const title = await ask("歌单名称"); if (!title) return;
+      ctx.state = await stateApi({ operation: "fusion", fusion: { operation: "merge", lists, title } });
+      document.querySelector("#modal").close(); refresh();
+    }));
+    content.append(actions); if (openedAt === ctx.epoch) showModal(content);
   };
   const library = async () => {
     ctx.state = await requestApi("state");
-    heading(
-      "你的资料库",
-      "融合歌单、资料库收藏和历史独立保存在 NAS；源内喜欢仍写入真实信息源。",
-    );
+    heading("资料库");
     const actions = el("div", "actions");
-    actions.append(
-      button(
-        "新建融合歌单",
-        async () => {
-          const title = await ask("歌单名称");
-          if (title) {
-            ctx.state = await stateApi({
-              operation: "fusion",
-              fusion: { operation: "create", title, tracks: [] },
-            });
-            refresh();
-          }
-        },
-        "primary",
-      ),
-      button("导入音频文件", () =>
-        document.querySelector("#media-file").click(),
-      ),
-    );
+    actions.append(button("导入音频", () => document.querySelector("#media-file").click()), button("关联歌单", linkLists));
     const input = el("input", "hidden");
     input.id = "media-file";
     input.type = "file";
@@ -353,11 +354,14 @@ export const createViews = (ctx, target, epoch) => {
     });
     actions.append(input);
     target.append(actions);
-    const grid = section("融合歌单");
-    if (!ctx.state.fusion.playlists.length)
-      grid.append(
-        el("p", "subtitle", "还没有融合歌单；不同信息源的曲目可以放在一起。"),
-      );
+    const create = button("＋", async () => {
+      const title = await ask("歌单名称");
+      if (!title) return;
+      ctx.state = await stateApi({ operation: "fusion", fusion: { operation: "create", title, tracks: [] } });
+      refresh();
+    }, "icon-only");
+    create.setAttribute("aria-label", "新建融合歌单");
+    const grid = section("融合歌单", create);
     cards(
       ctx.state.fusion.playlists.map((item) => ({
         id: item.id,
@@ -367,6 +371,16 @@ export const createViews = (ctx, target, epoch) => {
       "fusion",
       grid,
     );
+    if (ctx.state.fusion.links.length) {
+      const linked = section("平台歌单");
+      for (const item of ctx.state.fusion.links) {
+        const row = el("div", "linked-playlist");
+        row.append(button(item.title, () => navigate({ method: "playlist", source: item.source, id: item.id })), button("取消关联", async () => {
+          ctx.state = await stateApi({ operation: "fusion", fusion: { operation: "unlink", lists: [{ source: item.source, id: item.id, ...(item.device ? { device: item.device } : {}) }] } }); refresh();
+        }, "quiet"));
+        linked.append(row);
+      }
+    }
     trackList(ctx.state.favorites, section("资料库收藏"));
     trackList(ctx.state.history, section("最近播放"));
   };
@@ -391,6 +405,7 @@ export const createViews = (ctx, target, epoch) => {
     );
     const tracks = list.tracks.map((item) => ({
       source: item.source,
+      device: item.device,
       id: item.id,
       name: item.title,
       artists: [{ name: item.artist }],
@@ -398,6 +413,9 @@ export const createViews = (ctx, target, epoch) => {
       duration: item.duration,
       resourceType: item.kind,
     }));
+    for(const item of list.tracks.filter(t=>t.source==='local' && t.device===ctx.boot.localDevice && !t.media)){
+      target.append(button(`加密共享本地文件 · ${item.title}`,async()=>{if(!await confirmAction('将这一个本地媒体加密上传到已绑定节点，供同节点设备播放？'))return;ctx.state=await stateApi({operation:'fusion',fusion:{operation:'share',tracks:[item]}});refresh();}));
+    }
     trackList(tracks, target, {
       remove: async (track) => {
         ctx.state = await stateApi({
@@ -459,11 +477,27 @@ export const createViews = (ctx, target, epoch) => {
     const track = ctx.player.current();
     if (!track) {
       heading("正在播放");
-      empty("选择一首内容后，歌词和评论会在这里显示。");
+      empty("暂无内容");
       return;
     }
     activeSource = track.source;
-    heading(track.name, artists(track));
+    target.classList.add("now-page");
+    const stage = el("section", "now-stage"), art = el("div", "now-artwork", "♫"), identity = el("div", "now-identity");
+    if (track.album?.imageUrl) art.replaceChildren(image(track.album.imageUrl));
+    identity.append(el("h1", "", track.name), el("span", "now-artist", artists(track)));
+    stage.append(art, identity); target.append(stage);
+    const qualities = el("div", "actions now-qualities");
+    for (const [key, label, options] of [["quality", "音质", [["standard", "标准"], ["high", "高"], ["lossless", "无损"]]], ...(can("video", track.source) ? [["videoQuality", "画质", [["auto", "自动"], ["standard", "标准"], ["high", "高"]]]] : [])]) {
+      const field = el("label", "", label), select = el("select"); select.setAttribute("aria-label", label);
+      for (const [value, title] of options) { const option = el("option", "", title); option.value = value; select.append(option); }
+      select.value = ctx.state.settings[key] || (key === "quality" ? "high" : "auto");
+      select.addEventListener("change", async () => {
+        const previous = ctx.state.settings[key]; ctx.state = await stateApi({ operation: "settings", settings: { [key]: select.value } });
+        events.dispatchEvent(new CustomEvent("quality-change", { detail: { key, value: select.value, previous } }));
+      });
+      field.append(select); qualities.append(field);
+    }
+    identity.append(qualities);
     const actions = el("div", "actions");
     actions.append(
       button("评论", () =>
@@ -479,9 +513,9 @@ export const createViews = (ctx, target, epoch) => {
     );
     if (can("video", track.source))
       actions.append(button("打开视频", () => ctx.player.toggleVideo()));
-    target.append(actions);
+    identity.append(actions);
     if (!can("lyrics", track.source)) {
-      empty("此信息源没有歌词能力");
+      empty("暂无歌词");
       return;
     }
     const data = await call("lyrics", { id: track.id });
@@ -497,7 +531,7 @@ export const createViews = (ctx, target, epoch) => {
       lyrics.append(row);
       return row;
     });
-    target.append(lyrics);
+    stage.append(lyrics);
     const listener = (event) => {
       if (ctx.epoch !== epoch) {
         events.removeEventListener("time", listener);
@@ -620,7 +654,7 @@ export const createViews = (ctx, target, epoch) => {
     if (!method) throw new Error("未知页面");
     if (!can(method)) {
       heading(info()?.info.name || "信息源");
-      empty("此信息源未提供当前能力，请切换其他页面或信息源。");
+      empty("不可用");
       target.append(
         button("打开插件中心", () => navigate({ view: "plugins" })),
       );
@@ -641,18 +675,18 @@ export const createViews = (ctx, target, epoch) => {
       );
       if (method === "home" && info()?.discovery?.sections?.length) {
         target.append(button("首页栏目",()=>editDiscovery(info())));
-        if (!data.sections?.length) empty(Object.values(info().discovery.selection.enabled).some(Boolean) ? "首页暂无内容。" : "首页栏目已全部关闭，可在“首页栏目”中重新开启。");
+        if (!data.sections?.length) empty("暂无内容");
       }
       browse(data);
       if (activeSource === "local" && ctx.boot.localCount === 0) {
         empty(
           ctx.boot.scanning
-            ? "正在扫描资料库，点击刷新读取结果。"
-            : "资料库还没有音频。先导入本地文件，或者安装外部信息源插件。",
+            ? "正在扫描…"
+            : "暂无音频",
         );
         target.append(
           button(
-            "导入文件 / 融合资料库",
+            "导入音频",
             () => navigate({ view: "library" }),
             "primary",
           ),
@@ -692,6 +726,9 @@ export const createViews = (ctx, target, epoch) => {
           "primary",
         ),
       );
+    if (method === "playlist" && can("savePlaylist") && !data.mine) target.append(button(data.saved ? "取消收藏" : "收藏歌单", async () => {
+      await call("savePlaylist", { id: route.id, on: !data.saved }); refresh();
+    }));
     if (method === "playlist" && data.mine) {
       const actions = el("div", "actions");
       if (can("renamePlaylist"))
@@ -756,7 +793,7 @@ export const createViews = (ctx, target, epoch) => {
     }
     if (data.tracks?.length)
       target.append(
-        button("播放当前页全部", () => ctx.player.play(data.tracks), "primary"),
+        button("播放当前页全部", () => ctx.player.play(data.tracks.map(track => ({ ...track, source: track.source || activeSource }))), "primary"),
       );
     if (method === "playlist")
       trackList(
@@ -764,6 +801,9 @@ export const createViews = (ctx, target, epoch) => {
         target,
         data.mine || data.removable
           ? {
+              ...(data.mine && can("movePlaylistTrack") ? { move: async (from, to) => {
+                await call("movePlaylistTrack", { id: route.id, from: (route.offset || 0) + from, to: (route.offset || 0) + to }); refresh();
+              } } : {}),
               remove: async (track, index) => {
                 await call("removeFromPlaylist", {
                   id: route.id,

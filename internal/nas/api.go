@@ -31,6 +31,8 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
 		s.media(w, r, u, strings.TrimPrefix(rel, "media/"))
 		return
 	case rel == "api/bootstrap" && r.Method == "GET":
+		u.nodeMu.Lock()
+		defer u.nodeMu.Unlock()
 		u.mu.RLock()
 		defer u.mu.RUnlock()
 		sources := []any{}
@@ -65,7 +67,19 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
 		for _, id := range u.pluginOrder() {
 			add(u.plugins[id])
 		}
-		reply(w, map[string]any{"id": "shanhai", "version": Version, "sources": sources, "state": s.present(u, state, "local"), "scanning": u.local.Scanning(), "localCount": u.local.TrackCount(), "devLogin": s.cfg.DevLogin, "limits": map[string]any{"nativeWebSignIn": false, "torrentEnginePackaged": false, "nativeVLC": false}})
+		reply(w, map[string]any{"id": "shanhai", "version": Version, "sources": sources, "state": s.present(u, state, "local"), "scanning": u.local.Scanning(), "localCount": u.local.TrackCount(), "localDevice": u.localDevice(), "devLogin": s.cfg.DevLogin, "limits": map[string]any{"nativeWebSignIn": s.cfg.BrowserBinary != "", "torrentEnginePackaged": s.cfg.TorrentEnabled, "nativeVLC": s.cfg.VLCLibrary != ""}})
+		return
+	case rel == "api/subtitles":
+		s.subtitles(w, r, u)
+		return
+	case strings.HasPrefix(rel, "api/backup"):
+		s.backupAPI(w, r, u, rel)
+		return
+	case rel == "api/node":
+		s.nodeAPI(w, r, u)
+		return
+	case rel == "api/network":
+		s.networkAPI(w, r, u)
 		return
 	case rel == "api/state" && r.Method == "GET":
 		u.mu.RLock()
@@ -97,6 +111,9 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
 	case strings.HasPrefix(rel, "api/plugins"):
 		s.pluginsAPI(w, r, u, rel)
 		return
+	case rel == "api/signin-cookie" || rel == "api/signin-page":
+		s.webSignInAPI(w, r, u, rel)
+		return
 	case strings.HasPrefix(rel, "api/signin"):
 		s.signInAPI(w, r, u, rel)
 		return
@@ -117,6 +134,8 @@ type stateEdit struct {
 }
 
 func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+	u.nodeMu.Lock()
+	defer u.nodeMu.Unlock()
 	u.mu.RLock()
 	defer u.mu.RUnlock()
 	var req stateEdit
@@ -127,6 +146,55 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
 	req.Track = s.restoreTrack(u, req.Track)
 	for i := range req.Queue {
 		req.Queue[i] = s.restoreTrack(u, req.Queue[i])
+	}
+	var resolvedLinks []fusion.Link
+	if req.Operation == "fusion" {
+		links, entries, err := u.resolveFusionLists(r.Context(), req.Fusion)
+		if err != nil {
+			problem(w, 400, err.Error())
+			return
+		}
+		resolvedLinks = links
+		if req.Fusion.Operation == "merge" {
+			req.Fusion.Tracks = entries
+		}
+		if req.Fusion.Operation == "share" {
+			doc, err := u.shareFusionMedia(r.Context(), req.Fusion.Tracks)
+			if err == nil {
+				err = u.change(func(st *State) error { st.Fusion = doc; return nil })
+			}
+			if err != nil {
+				problem(w, 400, err.Error())
+				return
+			}
+			reply(w, s.present(u, u.snapshot(), "local"))
+			return
+		}
+		if req.Fusion.Operation == "create" || req.Fusion.Operation == "append" || req.Fusion.Operation == "merge" {
+			tracks, err := u.resolveFusionTracks(req.Fusion.Tracks)
+			if err != nil {
+				problem(w, 400, err.Error())
+				return
+			}
+			req.Fusion.Tracks = tracks
+		}
+		if u.node != nil && u.node.Sync.Authorized() {
+			id, _, err := fusion.Edit(req.Fusion, resolvedLinks, req.Fusion.Tracks)
+			if err == nil {
+				req.Fusion.Playlist = id
+				var doc fusion.Library
+				doc, _, _, err = u.node.Sync.FusionCached(r.Context(), &fusion.Mutation{Request: req.Fusion, Links: resolvedLinks, Tracks: req.Fusion.Tracks})
+				if err == nil {
+					err = u.change(func(state *State) error { state.Fusion = doc; return nil })
+				}
+			}
+			if err != nil {
+				problem(w, 400, err.Error())
+				return
+			}
+			reply(w, s.present(u, u.snapshot(), "local"))
+			return
+		}
 	}
 	err := u.change(func(state *State) error {
 		switch req.Operation {
@@ -161,7 +229,7 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
 		case "clearHistory":
 			state.History = []music.Track{}
 		case "fusion":
-			_, edit, err := fusion.Edit(req.Fusion, nil, req.Fusion.Tracks)
+			_, edit, err := fusion.Edit(req.Fusion, resolvedLinks, req.Fusion.Tracks)
 			if err != nil {
 				return err
 			}
