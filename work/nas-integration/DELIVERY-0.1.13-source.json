@@ -1,6 +1,6 @@
 {
   "version": "0.1.13-source-candidate",
-  "status": "source candidate: menu and queue actual IAB verified; clipboard final readback not accepted; not a frozen package or production deployment",
+  "status": "source candidate: song menus, lazy queue and fixed PlayOrder/independent repeat verified in actual IAB; clipboard final readback unproven; not a frozen package or production deployment",
   "baselineCommit": "323740ce6e34ca9bb9036a542d24719a5ac8799f",
   "changedSymbols": [
     "createViews.moreTrack",
@@ -9,7 +9,10 @@
     "button trusted activation",
     "createPlayer.loadPage/stopPlayback/save",
     "catalogPages/makeCatalogPages",
-    "queue rendering + main track event"
+    "queue rendering + main track event",
+    "createPlayOrder + createPlayer.next + shuffle/repeat controls",
+    "State.Order + stateEdit.Order + session shuffle/repeat atomic persistence",
+    "buildBackup/restoreBackup visible play-order and mode compatibility"
   ],
   "verified": [
     "Actual opaque iframe right-click opens same menu, Shift+F10 opens same menu, podcast/artist/album render correct owned fixture pages.",
@@ -19,35 +22,40 @@
     "Same four roles baseline0copies+unavailable-comments-present -> modified3copies+unavailable-comments-hidden -> rollback baseline -> reapply modified; original byte hashes restored and native binary patch exact.",
     "Actual opaque IAB authored24sWAV search cursor707 continuation, Next title/lyrics, removed pending media remains stopped after real late completion, paused reload7.240444s passed; console[].",
     "390px initial/settled layout:374px iframe and329px queue have no horizontal overflow; transition frame retained.",
-    "Same four roles queue BASELINE REMOVED_PENDING_MEDIA_REAPPEARS=true -> MODIFIED=false -> ROLLBACK=true -> REAPPLIED=false; exact original hashes restored and binary patch reconstruction passed."
+    "Same four roles queue BASELINE REMOVED_PENDING_MEDIA_REAPPEARS=true -> MODIFIED=false -> ROLLBACK=true -> REAPPLIED=false; exact original hashes restored and binary patch reconstruction passed.",
+    "Deterministic real createPlayer: first4 shuffled entries unique4 instead of3; Previous follows fixed play order; RepeatOff/All/One independent; mode changes preserve current media/time; late page mode-edit race reproduced/fixed.",
+    "Actual Codex opaque IAB real24sWAV: heard exact visible random order; Previous returns prior entry; automatic RepeatAll wraps, RepeatOne reuses media, RepeatOff ends paused24s; exact paused0.142868s/order/repeat preserved after reload; console[].",
+    "Actual sessionHTTP invalid-order/mode rejection preserves exact state bytes; real server restart and separate-user isolation count5; portable realZIP visible-order/duplicate entries/index/modes restore plus empty-queue restore count5.",
+    "Same four roles PlayOrder BASELINE unique3 -> MODIFIED4 -> ROLLBACK3 -> REAPPLIED4 all exit0, original hashes restored, cumulative binarypatch reconstructed."
   ],
   "notProven": [
     "End-to-end system clipboard write/readback; tool/native paste still sees old calibration.",
     "True platform HTML account login, independent VIP/DRM entitlement and all four native-device complete parity.",
     "Paged continuation after whole-page reload (loaded queue and position restore only).",
-    "Desktop fixed shuffle play-order/history and independent repeat-all parity still pending."
+    "Radio continuation and future catalog-page cursor after whole-page reload remain unimplemented; only loaded queue, play-order and position persist.",
+    "No fresh desktop/native NAS package built this iteration; low disk and existing frozen012 unchanged."
   ],
   "lastFrozenAccepted": "0.1.12",
   "roles": [
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
-      "bytes": 1497795,
-      "sha256": "8a39ccfe7eac622009d678f3eeb189bcfa2037fccf1ba93bfaeaa40649e29d31"
+      "bytes": 1503774,
+      "sha256": "19f6ba7fe68944b722f4b4db3c553478e0e2739d40474010d0236cfbb2d759d8"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
-      "bytes": 2469767,
-      "sha256": "791e8e83a6f2f52c43190db95866b319b878c2380902f24d14cb54866d34d5f8"
+      "bytes": 2498130,
+      "sha256": "6f5f97acf75044e0b1427db3d7e7cdc539da4f271eed469da735877f617cceeb"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
-      "bytes": 848838,
-      "sha256": "8e96bf46e4a749b1405e562e06e5bd18db0cabe8d4a789b3b7e6a07be24ec8f9"
+      "bytes": 913499,
+      "sha256": "27c6ac862cb8493763f624ccfca595d5220be4b26747cdee0d493149499c3836"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
-      "bytes": 1573742,
-      "sha256": "c102b90be128e3c26c582cf6b520005b848e2a8b1b201079ba848d463bec441e"
+      "bytes": 1629140,
+      "sha256": "4abaf6e2214c4c77b0b35ace222e8006e54cbb1b37c877d60bcbec01410d0ea6"
     }
   ],
   "browserEvidence": "/Users/xugenyin/file/MB/work/nas-integration/song-menu-browser-navigation.json",
@@ -57,9 +65,13 @@
     "newNativePackages": 0,
     "temporaryProbeStopped": true,
     "temporarySyntheticDATAAutoRemoved": true,
-    "freeBytes": 2434867200,
-    "retained": "Source role snapshots, browser failure/diagnostic records, latest successful logs; existing frozen012/011 and real account DATA untouched."
+    "freeBytes": 3971829760,
+    "retained": "Same four roles + one source-baseline snapshot, small screenshots/reports/failure logs; frozen012/011 and live real-account root untouched. Managed cleanup preview has no eligible artifacts.",
+    "newNamedEvidenceFilesBytes": 3641953,
+    "cleanupBytes": "not separately measured; owned Go probe temp DATA removed by test cleanup, listener55665 rechecked absent"
   },
   "queueEvidence": "/Users/xugenyin/file/MB/work/nas-integration/queue-0.1.13-browser.json",
-  "queueTransaction": "/Users/xugenyin/file/MB/work/nas-integration/queue-0.1.13-transaction.json"
+  "queueTransaction": "/Users/xugenyin/file/MB/work/nas-integration/queue-0.1.13-transaction.json",
+  "playOrderEvidence": "/Users/xugenyin/file/MB/work/nas-integration/play-order-0.1.13-browser.json",
+  "playOrderTransaction": "/Users/xugenyin/file/MB/work/nas-integration/play-order-0.1.13-transaction.json"
 }

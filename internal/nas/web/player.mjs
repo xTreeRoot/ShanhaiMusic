@@ -14,26 +14,37 @@ import {
 } from "./api.mjs";
 import { mountMedia } from "./media-engine.mjs";
 import { createRemoteController } from "./remote.mjs";
+import { createPlayOrder } from "./play-order.mjs";
 export const createPlayer = (ctx) => {
   const audio = document.querySelector("#audio"),
     video = document.querySelector("#video");
   const seek = document.querySelector("#seek"),
     volume = document.querySelector("#volume"),
-    mode = document.querySelector("#mode");
+    shuffleControl = document.querySelector("#shuffle"),
+    repeatControl = document.querySelector("#repeat");
   let generation = 0,
     videoMode = false,
     lastSave = 0,
     lastRecorded = "",
-    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", saveRevision = 0, saveChain = Promise.resolve();
+    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, saveRevision = 0, saveChain = Promise.resolve();
   ctx.queue = ctx.state.queue || [];
   ctx.index = ctx.state.index ?? -1;
   volume.value = ctx.state.settings.volume ?? "70";
   audio.volume = Math.min(1, Math.max(0, Number(volume.value) / 100));
-  mode.value = ctx.state.settings.mode || "sequence";
+  let shuffled = ctx.state.settings.shuffle === undefined ? ctx.state.settings.mode === "shuffle" : ctx.state.settings.shuffle === "true";
+  let repeat = ["off", "all", "one"].includes(ctx.state.settings.repeat) ? ctx.state.settings.repeat : ctx.state.settings.mode === "loop" ? "one" : "off";
+  const order = createPlayOrder(ctx.queue.length, ctx.index, shuffled, ctx.state.order);
+  const paintModes = () => {
+    shuffleControl.setAttribute("aria-pressed", String(shuffled));
+    repeatControl.setAttribute("aria-pressed", String(repeat !== "off"));
+    repeatControl.setAttribute("aria-label", `循环播放：${{off:"关闭",all:"列表循环",one:"单曲循环"}[repeat]}`);
+    repeatControl.title = {off:"关闭循环",all:"列表循环",one:"单曲循环"}[repeat];
+    document.querySelector("#repeat-one").classList.toggle("hidden", repeat !== "one");
+  };
   const current = () => ctx.queue[ctx.index];
   const save = () => {
     const revision = ++saveRevision;
-    const input = {operation: "session", queue: [...ctx.queue], index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0};
+    const input = {operation: "session", queue: [...ctx.queue], order: order.entries(), settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0};
     const work = saveChain.catch(() => {}).then(() => stateApi(input)).then(next => { if (revision === saveRevision) ctx.state = next; });
     saveChain = work; return work;
   };
@@ -51,6 +62,7 @@ export const createPlayer = (ctx) => {
         const id = JSON.stringify([track.source, track.id, track.device || ""]);
         if (!known.has(id) && ctx.queue.length < 2000) { known.add(id); ctx.queue.push(track); }
       }
+      order.append(ctx.queue.length);
       if (!page.more || ctx.queue.length >= 2000) feed = null;
       await save(); return true;
     }).catch(error => { if (epoch === pageEpoch) { pageError = error.message; toast(error.message); } return false; }).finally(() => {
@@ -75,13 +87,14 @@ export const createPlayer = (ctx) => {
     );
     const list = document.querySelector("#queue-list");
     list.replaceChildren();
-    ctx.queue.forEach((track, index) => {
+    order.entries().forEach((index, displayIndex) => {
+      const track = ctx.queue[index];
       const row = el("li", `queue-row ${index === ctx.index ? "current" : ""}`);
       row.setAttribute("aria-current", String(index === ctx.index));
       const art = el("span", "queue-cover", "♫"), identity = el("div", "queue-identity");
       if (track.album?.imageUrl) art.replaceChildren(image(track.album.imageUrl));
       const select = button(track.name || track.id, () => index !== ctx.index && playIndex(index), "queue-track");
-      select.setAttribute("aria-label", `播放队列第${index + 1}项 ${track.name}`);
+      select.setAttribute("aria-label", `播放队列第${displayIndex + 1}项 ${track.name}`);
       identity.append(select);
       const credits = el("small", "queue-artists");
       const source = ctx.boot.sources.find(item => item.info.id === track.source && item.enabled !== false);
@@ -92,28 +105,34 @@ export const createPlayer = (ctx) => {
       }
       identity.append(credits);
       const more = button("⋯", () => events.dispatchEvent(new CustomEvent("track-menu", {detail: track})));
-      more.setAttribute("aria-label", `队列第${index + 1}项更多操作 ${track.name}`); more.setAttribute("aria-haspopup", "dialog");
+      more.setAttribute("aria-label", `队列第${displayIndex + 1}项更多操作 ${track.name}`); more.setAttribute("aria-haspopup", "dialog");
       const menu = event => { event.preventDefault(); events.dispatchEvent(new CustomEvent("track-menu", {detail: track})); };
       row.addEventListener("contextmenu", menu);
       row.addEventListener("keydown", event => { if (event.key === "ContextMenu" || event.key === "F10" && event.shiftKey) { event.stopPropagation(); menu(event); } });
       row.append(art, identity, el("time", "queue-duration", formatTime((track.duration || 0) / 1000)), more,
         button("↑", async () => {
-          if (index === 0) return;
-          [ctx.queue[index - 1], ctx.queue[index]] = [ctx.queue[index], ctx.queue[index - 1]];
-          if (ctx.index === index) ctx.index--; else if (ctx.index === index - 1) ctx.index++;
+          if (displayIndex === 0) return;
+          ++orderEpoch;
+          if (shuffled && !ctx.radio) order.swap(displayIndex - 1, displayIndex);
+          else {
+            [ctx.queue[index - 1], ctx.queue[index]] = [ctx.queue[index], ctx.queue[index - 1]];
+            if (ctx.index === index) ctx.index--; else if (ctx.index === index - 1) ctx.index++;
+          }
           renderQueue();
           await save();
         }),
         button("×", async () => {
           const removedCurrent = index === ctx.index;
+          ++orderEpoch;
           ctx.queue.splice(index, 1);
+          order.remove(index);
           if (removedCurrent) { ctx.index = -1; cancelFeed(); await stopPlayback(); }
           else { if (index < ctx.index) ctx.index--; title(); await save(); }
         }),
       );
-      row.children[row.children.length - 2].setAttribute("aria-label", `上移队列第${index + 1}项 ${track.name}`);
-      row.children[row.children.length - 2].disabled = index === 0;
-      row.children[row.children.length - 1].setAttribute("aria-label", `移除队列第${index + 1}项 ${track.name}`);
+      row.children[row.children.length - 2].setAttribute("aria-label", `上移队列第${displayIndex + 1}项 ${track.name}`);
+      row.children[row.children.length - 2].disabled = displayIndex === 0;
+      row.children[row.children.length - 1].setAttribute("aria-label", `移除队列第${displayIndex + 1}项 ${track.name}`);
       list.append(row);
     });
     const more = document.querySelector("#queue-page");
@@ -231,50 +250,55 @@ video.pause();
       }
     }
     await save();
-    if (epoch === generation && ctx.queue.length - ctx.index <= 2 && !pageError) void loadPage();
+    if (epoch === generation && ctx.queue.length - order.position(ctx.index) <= 2 && !pageError) void loadPage();
   };
-  const play = (tracks, index = 0, pages) => {
+  const play = (tracks, index = 0, pages, radio = null) => {
     if (!Array.isArray(tracks) || !tracks.length) return Promise.resolve();
     const nextFeed = pages ? pages() : null;
     cancelFeed();
     ctx.queue = [...tracks].slice(0, 2000);
+    ctx.radio = radio;
+    index = Math.max(0, Math.min(ctx.queue.length - 1, Math.trunc(index) || 0));
+    order.reset(ctx.queue.length, index, shuffled && !radio);
     feed = nextFeed;
-    return playIndex(Math.max(0, Math.min(ctx.queue.length - 1, Math.trunc(index) || 0)));
+    return playIndex(index);
   };
   const enqueue = async (track) => {
     if (ctx.queue.length >= 2000) throw new Error("队列上限 2000");
     ctx.queue.push(track);
+    order.append(ctx.queue.length);
     renderQueue();
     await save();
     toast("已加入播放队列");
   };
   const next = async (delta = 1, automatic = false) => {
     if (!ctx.queue.length) return;
-    if (mode.value === "shuffle" && ctx.queue.length > 1) {
-      let target = ctx.index;
-      while (target === ctx.index)
-        target = Math.floor(Math.random() * ctx.queue.length);
-      return playIndex(target);
-    }
-    const index = ctx.index + delta;
-    if (index >= 0 && index < ctx.queue.length) return playIndex(index);
+    const position = order.position(ctx.index) + delta;
+    const intent = orderEpoch;
+    let index = order.at(position);
+    if (index >= 0) return playIndex(index);
     if (delta > 0 && feed) {
       const epoch = generation, at = ctx.index;
       await loadPage();
-      if (epoch !== generation || at !== ctx.index) return;
-      if (index < ctx.queue.length) return playIndex(index);
+      if (epoch !== generation || at !== ctx.index || intent !== orderEpoch) return;
+      index = order.at(position);
+      if (index >= 0) return playIndex(index);
       if (pageError) { audio.pause(); return save(); }
     }
     if (ctx.radio && delta > 0) {
+      const epoch = generation, radio = ctx.radio;
       const tracks = await sourceApi(ctx.radio.source, "stationNext", {
         id: ctx.radio.id,
       });
+      if (epoch !== generation || radio !== ctx.radio || intent !== orderEpoch) return;
       if (tracks.length) {
-        ctx.queue.push(...tracks);
-        return playIndex(index);
+        ctx.queue.push(...tracks.slice(0, 2000 - ctx.queue.length));
+        order.append(ctx.queue.length);
+        index = order.at(position);
+        if (index >= 0) return playIndex(index);
       }
     }
-    if (!automatic && ctx.queue.length && !ctx.radio) return playIndex(delta > 0 ? 0 : ctx.queue.length - 1);
+    if ((!automatic || repeat === "all") && ctx.queue.length && !ctx.radio) return playIndex(order.at(delta > 0 ? 0 : ctx.queue.length - 1));
     audio.pause();
     if (isRemote()) await remote.pause();
     await save();
@@ -384,7 +408,7 @@ video.pause();
     void save().catch((error) => toast(error.message));
   });
   audio.addEventListener("ended", () => {
-    if (mode.value === "loop") {
+    if (repeat === "one") {
       audio.currentTime = 0;
       void audio.play().catch((error) => toast(error.message));
     } else void next(1, true).catch((error) => toast(error.message));
@@ -425,11 +449,17 @@ video.pause();
       settings: { volume: volume.value },
     });
   });
-  mode.addEventListener("change", async () => {
-    ctx.state = await stateApi({
-      operation: "settings",
-      settings: { mode: mode.value },
-    });
+  shuffleControl.addEventListener("click", () => {
+    ++orderEpoch;
+    shuffled = !shuffled;
+    order.reset(ctx.queue.length, ctx.index, shuffled && !ctx.radio);
+    paintModes(); renderQueue();
+    return save().catch(error => toast(error.message));
+  });
+  repeatControl.addEventListener("click", () => {
+    repeat = {off:"all",all:"one",one:"off"}[repeat];
+    paintModes();
+    return save().catch(error => toast(error.message));
   });
   document
     .querySelector("#play-pause")
@@ -541,7 +571,7 @@ video.pause();
  const refreshCaptions=()=>{if(!captionSelect)return;captionSelect.replaceChildren();const off=el("option","","关闭");off.value="-1";captionSelect.append(off);for(const [i,track] of Array.from(video.textTracks||[]).entries()){const option=el("option","",track.label||track.language||`字幕 ${i+1}`);option.value=String(i);option.selected=track.mode==="showing";captionSelect.append(option)}};
  video.textTracks?.addEventListener?.("addtrack",refreshCaptions);video.addEventListener("loadedmetadata",refreshCaptions);
  captionSelect?.addEventListener("change",()=>{const selected=Number(captionSelect.value);for(const [i,track]of Array.from(video.textTracks||[]).entries())track.mode=i===selected?"showing":"disabled";if(selected<0)videoTransport?.selectSubtitle(-1)});
-  title();
+  paintModes(); title();
   return {
     play,
     playIndex,

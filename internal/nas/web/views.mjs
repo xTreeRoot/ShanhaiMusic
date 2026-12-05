@@ -240,9 +240,8 @@ export const createViews = (ctx, target, epoch) => {
         "",
         async () => {
           if (method === "stationNext") {
-            ctx.radio = { source: activeSource, id: item.id };
             const tracks = await call(method, { id: item.id });
-            await ctx.player.play(tracks);
+            await ctx.player.play(tracks, 0, undefined, { source: activeSource, id: item.id });
           } else
             navigate({
               method,

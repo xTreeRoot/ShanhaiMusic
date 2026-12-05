@@ -1,0 +1,787 @@
+diff --git a/internal/nas/api.go b/internal/nas/api.go
+index 8783d34..3919fd2 100644
+--- a/internal/nas/api.go
++++ b/internal/nas/api.go
+@@ -126,6 +126,7 @@ type stateEdit struct {
+ 	Operation string            `json:"operation"`
+ 	Settings  map[string]string `json:"settings,omitempty"`
+ 	Queue     []music.Track     `json:"queue,omitempty"`
++	Order     []int             `json:"order,omitempty"`
+ 	Index     int               `json:"index,omitempty"`
+ 	Position  float64           `json:"position,omitempty"`
+ 	Track     music.Track       `json:"track,omitempty"`
+@@ -212,7 +213,18 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+ 			if len(req.Queue) > 2000 || req.Index < -1 || req.Index >= len(req.Queue) || math.IsNaN(req.Position) || math.IsInf(req.Position, 0) || req.Position < 0 {
+ 				return errors.New("invalid session")
+ 			}
++			if req.Order != nil && !validQueueOrder(req.Order, len(req.Queue)) {
++				return errors.New("invalid play order")
++			}
++			for key, value := range req.Settings {
++				if key == "shuffle" && (value == "true" || value == "false") || key == "repeat" && (value == "off" || value == "all" || value == "one") {
++					state.Settings[key] = value
++				} else {
++					return errors.New("invalid session setting")
++				}
++			}
+ 			state.Queue = req.Queue
++			state.Order = req.Order
+ 			state.Index = req.Index
+ 			state.Position = req.Position
+ 		case "favorite":
+diff --git a/internal/nas/backups.go b/internal/nas/backups.go
+index 9d887d8..bad4e66 100644
+--- a/internal/nas/backups.go
++++ b/internal/nas/backups.go
+@@ -16,6 +16,7 @@ import (
+ 	"net/http"
+ 	"os"
+ 	"path/filepath"
++	"strconv"
+ 	"strings"
+ 	"time"
+ )
+@@ -97,8 +98,20 @@ func (s *Server) buildBackup(ctx context.Context, u *user, root string) (string,
+ 		return "", err
+ 	}
+ 	snapshot := u.snapshot()
+-	queue := &devicebackup.Queue{Index: snapshot.Index, Position: int64(snapshot.Position * 1000), Repeat: snapshot.Settings["mode"], Tracks: []devicebackup.Track{}}
+-	for _, t := range snapshot.Queue {
++	queue := &devicebackup.Queue{Index: -1, Position: int64(snapshot.Position * 1000), Shuffled: snapshot.Settings["shuffle"] == "true" || snapshot.Settings["shuffle"] == "" && snapshot.Settings["mode"] == "shuffle", Repeat: snapshot.Settings["repeat"], Tracks: []devicebackup.Track{}}
++	if queue.Repeat == "" {
++		queue.Repeat = "off"
++		if snapshot.Settings["mode"] == "loop" {
++			queue.Repeat = "one"
++		}
++	}
++	// Like desktop, portable backups expose the visible playback order, with
++	// Index pointing into it rather than the canonical queue array.
++	for at, index := range queueOrder(snapshot) {
++		t := snapshot.Queue[index]
++		if index == snapshot.Index {
++			queue.Index = at
++		}
+ 		queue.Tracks = append(queue.Tracks, devicebackup.Track{Source: t.Source, ID: t.ID, Title: t.Name, Artist: t.ArtistNames(), Duration: t.Duration})
+ 	}
+ 	lib.Queue = queue
+@@ -400,10 +413,18 @@ func (s *Server) restoreBackup(ctx context.Context, u *user, b *backupStage) err
+ 			state.Queue = append(state.Queue, localCopy.RestoredBackupTrack(portable))
+ 		}
+ 		state.Index = q.Index
+-		if state.Index < 0 || state.Index >= len(state.Queue) {
++		if len(state.Queue) == 0 {
++			state.Index = -1
++		} else if state.Index < 0 || state.Index >= len(state.Queue) {
+ 			state.Index = 0
+ 		}
+ 		state.Position = float64(q.Position) / 1000
++		state.Order = queueOrder(State{Queue: state.Queue})
++		state.Settings["shuffle"] = strconv.FormatBool(q.Shuffled)
++		state.Settings["repeat"] = "off"
++		if q.Repeat == "all" || q.Repeat == "one" {
++			state.Settings["repeat"] = q.Repeat
++		}
+ 	}
+ 	// A native Web state contains extra favourites/fusion; merge references, never
+ 	// replace the current user's node binding, host token or existing sessions.
+diff --git a/internal/nas/play_order_test.go b/internal/nas/play_order_test.go
+new file mode 100644
+index 0000000..873b831
+--- /dev/null
++++ b/internal/nas/play_order_test.go
+@@ -0,0 +1,117 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"encoding/json"
++	"io"
++	"os"
++	"path/filepath"
++	"slices"
++	"testing"
++
++	"mygo-music/internal/devicebackup"
++	"mygo-music/internal/music"
++)
++
++func orderFixture() []music.Track {
++	return []music.Track{{Source: "owned", ID: "a", Name: "A"}, {Source: "owned", ID: "a", Name: "A again"}, {Source: "owned", ID: "b", Name: "B"}, {Source: "owned", ID: "c", Name: "C"}}
++}
++
++func TestPlayOrderSessionAtomicValidationRestartAndLegacy(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	input := map[string]any{"operation": "session", "queue": orderFixture(), "order": []int{1, 3, 0, 2}, "index": 3, "position": 8.25, "settings": map[string]string{"shuffle": "true", "repeat": "all"}}
++	want := unpack[State](t, request(t, s, "alice", "POST", "api/state", input))
++	u, _ := s.user("alice")
++	pristine, err := os.ReadFile(filepath.Join(u.dir, "state.json"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, bad := range []any{[]int{0, 0, 2, 3}, []int{0, 1, 2}, []int{0, 1, 2, 4}, []int{0, 1, 2, -1}, []any{0, 1, 2, 2.5}, []string{"0", "1", "2", "3"}} {
++		input["order"] = bad
++		if result := request(t, s, "alice", "POST", "api/state", input); result.Code != 400 {
++			t.Fatalf("invalid order accepted: %v, %d", bad, result.Code)
++		}
++		current, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++		if !bytes.Equal(current, pristine) {
++			t.Fatal("rejected order changed saved queue or modes")
++		}
++	}
++	input["order"] = []int{1, 3, 0, 2}
++	for _, settings := range []map[string]string{{"shuffle": "maybe"}, {"repeat": "random"}, {"volume": "10"}} {
++		input["settings"] = settings
++		if result := request(t, s, "alice", "POST", "api/state", input); result.Code != 400 {
++			t.Fatal("invalid session mode accepted", result.Code)
++		}
++	}
++	current, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++	if !bytes.Equal(current, pristine) {
++		t.Fatal("rejected mode changed session bytes")
++	}
++	s.Close()
++	restarted := testServer(t, dir)
++	got := unpack[State](t, request(t, restarted, "alice", "GET", "api/state", nil))
++	if !slices.Equal(got.Order, want.Order) || got.Index != 3 || got.Position != 8.25 || got.Settings["shuffle"] != "true" || got.Settings["repeat"] != "all" {
++		t.Fatalf("session changed after actual server restart: %+v", got)
++	}
++	bob := unpack[State](t, request(t, restarted, "bob", "GET", "api/state", nil))
++	if len(bob.Queue) != 0 || len(bob.Order) != 0 || bob.Settings["shuffle"] != "" {
++		t.Fatal("queue mode crossed users")
++	}
++	legacy := unpack[State](t, request(t, restarted, "alice", "POST", "api/state", map[string]any{"operation": "session", "queue": orderFixture()[:2], "index": 1, "position": 2.5}))
++	if len(legacy.Order) != 0 || !slices.Equal(queueOrder(legacy), []int{0, 1}) {
++		t.Fatal("legacy client inherited an out-of-range old permutation")
++	}
++	t.Log("real session HTTP validation preserves bytes on rejection; duplicate entries/order/modes survive server restart; users isolated; legacy session clears stale order")
++}
++
++func TestPlayOrderPortableBackupUsesVisibleOrderAndRestoresModes(t *testing.T) {
++	s := testServer(t, "")
++	input := map[string]any{"operation": "session", "queue": orderFixture(), "order": []int{1, 3, 0, 2}, "index": 3, "position": 8.25, "settings": map[string]string{"shuffle": "true", "repeat": "all"}}
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", input))
++	backup := request(t, s, "alice", "GET", "api/backup/export", nil)
++	if backup.Code != 200 {
++		t.Fatal(backup.Code, backup.Body.String())
++	}
++	reader, err := zip.NewReader(bytes.NewReader(backup.Body.Bytes()), int64(backup.Body.Len()))
++	if err != nil {
++		t.Fatal(err)
++	}
++	f, err := reader.Open("manifest.json")
++	if err != nil {
++		t.Fatal(err)
++	}
++	b, _ := io.ReadAll(f)
++	f.Close()
++	var manifest devicebackup.Manifest
++	if err = json.Unmarshal(b, &manifest); err != nil {
++		t.Fatal(err)
++	}
++	q := manifest.Library.Queue
++	if q == nil || len(q.Tracks) != 4 || q.Index != 1 || !q.Shuffled || q.Repeat != "all" || q.Position != 8250 || q.Tracks[0].Title != "A again" || q.Tracks[1].Title != "C" || q.Tracks[2].Title != "A" {
++		t.Fatalf("portable order/index/modes differ: %+v", q)
++	}
++	staged := unpack[map[string]any](t, upload(t, s, "bob", "api/backup/upload", "owned-device.zip", backup.Body.Bytes()))
++	unpack[map[string]any](t, request(t, s, "bob", "POST", "api/backup", map[string]any{"operation": "restore", "ticket": staged["ticket"], "sha256": staged["sha256"], "confirm": true}))
++	state := unpack[State](t, request(t, s, "bob", "GET", "api/state", nil))
++	if len(state.Queue) != 4 || !slices.Equal(state.Order, []int{0, 1, 2, 3}) || state.Index != 1 || state.Queue[state.Index].Name != "C" || state.Position != 8.25 || state.Settings["shuffle"] != "true" || state.Settings["repeat"] != "all" {
++		t.Fatalf("restored visible queue differs: %+v", state)
++	}
++	t.Log("real ZIP export preserves visible order and duplicate entries; independent test-user restore keeps exact current track/position/shuffle/repeat")
++}
++
++func TestEmptyQueueBackupRestoreCanSetPlaybackModes(t *testing.T) {
++	s := testServer(t, "")
++	backup := request(t, s, "alice", "GET", "api/backup/export", nil)
++	if backup.Code != 200 {
++		t.Fatal(backup.Code, backup.Body.String())
++	}
++	staged := unpack[map[string]any](t, upload(t, s, "bob", "api/backup/upload", "empty-device.zip", backup.Body.Bytes()))
++	unpack[map[string]any](t, request(t, s, "bob", "POST", "api/backup", map[string]any{"operation": "restore", "ticket": staged["ticket"], "sha256": staged["sha256"], "confirm": true}))
++	state := unpack[State](t, request(t, s, "bob", "GET", "api/state", nil))
++	if state.Index != -1 || len(state.Queue) != 0 {
++		t.Fatalf("invalid empty restored session: %+v", state)
++	}
++	unpack[State](t, request(t, s, "bob", "POST", "api/state", map[string]any{"operation": "session", "queue": []music.Track{}, "order": []int{}, "index": state.Index, "position": 0, "settings": map[string]string{"shuffle": "true", "repeat": "one"}}))
++}
+diff --git a/internal/nas/queue_browser_test.go b/internal/nas/queue_browser_test.go
+index e83f921..49a8e69 100644
+--- a/internal/nas/queue_browser_test.go
++++ b/internal/nas/queue_browser_test.go
+@@ -116,7 +116,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
+ 				for _, track := range state.Queue {
+ 					ids = append(ids, track.ID)
+ 				}
+-				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "savedQueueIDs": ids, "savedIndex": state.Index, "savedPosition": state.Position}, "", "  ")
++				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position}, "", "  ")
+ 				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
+ 					t.Fatal(err)
+ 				}
+diff --git a/internal/nas/state.go b/internal/nas/state.go
+index 18706d1..4fab052 100644
+--- a/internal/nas/state.go
++++ b/internal/nas/state.go
+@@ -24,6 +24,7 @@ type State struct {
+ 	Version   int               `json:"version"`
+ 	Settings  map[string]string `json:"settings"`
+ 	Queue     []music.Track     `json:"queue"`
++	Order     []int             `json:"order,omitempty"`
+ 	Index     int               `json:"index"`
+ 	Position  float64           `json:"position"`
+ 	Favorites []music.Track     `json:"favorites"`
+@@ -67,6 +68,34 @@ type user struct {
+ func emptyState() State {
+ 	return State{Version: 1, Settings: map[string]string{}, Queue: []music.Track{}, Index: -1, Favorites: []music.Track{}, History: []music.Track{}, Fusion: fusion.Empty(), Disabled: map[string]bool{}}
+ }
++
++// A play order is a permutation of queue entry indices, not track identities:
++// listeners may deliberately queue the same track more than once.
++func validQueueOrder(order []int, length int) bool {
++	if len(order) != length {
++		return false
++	}
++	seen := make([]bool, length)
++	for _, index := range order {
++		if index < 0 || index >= length || seen[index] {
++			return false
++		}
++		seen[index] = true
++	}
++	return true
++}
++
++func queueOrder(state State) []int {
++	if validQueueOrder(state.Order, len(state.Queue)) {
++		return state.Order
++	}
++	order := make([]int, len(state.Queue))
++	for index := range order {
++		order[index] = index
++	}
++	return order
++}
++
+ func (s *Server) user(subject string) (*user, error) {
+ 	s.mu.Lock()
+ 	defer s.mu.Unlock()
+diff --git a/internal/nas/web/index.html b/internal/nas/web/index.html
+index e4a7efd..edc7a25 100644
+--- a/internal/nas/web/index.html
++++ b/internal/nas/web/index.html
+@@ -49,11 +49,6 @@
+             <button id="forward" aria-label="前进" title="前进">›</button>
+           </div>
+           <nav id="source-tabs" role="tablist" aria-label="信息源"></nav>
+-          <select id="mode" aria-label="播放模式">
+-            <option value="sequence">顺序</option>
+-            <option value="loop">单曲循环</option>
+-            <option value="shuffle">随机</option>
+-          </select>
+           <button id="queue-toggle" aria-label="播放队列">☷ <span id="queue-count">0</span></button>
+         </header>
+         <section id="view" aria-live="polite"></section>
+@@ -69,9 +64,11 @@
+         </button>
+         <div class="transport">
+           <div class="transport-buttons">
++            <button id="shuffle" aria-label="随机播放" aria-pressed="false" title="随机播放"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.8-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg></button>
+             <button id="previous" aria-label="上一首">◀◀</button>
+             <button id="play-pause" class="primary round" aria-label="播放">▶</button>
+             <button id="next" aria-label="下一首">▶▶</button>
++            <button id="repeat" aria-label="循环播放：关闭" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path id="repeat-one" class="hidden" d="M11 10h1v4"/></svg></button>
+             <button id="video-toggle" aria-label="切换视频">▣</button>
+           </div>
+           <div class="timeline">
+diff --git a/internal/nas/web/play-order.mjs b/internal/nas/web/play-order.mjs
+new file mode 100644
+index 0000000..ef57469
+--- /dev/null
++++ b/internal/nas/web/play-order.mjs
+@@ -0,0 +1,29 @@
++/** 与桌面PlayOrder一致的固定队列顺序；条目使用索引区分，重复曲目不合并。 */
++export const validPlayOrder = (order, size) => Array.isArray(order) && order.length === size &&
++  new Set(order).size === size && order.every(index => Number.isInteger(index) && index >= 0 && index < size);
++
++export const createPlayOrder = (size, current, shuffled, saved) => {
++  let order = [];
++  const reset = (length, first, random) => {
++    order = Array.from({length}, (_, index) => index);
++    if (!random) return;
++    for (let at = order.length - 1; at > 0; at--) {
++      const other = Math.floor(Math.random() * (at + 1));
++      [order[at], order[other]] = [order[other], order[at]];
++    }
++    const at = order.indexOf(first);
++    if (at >= 0) [order[0], order[at]] = [order[at], order[0]];
++  };
++  if (shuffled && validPlayOrder(saved, size)) order = [...saved];
++  else reset(size, current, shuffled);
++  return {
++    entries: () => [...order],
++    position: index => order.indexOf(index),
++    at: position => order[position] ?? -1,
++    reset,
++    // 桌面追加页也排在现有播放顺序后，不重洗已播放历史。
++    append: length => { while (order.length < length) order.push(order.length); },
++    remove: index => { order = order.filter(value => value !== index).map(value => value > index ? value - 1 : value); },
++    swap: (a, b) => { [order[a], order[b]] = [order[b], order[a]]; },
++  };
++};
+diff --git a/internal/nas/web/player.mjs b/internal/nas/web/player.mjs
+index 8aa1236..5d4c3d5 100644
+--- a/internal/nas/web/player.mjs
++++ b/internal/nas/web/player.mjs
+@@ -14,26 +14,37 @@ import {
+ } from "./api.mjs";
+ import { mountMedia } from "./media-engine.mjs";
+ import { createRemoteController } from "./remote.mjs";
++import { createPlayOrder } from "./play-order.mjs";
+ export const createPlayer = (ctx) => {
+   const audio = document.querySelector("#audio"),
+     video = document.querySelector("#video");
+   const seek = document.querySelector("#seek"),
+     volume = document.querySelector("#volume"),
+-    mode = document.querySelector("#mode");
++    shuffleControl = document.querySelector("#shuffle"),
++    repeatControl = document.querySelector("#repeat");
+   let generation = 0,
+     videoMode = false,
+     lastSave = 0,
+     lastRecorded = "",
+-    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", saveRevision = 0, saveChain = Promise.resolve();
++    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, saveRevision = 0, saveChain = Promise.resolve();
+   ctx.queue = ctx.state.queue || [];
+   ctx.index = ctx.state.index ?? -1;
+   volume.value = ctx.state.settings.volume ?? "70";
+   audio.volume = Math.min(1, Math.max(0, Number(volume.value) / 100));
+-  mode.value = ctx.state.settings.mode || "sequence";
++  let shuffled = ctx.state.settings.shuffle === undefined ? ctx.state.settings.mode === "shuffle" : ctx.state.settings.shuffle === "true";
++  let repeat = ["off", "all", "one"].includes(ctx.state.settings.repeat) ? ctx.state.settings.repeat : ctx.state.settings.mode === "loop" ? "one" : "off";
++  const order = createPlayOrder(ctx.queue.length, ctx.index, shuffled, ctx.state.order);
++  const paintModes = () => {
++    shuffleControl.setAttribute("aria-pressed", String(shuffled));
++    repeatControl.setAttribute("aria-pressed", String(repeat !== "off"));
++    repeatControl.setAttribute("aria-label", `循环播放：${{off:"关闭",all:"列表循环",one:"单曲循环"}[repeat]}`);
++    repeatControl.title = {off:"关闭循环",all:"列表循环",one:"单曲循环"}[repeat];
++    document.querySelector("#repeat-one").classList.toggle("hidden", repeat !== "one");
++  };
+   const current = () => ctx.queue[ctx.index];
+   const save = () => {
+     const revision = ++saveRevision;
+-    const input = {operation: "session", queue: [...ctx.queue], index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0};
++    const input = {operation: "session", queue: [...ctx.queue], order: order.entries(), settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0};
+     const work = saveChain.catch(() => {}).then(() => stateApi(input)).then(next => { if (revision === saveRevision) ctx.state = next; });
+     saveChain = work; return work;
+   };
+@@ -51,6 +62,7 @@ export const createPlayer = (ctx) => {
+         const id = JSON.stringify([track.source, track.id, track.device || ""]);
+         if (!known.has(id) && ctx.queue.length < 2000) { known.add(id); ctx.queue.push(track); }
+       }
++      order.append(ctx.queue.length);
+       if (!page.more || ctx.queue.length >= 2000) feed = null;
+       await save(); return true;
+     }).catch(error => { if (epoch === pageEpoch) { pageError = error.message; toast(error.message); } return false; }).finally(() => {
+@@ -75,13 +87,14 @@ export const createPlayer = (ctx) => {
+     );
+     const list = document.querySelector("#queue-list");
+     list.replaceChildren();
+-    ctx.queue.forEach((track, index) => {
++    order.entries().forEach((index, displayIndex) => {
++      const track = ctx.queue[index];
+       const row = el("li", `queue-row ${index === ctx.index ? "current" : ""}`);
+       row.setAttribute("aria-current", String(index === ctx.index));
+       const art = el("span", "queue-cover", "♫"), identity = el("div", "queue-identity");
+       if (track.album?.imageUrl) art.replaceChildren(image(track.album.imageUrl));
+       const select = button(track.name || track.id, () => index !== ctx.index && playIndex(index), "queue-track");
+-      select.setAttribute("aria-label", `播放队列第${index + 1}项 ${track.name}`);
++      select.setAttribute("aria-label", `播放队列第${displayIndex + 1}项 ${track.name}`);
+       identity.append(select);
+       const credits = el("small", "queue-artists");
+       const source = ctx.boot.sources.find(item => item.info.id === track.source && item.enabled !== false);
+@@ -92,28 +105,34 @@ export const createPlayer = (ctx) => {
+       }
+       identity.append(credits);
+       const more = button("⋯", () => events.dispatchEvent(new CustomEvent("track-menu", {detail: track})));
+-      more.setAttribute("aria-label", `队列第${index + 1}项更多操作 ${track.name}`); more.setAttribute("aria-haspopup", "dialog");
++      more.setAttribute("aria-label", `队列第${displayIndex + 1}项更多操作 ${track.name}`); more.setAttribute("aria-haspopup", "dialog");
+       const menu = event => { event.preventDefault(); events.dispatchEvent(new CustomEvent("track-menu", {detail: track})); };
+       row.addEventListener("contextmenu", menu);
+       row.addEventListener("keydown", event => { if (event.key === "ContextMenu" || event.key === "F10" && event.shiftKey) { event.stopPropagation(); menu(event); } });
+       row.append(art, identity, el("time", "queue-duration", formatTime((track.duration || 0) / 1000)), more,
+         button("↑", async () => {
+-          if (index === 0) return;
+-          [ctx.queue[index - 1], ctx.queue[index]] = [ctx.queue[index], ctx.queue[index - 1]];
+-          if (ctx.index === index) ctx.index--; else if (ctx.index === index - 1) ctx.index++;
++          if (displayIndex === 0) return;
++          ++orderEpoch;
++          if (shuffled && !ctx.radio) order.swap(displayIndex - 1, displayIndex);
++          else {
++            [ctx.queue[index - 1], ctx.queue[index]] = [ctx.queue[index], ctx.queue[index - 1]];
++            if (ctx.index === index) ctx.index--; else if (ctx.index === index - 1) ctx.index++;
++          }
+           renderQueue();
+           await save();
+         }),
+         button("×", async () => {
+           const removedCurrent = index === ctx.index;
++          ++orderEpoch;
+           ctx.queue.splice(index, 1);
++          order.remove(index);
+           if (removedCurrent) { ctx.index = -1; cancelFeed(); await stopPlayback(); }
+           else { if (index < ctx.index) ctx.index--; title(); await save(); }
+         }),
+       );
+-      row.children[row.children.length - 2].setAttribute("aria-label", `上移队列第${index + 1}项 ${track.name}`);
+-      row.children[row.children.length - 2].disabled = index === 0;
+-      row.children[row.children.length - 1].setAttribute("aria-label", `移除队列第${index + 1}项 ${track.name}`);
++      row.children[row.children.length - 2].setAttribute("aria-label", `上移队列第${displayIndex + 1}项 ${track.name}`);
++      row.children[row.children.length - 2].disabled = displayIndex === 0;
++      row.children[row.children.length - 1].setAttribute("aria-label", `移除队列第${displayIndex + 1}项 ${track.name}`);
+       list.append(row);
+     });
+     const more = document.querySelector("#queue-page");
+@@ -231,50 +250,55 @@ video.pause();
+       }
+     }
+     await save();
+-    if (epoch === generation && ctx.queue.length - ctx.index <= 2 && !pageError) void loadPage();
++    if (epoch === generation && ctx.queue.length - order.position(ctx.index) <= 2 && !pageError) void loadPage();
+   };
+-  const play = (tracks, index = 0, pages) => {
++  const play = (tracks, index = 0, pages, radio = null) => {
+     if (!Array.isArray(tracks) || !tracks.length) return Promise.resolve();
+     const nextFeed = pages ? pages() : null;
+     cancelFeed();
+     ctx.queue = [...tracks].slice(0, 2000);
++    ctx.radio = radio;
++    index = Math.max(0, Math.min(ctx.queue.length - 1, Math.trunc(index) || 0));
++    order.reset(ctx.queue.length, index, shuffled && !radio);
+     feed = nextFeed;
+-    return playIndex(Math.max(0, Math.min(ctx.queue.length - 1, Math.trunc(index) || 0)));
++    return playIndex(index);
+   };
+   const enqueue = async (track) => {
+     if (ctx.queue.length >= 2000) throw new Error("队列上限 2000");
+     ctx.queue.push(track);
++    order.append(ctx.queue.length);
+     renderQueue();
+     await save();
+     toast("已加入播放队列");
+   };
+   const next = async (delta = 1, automatic = false) => {
+     if (!ctx.queue.length) return;
+-    if (mode.value === "shuffle" && ctx.queue.length > 1) {
+-      let target = ctx.index;
+-      while (target === ctx.index)
+-        target = Math.floor(Math.random() * ctx.queue.length);
+-      return playIndex(target);
+-    }
+-    const index = ctx.index + delta;
+-    if (index >= 0 && index < ctx.queue.length) return playIndex(index);
++    const position = order.position(ctx.index) + delta;
++    const intent = orderEpoch;
++    let index = order.at(position);
++    if (index >= 0) return playIndex(index);
+     if (delta > 0 && feed) {
+       const epoch = generation, at = ctx.index;
+       await loadPage();
+-      if (epoch !== generation || at !== ctx.index) return;
+-      if (index < ctx.queue.length) return playIndex(index);
++      if (epoch !== generation || at !== ctx.index || intent !== orderEpoch) return;
++      index = order.at(position);
++      if (index >= 0) return playIndex(index);
+       if (pageError) { audio.pause(); return save(); }
+     }
+     if (ctx.radio && delta > 0) {
++      const epoch = generation, radio = ctx.radio;
+       const tracks = await sourceApi(ctx.radio.source, "stationNext", {
+         id: ctx.radio.id,
+       });
++      if (epoch !== generation || radio !== ctx.radio || intent !== orderEpoch) return;
+       if (tracks.length) {
+-        ctx.queue.push(...tracks);
+-        return playIndex(index);
++        ctx.queue.push(...tracks.slice(0, 2000 - ctx.queue.length));
++        order.append(ctx.queue.length);
++        index = order.at(position);
++        if (index >= 0) return playIndex(index);
+       }
+     }
+-    if (!automatic && ctx.queue.length && !ctx.radio) return playIndex(delta > 0 ? 0 : ctx.queue.length - 1);
++    if ((!automatic || repeat === "all") && ctx.queue.length && !ctx.radio) return playIndex(order.at(delta > 0 ? 0 : ctx.queue.length - 1));
+     audio.pause();
+     if (isRemote()) await remote.pause();
+     await save();
+@@ -384,7 +408,7 @@ video.pause();
+     void save().catch((error) => toast(error.message));
+   });
+   audio.addEventListener("ended", () => {
+-    if (mode.value === "loop") {
++    if (repeat === "one") {
+       audio.currentTime = 0;
+       void audio.play().catch((error) => toast(error.message));
+     } else void next(1, true).catch((error) => toast(error.message));
+@@ -425,11 +449,17 @@ video.pause();
+       settings: { volume: volume.value },
+     });
+   });
+-  mode.addEventListener("change", async () => {
+-    ctx.state = await stateApi({
+-      operation: "settings",
+-      settings: { mode: mode.value },
+-    });
++  shuffleControl.addEventListener("click", () => {
++    ++orderEpoch;
++    shuffled = !shuffled;
++    order.reset(ctx.queue.length, ctx.index, shuffled && !ctx.radio);
++    paintModes(); renderQueue();
++    return save().catch(error => toast(error.message));
++  });
++  repeatControl.addEventListener("click", () => {
++    repeat = {off:"all",all:"one",one:"off"}[repeat];
++    paintModes();
++    return save().catch(error => toast(error.message));
+   });
+   document
+     .querySelector("#play-pause")
+@@ -541,7 +571,7 @@ video.pause();
+  const refreshCaptions=()=>{if(!captionSelect)return;captionSelect.replaceChildren();const off=el("option","","关闭");off.value="-1";captionSelect.append(off);for(const [i,track] of Array.from(video.textTracks||[]).entries()){const option=el("option","",track.label||track.language||`字幕 ${i+1}`);option.value=String(i);option.selected=track.mode==="showing";captionSelect.append(option)}};
+  video.textTracks?.addEventListener?.("addtrack",refreshCaptions);video.addEventListener("loadedmetadata",refreshCaptions);
+  captionSelect?.addEventListener("change",()=>{const selected=Number(captionSelect.value);for(const [i,track]of Array.from(video.textTracks||[]).entries())track.mode=i===selected?"showing":"disabled";if(selected<0)videoTransport?.selectSubtitle(-1)});
+-  title();
++  paintModes(); title();
+   return {
+     play,
+     playIndex,
+diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
+index 5cefb5c..247c8f6 100644
+--- a/internal/nas/web/style.css
++++ b/internal/nas/web/style.css
+@@ -78,7 +78,6 @@ main { grid-column: 2; grid-row: 1; overflow: auto; min-width: 0; background: va
+ #source-tabs { display: flex; flex: 1; gap: 5px; min-width: 0; overflow: auto; scrollbar-width: none; }
+ #source-tabs button { white-space: nowrap; background: none; font-size: 13px; padding: 6px 11px; border-radius: 16px; }
+ #source-tabs button.active { color: var(--accent); background: var(--press); font-weight: 600; }
+-#mode { padding: 4px; border: 0; background: none; font-size: 11px; color: var(--muted); max-width: 78px; }
+ #queue-toggle { background: none; white-space: nowrap; font-size: 17px; padding: 5px; }
+ #queue-count { font-size: 10px; color: var(--muted); }
+ #sidebar-toggle, #sidebar-scrim { display: none; }
+@@ -132,6 +131,8 @@ h3 { font-size: 14px; margin: 0 0 12px; }
+ .transport-buttons button { background: none; padding: 3px; font-size: 16px; height: 28px; min-width: 26px; color: var(--text); }
+ .transport-buttons .primary { font-size: 22px; }
+ .transport-buttons button:hover { color: var(--accent); }
++.transport-buttons button[aria-pressed="true"] { color: var(--accent); }
++.transport-buttons svg { width: 17px; height: 17px; }
+ .timeline { display: flex; gap: 8px; align-items: center; margin-top: 5px; }
+ .timeline input { flex: 1; width: 100%; min-width: 0; }
+ time { color: var(--muted); font-size: 10px; min-width: 27px; font-variant-numeric: tabular-nums; }
+@@ -227,7 +228,6 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+   .history-controls { gap: 0; }
+   .history-controls button { width: 22px; }
+   #source-tabs button { padding: 5px 10px; font-size: 12px; }
+-  #mode { max-width: 64px; font-size: 10px; }
+   #view { padding: 20px 16px; }
+   h1 { font-size: 25px; margin-bottom: 20px; }
+   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
+index 0d3d3bd..f605e09 100644
+--- a/internal/nas/web/views.mjs
++++ b/internal/nas/web/views.mjs
+@@ -240,9 +240,8 @@ export const createViews = (ctx, target, epoch) => {
+         "",
+         async () => {
+           if (method === "stationNext") {
+-            ctx.radio = { source: activeSource, id: item.id };
+             const tracks = await call(method, { id: item.id });
+-            await ctx.player.play(tracks);
++            await ctx.player.play(tracks, 0, undefined, { source: activeSource, id: item.id });
+           } else
+             navigate({
+               method,
+diff --git a/scripts/test-nas-play-order.mjs b/scripts/test-nas-play-order.mjs
+new file mode 100644
+index 0000000..ca1e4d3
+--- /dev/null
++++ b/scripts/test-nas-play-order.mjs
+@@ -0,0 +1,81 @@
++/** 对照桌面固定PlayOrder验证随机不重抽、Previous、独立循环及整页会话恢复。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import vm from 'node:vm';
++import {fileURLToPath} from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++class Node{
++ constructor(){Object.assign(this,{children:[],handlers:{},value:'',src:'',currentTime:0,duration:24,paused:true});this.classList={add(){},remove(){},toggle(){}};}
++ append(...nodes){this.children.push(...nodes);}replaceChildren(...nodes){this.children=nodes;}setAttribute(k,v){this[k]=v;}removeAttribute(k){if(k==='src')this.src='';else delete this[k];}
++ addEventListener(k,fn,options){(this.handlers[k]||=[]).push({fn,once:options?.once});}removeEventListener(k,fn){this.handlers[k]=(this.handlers[k]||[]).filter(n=>n.fn!==fn);}async fire(k,event={}){for(const n of [...this.handlers[k]||[]]){if(n.once)this.removeEventListener(k,n.fn);await n.fn(event);}}
++ pause(){if(!this.paused){this.paused=true;void this.fire('pause');}}load(){this.currentTime=0;}async play(){this.paused=false;await this.fire('playing');}
++}
++const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
++const dom=new Map(),$=key=>{if(!dom.has(key))dom.set(key,new Node());return dom.get(key);};
++const flat=node=>[node,...node.children.flatMap(flat)];
++let state={settings:{},queue:[],index:-1,position:0},deferred,saveGate,requests=[],saved=[],notices=[];
++const api={requestApi:async(route,input)=>{requests.push({route,input});if(deferred){const result=deferred;deferred=undefined;return result;}return{url:'./media/owned-'+input.id};},sourceApi:async()=>({}),stateApi:async input=>{saved.push(input);if(saveGate){const gate=saveGate;saveGate=null;await gate;}if(input.operation==='session')state={...state,queue:input.queue,index:input.index,position:input.position,order:input.order,settings:{...state.settings,...input.settings}};return state;},events:new EventTarget(),el:()=>new Node(),button:(label,fn)=>{const n=new Node();n.textContent=label;n.addEventListener('click',fn);return n;},toast:text=>notices.push(text),artists:t=>t.artists?.map(a=>a.name).join(', ')||'',formatTime:s=>String(s),image:()=>new Node(),navigate(){}};
++const context=vm.createContext({console,URL,Date,Math:Object.assign(Object.create(Math),{random:(()=>{let i=0;const values=[.25,.5,.25,.75,0,.5];return()=>values[i++%values.length];})()}),Number,Promise,Event,setTimeout,clearTimeout,CustomEvent:class extends Event{constructor(k,o){super(k);this.detail=o.detail;}},document:{querySelector:$,baseURI:'https://fixture.test/apps/shanhai/',activeElement:null},navigator:{mediaSession:{setActionHandler(){}}},MediaMetadata:class{}});
++const modules=new Map();
++async function load(name){if(modules.has(name))return modules.get(name);const mod=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web',name),'utf8'),{context});modules.set(name,mod);await mod.link(spec=>{if(spec==='./api.mjs'){if(!modules.has('api'))modules.set('api',new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}));return modules.get('api');}return load(spec.slice(2));});return mod;}
++const mod=await load('player.mjs');await mod.evaluate();const ctx={state,boot:{sources:[{info:{id:'owned',playback:'stream'},can:[]}]}};
++const track=id=>({id,source:'owned',name:id,duration:24000});let player=mod.namespace.createPlayer(ctx);
++const remove=(at)=>{const row=$('#queue-list').children[at];return flat(row).find(n=>n.textContent==='×'||String(n['aria-label']||'').startsWith('移除队列'))?.fire('click');};
++try{
++ const queue=['a','b','c','d'].map(track);
++ if($('#shuffle').handlers.click?.length)await $('#shuffle').fire('click');
++ else{$('#mode').value='shuffle';await $('#mode').fire('change');}
++ await player.play(queue);
++ const heard=[player.current().id];
++ for(let i=0;i<3;i++){await $('#next').fire('click');heard.push(player.current().id);}
++ const unique=new Set(heard).size;
++ if(process.argv.includes('--probe'))console.log('SHUFFLE_UNIQUE_FIRST_CYCLE='+unique);
++ else{
++  assert.equal(unique,4,'shuffle must play every entry before repeating');
++  const entries=()=>$('#queue-list').children.map(row=>flat(row).find(n=>String(n['aria-label']||'').startsWith('播放队列第'))?.textContent);
++  const expected=entries();assert.deepEqual(heard,expected,'visible queue is the actual play order');
++  await $('#previous').fire('click');assert.equal(player.current().id,heard[2]);await $('#next').fire('click');assert.equal(player.current().id,heard[3]);
++  await $('#audio').fire('loadedmetadata');await $('#audio').fire('ended');await wait();assert.equal($('#audio').paused,true,'shuffle with RepeatOff stops after the final entry');
++  await $('#repeat').fire('click');assert.equal($('#repeat')['aria-label'],'循环播放：列表循环');assert.equal($('#shuffle')['aria-pressed'],'true');
++  await $('#audio').fire('ended');await wait();assert.equal(player.current().id,heard[0],'RepeatAll wraps in fixed shuffle order');
++  await $('#repeat').fire('click');assert.equal($('#repeat')['aria-label'],'循环播放：单曲循环');
++  await $('#audio').fire('loadedmetadata');$('#audio').currentTime=12;const count=requests.length;await $('#audio').fire('ended');await wait();
++  assert.equal(player.current().id,heard[0]);assert.equal($('#audio').currentTime,0);assert.equal(requests.length,count,'RepeatOne reuses current media');
++  await $('#next').fire('click');assert.equal(player.current().id,heard[1],'manual next ignores RepeatOne');
++  await $('#audio').fire('loadedmetadata');await player.seekTo(7);await player.save();
++  const savedOrder=JSON.stringify(state.order),savedIndex=state.index,savedSettings={...state.settings};
++  player.dispose();dom.clear();ctx.state=state;player=mod.namespace.createPlayer(ctx);await player.restore();await $('#audio').fire('loadedmetadata');
++  assert.equal(JSON.stringify(state.order),savedOrder);assert.equal(ctx.index,savedIndex);assert.equal($('#audio').currentTime,7);assert.equal($('#audio').paused,true);
++  assert.equal($('#shuffle')['aria-pressed'],'true');assert.equal($('#repeat')['aria-label'],'循环播放：单曲循环');
++  await $('#previous').fire('click');assert.equal(player.current().id,heard[0],'Previous survives reload without a new shuffle');
++  await $('#next').fire('click');assert.equal(player.current().id,heard[1]);
++  await $('#audio').fire('loadedmetadata');$('#audio').currentTime=9;const beforeToggle=requests.length;
++  await $('#shuffle').fire('click');assert.deepEqual(entries(),['a','b','c','d']);assert.equal(player.current().id,heard[1]);assert.equal($('#audio').currentTime,9);assert.equal(requests.length,beforeToggle);
++  assert.equal($('#repeat')['aria-label'],'循环播放：单曲循环','turning off shuffle does not alter repeat');
++  await $('#repeat').fire('click');assert.equal($('#repeat')['aria-label'],'循环播放：关闭');
++  // Appending pages extends the existing order instead of reshuffling history.
++  await $('#shuffle').fire('click');await player.play([track('p'),track('q')],0,()=>async()=>({tracks:[track('r'),track('s')],more:false}));await wait();await wait();
++  assert.deepEqual(entries(),['p','q','r','s']);await $('#next').fire('click');await $('#next').fire('click');assert.equal(player.current().id,'r');
++  const rowsBefore=entries();await flat($('#queue-list').children[3]).find(n=>n.textContent==='↑').fire('click');
++  assert.deepEqual(entries(),[rowsBefore[0],rowsBefore[1],rowsBefore[3],rowsBefore[2]]);assert.equal(player.current().id,'r','moving another entry keeps current identity');
++  await remove(1);assert.equal(player.current().id,'r');assert.equal(new Set(state.order).size,3);assert.ok(state.order.every(i=>i>=0&&i<3));
++  await player.enqueue(track('tail'));assert.equal(entries().at(-1),'tail');await $('#next').fire('click');assert.equal(player.current().id,'tail');
++  // A mode edit while Next waits for a page cancels that old navigation intent.
++  let releasePage;await player.play([track('waiting')],0,()=>()=>new Promise(resolve=>releasePage=resolve));await wait();
++  const waitingNext=$('#next').fire('click');await wait();await $('#shuffle').fire('click');const requestsBeforePage=requests.length;
++  releasePage({tracks:[track('later-a'),track('later-b')],more:false});await waitingNext;await wait();
++  assert.equal(player.current().id,'waiting','late page must not apply a pre-toggle Next position');assert.equal(requests.length,requestsBeforePage);
++  await $('#shuffle').fire('click');
++  // Identical objects are separate entries in shuffled play order.
++  const same=track('same');await player.play([same,same,track('other')],1);assert.equal(ctx.index,1);assert.equal(state.order[0],1);await $('#next').fire('click');await $('#previous').fire('click');assert.equal(ctx.index,1);
++  // Radio is sequential, keeping the user's shuffle preference for the next list.
++  await player.play(queue,0,undefined,{source:'owned',id:'station'});assert.deepEqual(entries(),['a','b','c','d']);await player.play(queue,2);assert.equal(ctx.radio,null);assert.equal(player.current().id,'c');assert.equal(state.order[0],2);
++  player.dispose();dom.clear();ctx.state={settings:{mode:'loop'},queue,index:0,position:3};player=mod.namespace.createPlayer(ctx);
++  assert.equal($('#repeat')['aria-label'],'循环播放：单曲循环');assert.equal($('#shuffle')['aria-pressed'],'false');await player.restore();await player.save();assert.equal(state.settings.repeat,'one');assert.equal(state.settings.shuffle,'false');
++  player.dispose();dom.clear();ctx.state={settings:{mode:'shuffle'},queue,index:1,order:[1,1,2,3],position:0};player=mod.namespace.createPlayer(ctx);await player.save();
++  assert.equal(new Set(state.order).size,4,'corrupt saved permutation is repaired without losing queue');assert.equal(state.order[0],1);assert.equal($('#shuffle')['aria-pressed'],'true');
++  assert.deepEqual(notices.filter(n=>n!=='已加入播放队列'),[]);
++  console.log('PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback');
++ }
++}finally{player.dispose();}
+diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
+index aef5362..f04e0eb 100644
+--- a/scripts/verify-nas-cenc.py
++++ b/scripts/verify-nas-cenc.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Extend the original four roles with CENC, --song-menu or --queue; native binary patches.
++"""Extend the original four roles with CENC, --song-menu, --queue or --play-order; native binary patches.
+ 
+ Every rollback is executed on a disposable source copy. Installed accounts,
+ production and the live NAS instance are never read or written by this script.
+@@ -29,6 +29,7 @@ INPUTS = ["internal/music/music.go", "internal/nas/backups.go", "internal/nas/me
+           "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
+           "scripts/verify-nas-cenc.py"]
+ INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
++ORDER = "--play-order" in sys.argv
+ QUEUE = "--queue" in sys.argv
+ MENU = "--song-menu" in sys.argv
+ if MENU:
+@@ -46,9 +47,17 @@ if QUEUE:
+               "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs", "internal/nas/queue_browser_test.go",
+               "scripts/test-nas-queue.mjs", "scripts/test-nas-catalog-pages.mjs", "scripts/test-nas-queue-pages-view.mjs",
+               "scripts/test-nas-now.mjs", "scripts/test-nas-song-menu.mjs", "scripts/verify-nas-cenc.py"]
+-BEFORE = "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
+-AFTER = "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
+-PATCH_NAME = "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if ORDER:
++    BASE = "e4db6a7fe87559850a99ba54d1186d567101a209"
++    REV = OUT / "revisions/play-order-0.1.13"
++    INPUTS = ["internal/nas/web/player.mjs", "internal/nas/web/play-order.mjs", "internal/nas/web/views.mjs",
++              "internal/nas/web/index.html", "internal/nas/web/style.css", "internal/nas/web/media-engine.mjs",
++              "internal/nas/web/remote.mjs", "internal/nas/state.go", "internal/nas/api.go", "internal/nas/backups.go",
++              "internal/nas/play_order_test.go", "internal/nas/queue_browser_test.go",
++              "scripts/test-nas-play-order.mjs", "scripts/verify-nas-cenc.py"]
++BEFORE = "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
+ sha = lambda b: hashlib.sha256(b).hexdigest()
+ 
+ 
+@@ -73,7 +82,9 @@ def git_bytes(ref, name):
+ 
+ 
+ def command(args, label, cwd=ROOT, env=None):
+-    if QUEUE:
++    if ORDER:
++        label = label.replace("CENC", "PLAY_ORDER")
++    elif QUEUE:
+         label = label.replace("CENC", "QUEUE")
+     elif MENU:
+         label = label.replace("CENC", "SONG_MENU")
+@@ -171,7 +182,9 @@ CENC_PAYLOAD
+  exit 0
+ fi
+ '''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
+-if QUEUE:
++if ORDER:
++    mode = mode.replace("--cenc-previous", "--play-order-previous").replace("pristine 0.1.11", "pristine 0.1.13 queue baseline").replace("shanhai-cenc-rollback", "shanhai-play-order-rollback")
++elif QUEUE:
+     mode = mode.replace("--cenc-previous", "--queue-previous").replace("pristine 0.1.11", "pristine 0.1.13 menu baseline").replace("shanhai-cenc-rollback", "shanhai-queue-rollback")
+ elif MENU:
+     mode = mode.replace("--cenc-previous", "--song-menu-previous").replace("pristine 0.1.11", "pristine 0.1.12").replace("shanhai-cenc-rollback", "shanhai-song-menu-rollback")
+@@ -185,6 +198,9 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
+     write_files(copy, old)
+     overlay = copy / "overlay.json"
+     def probe(label):
++        if ORDER:
++            return command(["node", ROOT / "scripts/test-nas-play-order.mjs", "--probe"], label,
++                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
+         if QUEUE:
+             return command(["node", ROOT / "scripts/test-nas-queue.mjs", "--probe"], label,
+                            env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
+@@ -206,7 +222,7 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
+     assert all((copy / name).read_bytes() == data for name, data in new.items())
+     modified = probe("MODIFIED_CENC")
+     assert AFTER in modified["stdout"]
+-    command([rollback, "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
+     assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
+     restored_probe = probe("ROLLBACK_CENC")
+     assert BEFORE in restored_probe["stdout"]
+@@ -220,8 +236,8 @@ with tempfile.TemporaryDirectory(prefix=".cenc-full-patch-", dir=OUT) as directo
+     command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
+     assert all((copy / name).read_bytes() == data for name, data in payload.items())
+     assert all(not (copy / name).exists() for name in set(original) - set(payload))
+-report = dict(target=str(ROOT), branch="nas", changedSymbol="createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
+-              scope="actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
+               BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
+               restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
+               baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
+@@ -233,4 +249,4 @@ for name in ROLES:
+     entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
+     report["roles"].append(entry)
+     print(json.dumps(entry))
+-(OUT / ("queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

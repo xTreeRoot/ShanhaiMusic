@@ -78,7 +78,6 @@ main { grid-column: 2; grid-row: 1; overflow: auto; min-width: 0; background: va
 #source-tabs { display: flex; flex: 1; gap: 5px; min-width: 0; overflow: auto; scrollbar-width: none; }
 #source-tabs button { white-space: nowrap; background: none; font-size: 13px; padding: 6px 11px; border-radius: 16px; }
 #source-tabs button.active { color: var(--accent); background: var(--press); font-weight: 600; }
-#mode { padding: 4px; border: 0; background: none; font-size: 11px; color: var(--muted); max-width: 78px; }
 #queue-toggle { background: none; white-space: nowrap; font-size: 17px; padding: 5px; }
 #queue-count { font-size: 10px; color: var(--muted); }
 #sidebar-toggle, #sidebar-scrim { display: none; }
@@ -132,6 +131,8 @@ h3 { font-size: 14px; margin: 0 0 12px; }
 .transport-buttons button { background: none; padding: 3px; font-size: 16px; height: 28px; min-width: 26px; color: var(--text); }
 .transport-buttons .primary { font-size: 22px; }
 .transport-buttons button:hover { color: var(--accent); }
+.transport-buttons button[aria-pressed="true"] { color: var(--accent); }
+.transport-buttons svg { width: 17px; height: 17px; }
 .timeline { display: flex; gap: 8px; align-items: center; margin-top: 5px; }
 .timeline input { flex: 1; width: 100%; min-width: 0; }
 time { color: var(--muted); font-size: 10px; min-width: 27px; font-variant-numeric: tabular-nums; }
@@ -227,7 +228,6 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
   .history-controls { gap: 0; }
   .history-controls button { width: 22px; }
   #source-tabs button { padding: 5px 10px; font-size: 12px; }
-  #mode { max-width: 64px; font-size: 10px; }
   #view { padding: 20px 16px; }
   h1 { font-size: 25px; margin-bottom: 20px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }

@@ -116,7 +116,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 				for _, track := range state.Queue {
 					ids = append(ids, track.ID)
 				}
-				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "savedQueueIDs": ids, "savedIndex": state.Index, "savedPosition": state.Position}, "", "  ")
+				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position}, "", "  ")
 				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
 					t.Fatal(err)
 				}

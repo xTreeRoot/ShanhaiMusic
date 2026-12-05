@@ -49,11 +49,6 @@
             <button id="forward" aria-label="前进" title="前进">›</button>
           </div>
           <nav id="source-tabs" role="tablist" aria-label="信息源"></nav>
-          <select id="mode" aria-label="播放模式">
-            <option value="sequence">顺序</option>
-            <option value="loop">单曲循环</option>
-            <option value="shuffle">随机</option>
-          </select>
           <button id="queue-toggle" aria-label="播放队列">☷ <span id="queue-count">0</span></button>
         </header>
         <section id="view" aria-live="polite"></section>
@@ -69,9 +64,11 @@
         </button>
         <div class="transport">
           <div class="transport-buttons">
+            <button id="shuffle" aria-label="随机播放" aria-pressed="false" title="随机播放"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.8-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg></button>
             <button id="previous" aria-label="上一首">◀◀</button>
             <button id="play-pause" class="primary round" aria-label="播放">▶</button>
             <button id="next" aria-label="下一首">▶▶</button>
+            <button id="repeat" aria-label="循环播放：关闭" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path id="repeat-one" class="hidden" d="M11 10h1v4"/></svg></button>
             <button id="video-toggle" aria-label="切换视频">▣</button>
           </div>
           <div class="timeline">

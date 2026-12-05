@@ -24,6 +24,7 @@ type State struct {
 	Version   int               `json:"version"`
 	Settings  map[string]string `json:"settings"`
 	Queue     []music.Track     `json:"queue"`
+	Order     []int             `json:"order,omitempty"`
 	Index     int               `json:"index"`
 	Position  float64           `json:"position"`
 	Favorites []music.Track     `json:"favorites"`
@@ -67,6 +68,34 @@ type user struct {
 func emptyState() State {
 	return State{Version: 1, Settings: map[string]string{}, Queue: []music.Track{}, Index: -1, Favorites: []music.Track{}, History: []music.Track{}, Fusion: fusion.Empty(), Disabled: map[string]bool{}}
 }
+
+// A play order is a permutation of queue entry indices, not track identities:
+// listeners may deliberately queue the same track more than once.
+func validQueueOrder(order []int, length int) bool {
+	if len(order) != length {
+		return false
+	}
+	seen := make([]bool, length)
+	for _, index := range order {
+		if index < 0 || index >= length || seen[index] {
+			return false
+		}
+		seen[index] = true
+	}
+	return true
+}
+
+func queueOrder(state State) []int {
+	if validQueueOrder(state.Order, len(state.Queue)) {
+		return state.Order
+	}
+	order := make([]int, len(state.Queue))
+	for index := range order {
+		order[index] = index
+	}
+	return order
+}
+
 func (s *Server) user(subject string) (*user, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

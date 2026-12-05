@@ -126,6 +126,7 @@ type stateEdit struct {
 	Operation string            `json:"operation"`
 	Settings  map[string]string `json:"settings,omitempty"`
 	Queue     []music.Track     `json:"queue,omitempty"`
+	Order     []int             `json:"order,omitempty"`
 	Index     int               `json:"index,omitempty"`
 	Position  float64           `json:"position,omitempty"`
 	Track     music.Track       `json:"track,omitempty"`
@@ -212,7 +213,18 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
 			if len(req.Queue) > 2000 || req.Index < -1 || req.Index >= len(req.Queue) || math.IsNaN(req.Position) || math.IsInf(req.Position, 0) || req.Position < 0 {
 				return errors.New("invalid session")
 			}
+			if req.Order != nil && !validQueueOrder(req.Order, len(req.Queue)) {
+				return errors.New("invalid play order")
+			}
+			for key, value := range req.Settings {
+				if key == "shuffle" && (value == "true" || value == "false") || key == "repeat" && (value == "off" || value == "all" || value == "one") {
+					state.Settings[key] = value
+				} else {
+					return errors.New("invalid session setting")
+				}
+			}
 			state.Queue = req.Queue
+			state.Order = req.Order
 			state.Index = req.Index
 			state.Position = req.Position
 		case "favorite":

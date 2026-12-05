@@ -1,3 +1,15 @@
+# 0.1.13固定随机顺序与独立循环（源码已实测，未封包）
+
+- 对照main97dfab5的Player.PlayOrder/ToggleShuffle/SetRepeat及transport：随机、上一首、播放、下一首、循环独立排列。移除模式下拉框；复用桌面SVG，不新增副标题/横幅/操作提示。
+- 固定随机排列覆盖每个队列条目，Previous沿原顺序返回；关随机保留当前媒体/位置；顺序与随机均可独立RepeatOff/All/One，手动切歌不受单曲循环拦截。队列按真实播放顺序显示，重复条目仍按索引区分。
+- 分页/加入只追加播放顺序，不重洗历史；移动/移除正确映射。已复现“等下一页时切随机，迟到Next乱跳”的失败，orderEpoch修复后5轮过；电台保持顺序并保留用户随机偏好，换普通列表清旧电台。
+- State.order与session.settings.shuffle/repeat同一次原子保存；无效排列/设置400且文件字节不变。真实后端重启、用户隔离、旧mode迁移；真实ZIP按可见顺序导出，跨测试用户恢复当前条目/位置/循环，空队列恢复也可正常保存。
+- Codex opaque IAB实际24秒WAV：清晨→夜航→海岸线与可见随机队列一致，Previous回夜航；自动列表循环回清晨/单曲循环不重新取流/关闭循环停24秒；刷新夜航精确0.142868秒paused/ready4，顺序与模式不变；390px六按钮不溢出，console=[]。
+- 12组前端各5轮、3项新Go行为count5、完整Go/插件/MyGo vet/race全部exit0。原四角色同输入unique3→4→rollback3→reapply4，原hash/binarypatch精确恢复。报告play-order-0.1.13-{browser,final-validation,transaction}.json。
+- 仍缺未来分页游标和电台续流跨整页重载；系统剪贴板最终读回未证；真实网页登录/VIP与四端真机全验仍按原边界。013不是安装包，012仍最新冻结已验；不动真实账号DATA/18796/生产。磁盘不足不下载新runtime、不清他人文件。
+
+---
+
 # 0.1.13队列源码增量（未冻结、未部署）
 
 - 复用桌面main真实分页规则：search/liked/playlist/artist/show捕获来源与参数、非连续nextOffset、去重和最多8次空页跳过；每次点播放创建独立feed。当前页及后续页，不谎称包含未加载前页。

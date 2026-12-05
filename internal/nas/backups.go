@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -97,8 +98,20 @@ func (s *Server) buildBackup(ctx context.Context, u *user, root string) (string,
 		return "", err
 	}
 	snapshot := u.snapshot()
-	queue := &devicebackup.Queue{Index: snapshot.Index, Position: int64(snapshot.Position * 1000), Repeat: snapshot.Settings["mode"], Tracks: []devicebackup.Track{}}
-	for _, t := range snapshot.Queue {
+	queue := &devicebackup.Queue{Index: -1, Position: int64(snapshot.Position * 1000), Shuffled: snapshot.Settings["shuffle"] == "true" || snapshot.Settings["shuffle"] == "" && snapshot.Settings["mode"] == "shuffle", Repeat: snapshot.Settings["repeat"], Tracks: []devicebackup.Track{}}
+	if queue.Repeat == "" {
+		queue.Repeat = "off"
+		if snapshot.Settings["mode"] == "loop" {
+			queue.Repeat = "one"
+		}
+	}
+	// Like desktop, portable backups expose the visible playback order, with
+	// Index pointing into it rather than the canonical queue array.
+	for at, index := range queueOrder(snapshot) {
+		t := snapshot.Queue[index]
+		if index == snapshot.Index {
+			queue.Index = at
+		}
 		queue.Tracks = append(queue.Tracks, devicebackup.Track{Source: t.Source, ID: t.ID, Title: t.Name, Artist: t.ArtistNames(), Duration: t.Duration})
 	}
 	lib.Queue = queue
@@ -400,10 +413,18 @@ func (s *Server) restoreBackup(ctx context.Context, u *user, b *backupStage) err
 			state.Queue = append(state.Queue, localCopy.RestoredBackupTrack(portable))
 		}
 		state.Index = q.Index
-		if state.Index < 0 || state.Index >= len(state.Queue) {
+		if len(state.Queue) == 0 {
+			state.Index = -1
+		} else if state.Index < 0 || state.Index >= len(state.Queue) {
 			state.Index = 0
 		}
 		state.Position = float64(q.Position) / 1000
+		state.Order = queueOrder(State{Queue: state.Queue})
+		state.Settings["shuffle"] = strconv.FormatBool(q.Shuffled)
+		state.Settings["repeat"] = "off"
+		if q.Repeat == "all" || q.Repeat == "one" {
+			state.Settings["repeat"] = q.Repeat
+		}
 	}
 	// A native Web state contains extra favourites/fusion; merge references, never
 	// replace the current user's node binding, host token or existing sessions.

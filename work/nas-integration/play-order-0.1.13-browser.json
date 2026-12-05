@@ -1,0 +1,138 @@
+{
+  "scope": "actual Codex IAB opaque sandbox + real Go installer/JS + authored24sWAV, current source not frozen native package",
+  "desktopMain": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "order": [
+    "清晨",
+    "夜航",
+    "海岸线"
+  ],
+  "heard": [
+    "清晨",
+    "夜航",
+    "海岸线"
+  ],
+  "firstCycleAllUnique": true,
+  "previousName": "夜航",
+  "returnedTo": "海岸线",
+  "nextAudio": {
+    "error": null,
+    "paused": false,
+    "ready": 4,
+    "time": 0.108703
+  },
+  "toggle": {
+    "keptMedia": true,
+    "beforeTime": 7.473782,
+    "afterTime": 7.473782,
+    "paused": true
+  },
+  "repeatAll": {
+    "name": "清晨",
+    "audio": {
+      "paused": false,
+      "ready": 4,
+      "time": 0.086582
+    }
+  },
+  "repeatOne": {
+    "name": "清晨",
+    "audio": {
+      "paused": false,
+      "ready": 4,
+      "time": 0.023012
+    },
+    "completed": "6"
+  },
+  "repeatOff": {
+    "name": "海岸线",
+    "audio": {
+      "paused": true,
+      "ready": 4,
+      "time": 24
+    },
+    "completed": "10"
+  },
+  "preReload": {
+    "name": "夜航",
+    "order": [
+      "清晨",
+      "夜航",
+      "海岸线"
+    ],
+    "audio": {
+      "paused": true,
+      "ready": 4,
+      "time": 0.142868
+    },
+    "repeat": "循环播放：单曲循环"
+  },
+  "postReload": {
+    "name": "夜航",
+    "order": [
+      "清晨",
+      "夜航",
+      "海岸线"
+    ],
+    "audio": {
+      "paused": true,
+      "ready": 4,
+      "time": 0.142868
+    },
+    "repeat": "循环播放：单曲循环",
+    "shuffled": "true"
+  },
+  "reloadedPrevious": "清晨",
+  "narrowGeometry": {
+    "buttons": [
+      {
+        "id": "shuffle",
+        "right": 72.484375,
+        "width": 26,
+        "x": 46.484375
+      },
+      {
+        "id": "previous",
+        "right": 126.484375,
+        "width": 31,
+        "x": 95.484375
+      },
+      {
+        "id": "play-pause",
+        "right": 175.484375,
+        "width": 26,
+        "x": 149.484375
+      },
+      {
+        "id": "next",
+        "right": 229.5,
+        "width": 31.015625,
+        "x": 198.484375
+      },
+      {
+        "id": "repeat",
+        "right": 278.5,
+        "width": 26,
+        "x": 252.5
+      },
+      {
+        "id": "video-toggle",
+        "right": 327.5,
+        "width": 26,
+        "x": 301.5
+      }
+    ],
+    "queueScrollWidth": 329,
+    "queueWidth": 329,
+    "scrollWidth": 374,
+    "sidebarX": -256,
+    "width": 374
+  },
+  "console": [],
+  "productionTouched": false,
+  "realAccountDATAWrites": 0,
+  "notes": [
+    "Reload initially observed pending ready0 before delayed fixture response; completed8 and actual ready4 paused at exact saved time checked afterward.",
+    "First responsive frame captured existing sidebar transition; retained separately; final sidebar x=-256.",
+    "No system clipboard or real platform entitlement claims."
+  ]
+}
