@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "7cf1652c7beda0ad16a19b1309e7678f99ab9301",
+  "packages": [
+    {
+      "package": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.11-darwin-arm64.tar.gz",
+      "sha256": "9ecfe700d2bded765cd71ae6acf9337e089c539165fead4431a7fc7c1898cd88",
+      "sourceCommit": "7cf1652c7beda0ad16a19b1309e7678f99ab9301",
+      "localInputsMatchCommit": 111,
+      "allRecordedInputsVerified": 111
+    },
+    {
+      "package": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.11-darwin-amd64.tar.gz",
+      "sha256": "372af042747d0dd3ffff4ec4c1a399efc304b2904f7b23a5959a4f299003cf4f",
+      "sourceCommit": "7cf1652c7beda0ad16a19b1309e7678f99ab9301",
+      "localInputsMatchCommit": 111,
+      "allRecordedInputsVerified": 111
+    }
+  ],
+  "secretScan": "public source archives checked; no scoped launch URLs/private keys/GitHub tokens found",
+  "branch": "nas",
+  "noProductionDeployment": true
+}
