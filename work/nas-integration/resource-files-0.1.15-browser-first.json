@@ -1,0 +1,29 @@
+{
+  "version": "0.1.15-source",
+  "scope": "actual source Go ZIP/JS backend through Codex IAB opaque iframe; not a frozen015 binary or actual maintained BT/network proof",
+  "text": {
+    "visible": "<script>window.ownedFileMustNotRun=true</script>\n自有文件",
+    "renderedAs": "pre text node",
+    "noActiveHTMLPreview": true
+  },
+  "raster": {
+    "complete": true,
+    "naturalWidth": 1,
+    "naturalHeight": 1,
+    "blobURL": true
+  },
+  "html": {
+    "previewControlCount": 0,
+    "downloadAttribute": "active.html",
+    "relativeUserScopedMediaHref": true
+  },
+  "console": [],
+  "download": {
+    "nativeClickAttempted": true,
+    "waitForEvent": "30sec call timeout/kernel reset",
+    "downloadMedia": "12sec timeout,1visible matching link",
+    "downloadEventProven": false,
+    "recentMatchingDownloads": []
+  },
+  "realNASProductionOrAccountAccess": false
+}

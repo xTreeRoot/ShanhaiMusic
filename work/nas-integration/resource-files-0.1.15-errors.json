@@ -1,0 +1,9 @@
+{
+  "backend403": "First owned local fixture failed403 because /var temp root and EvalSymlinks /private/var path had different prefixes; canonicalized root then retained OpenRoot directory capability. No root scope widened.",
+  "backendPreviewIndex": "Second test used index14 for image but image was13; corrected authored test indices, not runtime rule.",
+  "frontendRealm": "New assertion compared same fields across vm realms with deepStrictEqual; normalized test input through JSON copy.",
+  "mockExports": "Two existing VM frontend tests did not mock newly imported existing onModalEnd export; added stub, original assertions unchanged.",
+  "patchTool": "apply_patch failed to match test line; inspected/replaced exact code in changed command.",
+  "browser": "Text preview+PNGdecode+HTMLonlyattachment passed; native click download event call timed out30s/reset; downloadMedia timeout12000ms,1matchingvisible anchor; no recent notesOwned file in Downloads. Native final-save remains unproven.",
+  "nativeDiffWhitespace": "git diff --check flagged spaces in context lines inside the native patch file. Source-only diff excluding DIFF_FILE.patch passed; patch bytes preserved and actual reconstruction verified."
+}

@@ -1,3 +1,13 @@
+# 0.1.15非音视频资源文件（源码候选，附件落盘未验完）
+
+- 后台复用ResourceAction inspect/ResourcePreviewPath；仅收source/id/index，不收浏览器路径/URL。完整普通文件限当前用户插件下载根，OpenRoot防符号链接交换越界。每次读取核来源启用和账号/代码代际，HEAD/Range保留，停用/重启撤销。
+- 文本1MiB/位图16MiB有界预览；文本仅textContent，位图blob关闭释放；HTML/SVG/PDF/EPUB等只给附件，禁止应用内执行。未完成文件继续显示下载，不冒充已就绪。
+- 28组验证全过，22组前端各5轮；Resource/Session/Radio/Browse/Catalog5轮、全量Go/插件/MyGo vet/race和8实际ZIP5轮通过。真实Go ZIP/JS/HTTP文件200、HEAD200、Range206逐字、隔离/越界/代际/大小变化/重启grant过期均过。服务对象重启不冒充新015实际OS进程。
+- Codex opaque IAB文本含script仍按原文显示，1×1PNG实际complete/naturalWidth1/naturalHeight1；HTML没有预览操作，console=[]。但两次原生附件保存事件超时，Downloads未找到本轮文件：最终浏览器保存不算通过、不冻结015、不部署生产。原错误与修正均保留。
+- 同四角色RESOURCE_FILE_OPEN=false→true→rollbackfalse→reapplytrue，原hash恢复、累计patch重建。自有临时DATA1053076字节移除/51747端口关闭，真人18796/生产/NAS环境完全未访问。当前约1.7GiB，015无新原生包或runtime下载；014两架构、013/012及真人DATA继续保留。清单DELIVERY-0.1.15-source.json。
+
+---
+
 # 0.1.14双架构冻结与资源库同包验收完成（未生产部署）
 
 - 源码f5bb5afa，122输入逐SHA核对提交和工作区；两架构冻结包不覆盖，29项嵌入静态核验。27组回归通过。

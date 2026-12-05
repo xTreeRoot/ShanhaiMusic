@@ -1,5 +1,6 @@
 /** 复用桌面资源库协议；目录、文件选择和下载任务只操作当前插件的独立资料。 */
 import {sourceApi,el,button,navigate,confirmAction,showModal,copyText,formatTime} from './api.mjs';
+import {openResourceFile} from './resource-file.mjs';
 const tabs=[['discover','发现'],['folders','文件夹'],['favorites','收藏'],['downloads','下载'],['history','播放历史']];
 const active=state=>['metadata','restoring','checking','downloading'].includes(state?.state);
 const statuses={metadata:'读取元数据',restoring:'恢复中',checking:'校验中',downloading:'下载中',paused:'已暂停',complete:'已完成',error:'失败',removed:'已移除'};
@@ -70,7 +71,7 @@ export const resourceView=async(ctx,target,epoch,route)=>{
  };
  const files=(parent,track,state,selectable=false)=>{
   for(const file of state.files||[]){const row=el('div','resource-file');if(selectable){const pick=el('input');pick.type='checkbox';pick.checked=selected.has(file.index);pick.setAttribute('aria-label','选择文件 '+file.name);pick.addEventListener('change',()=>{if(pick.checked)selected.add(file.index);else selected.delete(file.index);draw();});row.append(pick);}
-   row.append(el('span','resource-name',file.name),el('span','resource-status',size(file.size)));const ready=Boolean(file.available||file.path||file.url||file.streamable),av=['music','video'].includes(file.mediaType);if(av&&ready&&can('resourceLibrary'))row.append(control('播放',()=>play(track.resourceParentId||track.id,file.index),'播放文件 '+file.name));else if(!ready&&can('resourceAction'))row.append(control('下载',()=>transfer(track,'start'),'下载文件 '+file.name));parent.append(row);
+   row.append(el('span','resource-name',file.name),el('span','resource-status',size(file.size)));const ready=Boolean(file.available||file.path||file.url||file.streamable),complete=file.available&&(!(file.size>0)||file.downloaded>=file.size||state.state==='complete'),av=['music','video'].includes(file.mediaType);if(av&&ready&&can('resourceLibrary'))row.append(control('播放',()=>play(track.resourceParentId||track.id,file.index),'播放文件 '+file.name));else if(!av&&complete&&can('resourceAction'))row.append(control('打开文件',()=>openResourceFile(ctx,epoch,source,track.resourceParentId||track.id,file.index),'打开文件 '+file.name));else if((!ready||!av&&!complete)&&can('resourceAction'))row.append(control('下载',()=>transfer(track,'start'),'下载文件 '+file.name));parent.append(row);
   }if(!state.files?.length)empty(parent);
  };
  const drawDetail=()=>{

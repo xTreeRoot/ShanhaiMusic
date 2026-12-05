@@ -24,13 +24,16 @@ import (
 )
 
 type mediaGrant struct {
-	address      string
-	headers      map[string]string
-	source       string
-	kind         string
-	expires      time.Time
-	transcode    string
-	dashTemplate string
+	address         string
+	headers         map[string]string
+	source          string
+	kind            string
+	expires         time.Time
+	transcode       string
+	dashTemplate    string
+	resourceContext string
+	downloadName    string
+	resourceSize    int64
 }
 
 func (s *Server) grant(u *user, g mediaGrant) (string, error) {
@@ -39,7 +42,7 @@ func (s *Server) grant(u *user, g mediaGrant) (string, error) {
 		g.headers = nil
 	}
 	// Reuse desktop declaration expansion for protected images/video as well as audio.
-	if p := u.plugins[g.source]; p != nil && !p.OwnsTorrentStream(g.address) {
+	if p := u.plugins[g.source]; p != nil && g.kind != "resource-file" && !p.OwnsTorrentStream(g.address) {
 		address, _ := url.Parse(g.address)
 		kind := plugin.KindAudio
 		if g.kind == "image" {
@@ -67,7 +70,7 @@ func (s *Server) grant(u *user, g mediaGrant) (string, error) {
 	defer u.grantsMu.Unlock()
 	u.pruneGrants()
 	for id, prior := range u.grants {
-		if g.kind != "image" && prior.address == g.address && prior.source == g.source && prior.kind == g.kind && prior.transcode == g.transcode && prior.dashTemplate == g.dashTemplate && maps.Equal(prior.headers, g.headers) {
+		if g.kind != "image" && prior.address == g.address && prior.source == g.source && prior.kind == g.kind && prior.transcode == g.transcode && prior.dashTemplate == g.dashTemplate && prior.resourceContext == g.resourceContext && prior.downloadName == g.downloadName && prior.resourceSize == g.resourceSize && maps.Equal(prior.headers, g.headers) {
 			prior.expires = time.Now().Add(6 * time.Hour)
 			u.grants[id] = prior
 			return "./media/" + id, nil
@@ -333,6 +336,10 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
 	defer u.mu.RUnlock()
 	if u.source(grant.source) == nil {
 		problem(w, 403, "source is disabled or removed")
+		return
+	}
+	if grant.kind == "resource-file" {
+		s.serveResourceFile(w, r, u, grant)
 		return
 	}
 	if s.authorize(u, grant) != nil {

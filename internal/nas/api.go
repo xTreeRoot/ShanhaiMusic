@@ -23,6 +23,9 @@ var capabilities = []string{"home", "browse", "search", "suggest", "playlists", 
 
 func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel string) {
 	switch {
+	case rel == "api/resource-file" && r.Method == "POST":
+		s.prepareResourceFile(w, r, u)
+		return
 	case strings.HasPrefix(rel, "media/"):
 		if r.Method != "GET" && r.Method != "HEAD" {
 			problem(w, 405, "method not allowed")

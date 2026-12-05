@@ -21,6 +21,10 @@ import (
 func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	directory := os.Getenv("SHANHAI_QUEUE_BROWSER_PROBE")
 	resourceMode := os.Getenv("SHANHAI_RESOURCE_BROWSER_PROBE") != ""
+	resourceFileMode := os.Getenv("SHANHAI_RESOURCE_FILE_BROWSER_PROBE") != ""
+	if resourceFileMode {
+		directory = os.Getenv("SHANHAI_RESOURCE_FILE_BROWSER_PROBE")
+	}
 	if resourceMode {
 		directory = os.Getenv("SHANHAI_RESOURCE_BROWSER_PROBE")
 	}
@@ -31,7 +35,9 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := testServer(t, "")
-	if resourceMode {
+	if resourceFileMode {
+		installResourceFileFixture(t, s, "queue-browser")
+	} else if resourceMode {
 		installResourceFixture(t, s, "queue-browser")
 	} else {
 		script := `const tracks=[{id:'a',name:'清晨',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'b',name:'海岸线',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'c',name:'夜航',duration:24000}];
@@ -133,7 +139,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 			}
 		}
 		prefix := "http://" + r.Host + "/apps/shanhai/"
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host)
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data: blob:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host)
 		w.WriteHeader(recorder.Code)
 		_, _ = io.Copy(w, recorder.Body)
 		if r.URL.Path == "/apps/shanhai/api/play" {

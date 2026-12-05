@@ -10048,10 +10048,20 @@ index 0000000..96310f9
 +	}
 +}
 diff --git a/internal/nas/api.go b/internal/nas/api.go
-index dc98c5b..285cd75 100644
+index dc98c5b..7a9ad61 100644
 --- a/internal/nas/api.go
 +++ b/internal/nas/api.go
-@@ -31,6 +31,8 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
+@@ -23,6 +23,9 @@ var capabilities = []string{"home", "browse", "search", "suggest", "playlists",
+ 
+ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel string) {
+ 	switch {
++	case rel == "api/resource-file" && r.Method == "POST":
++		s.prepareResourceFile(w, r, u)
++		return
+ 	case strings.HasPrefix(rel, "media/"):
+ 		if r.Method != "GET" && r.Method != "HEAD" {
+ 			problem(w, 405, "method not allowed")
+@@ -31,6 +34,8 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
  		s.media(w, r, u, strings.TrimPrefix(rel, "media/"))
  		return
  	case rel == "api/bootstrap" && r.Method == "GET":
@@ -10060,7 +10070,7 @@ index dc98c5b..285cd75 100644
  		u.mu.RLock()
  		defer u.mu.RUnlock()
  		sources := []any{}
-@@ -47,7 +49,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
+@@ -47,7 +52,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
  					can = append(can, name)
  				}
  			}
@@ -10069,7 +10079,7 @@ index dc98c5b..285cd75 100644
  			if p, ok := src.(*plugin.Plugin); ok {
  				item["discovery"] = map[string]any{"legacyHome": len(src.Info().Discovery) == 0 && src.Can("home"), "sections": discoveryDefinitions(src), "selection": presentDiscovery(u.discoverySelection(src)), "defaults": presentDiscovery(discoveryprefs.Empty().Resolve(info.ID, discoveryDeclarations(src)))}
  				item["permissions"] = p.Permissions()
-@@ -65,7 +67,19 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
+@@ -65,7 +70,19 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
  		for _, id := range u.pluginOrder() {
  			add(u.plugins[id])
  		}
@@ -10090,7 +10100,7 @@ index dc98c5b..285cd75 100644
  		return
  	case rel == "api/state" && r.Method == "GET":
  		u.mu.RLock()
-@@ -97,6 +111,9 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
+@@ -97,6 +114,9 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
  	case strings.HasPrefix(rel, "api/plugins"):
  		s.pluginsAPI(w, r, u, rel)
  		return
@@ -10100,7 +10110,7 @@ index dc98c5b..285cd75 100644
  	case strings.HasPrefix(rel, "api/signin"):
  		s.signInAPI(w, r, u, rel)
  		return
-@@ -106,17 +123,22 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
+@@ -106,17 +126,22 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
  }
  
  type stateEdit struct {
@@ -10131,7 +10141,7 @@ index dc98c5b..285cd75 100644
  	u.mu.RLock()
  	defer u.mu.RUnlock()
  	var req stateEdit
-@@ -128,6 +150,67 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -128,6 +153,67 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
  	for i := range req.Queue {
  		req.Queue[i] = s.restoreTrack(u, req.Queue[i])
  	}
@@ -10199,7 +10209,7 @@ index dc98c5b..285cd75 100644
  	err := u.change(func(state *State) error {
  		switch req.Operation {
  		case "settings":
-@@ -144,9 +227,46 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -144,9 +230,46 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
  			if len(req.Queue) > 2000 || req.Index < -1 || req.Index >= len(req.Queue) || math.IsNaN(req.Position) || math.IsInf(req.Position, 0) || req.Position < 0 {
  				return errors.New("invalid session")
  			}
@@ -10246,7 +10256,7 @@ index dc98c5b..285cd75 100644
  		case "favorite":
  			if req.Track.ID == "" || req.Track.Source == "" {
  				return errors.New("missing track identity")
-@@ -161,7 +281,7 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -161,7 +284,7 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
  		case "clearHistory":
  			state.History = []music.Track{}
  		case "fusion":
@@ -10255,7 +10265,7 @@ index dc98c5b..285cd75 100644
  			if err != nil {
  				return err
  			}
-@@ -172,6 +292,16 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -172,6 +295,16 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
  		return nil
  	})
  	if err != nil {
@@ -13820,7 +13830,7 @@ index 0000000..48ea178
 +	}
 +}
 diff --git a/internal/nas/media.go b/internal/nas/media.go
-index 62f28ab..8959d89 100644
+index 62f28ab..e04b10e 100644
 --- a/internal/nas/media.go
 +++ b/internal/nas/media.go
 @@ -1,10 +1,13 @@
@@ -13845,7 +13855,7 @@ index 62f28ab..8959d89 100644
  	"strings"
  	"time"
  
-@@ -20,16 +24,22 @@ import (
+@@ -20,16 +24,25 @@ import (
  )
  
  type mediaGrant struct {
@@ -13854,13 +13864,16 @@ index 62f28ab..8959d89 100644
 -	source  string
 -	kind    string
 -	expires time.Time
-+	address      string
-+	headers      map[string]string
-+	source       string
-+	kind         string
-+	expires      time.Time
-+	transcode    string
-+	dashTemplate string
++	address         string
++	headers         map[string]string
++	source          string
++	kind            string
++	expires         time.Time
++	transcode       string
++	dashTemplate    string
++	resourceContext string
++	downloadName    string
++	resourceSize    int64
  }
  
  func (s *Server) grant(u *user, g mediaGrant) (string, error) {
@@ -13870,16 +13883,16 @@ index 62f28ab..8959d89 100644
 +	}
  	// Reuse desktop declaration expansion for protected images/video as well as audio.
 -	if p := u.plugins[g.source]; p != nil {
-+	if p := u.plugins[g.source]; p != nil && !p.OwnsTorrentStream(g.address) {
++	if p := u.plugins[g.source]; p != nil && g.kind != "resource-file" && !p.OwnsTorrentStream(g.address) {
  		address, _ := url.Parse(g.address)
  		kind := plugin.KindAudio
  		if g.kind == "image" {
-@@ -56,6 +66,13 @@ func (s *Server) grant(u *user, g mediaGrant) (string, error) {
+@@ -56,6 +69,13 @@ func (s *Server) grant(u *user, g mediaGrant) (string, error) {
  	u.grantsMu.Lock()
  	defer u.grantsMu.Unlock()
  	u.pruneGrants()
 +	for id, prior := range u.grants {
-+		if g.kind != "image" && prior.address == g.address && prior.source == g.source && prior.kind == g.kind && prior.transcode == g.transcode && prior.dashTemplate == g.dashTemplate && maps.Equal(prior.headers, g.headers) {
++		if g.kind != "image" && prior.address == g.address && prior.source == g.source && prior.kind == g.kind && prior.transcode == g.transcode && prior.dashTemplate == g.dashTemplate && prior.resourceContext == g.resourceContext && prior.downloadName == g.downloadName && prior.resourceSize == g.resourceSize && maps.Equal(prior.headers, g.headers) {
 +			prior.expires = time.Now().Add(6 * time.Hour)
 +			u.grants[id] = prior
 +			return "./media/" + id, nil
@@ -13888,7 +13901,7 @@ index 62f28ab..8959d89 100644
  	if len(u.grants) >= 2048 {
  		return "", errors.New("media capacity reached")
  	}
-@@ -70,12 +87,16 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -70,12 +90,16 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
  		Source  string `json:"source"`
  		ID      string `json:"id"`
  		Quality string `json:"quality"`
@@ -13905,7 +13918,7 @@ index 62f28ab..8959d89 100644
  	u.mu.RLock()
  	defer u.mu.RUnlock()
  	src, err := s.validateSource(u, req.Source)
-@@ -84,8 +105,19 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -84,8 +108,19 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
  		return
  	}
  	g := mediaGrant{source: req.Source, kind: "audio"}
@@ -13927,7 +13940,7 @@ index 62f28ab..8959d89 100644
  		v, ok := src.(music.VideoSource)
  		if !ok || !src.Can("video") {
  			problem(w, 422, "source has no video capability")
-@@ -97,25 +129,66 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -97,25 +132,66 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
  			return
  		}
  		g.address, g.headers, g.kind = out.URL, out.Headers, "video"
@@ -13997,7 +14010,7 @@ index 62f28ab..8959d89 100644
  }
  
  func networkAllows(p plugin.Permissions, host string) bool {
-@@ -136,15 +209,33 @@ func (s *Server) authorize(u *user, g mediaGrant) error {
+@@ -136,15 +212,33 @@ func (s *Server) authorize(u *user, g mediaGrant) error {
  	if err != nil || address.User != nil {
  		return errors.New("invalid media address")
  	}
@@ -14032,7 +14045,7 @@ index 62f28ab..8959d89 100644
  		}
  		for _, root := range roots {
  			if actual, err := withinRoot(root, address.Path); err == nil {
-@@ -160,6 +251,9 @@ func (s *Server) authorize(u *user, g mediaGrant) error {
+@@ -160,6 +254,9 @@ func (s *Server) authorize(u *user, g mediaGrant) error {
  		return errors.New("unsupported media protocol")
  	}
  	p := u.plugins[g.source]
@@ -14042,7 +14055,7 @@ index 62f28ab..8959d89 100644
  	if p == nil || !networkAllows(p.Permissions(), address.Hostname()) {
  		return errors.New("media host is outside the plugin's declared network permission")
  	}
-@@ -170,7 +264,19 @@ func (s *Server) authorize(u *user, g mediaGrant) error {
+@@ -170,7 +267,19 @@ func (s *Server) authorize(u *user, g mediaGrant) error {
  }
  
  func (s *Server) transport(u *user, g mediaGrant) *http.Transport {
@@ -14063,7 +14076,7 @@ index 62f28ab..8959d89 100644
  		host, port, err := net.SplitHostPort(address)
  		if err != nil {
  			return nil, err
-@@ -189,7 +295,7 @@ func (s *Server) transport(u *user, g mediaGrant) *http.Transport {
+@@ -189,7 +298,7 @@ func (s *Server) transport(u *user, g mediaGrant) *http.Transport {
  		}
  		var last error
  		for _, ip := range ips {
@@ -14072,7 +14085,7 @@ index 62f28ab..8959d89 100644
  			if err == nil {
  				return conn, nil
  			}
-@@ -200,13 +306,29 @@ func (s *Server) transport(u *user, g mediaGrant) *http.Transport {
+@@ -200,24 +309,55 @@ func (s *Server) transport(u *user, g mediaGrant) *http.Transport {
  }
  
  func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id string) {
@@ -14103,7 +14116,15 @@ index 62f28ab..8959d89 100644
  	u.mu.RLock()
  	defer u.mu.RUnlock()
  	if u.source(grant.source) == nil {
-@@ -218,6 +340,17 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
+ 		problem(w, 403, "source is disabled or removed")
+ 		return
+ 	}
++	if grant.kind == "resource-file" {
++		s.serveResourceFile(w, r, u, grant)
++		return
++	}
+ 	if s.authorize(u, grant) != nil {
+ 		problem(w, 403, "media permission denied")
  		return
  	}
  	address, _ := url.Parse(grant.address)
@@ -14121,7 +14142,7 @@ index 62f28ab..8959d89 100644
  	if address.Scheme == "file" {
  		f, err := s.openMedia(u, grant)
  		if err != nil {
-@@ -234,6 +367,48 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
+@@ -234,6 +374,48 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
  		if typ == "" {
  			typ = "application/octet-stream"
  		}
@@ -14170,7 +14191,7 @@ index 62f28ab..8959d89 100644
  		w.Header().Set("Content-Type", typ)
  		http.ServeContent(w, r, info.Name(), info.ModTime(), f)
  		return
-@@ -296,6 +471,29 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
+@@ -296,6 +478,29 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
  			w.Header().Set(name, v)
  		}
  	}
@@ -14200,7 +14221,7 @@ index 62f28ab..8959d89 100644
  	if typ == "application/vnd.apple.mpegurl" || typ == "application/x-mpegurl" || strings.EqualFold(filepath.Ext(address.Path), ".m3u8") {
  		if r.Method == "HEAD" {
  			w.WriteHeader(res.StatusCode)
-@@ -354,6 +552,26 @@ func (s *Server) playlist(u *user, parent mediaGrant, base *url.URL, body string
+@@ -354,6 +559,26 @@ func (s *Server) playlist(u *user, parent mediaGrant, base *url.URL, body string
  		}
  		return strings.TrimPrefix(href, "./media/")
  	}
@@ -14227,7 +14248,7 @@ index 62f28ab..8959d89 100644
  	lines := strings.Split(body, "\n")
  	for i, line := range lines {
  		line = strings.TrimSpace(line)
-@@ -379,6 +597,21 @@ func (s *Server) present(u *user, value any, source string) any {
+@@ -379,6 +604,21 @@ func (s *Server) present(u *user, value any, source string) any {
  	if json.Unmarshal(b, &out) != nil {
  		return nil
  	}
@@ -14249,7 +14270,7 @@ index 62f28ab..8959d89 100644
  	var walk func(any, string)
  	walk = func(v any, src string) {
  		switch x := v.(type) {
-@@ -441,11 +674,17 @@ func (s *Server) openMedia(u *user, g mediaGrant) (*os.File, error) {
+@@ -441,11 +681,17 @@ func (s *Server) openMedia(u *user, g mediaGrant) (*os.File, error) {
  	if err != nil || parsed.Scheme != "file" {
  		return nil, errors.New("invalid local media")
  	}
@@ -14268,7 +14289,7 @@ index 62f28ab..8959d89 100644
  	}
  	for _, root := range roots {
  		relative, err := filepath.Rel(root, parsed.Path)
-@@ -469,3 +708,22 @@ func (s *Server) openMedia(u *user, g mediaGrant) (*os.File, error) {
+@@ -469,3 +715,22 @@ func (s *Server) openMedia(u *user, g mediaGrant) (*os.File, error) {
  	}
  	return nil, errors.New("media file outside authorized roots")
  }
@@ -15180,10 +15201,10 @@ index 2eeeed0..403ba0c 100644
  }
 diff --git a/internal/nas/queue_browser_test.go b/internal/nas/queue_browser_test.go
 new file mode 100644
-index 0000000..389c786
+index 0000000..e79f4da
 --- /dev/null
 +++ b/internal/nas/queue_browser_test.go
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,205 @@
 +package nas
 +
 +import (
@@ -15207,6 +15228,10 @@ index 0000000..389c786
 +func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 +	directory := os.Getenv("SHANHAI_QUEUE_BROWSER_PROBE")
 +	resourceMode := os.Getenv("SHANHAI_RESOURCE_BROWSER_PROBE") != ""
++	resourceFileMode := os.Getenv("SHANHAI_RESOURCE_FILE_BROWSER_PROBE") != ""
++	if resourceFileMode {
++		directory = os.Getenv("SHANHAI_RESOURCE_FILE_BROWSER_PROBE")
++	}
 +	if resourceMode {
 +		directory = os.Getenv("SHANHAI_RESOURCE_BROWSER_PROBE")
 +	}
@@ -15217,7 +15242,9 @@ index 0000000..389c786
 +		t.Fatal(err)
 +	}
 +	s := testServer(t, "")
-+	if resourceMode {
++	if resourceFileMode {
++		installResourceFileFixture(t, s, "queue-browser")
++	} else if resourceMode {
 +		installResourceFixture(t, s, "queue-browser")
 +	} else {
 +		script := `const tracks=[{id:'a',name:'清晨',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'b',name:'海岸线',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'c',name:'夜航',duration:24000}];
@@ -15319,7 +15346,7 @@ index 0000000..389c786
 +			}
 +		}
 +		prefix := "http://" + r.Host + "/apps/shanhai/"
-+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host)
++		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data: blob:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host)
 +		w.WriteHeader(recorder.Code)
 +		_, _ = io.Copy(w, recorder.Body)
 +		if r.URL.Path == "/apps/shanhai/api/play" {
@@ -15518,6 +15545,393 @@ index 0000000..6bcfbba
 +		t.Fatal("backup improperly migrated radio source context", restored)
 +	}
 +	t.Log("portable backup retains loaded radio tracks/index/position only; another subject cannot inherit the source/account feed context")
++}
+diff --git a/internal/nas/resource_file.go b/internal/nas/resource_file.go
+new file mode 100644
+index 0000000..4c76242
+--- /dev/null
++++ b/internal/nas/resource_file.go
+@@ -0,0 +1,184 @@
++package nas
++
++import (
++	"errors"
++	"mime"
++	"net/http"
++	"net/url"
++	"os"
++	"path/filepath"
++	"strings"
++	"unicode"
++
++	"mygo-music/internal/music"
++)
++
++// A browser selects a resource identity, never a host path or a remote URL.
++// ResourceAction and ResourcePreviewPath remain the desktop plugin authority.
++func (s *Server) prepareResourceFile(w http.ResponseWriter, r *http.Request, u *user) {
++	var req struct {
++		Source string `json:"source"`
++		ID     string `json:"id"`
++		Index  *int   `json:"index"`
++	}
++	if decode(w, r, &req) != nil || req.ID == "" || len(req.ID) > 4096 || req.Index == nil || *req.Index < 0 {
++		problem(w, 400, "invalid resource file identity")
++		return
++	}
++	u.nodeMu.Lock()
++	defer u.nodeMu.Unlock()
++	u.mu.RLock()
++	defer u.mu.RUnlock()
++	src, err := s.validateSource(u, req.Source)
++	if err != nil {
++		problem(w, 404, "source unavailable")
++		return
++	}
++	resource, ok := src.(music.ResourceSource)
++	p := u.plugins[req.Source]
++	if !ok || !src.Can("resourceAction") || p == nil || !p.Permissions().Torrent {
++		problem(w, 422, "source has no local resource file capability")
++		return
++	}
++	context := u.snapshot().SourceContexts[req.Source]
++	state, err := resource.ResourceAction(req.ID, "inspect")
++	if err != nil || state == nil {
++		problem(w, 400, "cannot inspect resource file")
++		return
++	}
++	if !u.catalogMatches(req.Source, context) {
++		catalogConflict(w)
++		return
++	}
++	for _, file := range state.Files {
++		if file.Index != *req.Index {
++			continue
++		}
++		if file.Path == "" || file.Size > 0 && file.Downloaded < file.Size && state.State != "complete" {
++			problem(w, 409, "resource file is not fully downloaded")
++			return
++		}
++		resolved, err := p.ResourcePreviewPath(file.Path)
++		if err != nil {
++			problem(w, 403, "resource file permission denied")
++			return
++		}
++		name := strings.TrimSpace(filepath.Base(strings.ReplaceAll(file.Name, "\\", "/")))
++		name = strings.Map(func(r rune) rune {
++			if unicode.IsControl(r) {
++				return -1
++			}
++			return r
++		}, name)
++		if name == "" || name == "." || name == "/" {
++			name = "download"
++		}
++		g := mediaGrant{source: req.Source, kind: "resource-file", address: (&url.URL{Scheme: "file", Path: resolved}).String(), resourceContext: context, downloadName: name}
++		f, err := u.openResourceFile(g)
++		if err != nil {
++			problem(w, 403, "resource file permission denied")
++			return
++		}
++		info, err := f.Stat()
++		_ = f.Close()
++		if err != nil || info.Size() < file.Size {
++			problem(w, 409, "resource file is incomplete")
++			return
++		}
++		g.resourceSize = info.Size()
++		href, err := s.grant(u, g)
++		if err != nil {
++			problem(w, 429, "resource file capacity reached")
++			return
++		}
++		preview, limit, _ := resourceFileFormat(resolved)
++		if info.Size() > limit {
++			preview = ""
++		}
++		reply(w, map[string]any{"url": href, "name": name, "size": info.Size(), "preview": preview, "previewLimit": limit})
++		return
++	}
++	problem(w, 404, "resource file index not found")
++}
++
++func resourceFileFormat(path string) (preview string, limit int64, contentType string) {
++	switch strings.ToLower(filepath.Ext(path)) {
++	case ".txt", ".md", ".csv", ".log", ".json", ".yaml", ".yml", ".srt", ".vtt":
++		return "text", 1 << 20, "text/plain; charset=utf-8"
++	case ".png":
++		return "image", 16 << 20, "image/png"
++	case ".jpg", ".jpeg":
++		return "image", 16 << 20, "image/jpeg"
++	case ".gif":
++		return "image", 16 << 20, "image/gif"
++	case ".webp":
++		return "image", 16 << 20, "image/webp"
++	default:
++		return "", 0, "application/octet-stream"
++	}
++}
++
++// OpenRoot retains a directory capability: a symlink swap cannot escape the
++// current user's plugin download root between resolution and open.
++func (u *user) openResourceFile(g mediaGrant) (*os.File, error) {
++	address, err := url.Parse(g.address)
++	if err != nil || address.Scheme != "file" || address.Host != "" {
++		return nil, errors.New("invalid resource file")
++	}
++	root := filepath.Join(u.dir, "plugin-data", g.source, "torrent", "downloads")
++	root, err = filepath.EvalSymlinks(root)
++	if err != nil {
++		return nil, err
++	}
++	rel, err := filepath.Rel(root, address.Path)
++	if err != nil || !filepath.IsLocal(rel) {
++		return nil, errors.New("resource file outside download root")
++	}
++	dir, err := os.OpenRoot(root)
++	if err != nil {
++		return nil, err
++	}
++	defer dir.Close()
++	f, err := dir.Open(rel)
++	if err != nil {
++		return nil, err
++	}
++	info, err := f.Stat()
++	if err != nil || !info.Mode().IsRegular() {
++		f.Close()
++		return nil, errors.New("resource file is not regular")
++	}
++	return f, nil
++}
++
++func (s *Server) serveResourceFile(w http.ResponseWriter, r *http.Request, u *user, g mediaGrant) {
++	if !u.catalogMatches(g.source, g.resourceContext) {
++		problem(w, 403, "resource source or account changed")
++		return
++	}
++	p := u.plugins[g.source]
++	if p == nil || !p.Permissions().Torrent {
++		problem(w, 403, "resource file permission denied")
++		return
++	}
++	f, err := u.openResourceFile(g)
++	if err != nil {
++		problem(w, 404, "resource file unavailable")
++		return
++	}
++	defer f.Close()
++	info, err := f.Stat()
++	if err != nil || info.Size() != g.resourceSize {
++		problem(w, 409, "resource file changed; select it again")
++		return
++	}
++	address, _ := url.Parse(g.address)
++	_, _, typ := resourceFileFormat(address.Path)
++	w.Header().Set("Content-Type", typ)
++	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": g.downloadName}))
++	w.Header().Set("X-Content-Type-Options", "nosniff")
++	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox; base-uri 'none'; form-action 'none'")
++	w.Header().Set("Referrer-Policy", "no-referrer")
++	w.Header().Set("Cache-Control", "private, no-store")
++	http.ServeContent(w, r, g.downloadName, info.ModTime(), f)
++}
+diff --git a/internal/nas/resource_file_test.go b/internal/nas/resource_file_test.go
+new file mode 100644
+index 0000000..be7be7b
+--- /dev/null
++++ b/internal/nas/resource_file_test.go
+@@ -0,0 +1,191 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"encoding/base64"
++	"encoding/json"
++	"fmt"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"mygo-music/internal/music"
++)
++
++// Only authored local files and a real ZIP/JS source; no transfer engine or
++// external platform is involved in this contract/security test.
++func installResourceFileFixture(t *testing.T, s *Server, subject string) string {
++	t.Helper()
++	s.cfg.TorrentEnabled = true
++	u, err := s.user(subject)
++	if err != nil {
++		t.Fatal(err)
++	}
++	root := filepath.Join(u.dir, "plugin-data", "resource-files", "torrent", "downloads")
++	if err := os.MkdirAll(root, 0700); err != nil {
++		t.Fatal(err)
++	}
++	files := []music.ResourceFile{}
++	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt"} {
++		data := []byte("<script>window.ownedFileMustNotRun=true</script>\n自有文件\n")
++		if name == "picture.png" {
++			data, _ = base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1XkAAAAASUVORK5CYII=")
++		}
++		if name == "empty.txt" {
++			data = nil
++		}
++		if name == "oversize.txt" {
++			data = bytes.Repeat([]byte("a"), (1<<20)+1)
++		}
++		path := filepath.Join(root, name)
++		if name == "directory" {
++			err = os.Mkdir(path, 0700)
++		} else {
++			err = os.WriteFile(path, data, 0600)
++		}
++		if err != nil {
++			t.Fatal(err)
++		}
++		downloaded := int64(len(data))
++		if name == "partial.txt" {
++			downloaded = 0
++		}
++		label := name
++		if name == "notes.txt" {
++			label = "../../notes\r\nOwned.txt"
++		}
++		files = append(files, music.ResourceFile{Index: i + 7, Name: label, Path: path, Size: int64(len(data)), Downloaded: downloaded, MediaType: "other"})
++	}
++	jsfiles, _ := json.Marshal(files)
++	script := fmt.Sprintf(`const track={id:'authored-resource',name:'自有文件验收',resourceUrl:'https://example.test/owned',resourceType:'other'};export function home(){return{sections:[{title:'',tracks:[track]}]}};export function resourceLibrary(){return{favorites:[track],folders:[],playbackHistory:[],searchHistory:[]}};export function resourceAction({id,action}){if(id!=='authored-resource'||action!=='inspect')throw Error('invalid identity');return {id,state:'paused',files:%s}};`, jsfiles)
++	var b bytes.Buffer
++	z := zip.NewWriter(&b)
++	for name, data := range map[string][]byte{"plugin.json": []byte(`{"id":"resource-files","name":"自有文件","version":"1.0.0","permissions":{"network":[],"torrent":true}}`), "index.js": []byte(script)} {
++		f, e := z.Create(name)
++		if e != nil {
++			t.Fatal(e)
++		}
++		if _, e = f.Write(data); e != nil {
++			t.Fatal(e)
++		}
++	}
++	if e := z.Close(); e != nil {
++		t.Fatal(e)
++	}
++	p := unpack[map[string]any](t, upload(t, s, subject, "api/plugins/upload", "resource-files.zip", b.Bytes()))
++	unpack[map[string]any](t, request(t, s, subject, "POST", "api/plugins", map[string]any{"operation": "install", "ticket": p["ticket"], "permissionsSHA256": p["permissionsSHA256"]}))
++	return root
++}
++func prepareOwnedResourceFile(t *testing.T, s *Server, index int) map[string]any {
++	t.Helper()
++	return unpack[map[string]any](t, request(t, s, "alice", "POST", "api/resource-file", map[string]any{"source": "resource-files", "id": "authored-resource", "index": index}))
++}
++func TestResourceFileActualJSAttachmentRangeIsolationAndRevocation(t *testing.T) {
++	s := testServer(t, "")
++	root := installResourceFileFixture(t, s, "alice")
++	p := prepareOwnedResourceFile(t, s, 7)
++	raw, _ := json.Marshal(p)
++	if bytes.Contains(raw, []byte(root)) || bytes.Contains(raw, []byte("file://")) || p["preview"] != "text" {
++		t.Fatal("private location leaked or wrong preview", string(raw))
++	}
++	route := strings.TrimPrefix(p["url"].(string), "./")
++	full := request(t, s, "alice", "GET", route, nil)
++	want, _ := os.ReadFile(filepath.Join(root, "notes.txt"))
++	if full.Code != 200 || !bytes.Equal(full.Body.Bytes(), want) || full.Header().Get("Content-Type") != "text/plain; charset=utf-8" || !strings.HasPrefix(full.Header().Get("Content-Disposition"), "attachment;") || full.Header().Get("X-Content-Type-Options") != "nosniff" || strings.Contains(full.Header().Get("Content-Disposition"), "\r") {
++		t.Fatal(full.Code, full.Header())
++	}
++	r := httptest.NewRequest("GET", "http://nas.test/apps/shanhai/"+route, nil)
++	r.RemoteAddr = "127.0.0.1:3333"
++	r.Header.Set("X-NAS-App-Token", testToken)
++	r.Header.Set("X-NAS-User", "alice")
++	r.Header.Set("Range", "bytes=4-13")
++	w := httptest.NewRecorder()
++	s.ServeHTTP(w, r)
++	if w.Code != 206 || !bytes.Equal(w.Body.Bytes(), want[4:14]) {
++		t.Fatal(w.Code, w.Body.String())
++	}
++	head := request(t, s, "alice", "HEAD", route, nil)
++	if head.Code != 200 || head.Body.Len() != 0 || head.Header().Get("Content-Length") != fmt.Sprint(len(want)) {
++		t.Fatal(head.Code, head.Header())
++	}
++	if request(t, s, "bob", "GET", route, nil).Code != 404 || request(t, s, "", "GET", route, nil).Code != 401 {
++		t.Fatal("cross user or anonymous file access")
++	}
++	html := prepareOwnedResourceFile(t, s, 8)
++	if html["preview"] != "" {
++		t.Fatal("active HTML preview enabled")
++	}
++	ht := request(t, s, "alice", "GET", strings.TrimPrefix(html["url"].(string), "./"), nil)
++	if ht.Code != 200 || ht.Header().Get("Content-Type") != "application/octet-stream" || !strings.Contains(ht.Header().Get("Content-Security-Policy"), "sandbox") {
++		t.Fatal(ht.Header())
++	}
++	if prepareOwnedResourceFile(t, s, 13)["preview"] != "image" || prepareOwnedResourceFile(t, s, 14)["preview"] != "" {
++		t.Fatal("preview kinds/size limit")
++	}
++	for _, index := range []int{-1, 999, 10, 12} {
++		out := request(t, s, "alice", "POST", "api/resource-file", map[string]any{"source": "resource-files", "id": "authored-resource", "index": index})
++		if out.Code == 200 {
++			t.Fatalf("invalid/incomplete/directory index%d accepted", index)
++		}
++	}
++	if prepareOwnedResourceFile(t, s, 11)["size"] != float64(0) {
++		t.Fatal("empty regular file")
++	}
++	for _, extra := range []string{"path", "url"} {
++		in := map[string]any{"source": "resource-files", "id": "authored-resource", "index": 7, extra: "/etc/passwd"}
++		if request(t, s, "alice", "POST", "api/resource-file", in).Code != 400 {
++			t.Fatal("browser supplied location accepted")
++		}
++	}
++	if request(t, s, "alice", "POST", "api/resource-file", map[string]any{"source": "resource-files", "id": "authored-resource"}).Code != 400 {
++		t.Fatal("omitted index interpreted as zero")
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": "resource-files", "enabled": false}))
++	if request(t, s, "alice", "GET", route, nil).Code != 403 {
++		t.Fatal("disabled source still readable")
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": "resource-files", "enabled": true}))
++	if request(t, s, "alice", "GET", route, nil).Code != 403 {
++		t.Fatal("re-enable resurrected old file capability")
++	}
++	t.Log("real ZIP/JS identity->attachment200 HEAD200 Range206 exact; HTML octet attachment; no path/URL input; incomplete/directory denied; other subject404/anon401; disable and generation revoke403")
++}
++func TestResourceFileSymlinkSwapResizeAndRestart(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	root := installResourceFileFixture(t, s, "alice")
++	p := prepareOwnedResourceFile(t, s, 7)
++	route := strings.TrimPrefix(p["url"].(string), "./")
++	path := filepath.Join(root, "notes.txt")
++	if err := os.Remove(path); err != nil {
++		t.Fatal(err)
++	}
++	outside := filepath.Join(dir, "outside.txt")
++	if err := os.WriteFile(outside, []byte("private-outside"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	if err := os.Symlink(outside, path); err != nil {
++		t.Fatal(err)
++	}
++	if out := request(t, s, "alice", "GET", route, nil); out.Code != 404 || bytes.Contains(out.Body.Bytes(), []byte("private-outside")) {
++		t.Fatal(out.Code, out.Body.String())
++	}
++	if request(t, s, "alice", "POST", "api/resource-file", map[string]any{"source": "resource-files", "id": "authored-resource", "index": 7}).Code == 200 {
++		t.Fatal("outside symlink accepted at prepare")
++	}
++	os.Remove(path)
++	os.WriteFile(path, []byte("resized"), 0600)
++	if request(t, s, "alice", "GET", route, nil).Code != 409 {
++		t.Fatal("changed file not rejected")
++	}
++	s.Close()
++	s = testServer(t, dir)
++	s.cfg.TorrentEnabled = true
++	if request(t, s, "alice", "GET", route, nil).Code != 404 {
++		t.Fatal("old grant survived process restart")
++	}
++	t.Log("download root directory capability rejects swapped outside symlink; changed file409; service object restart old grant404")
 +}
 diff --git a/internal/nas/resources_test.go b/internal/nas/resources_test.go
 new file mode 100644
@@ -15822,7 +16236,7 @@ index 0000000..147b6bb
 +	}
 +}
 diff --git a/internal/nas/server.go b/internal/nas/server.go
-index b48b264..6b7813b 100644
+index b48b264..2b8bf3f 100644
 --- a/internal/nas/server.go
 +++ b/internal/nas/server.go
 @@ -2,6 +2,7 @@
@@ -15838,7 +16252,7 @@ index b48b264..6b7813b 100644
  )
  
 -const Version = "0.1.6"
-+const Version = "0.1.14"
++const Version = "0.1.15"
  
  // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
  const SourceCompatibility = "0.1.30"
@@ -19543,14 +19957,61 @@ index 0000000..ab43c40
 +  read.snapshot = () => ({...radio}); read.radio = true;
 +  return read;
 +};
+diff --git a/internal/nas/web/resource-file.mjs b/internal/nas/web/resource-file.mjs
+new file mode 100644
+index 0000000..d12aae9
+--- /dev/null
++++ b/internal/nas/web/resource-file.mjs
+@@ -0,0 +1,40 @@
++/** 仅取回后端核准的插件下载文件；文本/位图有限预览，其他类型只作为附件保存。 */
++import {requestApi,el,button,showModal,onModalEnd} from './api.mjs';
++
++export const openResourceFile = async (ctx,epoch,source,id,index) => {
++ const file=await requestApi('resource-file',{source,id,index});
++ if(ctx.epoch!==epoch)return;
++ if(!/^\.\/media\/[A-Za-z0-9_-]+$/.test(file.url)||!Number.isSafeInteger(file.size)||file.size<0)throw Error('文件入口无效');
++ const panel=el('section','resource-file-dialog'),actions=el('div','resource-actions'),content=el('div','resource-preview');
++ panel.append(el('h2','',file.name),actions,content);
++ const save=el('a','button','保存文件');save.href=file.url;save.download=file.name;save.referrerPolicy='no-referrer';actions.append(save);
++ let ended=false,objectURL,controller;
++ const current=()=>!ended&&ctx.epoch===epoch;
++ const preview=async()=>{
++  if(!current()||controller)return;
++  controller=new AbortController();view.disabled=true;content.replaceChildren();
++  try {
++   const response=await fetch(new URL(file.url,document.baseURI),{credentials:'same-origin',signal:controller.signal});
++   if(!response.ok)throw Error('读取文件失败（'+response.status+'）');
++   const limit=file.preview==='text'?1<<20:16<<20;
++   if(file.size>limit)throw Error('文件超过预览大小限制');
++   const chunks=[];let count=0;const reader=response.body.getReader();
++   try{while(true){const {value,done}=await reader.read();if(done)break;count+=value.byteLength;if(count>limit)throw Error('文件超过预览大小限制');chunks.push(value);}}
++   finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
++   if(!current())return;
++   const blob=new Blob(chunks,{type:response.headers.get('content-type')||'application/octet-stream'});
++   if(objectURL){URL.revokeObjectURL(objectURL);objectURL=undefined;}
++   if(file.preview==='text'){const text=await blob.text();if(current())content.append(el('pre','',text));}
++   else {
++    if(!['image/png','image/jpeg','image/gif','image/webp'].includes(blob.type))throw Error('不支持预览此文件类型');
++    objectURL=URL.createObjectURL(blob);const image=el('img');image.alt=file.name;image.src=objectURL;
++    image.addEventListener('error',()=>{if(current())content.replaceChildren(el('div','error','图片无法解码'));});content.append(image);
++   }
++  }catch(error){if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}
++  finally{controller=undefined;if(current())view.disabled=false;}
++ };
++ const view=button('预览',preview);
++ if(['text','image'].includes(file.preview))actions.append(view);
++ showModal(panel);
++ onModalEnd(()=>{ended=true;controller?.abort();if(objectURL)URL.revokeObjectURL(objectURL);});
++};
 diff --git a/internal/nas/web/resources.mjs b/internal/nas/web/resources.mjs
 new file mode 100644
-index 0000000..5e47dd5
+index 0000000..0b7b299
 --- /dev/null
 +++ b/internal/nas/web/resources.mjs
-@@ -0,0 +1,124 @@
+@@ -0,0 +1,125 @@
 +/** 复用桌面资源库协议；目录、文件选择和下载任务只操作当前插件的独立资料。 */
 +import {sourceApi,el,button,navigate,confirmAction,showModal,copyText,formatTime} from './api.mjs';
++import {openResourceFile} from './resource-file.mjs';
 +const tabs=[['discover','发现'],['folders','文件夹'],['favorites','收藏'],['downloads','下载'],['history','播放历史']];
 +const active=state=>['metadata','restoring','checking','downloading'].includes(state?.state);
 +const statuses={metadata:'读取元数据',restoring:'恢复中',checking:'校验中',downloading:'下载中',paused:'已暂停',complete:'已完成',error:'失败',removed:'已移除'};
@@ -19621,7 +20082,7 @@ index 0000000..5e47dd5
 + };
 + const files=(parent,track,state,selectable=false)=>{
 +  for(const file of state.files||[]){const row=el('div','resource-file');if(selectable){const pick=el('input');pick.type='checkbox';pick.checked=selected.has(file.index);pick.setAttribute('aria-label','选择文件 '+file.name);pick.addEventListener('change',()=>{if(pick.checked)selected.add(file.index);else selected.delete(file.index);draw();});row.append(pick);}
-+   row.append(el('span','resource-name',file.name),el('span','resource-status',size(file.size)));const ready=Boolean(file.available||file.path||file.url||file.streamable),av=['music','video'].includes(file.mediaType);if(av&&ready&&can('resourceLibrary'))row.append(control('播放',()=>play(track.resourceParentId||track.id,file.index),'播放文件 '+file.name));else if(!ready&&can('resourceAction'))row.append(control('下载',()=>transfer(track,'start'),'下载文件 '+file.name));parent.append(row);
++   row.append(el('span','resource-name',file.name),el('span','resource-status',size(file.size)));const ready=Boolean(file.available||file.path||file.url||file.streamable),complete=file.available&&(!(file.size>0)||file.downloaded>=file.size||state.state==='complete'),av=['music','video'].includes(file.mediaType);if(av&&ready&&can('resourceLibrary'))row.append(control('播放',()=>play(track.resourceParentId||track.id,file.index),'播放文件 '+file.name));else if(!av&&complete&&can('resourceAction'))row.append(control('打开文件',()=>openResourceFile(ctx,epoch,source,track.resourceParentId||track.id,file.index),'打开文件 '+file.name));else if((!ready||!av&&!complete)&&can('resourceAction'))row.append(control('下载',()=>transfer(track,'start'),'下载文件 '+file.name));parent.append(row);
 +  }if(!state.files?.length)empty(parent);
 + };
 + const drawDetail=()=>{
@@ -19728,10 +20189,10 @@ index 0000000..b0912a9
 +  };
 +};
 diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
-index 5214226..3e472e4 100644
+index 5214226..96b0a91 100644
 --- a/internal/nas/web/style.css
 +++ b/internal/nas/web/style.css
-@@ -1,895 +1,302 @@
+@@ -1,895 +1,303 @@
 +/* 与桌面 paletteFor 共用中性底色、珊瑚红强调色和 232px 侧栏。 */
  :root {
 -  font-family:
@@ -20925,6 +21386,7 @@ index 5214226..3e472e4 100644
 +
 +.resource-row button.resource-name,.resource-download>button:first-child { justify-content:flex-start; }
 +.resource-body .error { color:var(--accent); font-size:13px; }
++ .resource-file-dialog{min-width:0;max-width:100%}.resource-file-dialog h2{overflow-wrap:anywhere}.resource-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto}.resource-preview img{max-width:100%;max-height:65vh;object-fit:contain}.resource-actions a.button{display:inline-flex;align-items:center;text-decoration:none;padding:7px 12px;border:1px solid var(--line);border-radius:6px;color:inherit}
 diff --git a/internal/nas/web/suggestions.mjs b/internal/nas/web/suggestions.mjs
 new file mode 100644
 index 0000000..1863a6f
@@ -22826,7 +23288,7 @@ index 0000000..05204e3
 +	}
 +}
 diff --git a/nas/README.md b/nas/README.md
-index 4ac57f0..b98c57e 100644
+index 4ac57f0..dd60f4d 100644
 --- a/nas/README.md
 +++ b/nas/README.md
 @@ -33,13 +33,13 @@ bin/shanhai-nas --listen 127.0.0.1:18790 --base-path /apps/shanhai/ \
@@ -22845,7 +23307,7 @@ index 4ac57f0..b98c57e 100644
  
  ## 复验入口
  
-@@ -52,3 +52,9 @@ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作
+@@ -52,3 +52,17 @@ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作
  ### 首页栏目
  
  插件中心和来源首页的“首页栏目”复用桌面 `internal/discoveryprefs` 文档/存储与差异编辑机制。独立栏目只读取清单声明，不先执行来源首页；关闭的独立入口不调用、不向浏览器返回封面地址。栏目顺序、显隐保存在用户独立 discovery-preferences，不属于插件代码，升级/重启/移除重装保留。保存明确配置后，插件新加的栏目默认关闭，用户恢复默认或明确开启后才调用。旧插件未声明独立栏目时，来源首页作为一个整体加载，不能承诺拆开其内部请求。
@@ -22855,8 +23317,16 @@ index 4ac57f0..b98c57e 100644
 +歌曲更多菜单、右键和 Shift+F10 / ContextMenu 共用入口。复制歌名、歌名和歌手、公开页面链接使用桌面同义操作；opaque sandbox 中 Clipboard API 不可用时，仅在用户点击内回退原生文本复制，不放宽宿主 sandbox 或权限。作者、专辑、播客和评论跳转同时核对曲目元数据与实际来源 Can 能力；不显示必然不可执行的操作。复制失败保留菜单并报告错误，不静默冒充成功。
 +
 +当前0.1.13源码候选的复制路径已通过单测与真实iframe事件/选择诊断，但Codex剪贴板读回仍保留旧校准值，最终系统剪贴板提交未证明；不得把它写成端到端通过。右键、Shift+F10、作者/专辑/播客路由和未声明能力隐藏已在Codex内实际验证。
++
++### 资源文件（0.1.15 源码候选）
++
++网页用 `POST api/resource-file` 提交 `source`、资源 `id`、必填整数 `index`；不接收路径或 URL。后台重新执行现有 `ResourceAction(id, "inspect")` 和 `ResourcePreviewPath`，仅给当前用户、当前插件独立下载根内的完整普通文件签发相对 `./media/<opaque>` 附件入口。每次读取重查来源启用状态、账号/代码代际、目录能力和文件大小；重启不保留授权。
++
++附件保留 GET、HEAD、Range，不将文件内容整份读入网页内存。文本可预览最多 1 MiB，PNG/JPEG/GIF/WebP 最多 16 MiB；文本只写入文本节点、位图用可撤销 blob。HTML、SVG、PDF、EPUB 等只提供附件，不作为应用文档执行。关闭/替换预览时取消读取并释放 blob，迟到结果不打开旧页面。
++
++当前实际 IAB 文本显示、1×1 PNG 解码和 HTML 无预览入口已验证；附件 HTTP 字节/Range/权限测试已过，但 IAB 的附件点击与下载事件均超时，尚未证明浏览器最终保存落盘。此项不算完整验收；0.1.14 冻结包及生产不改。
 diff --git a/nas/app.json b/nas/app.json
-index c828553..a123798 100644
+index c828553..7beea45 100644
 --- a/nas/app.json
 +++ b/nas/app.json
 @@ -2,7 +2,7 @@
@@ -22864,7 +23334,7 @@ index c828553..a123798 100644
    "id": "shanhai",
    "name": "山海",
 -  "version": "0.1.6",
-+  "version": "0.1.14",
++  "version": "0.1.15",
    "basePath": "/apps/shanhai/",
    "runtime": {
      "platform": "darwin",
@@ -23092,7 +23562,7 @@ index 0000000..13f840e
 +}finally{player.dispose();}
 diff --git a/scripts/test-nas-browse-views.mjs b/scripts/test-nas-browse-views.mjs
 new file mode 100644
-index 0000000..71a99b8
+index 0000000..29a0317
 --- /dev/null
 +++ b/scripts/test-nas-browse-views.mjs
 @@ -0,0 +1,24 @@
@@ -23103,7 +23573,7 @@ index 0000000..71a99b8
 +const documentModel={querySelector:()=>null,activeElement:null};
 +class Node {constructor(tag='',className='',text=''){Object.assign(this,{tag,className,textContent:text,children:[],handlers:{}});this.classList={add(){},remove(){}};}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this[k]=v;}addEventListener(k,f){this.handlers[k]=f;}getAttribute(k){return this[k]??null;}contains(n){return flat(this).includes(n);}querySelectorAll(){return flat(this).filter(n=>n.tag==='button');}focus(){documentModel.activeElement=this;}get tagName(){return this.tag.toUpperCase();}get firstChild(){return this.children[0];}get lastChild(){return this.children.at(-1);}}
 +const flat=n=>[n,...n.children.flatMap(flat)],track=id=>({id,name:id}),page=(next,ids)=>({title:'Owned detail',sections:[{tracks:ids.map(track),morePage:next}]});
-+const calls=[],played=[],routes=[],radioStarts=[],api={sourceApi:async(source,method,args)=>{calls.push({source,method,args});return reply(source,method,args);},requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate:r=>routes.push(r),el:(...args)=>new Node(...args),button:(label,click)=>Object.assign(new Node('button','',label),{click}),toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node(),showModal(){},ask(){},confirmAction(){},copyText(){}};
++const calls=[],played=[],routes=[],radioStarts=[],api={sourceApi:async(source,method,args)=>{calls.push({source,method,args});return reply(source,method,args);},requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate:r=>routes.push(r),el:(...args)=>new Node(...args),button:(label,click)=>Object.assign(new Node('button','',label),{click}),toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node(),onModalEnd(){},showModal(){},ask(){},confirmAction(){},copyText(){}};
 +let reply=async(_,__,args)=>args.page==='next'?page('last',['b','c']):page('next',['a','b']);
 +const context=vm.createContext({console,TextEncoder,Event,document:documentModel}),mods=new Map();
 +async function load(name){if(mods.has(name))return mods.get(name);const mod=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/'+name,import.meta.url),'utf8'),{context});mods.set(name,mod);await mod.link(spec=>spec==='./api.mjs'?new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}):spec==='./discovery.mjs'?new vm.SyntheticModule(['editDiscovery'],function(){this.setExport('editDiscovery',()=>{});},{context}):load(spec.slice(2)));return mod;}
@@ -23489,7 +23959,7 @@ index abd57f3..d6f8046 100644
  // Closing before the start POST returns must cancel the exact returned attempt.
 diff --git a/scripts/test-nas-queue-pages-view.mjs b/scripts/test-nas-queue-pages-view.mjs
 new file mode 100644
-index 0000000..a62064c
+index 0000000..b12e1ae
 --- /dev/null
 +++ b/scripts/test-nas-queue-pages-view.mjs
 @@ -0,0 +1,14 @@
@@ -23499,7 +23969,7 @@ index 0000000..a62064c
 +import vm from 'node:vm';
 +class Node{constructor(tag='',className='',text=''){Object.assign(this,{tag,className,textContent:text,children:[]});this.classList={add(){},remove(){}};}append(...n){this.children.push(...n);}setAttribute(k,v){this[k]=v;}addEventListener(){}get firstChild(){return this.children[0];}get lastChild(){return this.children.at(-1);}}
 +const flat=n=>[n,...n.children.flatMap(flat)],calls=[],played=[];
-+const api={sourceApi:async(source,method,args)=>{calls.push({source,method,args});return args.offset===707?{tracks:[{id:'b',name:'B'}],more:false}:{tracks:[{id:'a',name:'A'}],more:true,nextOffset:707};},requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate(){},el:(...args)=>new Node(...args),button:(label,click)=>Object.assign(new Node('button','',label),{click}),toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node(),showModal(){},ask(){},confirmAction(){},copyText(){}};
++const api={sourceApi:async(source,method,args)=>{calls.push({source,method,args});return args.offset===707?{tracks:[{id:'b',name:'B'}],more:false}:{tracks:[{id:'a',name:'A'}],more:true,nextOffset:707};},requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate(){},el:(...args)=>new Node(...args),button:(label,click)=>Object.assign(new Node('button','',label),{click}),toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node(),onModalEnd(){},showModal(){},ask(){},confirmAction(){},copyText(){}};
 +const context=vm.createContext({console,document:{querySelector:()=>null}}),mods=new Map();
 +async function load(name){if(mods.has(name))return mods.get(name);const mod=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/'+name,import.meta.url),'utf8'),{context});mods.set(name,mod);await mod.link(spec=>{if(spec==='./api.mjs')return new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context});if(spec==='./discovery.mjs')return new vm.SyntheticModule(['editDiscovery'],function(){this.setExport('editDiscovery',()=>{});},{context});return load(spec.slice(2));});return mod;}
 +const mod=await load('views.mjs');await mod.evaluate();const ctx={source:'owned',boot:{sources:[{info:{id:'owned',name:'Owned'},can:['search']}]},state:{favorites:[]},player:{play:(tracks,index,factory)=>played.push({tracks,index,factory})}};
@@ -23619,12 +24089,45 @@ index 0000000..783b0e2
 +  console.log('PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload');
 + }
 +}finally{player.dispose();}
+diff --git a/scripts/test-nas-resource-file.mjs b/scripts/test-nas-resource-file.mjs
+new file mode 100644
+index 0000000..82153ff
+--- /dev/null
++++ b/scripts/test-nas-resource-file.mjs
+@@ -0,0 +1,27 @@
++/** 通用资源文件附件/有界文本和位图预览的实际前端模块回归；不接触用户数据。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import vm from 'node:vm';
++class Node{
++ constructor(tag='',className='',textContent=''){Object.assign(this,{tag,className,textContent,children:[],listeners:{}});}
++ append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}addEventListener(e,f){this.listeners[e]=f;}
++}
++let modal,end,reply,request,fetcher,fetchCalls,created=[],revoked=[];
++const el=(...a)=>new Node(...a);
++const api={el,button:(label,action)=>{const n=el('button','',label);n.click=action;return n;},showModal:n=>modal=n,onModalEnd:f=>end=f,requestApi:async(route,input)=>{request={route,input};return typeof reply==='function'?await reply():reply;}};
++class TestURL extends URL{static createObjectURL(b){created.push(b);return'blob:owned';}static revokeObjectURL(u){revoked.push(u);}}
++const context=vm.createContext({console,URL:TestURL,AbortController,Blob,fetch:(...args)=>{fetchCalls.push(args);return fetcher(...args);},document:{baseURI:'http://localhost/apps/shanhai/_session/scoped/'}});
++const m=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/resource-file.mjs',import.meta.url),'utf8'),{context});
++await m.link(()=>new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}));await m.evaluate();
++const flat=n=>[n,...n.children.flatMap(flat)],find=text=>flat(modal).find(n=>n.textContent===text),last=()=>flat(modal).at(-1);
++const reset=()=>{modal=null;reply={url:'./media/local-file',name:'说明.txt',size:20,preview:'text'};fetchCalls=[];fetcher=async()=>new Response('<script>unsafe</script>',{headers:{'Content-Type':'text/plain; charset=utf-8'}});};
++reset();let ctx={epoch:1};await m.namespace.openResourceFile(ctx,1,'owned','resource',7);assert.equal(request.route,'resource-file');assert.deepEqual(JSON.parse(JSON.stringify(request.input)),{source:'owned',id:'resource',index:7});assert.equal(find('保存文件').href,'./media/local-file');assert.equal(find('保存文件').download,'说明.txt');await find('预览').click();assert.equal(last().tag,'pre');assert.equal(last().textContent,'<script>unsafe</script>');assert.equal(fetchCalls[0][0].href,'http://localhost/apps/shanhai/_session/scoped/media/local-file');end();
++reset();reply.preview='';await m.namespace.openResourceFile(ctx,1,'owned','resource',8);assert.ok(!find('预览'));assert.ok(find('保存文件'));assert.equal(fetchCalls.length,0,'download uses streaming navigation, no full-file JS buffering');
++reset();reply.preview='image';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().tag,'img');assert.equal(last().src,'blob:owned');end();assert.deepEqual(revoked,['blob:owned']);
++reset();reply.preview='image';fetcher=async()=>new Response('<svg/>',{headers:{'Content-Type':'image/svg+xml'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().className,'error');assert.equal(created.length,1,'SVG must never create image/document URL');end();
++reset();let finish;fetcher=()=>new Promise(resolve=>finish=resolve);await m.namespace.openResourceFile(ctx,1,'owned','resource',7);const pending=find('预览').click();end();assert.equal(fetchCalls[0][1].signal.aborted,true);finish(new Response('late'));await pending;assert.ok(!flat(modal).some(n=>n.tag==='pre'),'cancelled preview cannot publish late body');
++reset();let resolve;reply=()=>new Promise(r=>resolve=r);const opening=m.namespace.openResourceFile(ctx,1,'owned','resource',7);ctx.epoch=2;resolve({url:'./media/late',name:'late',size:1});await opening;assert.equal(modal,null,'retired page cannot reopen a modal');ctx.epoch=1;
++for(const url of ['https://evil.test/file','/apps/other/file','./media/id?token=x','./media/../api/state']){reset();reply.url=url;await assert.rejects(m.namespace.openResourceFile(ctx,1,'owned','resource',7));assert.equal(modal,null);}
++reset();fetcher=async()=>new Response(new Uint8Array((1<<20)+1),{headers:{'Content-Type':'text/plain'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',7);await find('预览').click();assert.equal(last().className,'error');assert.match(last().textContent,/大小限制/);end();
++reset();fetcher=async()=>new Response('',{status:403});await m.namespace.openResourceFile(ctx,1,'owned','resource',7);await find('预览').click();assert.match(last().textContent,/403/);end();
++console.log('PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error');
 diff --git a/scripts/test-nas-resources.mjs b/scripts/test-nas-resources.mjs
 new file mode 100644
-index 0000000..713a629
+index 0000000..51d53bc
 --- /dev/null
 +++ b/scripts/test-nas-resources.mjs
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,60 @@
 +/** 真实资源页面的输入/写操作/分页/任务状态回归；不访问真人平台或启动BT网络。 */
 +import assert from 'node:assert/strict';
 +import fs from 'node:fs/promises';
@@ -23641,7 +24144,7 @@ index 0000000..713a629
 +const copy=x=>JSON.parse(JSON.stringify(x));
 +const track={source:'owned',id:'res-a',name:'自有资源',resourceUrl:'https://example.test/authored.wav',resourceType:'music'};
 +let model,calls=[],routes=[],played=[],modal,answers=[],allowed=true,replyOverride,timers=[],copied=[];
-+const fresh=()=>({favorites:[track],folders:[{id:'folder-a',name:'原文件夹',resources:[track]}],searchHistory:[{id:'q1',query:'旧检索',label:'旧检索'}],playbackHistory:[{id:'file:res-a:1',resourceId:'res-a',fileIndex:1,track:{...track,id:'file:res-a:1',resourceParentId:'res-a'},position:7000,duration:24000}],undoAvailable:false,supportsFileSelection:true,downloads:[{resource:track,state:{id:'res-a',name:'自有资源',state:'downloading',progress:.25,downloaded:25,size:100,downloadRate:20,files:[{index:1,name:'自有.wav',size:100,mediaType:'music',path:'/owned/file.wav'}]}}]});
++const fresh=()=>({favorites:[track],folders:[{id:'folder-a',name:'原文件夹',resources:[track]}],searchHistory:[{id:'q1',query:'旧检索',label:'旧检索'}],playbackHistory:[{id:'file:res-a:1',resourceId:'res-a',fileIndex:1,track:{...track,id:'file:res-a:1',resourceParentId:'res-a'},position:7000,duration:24000}],undoAvailable:false,supportsFileSelection:true,downloads:[{resource:track,state:{id:'res-a',name:'自有资源',state:'downloading',progress:.25,downloaded:25,size:100,downloadRate:20,files:[{index:1,name:'自有.wav',size:100,mediaType:'music',path:'/owned/file.wav'},{index:7,name:'自有说明.txt',size:55,downloaded:55,mediaType:'other',available:true}]}}]});
 +const request=async(source,method,args={})=>{
 + calls.push({source,method,args:copy(args)});if(replyOverride)return replyOverride(source,method,args);
 + if(method==='resourceAction'){const entry=model.downloads.find(x=>x.resource.id===args.id);if(args.action==='remove'){model.downloads=[];return {...entry.state,state:'removed'};}entry.state={...entry.state,state:({pause:'paused',resume:'downloading',start:'downloading'})[args.action]||entry.state.state};return copy(entry.state);}
@@ -23662,14 +24165,15 @@ index 0000000..713a629
 + if(action==='playFile')extra={playable:{...track,id:'file:res-a:1'},queue:[{...track,id:'file:res-a:0'},{...track,id:'file:res-a:1'}]};
 + return {...copy(model),...extra};
 +};
-+const api={sourceApi:request,requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate:r=>routes.push(r),el:(...a)=>new Node(...a),button:(label,fn,c='')=>{const n=new Node('button',c,label);n.addEventListener('click',fn);return n;},toast(){},artists:()=>'',formatTime:s=>String(s),image:()=>new Node('img'),showModal:n=>modal=n,ask:async()=>answers.shift()??null,confirmAction:async()=>allowed,copyText:async x=>copied.push(x)};
++const api={sourceApi:request,requestApi:async(route,input)=>{calls.push({route,input});return{url:'./media/owned-file',name:'自有说明.txt',size:55,downloaded:55,preview:'text'};},onModalEnd(){},stateApi:async()=>({}),events:new EventTarget(),navigate:r=>routes.push(r),el:(...a)=>new Node(...a),button:(label,fn,c='')=>{const n=new Node('button',c,label);n.addEventListener('click',fn);return n;},toast(){},artists:()=>'',formatTime:s=>String(s),image:()=>new Node('img'),showModal:n=>modal=n,ask:async()=>answers.shift()??null,confirmAction:async()=>allowed,copyText:async x=>copied.push(x)};
 +const context=vm.createContext({console,TextEncoder,Event,document:{querySelector:s=>s==='#modal-content'?{firstChild:modal}:{close(){modal=null;}},activeElement:null,body:{}},setTimeout:fn=>{timers.push(fn);return timers.length;},clearTimeout(){}}),modules=new Map();
 +async function load(name){if(modules.has(name))return modules.get(name);const m=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web',name),'utf8'),{context});modules.set(name,m);await m.link(spec=>spec==='./api.mjs'?new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}):spec==='./discovery.mjs'?new vm.SyntheticModule(['editDiscovery'],function(){this.setExport('editDiscovery',()=>{});},{context}):load(spec.slice(2)));return m;}
 +const mod=await load('views.mjs');await mod.evaluate();
 +const make=async(route={view:'resource',source:'owned'})=>{model=fresh();calls=[];routes=[];played=[];timers=[];modal=null;replyOverride=null;answers=[];allowed=true;const target=new Node(),ctx={source:'owned',epoch:1,route,boot:{sources:[{info:{id:'owned',name:'Owned'},can:['resourceLibrary','resourceAction','like'],enabled:true}]},state:{favorites:[]},player:{play:(...a)=>played.push(a)}};await mod.namespace.createViews(ctx,target,1).render(route);return{target,ctx};};
 +const find=(target,label)=>{const n=flat(target).find(n=>n['aria-label']===label||n.tag==='button'&&n.textContent===label);assert.ok(n,'missing control: '+label);return n;};
 +let {target,ctx}=await make();
-+if(process.argv.includes('--probe'))console.log('RESOURCE_FOLDER_EDITOR='+flat(target).some(n=>n.tag==='button'&&n.textContent==='新建文件夹'));
++if(process.argv.includes('--file-probe')){({target,ctx}=await make({view:'resource-detail',source:'owned',track}));console.log('RESOURCE_FILE_OPEN='+flat(target).some(n=>n['aria-label']==='打开文件 自有说明.txt'));}
++else if(process.argv.includes('--probe'))console.log('RESOURCE_FOLDER_EDITOR='+flat(target).some(n=>n.tag==='button'&&n.textContent==='新建文件夹'));
 +else {
 + await find(target,'文件夹').fire('click');assert.equal(routes.at(-1).resourceTab,'folders');
 + await find(target,'新建文件夹').fire('click');find(modal,'文件夹名称').value='新目录';await find(modal,'保存').fire('click');assert.ok(model.folders.some(x=>x.name==='新目录'));assert.equal(routes.at(-1).resourceTab,'folders');assert.equal(calls.at(-1).args.resource.action,'createFolder');
@@ -23679,7 +24183,7 @@ index 0000000..713a629
 + ({target,ctx}=await make({view:'resource',source:'owned',resourceTab:'downloads'}));const focused=find(target,'筛选资源');focused.focus();await find(target,'暂停下载 自有资源').fire('click');assert.equal(context.document.activeElement?.['aria-label'],'筛选资源','task refresh retains filter input focus');assert.equal(model.downloads[0].state.state,'paused');const resume=find(target,'继续下载 自有资源');resume.focus();await resume.fire('click');assert.equal(context.document.activeElement?.['aria-label'],'暂停下载 自有资源','state-changing control retains stable task identity');assert.equal(model.downloads[0].state.state,'downloading');await find(target,'移除下载任务 自有资源').fire('click');assert.equal(model.downloads.length,0);assert.equal(calls.filter(x=>x.method==='resourceAction').map(x=>x.args.action).join(','),'pause,resume,remove');
 + ({target,ctx}=await make({view:'resource',source:'owned',resourceTab:'history'}));await find(target,'继续播放 自有资源').fire('click');assert.equal(played.length,1);assert.equal(played[0][1],1,'selected file must map to its actual queue index');assert.equal(played[0][2],undefined);assert.equal(played[0][3],null);assert.equal(played[0][4],7,'resource history resume uses milliseconds converted to seconds');await find(target,'移除播放记录 自有资源').fire('click');assert.equal(model.playbackHistory.length,0);
 + ({target,ctx}=await make({view:'resource',source:'owned',resourceTab:'discover',resource:{action:'search',query:'owned',offset:0}}));await find(target,'读取后续资源').fire('click');assert.equal(calls.at(-1).args.resource.offset,777);assert.equal(flat(target).filter(n=>n['aria-label']==='查看资源 自有资源').length,1,'dedup search page identities');assert.ok(find(target,'查看资源 第二资源'));
-+ ({target,ctx}=await make({view:'resource-detail',source:'owned',track}));const pick=find(target,'选择文件 自有.wav');pick.checked=true;await pick.fire('change');await find(target,'收藏所选文件').fire('click');assert.equal(calls.at(-1).args.resource.fileIndices[0],1);
++ ({target,ctx}=await make({view:'resource-detail',source:'owned',track}));await find(target,'打开文件 自有说明.txt').fire('click');assert.equal(calls.at(-1).route,'resource-file');assert.deepEqual(copy(calls.at(-1).input),{source:'owned',id:'res-a',index:7});assert.equal(flat(modal).find(n=>n.tag==='a').href,'./media/owned-file');const pick=find(target,'选择文件 自有.wav');pick.checked=true;await pick.fire('change');await find(target,'收藏所选文件').fire('click');assert.equal(calls.at(-1).args.resource.fileIndices[0],1);
 + await find(target,'所选文件存为文件夹').fire('click');find(modal,'文件夹名称').value='所选目录';await find(modal,'保存').fire('click');assert.equal(calls.at(-1).args.resource.action,'createFolder');assert.equal(calls.at(-1).args.resource.fileIndices[0],1);
 + ({target,ctx}=await make());let finish;replyOverride=()=>new Promise(resolve=>finish=resolve);await find(target,'新建文件夹').fire('click');find(modal,'文件夹名称').value='迟到目录';const pending=find(modal,'保存').fire('click');await Promise.resolve();await Promise.resolve();ctx.epoch=2;const count=flat(target).length;finish({...fresh(),folders:[{id:'late',name:'迟到目录',resources:[]}]});await pending;assert.equal(flat(target).length,count,'retired page must not publish late mutation snapshot');
 + console.log('PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected');
@@ -23995,10 +24499,10 @@ index 0000000..9c2815b
 +const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
 new file mode 100644
-index 0000000..fbdcc71
+index 0000000..7cd98b3
 --- /dev/null
 +++ b/scripts/verify-nas-cenc.py
-@@ -0,0 +1,327 @@
+@@ -0,0 +1,332 @@
 +#!/usr/bin/env python3
 +"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio or --session; native binary patches.
 +
@@ -24030,7 +24534,8 @@ index 0000000..fbdcc71
 +          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
 +          "scripts/verify-nas-cenc.py"]
 +INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
-+RESOURCES = "--resources" in sys.argv
++FILES = "--resource-files" in sys.argv
++RESOURCES = "--resources" in sys.argv or FILES
 +SESSION = "--session" in sys.argv
 +RADIO = "--radio" in sys.argv
 +BROWSE = "--browse-pages" in sys.argv
@@ -24096,9 +24601,13 @@ index 0000000..fbdcc71
 +    REV = OUT / "revisions/resources-0.1.14"
 +    INPUTS = [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/nas/web").rglob("*")) if p.is_file()]
 +    INPUTS += ["internal/nas/media.go", "internal/nas/server.go", "internal/nas/resources_test.go", "internal/nas/queue_browser_test.go", "nas/app.json", "scripts/test-nas-resources.mjs", "scripts/test-nas-session-flush.mjs", "scripts/test-nas-now.mjs", "scripts/test-nas-song-menu.mjs", "scripts/verify-nas-cenc.py"]
-+BEFORE = "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-+AFTER = "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-+PATCH_NAME = "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if FILES:
++    BASE = "607fcc9be739efc07d9d1f832ccc59eeac519ec7"
++    REV = OUT / "revisions/resource-files-0.1.15"
++    INPUTS += ["internal/nas/api.go", "internal/nas/resource_file.go", "internal/nas/resource_file_test.go", "scripts/test-nas-resource-file.mjs", "scripts/test-nas-browse-views.mjs", "scripts/test-nas-queue-pages-view.mjs", "nas/README.md"]
++BEFORE = "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 +sha = lambda b: hashlib.sha256(b).hexdigest()
 +
 +
@@ -24124,7 +24633,7 @@ index 0000000..fbdcc71
 +
 +def command(args, label, cwd=ROOT, env=None):
 +    if RESOURCES:
-+        label = label.replace("CENC", "RESOURCES")
++        label = label.replace("CENC", "RESOURCE_FILES" if FILES else "RESOURCES")
 +    elif SESSION:
 +        label = label.replace("CENC", "SESSION")
 +    elif RADIO:
@@ -24234,7 +24743,7 @@ index 0000000..fbdcc71
 +fi
 +'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
 +if RESOURCES:
-+    mode = mode.replace("--cenc-previous", "--resources-previous").replace("pristine 0.1.11", "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
++    mode = mode.replace("--cenc-previous", "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
 +elif SESSION:
 +    mode = mode.replace("--cenc-previous", "--session-previous").replace("pristine 0.1.11", "pristine 0.1.13 radio baseline").replace("shanhai-cenc-rollback", "shanhai-session-rollback")
 +elif RADIO:
@@ -24260,7 +24769,7 @@ index 0000000..fbdcc71
 +    overlay = copy / "overlay.json"
 +    def probe(label):
 +        if RESOURCES:
-+            return command(["node", ROOT / "scripts/test-nas-resources.mjs", "--probe"], label,
++            return command(["node", ROOT / "scripts/test-nas-resources.mjs", "--file-probe" if FILES else "--probe"], label,
 +                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
 +        if SESSION:
 +            return command(["node", ROOT / "scripts/test-nas-session-flush.mjs", "--probe"], label,
@@ -24298,7 +24807,7 @@ index 0000000..fbdcc71
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +    modified = probe("MODIFIED_CENC")
 +    assert AFTER in modified["stdout"]
-+    command([rollback, "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
 +    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
 +    restored_probe = probe("ROLLBACK_CENC")
 +    assert BEFORE in restored_probe["stdout"]
@@ -24312,8 +24821,8 @@ index 0000000..fbdcc71
 +    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in payload.items())
 +    assert all(not (copy / name).exists() for name in set(original) - set(payload))
-+report = dict(target=str(ROOT), branch="nas", changedSymbol="resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-+              scope="actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
 +              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
 +              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
 +              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -24325,7 +24834,7 @@ index 0000000..fbdcc71
 +    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
 +    report["roles"].append(entry)
 +    print(json.dumps(entry))
-+(OUT / ("resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 diff --git a/scripts/verify-nas-parity.py b/scripts/verify-nas-parity.py
 new file mode 100644
 index 0000000..538f869

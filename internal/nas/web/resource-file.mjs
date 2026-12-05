@@ -1,0 +1,40 @@
+/** 仅取回后端核准的插件下载文件；文本/位图有限预览，其他类型只作为附件保存。 */
+import {requestApi,el,button,showModal,onModalEnd} from './api.mjs';
+
+export const openResourceFile = async (ctx,epoch,source,id,index) => {
+ const file=await requestApi('resource-file',{source,id,index});
+ if(ctx.epoch!==epoch)return;
+ if(!/^\.\/media\/[A-Za-z0-9_-]+$/.test(file.url)||!Number.isSafeInteger(file.size)||file.size<0)throw Error('文件入口无效');
+ const panel=el('section','resource-file-dialog'),actions=el('div','resource-actions'),content=el('div','resource-preview');
+ panel.append(el('h2','',file.name),actions,content);
+ const save=el('a','button','保存文件');save.href=file.url;save.download=file.name;save.referrerPolicy='no-referrer';actions.append(save);
+ let ended=false,objectURL,controller;
+ const current=()=>!ended&&ctx.epoch===epoch;
+ const preview=async()=>{
+  if(!current()||controller)return;
+  controller=new AbortController();view.disabled=true;content.replaceChildren();
+  try {
+   const response=await fetch(new URL(file.url,document.baseURI),{credentials:'same-origin',signal:controller.signal});
+   if(!response.ok)throw Error('读取文件失败（'+response.status+'）');
+   const limit=file.preview==='text'?1<<20:16<<20;
+   if(file.size>limit)throw Error('文件超过预览大小限制');
+   const chunks=[];let count=0;const reader=response.body.getReader();
+   try{while(true){const {value,done}=await reader.read();if(done)break;count+=value.byteLength;if(count>limit)throw Error('文件超过预览大小限制');chunks.push(value);}}
+   finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+   if(!current())return;
+   const blob=new Blob(chunks,{type:response.headers.get('content-type')||'application/octet-stream'});
+   if(objectURL){URL.revokeObjectURL(objectURL);objectURL=undefined;}
+   if(file.preview==='text'){const text=await blob.text();if(current())content.append(el('pre','',text));}
+   else {
+    if(!['image/png','image/jpeg','image/gif','image/webp'].includes(blob.type))throw Error('不支持预览此文件类型');
+    objectURL=URL.createObjectURL(blob);const image=el('img');image.alt=file.name;image.src=objectURL;
+    image.addEventListener('error',()=>{if(current())content.replaceChildren(el('div','error','图片无法解码'));});content.append(image);
+   }
+  }catch(error){if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}
+  finally{controller=undefined;if(current())view.disabled=false;}
+ };
+ const view=button('预览',preview);
+ if(['text','image'].includes(file.preview))actions.append(view);
+ showModal(panel);
+ onModalEnd(()=>{ended=true;controller?.abort();if(objectURL)URL.revokeObjectURL(objectURL);});
+};
