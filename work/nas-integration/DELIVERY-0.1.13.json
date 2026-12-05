@@ -1,0 +1,145 @@
+{
+  "version": "0.1.13",
+  "status": "frozen tested candidate; actual arm64WAV and Intel1080pAV UI+reload passed; original Intel initial state-hash assertion retained as deviation, not blanket full pass; no production deployment",
+  "sourceCommit": "fbfaef5bf950d4f748444e924d66ce0796e4801b",
+  "desktopReference": "main97dfab5ef150ded11881d21f7532e9ed92415ca8; repository has no master branch",
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.13-darwin-arm64.tar.gz",
+      "sha256": "431b156349d4b1b5c80a25da51cf0b8214886279580d13ca4a6fb9f4643b7b71",
+      "bytes": 163133181,
+      "platform": "darwin",
+      "arch": "arm64",
+      "version": "0.1.13",
+      "source": "fbfaef5bf950d4f748444e924d66ce0796e4801b",
+      "payloadFiles": 572,
+      "sourceInputs": 121,
+      "runtimePayloads": 567,
+      "allPayloadHashesVerified": true,
+      "sourceEqualsCommitAndWorkspace": true,
+      "runtimeSemanticallyEquals012": true,
+      "expandedBytes": 390307078
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.13-darwin-amd64.tar.gz",
+      "sha256": "8c4136d4548b2a505dd097e0ce0ab053d9c54da21ab73c56862724aa5a563d8d",
+      "bytes": 177398392,
+      "platform": "darwin",
+      "arch": "amd64",
+      "version": "0.1.13",
+      "source": "fbfaef5bf950d4f748444e924d66ce0796e4801b",
+      "payloadFiles": 578,
+      "sourceInputs": 121,
+      "runtimePayloads": 573,
+      "allPayloadHashesVerified": true,
+      "sourceEqualsCommitAndWorkspace": true,
+      "runtimeSemanticallyEquals012": true,
+      "expandedBytes": 416531293
+    }
+  ],
+  "pluginBundle": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-delivery.tar.gz",
+    "bytes": 426623,
+    "sha256": "fb15716f1d7b863dc131d94f37aebd493b70fb097214f6f43da92c82820c755f",
+    "plugins": 8,
+    "publiclyPushedOrReleased": false,
+    "separateFromApp": true,
+    "sourceAndZIPIndex": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-delivery.json"
+  },
+  "verification": "/Users/xugenyin/file/MB/work/nas-integration/session-0.1.13-final-validation.json",
+  "browser": [
+    "/Users/xugenyin/file/MB/work/nas-integration/session-0.1.13-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-local-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-intel-browser.json"
+  ],
+  "screenshots": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-screenshots/INDEX.json",
+  "intelPeer": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-intel-peer.json",
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 1532824,
+      "sha256": "3a81ef4d1884e802faf046f3a94abe53f0c9d280735f0e091cba51c3c0f59d14"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 2631802,
+      "sha256": "118a963e06a8e59825e90a31bb7cfd1516bd38e9a784327b03cc9876b19f5c0e"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1227026,
+      "sha256": "a115ca49bbfd5994beb8763653217b2ef7b42149c11d756ff3e2bc892dc0765e"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 1842804,
+      "sha256": "b05e2a58d3728e823f9a64735ee9640e7ccf81b2c0e4ae3a9d451adb5f6c329f"
+    }
+  ],
+  "verifiedThreeStates": {
+    "BASELINE": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-session-flush.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "HIDDEN_SAVED_POSITION=7\n",
+      "stderr": "(node:82815) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "MODIFIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-session-flush.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "HIDDEN_SAVED_POSITION=13\n",
+      "stderr": "(node:82819) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "ROLLBACK": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-session-flush.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "HIDDEN_SAVED_POSITION=7\n",
+      "stderr": "(node:82942) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "REAPPLIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-session-flush.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "HIDDEN_SAVED_POSITION=13\n",
+      "stderr": "(node:82945) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    }
+  },
+  "disk": {
+    "newFrozenPackageBytes": 340531573,
+    "newNamedDeliveryBytesIncludingPrivateRollbackAndEvidence": 359021787,
+    "packageStageLogicalBytesRemoved": 806838371,
+    "packageStagingDirectoriesRemoved": true,
+    "ownedSyntheticProbeDataBytesRemoved": 388438,
+    "ownedLocal18802ProcessStopped": true,
+    "retained": "Frozen013 botharches, cited012rollback+historical referenced packages, eight independent ZIP bundle+source hashes, owned synthetic DATA for reuse and untouched real-account18796 DATA. No SDK/global caches/other tasks removed.",
+    "freeBytesNow": 2888011776,
+    "noNewNativeRuntimeDownload": true
+  },
+  "remaining": [
+    "Resource hub richer desktop folder/download/history controls still missing; see resource-hub-next-gap.json.",
+    "System clipboard final native readback unproven.",
+    "Real platform HTML login, independent VIP/EME/Widevine rights and all-four-physical-device complete parity unproven.",
+    "New unconfirmed structurally large queue uses regular save: immediate forced close/offline/OS kill not guaranteed.",
+    "Intel historic first-bootstrap actual field delta not captured; original failing assertion preserved.",
+    "Eight plugin sources locally committed, no public push/release; YouTube upstream license absent, do not invent a license."
+  ],
+  "next": "/Users/xugenyin/file/MB/work/nas-integration/resource-hub-next-gap.json"
+}

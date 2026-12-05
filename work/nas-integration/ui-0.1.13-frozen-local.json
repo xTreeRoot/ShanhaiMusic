@@ -1,0 +1,267 @@
+{
+  "scope": "same frozen arm64 package main; exact runtime567payloads reused from earlier frozen package after rehash; owned synthetic DATA only; no production or18796 access",
+  "package": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.13-darwin-arm64.tar.gz",
+    "sha256": "431b156349d4b1b5c80a25da51cf0b8214886279580d13ca4a6fb9f4643b7b71",
+    "bytes": 163133181,
+    "platform": "darwin",
+    "arch": "arm64",
+    "version": "0.1.13",
+    "source": "fbfaef5bf950d4f748444e924d66ce0796e4801b",
+    "payloadFiles": 572,
+    "sourceInputs": 121,
+    "runtimePayloads": 567,
+    "allPayloadHashesVerified": true,
+    "sourceEqualsCommitAndWorkspace": true,
+    "runtimeSemanticallyEquals012": true,
+    "expandedBytes": 390307078
+  },
+  "initial012PID": 61790,
+  "first013PID": 83964,
+  "previousPID": 83964,
+  "firstRunError": "KeyError id while serializing bootstrapSources; boot sources are info.id. First upgrade/health/preAppHash assertion/static verification already executed before reporting failed; retained first error. Second013 restart has explicit persisted baseline hashes.",
+  "pid": 84322,
+  "binaryPath": "/Users/xugenyin/file/MB/work/nas-integration/private/shanhai-ui-0.1.8-frozen",
+  "binarySHA256": "c60f08dd9e6bd9a859abae496d77c4cf3a23a8b61686742181d71e7cebf14fba",
+  "baselineBinaryPath": "/Users/xugenyin/file/MB/work/nas-integration/private/shanhai-ui-0.1.8-frozen.pristine-0.1.12",
+  "baselineBinarySHA256": "789024434036d5c38664fe18502906abbc8668d63255500cd3174ec801319840",
+  "preAppRequestDataHashesEqual": true,
+  "baselineHashes": {
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/state.json": "f85ab385e1e9da087d8e5fdd68bb9e3ea777bac9af527c9d47d9b53b82dd90f3",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/device-id": "3cec7a2af77e06d776a3d345fccdc8a22ae6b8d278c4aa1653cbf5a46400c2f4",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/local/library.json": "7ce8c4325d9e8f2201f9114a2aeb0763a8d176c133d660ea2330a21fe2124d69",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugin-preferences/preferences.json": "c1821c238d2eac8416695b0642b1d472b4af2db29c00e1d56b6b2f9a981b6e07",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/discovery-preferences/preferences.json": "2cc74c7a8be0aa38dabc1704ae8546a33d12f7979aa91a41f9945d4e753fc4c5",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugin-data/ui-contract/storage.json": "00badfd803c7ae0ac6e7c561671c54581d55ef50f7c55defd8496024ec83c373",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugin-data/authored-html-probe/storage.json": "45120a5339de820bc3bf6c24297f1f8ce3ba66471c68151f03ad861cc1ebddc0",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-cenc-probe/index.js": "6fd91afe7f8e4872fc0bc27edd3997bed216e18adc0473e189b431f7bcb6c5e7",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-cenc-probe/plugin.json": "f55b8c250e9f039c543bf9da143a29f6c3085ba027b450ad50d5cff4b7938658",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/authored-vlc.ogv": "a6f219641a772b4f9005f8580c92a894db3e385b00468ef1a012ebc67ac2446e",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/LICENSE": "1d1caa42987d680f28b98b11e1ec81c50f9c8a65b74bb828dd75e11652297a0b",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/index.js": "f06e5dbdd6e1f13e059ab8a1fdccb0b2a29a78e0993a2efb2386a4505e774ca8",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/plugin.json": "e8b372875ae95968fee187c81df5dd6e442c29dfd1c425bb6f72322443a8094d",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/ui-contract/two.svg": "4dbe5577434d94355a1b148efafda4f0f90dfe6dcd5362fa19703e361e3b64ab",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/ui-contract/owned.wav": "5b88bc18145c96a43ade020311d519a7d82fde33b2266f9eb073ac3bba4f70f3",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/ui-contract/three.svg": "b690fffec0bda0a3da322f190bc1070dcf672ca499cbab77e6e4d57ab17923e5",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/ui-contract/index.js": "594d21ff08adef53b1ced13d2dc230362f0c47d4e83f4f8133c40b6e1230aab2",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/ui-contract/plugin.json": "7bce26efb1ab2a0aff099c02ce68c15c332d6cca0b70f9e57bea2d644bd01967",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/ui-contract/one.svg": "c14aeae5b9070746497dace834075aa65e980eda175be40660a9f3692bebccc0",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-audio/seg005.ts": "8622e264fb0754f58cd7bde41bdccdbc6df1a37ff0b518cfbd66dd0c01a3d406",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-audio/seg001.ts": "05e80312c6175be77845ea38277fd27807fb073583a57b38cdf73077d4278f23",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-audio/seg000.ts": "9072a80701e7cbe226dd25a8054f96eadf398b4275e450348108a575b9c6c703",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-audio/seg004.ts": "47c54ad632a7cb090e3ec94621c40ca418e689f58dd046c198aa6ed799c8eb90",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-audio/audio.m3u8": "1c8bddc17bed03413e79d27e12454ccec920988faf0daee3dcac5f3578be12a9",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-audio/seg003.ts": "5d4094446e588074512e749ba6e2320e250443795fb39b1a1ab981250a2c97d4",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-audio/seg006.ts": "f007c1bed59e9a4cf6439a0d37ec8060c0aa76357be89736ffd16a9d1a85a698",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-audio/seg002.ts": "08bf40ce0e62d10c1d18fc3213351c38e15088fc5058b2201915ec7112c22699",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-video/init-stream0.m4s": "3d11d3c12cbcc32239dc5bb6cfd86f907b2bf3eebc34e8807dcb8982f0feac1a",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-video/video.mpd": "5e8a8f8444578708e0ddf8fda88fcc3f09511b5cccd06a5f6f7252968cbd0931",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-video/chunk-stream0-00001.m4s": "41d2549890a6d3a2b15dd9d782cf4b9d27e1faf192f1972c241bb6c53780d76d",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-video/chunk-stream0-00003.m4s": "0b0ac0a863a98fe4de80988f143fd1427289f35cc090f5ea236041216453fc2e",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-video/chunk-stream0-00002.m4s": "0ee55827a7e65f04bcd0713906f92ce5689d34db736ef97494981c66770ac4e4",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-video/chunk-stream0-00006.m4s": "9209e2d4734b68f67878696e537fa9208efdaac173ecbcf3400b7e6af0967e91",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-video/chunk-stream0-00005.m4s": "e949766379f1e1dc0c17f3dd1e02d3a7fee104af442b5a92947ddad2b544ef17",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-video/chunk-stream0-00004.m4s": "3aae531c49ac5425510f3a1812c63bffbb55f5964a36a8fb1bd02cd15beadb92",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-audio/init-stream0.m4s": "a0b0c997ca1cd85f77937d0dc5af955b4d266f1c743260d8ca0cd133b5495de4",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-audio/audio.mpd": "e684bbf1686524222e6b3ac9a08125190d2f9a9cf2d66c97f23b46804379628b",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-audio/chunk-stream0-00001.m4s": "e38c9607a3c63d2bcc6a4cc962dc92ba7481bb2fd14e4763e7e1d564ded34e1d",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-audio/chunk-stream0-00003.m4s": "8ed9f45bdf89647dd9c334b0b92f13dc747a12965eb53a80144f2f6dde086c07",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-audio/chunk-stream0-00002.m4s": "aafd1832c65888e91914e15cda7659f5c831808992eb79786f24de853b36acaa",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-audio/chunk-stream0-00006.m4s": "3b9359578fd454f5d8d9c675071075cddf7c56e8f35947d4e566ee668066fe10",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-audio/chunk-stream0-00005.m4s": "b52a80296d5127655826ab227412abeec1f17ec891dcdfd13e24af36e662be33",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/dash-audio/chunk-stream0-00004.m4s": "27804493cc1bb6c99e63b72b824a5782b8006737113acfee94dd265606156e94",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-video/seg005.ts": "8306b98a9b13561bda22d61afd08d304cee82feda565f53ebb59fd13c67e6752",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-video/seg001.ts": "50020a99ad88a58924b9ae2ae900a50c9733cfd01a8ed867e8fe299d321f7a92",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-video/video.m3u8": "978dde2ca935e49e53b0d48487846ff8b1ba8736659008078385b2cb17435ed7",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-video/seg000.ts": "ddbe5ee2cc0a9b48514d863cc45e1c1280fe64a6cf446735c1070ce1d0500fd8",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-video/seg004.ts": "b111fb7e134b1df2fe24bc0774aafae6e1d70e465b0551bdc83ffc871045a66e",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-video/seg003.ts": "0f758bea69e67fccfa416be1dacb054c5e29969f7fbb05c9aef3cecc931eb814",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugins/authored-adaptive-fixture/hls-video/seg002.ts": "719dd378e2d33fa52be518ba8189f737bf2e3388aaae8a133909e6563e205fc0",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/plugin-preferences/recovery/preferences.json": "c1821c238d2eac8416695b0642b1d472b4af2db29c00e1d56b6b2f9a981b6e07",
+    "users/4e3f8431686f1ef3acff3c342b6b583632b0f3018e1573aae00095b8bbd8cc7e/discovery-preferences/recovery/preferences.json": "2cc74c7a8be0aa38dabc1704ae8546a33d12f7979aa91a41f9945d4e753fc4c5"
+  },
+  "health": {
+    "id": "shanhai",
+    "status": "ok",
+    "version": "0.1.13"
+  },
+  "anonymousBootstrap": 401,
+  "bootstrapSources": [
+    "local",
+    "authored-adaptive-fixture",
+    "authored-cenc-probe",
+    "ui-contract"
+  ],
+  "static": [
+    {
+      "name": "api.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "f4db800317e1f01808ad771ce97d4ed822833d97aceaa25a59345e8bf86dfcd9"
+    },
+    {
+      "name": "browse-pages.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "7c7a58e57b8feb85487c707cc4929dda7f1e1f1c829286196e62d0a8576362d2"
+    },
+    {
+      "name": "catalog-pages.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "e0a68c0dcef8b5fe9d0efaaa05a2511103cf6ed294000a548a7a6f1c68500205"
+    },
+    {
+      "name": "device-settings.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "2935e77a8eae75f189234ee94e5c16348803d0021d3554bf317b8a701b23a30a"
+    },
+    {
+      "name": "discovery.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "5fb76b36ba7324fed8de9f809fe725462806ea6135cb1121429130e7e0df6766"
+    },
+    {
+      "name": "history.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "f5db5e335a23fb19cfc8d3423bb1fa6e3e95c4d4629b0cc18f752a94b0ab5117"
+    },
+    {
+      "name": "icons.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "4c1e21875057f594b9a3e78be72fc84d81f3f3c6094ebb926a8349f5db24e657"
+    },
+    {
+      "name": "index.html",
+      "status": 200,
+      "MIME": "text/html; charset=utf-8",
+      "sha256": "cc40bf064de6e87662432dd597f7e544e93f70cc222419092eeabcca5bcd7564"
+    },
+    {
+      "name": "login.html",
+      "status": 200,
+      "MIME": "text/html; charset=utf-8",
+      "sha256": "7be2bc493c482c3a3024130f3aa519986837e19e68677d3810930183e3cb77c9"
+    },
+    {
+      "name": "login.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "50f9dfc4b8f5cd77ca9e6bec1f8cd7553a821af446d44e35519dafabbabfde32"
+    },
+    {
+      "name": "main.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "a837d95d348508ece56791b66f1d5d158e01d72e2c79cd63e60407e79c19e7e2"
+    },
+    {
+      "name": "media-engine.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "aec1faf20bfdc963414286f6ac0591135e5bf683336f88e236245a1ce367dee8"
+    },
+    {
+      "name": "navigation.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "d334b4cc6afa5a13ced06d129ee0e075f6b3e9c2a93fe94f54119ee048bfaeb5"
+    },
+    {
+      "name": "play-order.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "0cff5521d9be1ed369ec1d78177577eedcbcdfa94df41e35876bd9d32535249b"
+    },
+    {
+      "name": "player.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "b774984a3feab1cfd22115da3caf591bd06eb23b115bdd9adfd14ac4a55e8e13"
+    },
+    {
+      "name": "plugins.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "1f4b7fb2b679a831595478b8964e0c82d5a7f9987e134c48e3b6f553cdf30d05"
+    },
+    {
+      "name": "radio.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "48e733fda85874f4e26bbf29136d5c541be1fd1de89a611c2d70a6ef905f54e1"
+    },
+    {
+      "name": "remote.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "5ba0be73227d4948dfbfa463fa34e4adceed913cc09c5df6caab05518e0985de"
+    },
+    {
+      "name": "session.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "342de364cd2eb2e5227ebcc6d6b9659a736e7a5b8f951be0dca9acf4abfa8834"
+    },
+    {
+      "name": "style.css",
+      "status": 200,
+      "MIME": "text/css; charset=utf-8",
+      "sha256": "138fc95fbb6b1854d109a7dbc86c96cff52ef3ef01016b4a135b190eab27d554"
+    },
+    {
+      "name": "suggestions.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "9eb8c9139e06cbf59a148134efaa5b790cf902c578f63ad0b8d3b57ce52d5226"
+    },
+    {
+      "name": "vendor/PROVENANCE.json",
+      "status": 200,
+      "MIME": "text/plain; charset=utf-8",
+      "sha256": "81e02cfa4c04b1a0989119aede133f100bf217be0eb1124f0fca1db23bf19ed3"
+    },
+    {
+      "name": "vendor/dash.all.min.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "dfd9f5cb0e3d5372d3e5eec709bdda644f21c381af4a01be2f7a62439d01e3db"
+    },
+    {
+      "name": "vendor/dash.all.min.mjs.LICENSE",
+      "status": 200,
+      "MIME": "text/plain; charset=utf-8",
+      "sha256": "f7cc4ba24850cc564766c75923d07c3d22fa27f304285f4d25ecffeaec964e28"
+    },
+    {
+      "name": "vendor/hls.min.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "5501f1d9091b6f749e0ef61aff4b9ea3ba13fd5fa5e2aefb6fc0ff871847a531"
+    },
+    {
+      "name": "vendor/hls.min.mjs.LICENSE",
+      "status": 200,
+      "MIME": "text/plain; charset=utf-8",
+      "sha256": "ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db"
+    },
+    {
+      "name": "views.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "4846565ed218eb537c49035030ebe444eddaf221f74c0259310d71f2dc7f3650"
+    },
+    {
+      "name": "web-login.mjs",
+      "status": 200,
+      "MIME": "text/javascript; charset=utf-8",
+      "sha256": "3b97732ae543b568b2bf1875da59b294656b1fd2ea8c52224762d89dd732cde0"
+    }
+  ],
+  "runtimeFlagsVerifiedAgainstFrozenPayload": true,
+  "previous013BinarySHA256": "c60f08dd9e6bd9a859abae496d77c4cf3a23a8b61686742181d71e7cebf14fba"
+}

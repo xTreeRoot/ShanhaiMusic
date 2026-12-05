@@ -1,0 +1,26 @@
+[
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-screenshots/video-intel.jpg",
+    "format": "JPEG",
+    "legacySuffixMismatchPath": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-screenshots/video-intel.png",
+    "bytes": 105219,
+    "sha256": "5de01567cbb51ee3a3d5c7658768519defb570f3b852ae52649b468729b7b75a",
+    "legacyOriginalRetainedForPeerReferences": true
+  },
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-screenshots/queue-menu-arm64.jpg",
+    "format": "JPEG",
+    "legacySuffixMismatchPath": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-screenshots/queue-menu-arm64.png",
+    "bytes": 27075,
+    "sha256": "86f17abce8734b17248dc10e090f6695ac8bbb3fcb7155ca2a6b243d399f1e70",
+    "legacyOriginalRetainedForPeerReferences": true
+  },
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-screenshots/discovery-arm64.jpg",
+    "format": "JPEG",
+    "legacySuffixMismatchPath": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-screenshots/discovery-arm64.png",
+    "bytes": 45629,
+    "sha256": "8ab53da9871c8bad2ffeed94ccfe52f3c934b2130622c1c4872868d186e8b53c",
+    "legacyOriginalRetainedForPeerReferences": true
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "referenceCommit": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "referenceFiles": [
+    "internal/app/ui_resource_hub.go",
+    "internal/app/ui_resource_folders.go",
+    "internal/app/ui_resource_downloads.go"
+  ],
+  "target": "/Users/xugenyin/file/MB/internal/nas/web/views.mjs",
+  "literalSite": "resources(route) and resource-detail render",
+  "observedExisting": "resourceLibrary snapshot/search/downloads/playFile/undo and resourceAction inspect already wired; generic real music.Source protocol available",
+  "provenMissingUI": [
+    "Desktop resource hub Discover/Folders/Favorites/Downloads/WatchHistory separation",
+    "Create/rename/remove folders, add/remove resources or selected files via current ResourceLibraryRequest",
+    "Per-task start/pause/resume/remove controls and status refresh via current resourceAction",
+    "Resource search filters/pagination/history and playback-history resume/clear controls"
+  ],
+  "important": "heading(title) ignores subtitle parameters, so old explanatory string is not actually displayed. Do not claim it appears on screen. No platform endpoints, BT engine rewrite or NAS environment changes needed.",
+  "nextAction": "On same nas source, introduce generic resource view using existing ResourceLibraryRequest and resourceAction contracts; use next unfrozen version0.1.14; reproduce missing controls with actual DOM behavior and real JS fixture, then smallest focused change and same four roles. Preserve frozen013/012 and realDATA. Do not ask user."
+}

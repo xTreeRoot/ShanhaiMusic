@@ -1,0 +1,68 @@
+{
+  "version": "0.1.13",
+  "sourceCommit": "fbfaef5bf950d4f748444e924d66ce0796e4801b",
+  "remoteNasVerifiedEqual": true,
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.13-darwin-arm64.tar.gz",
+      "sha256": "431b156349d4b1b5c80a25da51cf0b8214886279580d13ca4a6fb9f4643b7b71",
+      "bytes": 163133181,
+      "platform": "darwin",
+      "arch": "arm64",
+      "version": "0.1.13",
+      "source": "fbfaef5bf950d4f748444e924d66ce0796e4801b",
+      "payloadFiles": 572,
+      "sourceInputs": 121,
+      "runtimePayloads": 567,
+      "allPayloadHashesVerified": true,
+      "sourceEqualsCommitAndWorkspace": true,
+      "runtimeSemanticallyEquals012": true,
+      "expandedBytes": 390307078
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.13-darwin-amd64.tar.gz",
+      "sha256": "8c4136d4548b2a505dd097e0ce0ab053d9c54da21ab73c56862724aa5a563d8d",
+      "bytes": 177398392,
+      "platform": "darwin",
+      "arch": "amd64",
+      "version": "0.1.13",
+      "source": "fbfaef5bf950d4f748444e924d66ce0796e4801b",
+      "payloadFiles": 578,
+      "sourceInputs": 121,
+      "runtimePayloads": 573,
+      "allPayloadHashesVerified": true,
+      "sourceEqualsCommitAndWorkspace": true,
+      "runtimeSemanticallyEquals012": true,
+      "expandedBytes": 416531293
+    }
+  ],
+  "backendPeer": [
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.13-upgrade/FINAL.json",
+      "sha256": "970b9e2beb335286c6ee4159f5c77a8b8d869139370409087cdbde45cad7b06f",
+      "bytes": 23589
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.13-upgrade/HANDOFF-WITH-STATE-DEVIATION.json",
+      "sha256": "55b6bbe163209f91a102d90858a958d7d65636f8c8ca286acfcc7be3f2810afa",
+      "bytes": 158930
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.13-upgrade/PEER-IAB-ACCEPTANCE.json",
+      "sha256": "018720573705f1f5b6e45e410c8e9fb855c564ab1b8f2c45bff19bf987e46479",
+      "bytes": 14695
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.13-upgrade/PEER-MIGRATION-EXPLANATION.json",
+      "sha256": "339e38f31586bf7edd0c2e166e6ae9936b1e847df5d8b6e03c8592f9ac5f78fd",
+      "bytes": 10587
+    }
+  ],
+  "backendOverallAcceptancePassed": false,
+  "stateDeviation": "Original Intel pre-first-app state unchanged; post-first-bootstrap state hash changed; real account storage unchanged. Frozen source lazy migration plus independent exact old-schema same-package fixture proven, actual historic Intel field delta not captured. Original failing assertion retained.",
+  "samePackageIABPassed": true,
+  "IABReport": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-intel-browser.json",
+  "migrationFixtureReport": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-migration.json",
+  "productionDeployment": false,
+  "realDATA18796CleanupAllowed": false
+}

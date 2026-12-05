@@ -1,3 +1,15 @@
+# 0.1.13双架构冻结交付（未生产部署，非全部功能完成）
+
+- 源码fbfaef5已普通推nas并核远端；两包均121项传递编译/嵌入输入逐SHA与提交/工作区一致，所有payload和manifest复验。复用012原生payload，arm64为567项、Intel573项，未下载新runtime。
+- arm64同包自有24sWAV实际播放/暂停，整页重载精确0.054402 paused/ready4；发现/队列/菜单视觉核验。Intel同包原18796真实B站audio90.519795 ready4playing；audio107.074111/video107.0439双ready4、1920x1080；暂停107.143162→整页重载精确恢复→继续124.905796 ready4playing，最后暂停关tab，console=[]。
+- Intel升级前至enable后首次app请求前state/storage均原SHA；首次bootstrap后state变化，storage始终原SHA。原失败/FINAL overallAcceptancePassed=false保留。冻结源码与同包自有旧schemafixture证实lazy migration仅新增sourceContexts，但未读取历史真人字段差异，不直接归因该实例；后续IAB写state时序单列。
+- 8独立插件四合一ZIP与本地源码提交逐SHA/clean重核，单独归档plugin-four-in-one-delivery.tar.gz，不内置进App、不复制账号。各平台bootstrap/行为与真实四端真机验收严格区分；未push/release，YouTube无上游license不擅自公开。
+- 安装包、截图JPEG编码索引、同包UI/迁移/交叉证据、原四角色见DELIVERY-0.1.13.json。截图初始png后缀与实际JPEG不符已显式纠正jpg副本，原引用保留。两本机临时服务已停/测试DATA清理，固定自有DATA与真人18796不清。
+- 本轮24组验证过、19前端各5轮；三态7→13→rollback7→reapply13，原字节hash/补丁精确。新包约325MiB，构建staging约769MiB逻辑字节已移除，当前可用空间约2.7GiB；具体见交付disk字段。
+- 仍有资源库文件夹/下载控制/历史交互缺口；下一未冻结014按main真实资源库和现有ResourceLibraryRequest补齐。系统剪贴板最终读回、真实HTML网页登录/VIP/四端真机全功能等价仍未证。不问用户、不动生产/NAS环境。
+
+---
+
 # 0.1.13离页检查点与跨页面写入排序（源码验收完成，下一步封包）
 
 - createSessionWriter监听visibilitychange(hidden)/pagehide，使用有界keepalive；普通保存串行，所有写入单调sequence，后端sessionWrite revision拒绝旧页面重夺会话。备份恢复轮换revision。

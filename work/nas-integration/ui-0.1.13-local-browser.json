@@ -1,0 +1,45 @@
+{
+  "version": "0.1.13",
+  "packageSHA256": "431b156349d4b1b5c80a25da51cf0b8214886279580d13ca4a6fb9f4643b7b71",
+  "scope": "Frozen arm64 executable, authored existing ui-contract only; direct loopback test-login not opaque NAS gateway",
+  "actualPlayThenPause": {
+    "time": 0.054402,
+    "duration": 24,
+    "ready": 4,
+    "paused": true
+  },
+  "restoredAfterReload": {
+    "time": 0.054402,
+    "duration": 24,
+    "ready": 4,
+    "paused": true
+  },
+  "queue": [
+    "清晨",
+    "海岸线",
+    "夜航"
+  ],
+  "menu": [
+    "复制歌名",
+    "复制歌名和歌手",
+    "加入融合歌单",
+    "查看专辑：片刻"
+  ],
+  "console": [],
+  "initialTransientRead": {
+    "time": 0,
+    "ready": 0,
+    "paused": true,
+    "duration": null,
+    "explanation": "immediate read before async prepare; later real playback/pause+reload ready4 verified"
+  },
+  "loginTestErrors": [
+    "Used old source hardcoded fixture token rather than actual private token; rejected. Second typeText appended to field; rejected. Corrected to actual token file and fill cleared field. No token emitted."
+  ],
+  "screenshots": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-screenshots/discovery-arm64.png",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-screenshots/queue-menu-arm64.png"
+  ],
+  "NAS18796Accessed": false,
+  "productionTouched": false
+}

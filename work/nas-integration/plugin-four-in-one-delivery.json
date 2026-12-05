@@ -1,0 +1,156 @@
+{
+  "scope": "independent plugin ZIP delivery; not embedded/bundled into app; eight previous behavior/mobile bootstrap reports remain separately scoped",
+  "plugins": [
+    {
+      "id": "qqmusic",
+      "version": "0.3.13",
+      "path": "/Users/xugenyin/file/mygo-music-qqmusic/dist/plugin-universal.zip",
+      "sha256": "ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946",
+      "bytes": 162493,
+      "sourceCommit": "fb0b017852029f245125878c14c6c21589692e28",
+      "sourceRepository": "/Users/xugenyin/file/mygo-music-qqmusic",
+      "sourceClean": true,
+      "pushed": false,
+      "released": false,
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ]
+    },
+    {
+      "id": "youtube-music",
+      "version": "0.2.11",
+      "path": "/Users/xugenyin/file/mygo-music-youtube-music/dist/plugin-universal.zip",
+      "sha256": "4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a",
+      "bytes": 32141,
+      "sourceCommit": "3e8aedcc1f6b8f9a1bb7cf845161b69a20181a03",
+      "sourceRepository": "/Users/xugenyin/file/mygo-music-youtube-music",
+      "sourceClean": true,
+      "pushed": false,
+      "released": false,
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ]
+    },
+    {
+      "id": "soda",
+      "version": "0.4.8",
+      "path": "/Users/xugenyin/file/mygo-music-soda/dist/plugin-universal.zip",
+      "sha256": "f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14",
+      "bytes": 84847,
+      "sourceCommit": "716b2687acf3f3420d9629c504fecc9529528cf4",
+      "sourceRepository": "/Users/xugenyin/file/mygo-music-soda",
+      "sourceClean": true,
+      "pushed": false,
+      "released": false,
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ]
+    },
+    {
+      "id": "bodian",
+      "version": "0.3.7",
+      "path": "/Users/xugenyin/file/mygo-music-bodian/dist/plugin-universal.zip",
+      "sha256": "06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9",
+      "bytes": 25490,
+      "sourceCommit": "47bdad5527333e11ef5cb2ca73643d40d4e246f0",
+      "sourceRepository": "/Users/xugenyin/file/mygo-music-bodian",
+      "sourceClean": true,
+      "pushed": false,
+      "released": false,
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ]
+    },
+    {
+      "id": "netease",
+      "version": "0.1.21",
+      "path": "/Users/xugenyin/file/mygo-music-netease/dist/plugin-universal.zip",
+      "sha256": "3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7",
+      "bytes": 34465,
+      "sourceCommit": "f5aa82473587d0fb03f8760ddbb9452b36e40403",
+      "sourceRepository": "/Users/xugenyin/file/mygo-music-netease",
+      "sourceClean": true,
+      "pushed": false,
+      "released": false,
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ]
+    },
+    {
+      "id": "bilibili",
+      "version": "1.1.7",
+      "path": "/Users/xugenyin/file/mygo-music-bilibili/dist/plugin-universal.zip",
+      "sha256": "1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960",
+      "bytes": 32404,
+      "sourceCommit": "a8472fc912261d2527d33701140f2c3e062f1bb0",
+      "sourceRepository": "/Users/xugenyin/file/mygo-music-bilibili",
+      "sourceClean": true,
+      "pushed": false,
+      "released": false,
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ]
+    },
+    {
+      "id": "ximalaya",
+      "version": "0.1.11",
+      "path": "/Users/xugenyin/file/mygo-ximalaya/dist/plugin-universal.zip",
+      "sha256": "bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628",
+      "bytes": 33896,
+      "sourceCommit": "444ddc9c5d53af576aedeb3a3f70397d0df5bfaf",
+      "sourceRepository": "/Users/xugenyin/file/mygo-ximalaya",
+      "sourceClean": true,
+      "pushed": false,
+      "released": false,
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ]
+    },
+    {
+      "id": "bittorrent",
+      "version": "0.2.6",
+      "path": "/Users/xugenyin/file/mygo-resource-bittorrent/dist/plugin-universal.zip",
+      "sha256": "7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594",
+      "bytes": 25970,
+      "sourceCommit": "476809ea2044b71077978323f6926c7b09c447f2",
+      "sourceRepository": "/Users/xugenyin/file/mygo-resource-bittorrent",
+      "sourceClean": true,
+      "pushed": false,
+      "released": false,
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ]
+    }
+  ],
+  "unpublishedLicenseBoundary": "YouTube upstream license absent; no public release/push inferred",
+  "previousTestEvidence": [
+    "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-final-tests.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-mobile-bootstrap.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-source-verification.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-transaction.json"
+  ]
+}

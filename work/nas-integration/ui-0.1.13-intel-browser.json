@@ -1,0 +1,59 @@
+{
+  "version": "0.1.13",
+  "packageSHA256": "8c4136d4548b2a505dd097e0ce0ab053d9c54da21ab73c56862724aa5a563d8d",
+  "scope": "actual Intel retained isolated DATA through existing18796 host; no production or external playlist mutations",
+  "audioBeforeVideo": {
+    "duration": 1212.053333,
+    "error": null,
+    "paused": false,
+    "ready": 4,
+    "time": 90.519795
+  },
+  "simultaneousAV": [
+    {
+      "error": null,
+      "height": 1080,
+      "kind": "video",
+      "paused": false,
+      "ready": 4,
+      "time": 107.0439,
+      "width": 1920
+    },
+    {
+      "error": null,
+      "height": 0,
+      "kind": "audio",
+      "paused": false,
+      "ready": 4,
+      "time": 107.074111,
+      "width": 0
+    }
+  ],
+  "pausedBeforeReload": {
+    "paused": true,
+    "ready": 4,
+    "time": 107.143162
+  },
+  "restoredAfterReload": {
+    "error": null,
+    "paused": true,
+    "ready": 4,
+    "time": 107.143162
+  },
+  "resumedAfterReload": {
+    "error": null,
+    "paused": false,
+    "ready": 4,
+    "time": 124.905796
+  },
+  "console": [],
+  "final": "paused then close tab",
+  "stateWrites": "UI restore/position/queue order/session writer may persist; begins after peer backend handoff; cannot explain earlier pre-IAB state hash deviation",
+  "notProven": [
+    "Independent VIP/EME/Widevine rights",
+    "Real platform HTML login",
+    "All four physical devices parity",
+    "End-to-end native clipboard commit"
+  ],
+  "screenshot": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.13-screenshots/video-intel.png"
+}

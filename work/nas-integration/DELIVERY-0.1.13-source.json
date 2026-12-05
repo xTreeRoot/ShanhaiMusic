@@ -1,6 +1,6 @@
 {
   "version": "0.1.13-source-candidate",
-  "status": "source complete through session lifecycle; frozen0.1.13 build next",
+  "status": "historical source-only phase; superseded by frozen same-package DELIVERY-0.1.13.json",
   "baselineCommit": "323740ce6e34ca9bb9036a542d24719a5ac8799f",
   "changedSymbols": [
     "createViews.moreTrack",
@@ -111,5 +111,6 @@
   "radioEvidence": "/Users/xugenyin/file/MB/work/nas-integration/radio-0.1.13-browser.json",
   "radioTransaction": "/Users/xugenyin/file/MB/work/nas-integration/radio-0.1.13-transaction.json",
   "sessionEvidence": "/Users/xugenyin/file/MB/work/nas-integration/session-0.1.13-browser.json",
-  "sessionTransaction": "/Users/xugenyin/file/MB/work/nas-integration/session-0.1.13-transaction.json"
+  "sessionTransaction": "/Users/xugenyin/file/MB/work/nas-integration/session-0.1.13-transaction.json",
+  "currentFrozenDelivery": "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.13.json"
 }

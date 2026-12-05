@@ -1,0 +1,18 @@
+{
+  "scope": "same frozenarm64013 existing process, new authored synthetic subject with exact pre013 schema; no real account DATA access",
+  "subject": "nas-013-owned-empty-legacy-migration",
+  "dataRoot": "/Users/xugenyin/file/MB/work/nas-integration/private/ui-0.1.8/DATA/users/2e104499f3a5d8d1f8409bd614e9864594846a68a5bcd9b7e03e9210d8f849b1",
+  "beforeSHA256": "63eb2fd9ec811f1f5b5f0e26ecc49ce706e86359eed769ae04608dfdc8e95350",
+  "afterFirstBootstrapSHA256": "f6dca7ede55cba2efd2250facad4b6b1c29510bf7df4f9786591b3e01d90e9a4",
+  "onlyAddedField": "sourceContexts",
+  "keys": [
+    "local"
+  ],
+  "revisionBytes": 64,
+  "allOtherStateFieldsExactlyEqual": true,
+  "sameReadOnlyRequestsAfterMigrationPreserveExactBytes": true,
+  "healthDidNotLoadUserOrChangeState": true,
+  "productionTouched": false,
+  "actualIntelStateFieldDeltaNotReadOrInferred": true,
+  "cleanup": "retain tiny owned fixture under synthetic-only DATA until process stopped; not real18796DATA"
+}
