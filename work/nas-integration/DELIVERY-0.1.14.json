@@ -1,0 +1,168 @@
+{
+  "version": "0.1.14",
+  "status": "frozen tested candidate; not production deployment or full parity completion",
+  "sourceCommit": "f5bb5afa337e19d5f6b394f56fde9fe3fc081fad",
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.14-darwin-arm64.tar.gz",
+      "sha256": "637c72a15c069a03b92373eec9ab86b50ab123fc432588240378c221f1605cf9",
+      "bytes": 163142167,
+      "platform": "darwin",
+      "arch": "arm64",
+      "version": "0.1.14",
+      "source": "f5bb5afa337e19d5f6b394f56fde9fe3fc081fad",
+      "sourceInputs": 122,
+      "payloadFiles": 572,
+      "nativePayloads": 567,
+      "allPayloadsVerified": true,
+      "sourceEqualsCommitAndWorkingTree": true,
+      "nativeRuntimeSemanticallyEquals013": true,
+      "expandedBytes": 390340224
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.14-darwin-amd64.tar.gz",
+      "sha256": "870d69029da237b97a53131a609b1965bf2a612d863316d5d2970fe3a82af306",
+      "bytes": 177388161,
+      "platform": "darwin",
+      "arch": "amd64",
+      "version": "0.1.14",
+      "source": "f5bb5afa337e19d5f6b394f56fde9fe3fc081fad",
+      "sourceInputs": 122,
+      "payloadFiles": 578,
+      "nativePayloads": 573,
+      "allPayloadsVerified": true,
+      "sourceEqualsCommitAndWorkingTree": true,
+      "nativeRuntimeSemanticallyEquals013": true,
+      "expandedBytes": 416551895
+    }
+  ],
+  "sourceInputsVerifiedAgainstCommitAndWorkspace": 122,
+  "evidence": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-final-validation.json",
+      "sha256": "640b139b043c2d370d2724a6a22d5d5eb9ae7b6c90ce5ca04c319ff6becff188",
+      "bytes": 12764
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.14-frozen-local.json",
+      "sha256": "72b03ca733a730a67745816dc9666f3af0cab11a9be670ad228b688bd9749429",
+      "bytes": 7343
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.14-local-browser.json",
+      "sha256": "bb1ac32d5dcd699e41686c640b30082324ba6a09d98dde9afa73e05cde1733b7",
+      "bytes": 777
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-actual-plugin-restart.json",
+      "sha256": "989198f3863ca89fe83409d4757c35960fe227e944cdc4e8437e110358172863",
+      "bytes": 1597
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-intel-browser.json",
+      "sha256": "9dddfd353a68ca88c6c0b11edd17217c58fee7b17da2afdc6ab60d6b9c92a4a4",
+      "bytes": 1307
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-intel-after-ui.json",
+      "sha256": "1ee4eaec3402ceb05d702ed01efc89c13b7883233edfb9746bb01046e90a3ca7",
+      "bytes": 377
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-intel-account-hash-check.json",
+      "sha256": "9047b0b9b48b5ac8427039f73282d6485fe6e0a2bf705eab94e1190caefb0165",
+      "bytes": 2683
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-local-stop.json",
+      "sha256": "2f59c81322904f1c0cb7826ee3d9e3a38e3ce0ff89175c48146c073aa4087071",
+      "bytes": 249
+    }
+  ],
+  "intelBackendFINAL": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.14-upgrade/FINAL.json",
+  "intelBackendFINALSHA256": "86e98e995ba8af5821ec000687cebe87fd2af67b5d9db501c61237e0d13449ee",
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 1544575,
+      "sha256": "9eeb0df52ac535ba0bdc046068930e346b341ff347ac8ab0053a4840501bc95f"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 2683130,
+      "sha256": "f2b8c6683ff388269b26609bc01e2807df200f90c78e61db6769c5c572545220"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1264820,
+      "sha256": "53e53105fc08926d138abb15d535c3b49f2b7956376f9cebd4a153cb076539cb"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 1908671,
+      "sha256": "ce599dd3f26b087ffe6dfa373938ec17bd3fbcf94f25523fb32927ff1b5849dd"
+    }
+  ],
+  "verifiedThreeStates": {
+    "BASELINE": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "RESOURCE_FOLDER_EDITOR=false\n",
+      "stderr": "(node:89228) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "MODIFIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "RESOURCE_FOLDER_EDITOR=true\n",
+      "stderr": "(node:89230) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "ROLLBACK": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "RESOURCE_FOLDER_EDITOR=false\n",
+      "stderr": "(node:89361) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "REAPPLIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "RESOURCE_FOLDER_EDITOR=true\n",
+      "stderr": "(node:89363) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    }
+  },
+  "realIntelUIStateOwnership": "Coordinator installed actual reviewed bittorrent026 into isolated original18796DATA, created/renamed/reloaded/deleted only own empty test folder. Plugin retained; app source contexts/session preferences may change. No account copy/login or external platform writes. Existing20track queue paused. Account storage unchanged by hash check.",
+  "disk": {
+    "newFrozenPackageBytes": 340530328,
+    "packageStageLogicalBytesRemoved": 806892119,
+    "ownedLocal18802Stopped": true,
+    "freeBytesNow": 2150846464,
+    "retained": "014 two packages, cited013/012 rollback/historical evidence,8independentZIP, fixed syntheticDATA and real18796DATA. No new native runtime download."
+  },
+  "remaining": [
+    "Browser-safe non-A/V resource preview/download still missing, next unfrozen candidate only.",
+    "Final system clipboard native readback not proven.",
+    "Real platform HTML-login completion, independent VIP/EME/Widevine rights and full four-device native parity not proven.",
+    "Immediate forced close/offline/OS kill for a structurally new large queue not guaranteed.",
+    "013 original first-bootstrap state hash deviation and failed assertion preserved;014 results do not erase it.",
+    "8 independent plugins locally committed, not publicly pushed/released; YouTube upstream license absent."
+  ]
+}

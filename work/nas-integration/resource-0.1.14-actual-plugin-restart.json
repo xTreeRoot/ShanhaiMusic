@@ -1,0 +1,31 @@
+{
+  "version": "0.1.14",
+  "packageSHA256": "637c72a15c069a03b92373eec9ab86b50ab123fc432588240378c221f1605cf9",
+  "pluginPackage": {
+    "scope": "actual reviewed external bittorrent0.2.6 ZIP installed in own synthetic frozen014 DATA; generic resourceLibrary snapshot realJS; no search/transfer/status/BTnetwork requested",
+    "package": "/Users/xugenyin/file/mygo-resource-bittorrent/dist/plugin-universal.zip",
+    "sha256": "7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594",
+    "bytes": 25970,
+    "pluginVersion": "0.2.6",
+    "installed": true,
+    "emptySnapshot": true,
+    "newPermissions": "exact reviewed network2+Torrent, no process, within explicitly configured packaged app runtime; no system/NAS environment changes",
+    "productionOr18796Accessed": false
+  },
+  "scope": "real maintained external bittorrent0.2.6, actual frozen arm64014 app; user interaction via Codex IAB created/renamed actual folder, no authored substitute for this library",
+  "oldPID": 90424,
+  "pid": 91127,
+  "health": {
+    "id": "shanhai",
+    "status": "ok",
+    "version": "0.1.14"
+  },
+  "storageSHA256Before": "f5bafec0a53e141ea8e3864a1f5aa385c13f99dcedfa79a405bb85f543d28fff",
+  "storageSHA256After": "f5bafec0a53e141ea8e3864a1f5aa385c13f99dcedfa79a405bb85f543d28fff",
+  "actualSnapshotFolderName": "四端插件已改名",
+  "folderIDPreserved": true,
+  "console": [],
+  "noExternalSearchTransferOrStatusRequested": true,
+  "productionOrReal18796Accessed": false,
+  "cleanup": "fixed synthetic DATA retained; owned service will stop after review; no real account DATA involved"
+}

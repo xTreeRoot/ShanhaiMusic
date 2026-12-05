@@ -144,8 +144,8 @@
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
-      "bytes": 1261307,
-      "sha256": "160c0fca549012954cbd152c5d137556736ed8bfdc88ef96e2ea4b0b7b1b1361"
+      "bytes": 1264820,
+      "sha256": "53e53105fc08926d138abb15d535c3b49f2b7956376f9cebd4a153cb076539cb"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
@@ -153,5 +153,47 @@
       "sha256": "ce599dd3f26b087ffe6dfa373938ec17bd3fbcf94f25523fb32927ff1b5849dd"
     }
   ],
-  "browser": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-browser.json"
+  "browser": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-browser.json",
+  "frozenEvidence": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-final-validation.json",
+      "sha256": "640b139b043c2d370d2724a6a22d5d5eb9ae7b6c90ce5ca04c319ff6becff188",
+      "bytes": 12764
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.14-frozen-local.json",
+      "sha256": "72b03ca733a730a67745816dc9666f3af0cab11a9be670ad228b688bd9749429",
+      "bytes": 7343
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.14-local-browser.json",
+      "sha256": "bb1ac32d5dcd699e41686c640b30082324ba6a09d98dde9afa73e05cde1733b7",
+      "bytes": 777
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-actual-plugin-restart.json",
+      "sha256": "989198f3863ca89fe83409d4757c35960fe227e944cdc4e8437e110358172863",
+      "bytes": 1597
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-intel-browser.json",
+      "sha256": "9dddfd353a68ca88c6c0b11edd17217c58fee7b17da2afdc6ab60d6b9c92a4a4",
+      "bytes": 1307
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-intel-after-ui.json",
+      "sha256": "1ee4eaec3402ceb05d702ed01efc89c13b7883233edfb9746bb01046e90a3ca7",
+      "bytes": 377
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-intel-account-hash-check.json",
+      "sha256": "9047b0b9b48b5ac8427039f73282d6485fe6e0a2bf705eab94e1190caefb0165",
+      "bytes": 2683
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-local-stop.json",
+      "sha256": "2f59c81322904f1c0cb7826ee3d9e3a38e3ce0ff89175c48146c073aa4087071",
+      "bytes": 249
+    }
+  ]
 }

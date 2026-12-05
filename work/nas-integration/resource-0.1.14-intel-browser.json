@@ -1,0 +1,22 @@
+{
+  "version": "0.1.14",
+  "packageSHA256": "870d69029da237b97a53131a609b1965bf2a612d863316d5d2970fe3a82af306",
+  "plugin": "actual maintained bittorrent0.2.6 universal ZIP SHA7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594",
+  "scope": "actual Intel NAS same-package backend and current user-scoped host grant, original18796 isolated DATA; plugin executes on NAS not in browser",
+  "observed": [
+    "real plugin resource tabs open under hardenedCSP",
+    "create NAS目录验收014 -> rename NAS目录已改名014 -> whole reload -> same renamed folder visible",
+    "remove only own empty test folder with keep-files confirmation -> folders empty, undo available",
+    "original20item queue remains paused; automatic restore may resolve original Bili stream and persist app session, no explicit playback or external playlist/account operations"
+  ],
+  "console": [],
+  "productionDeployment": false,
+  "realDataRootPreserved": true,
+  "newInstalledPluginRetainedInIsolatedDATA": true,
+  "notProven": [
+    "No new BT network search/download/transfer test",
+    "No non-AV file preview/download yet",
+    "No platform HTML/VIP/DRM or system clipboard final proof"
+  ],
+  "screenshot": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-screenshots/real-bittorrent-intel.jpg"
+}

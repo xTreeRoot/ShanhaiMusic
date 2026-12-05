@@ -1,0 +1,33 @@
+{
+  "scope": "exactly one existing SSH command, hash only two existing real platform storage files after coordinator BT resource UI test",
+  "existingRoot": "/tmp/shanhai-017-native-20261205.YQhMAd",
+  "baselinePath": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.14-upgrade/after-readonly-checks-hashes.json",
+  "baselineFileSHA256": "3960367a51d9b6d16f4e6ffe1af789a089fc1cb7362a5bb580bef5a5413731a0",
+  "command": "set -e; env LC_ALL=C shasum -a 256 /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/bilibili/storage.json; env LC_ALL=C shasum -a 256 /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/netease/storage.json",
+  "stdout": "2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7  /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/bilibili/storage.json\n3fa9c01261e024e2d0545765bf21a0913e5132372af7bc857e07ee7d157a466a  /tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/netease/storage.json\n",
+  "stderr": "",
+  "exit": 0,
+  "checks": [
+    {
+      "relativePath": "./users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/bilibili/storage.json",
+      "absolutePath": "/tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/bilibili/storage.json",
+      "baselineSHA256": "2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7",
+      "observedSHA256": "2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7",
+      "equal": true
+    },
+    {
+      "relativePath": "./users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/netease/storage.json",
+      "absolutePath": "/tmp/shanhai-017-native-20261205.YQhMAd/state/data/shanhai/users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/netease/storage.json",
+      "baselineSHA256": "3fa9c01261e024e2d0545765bf21a0913e5132372af7bc857e07ee7d157a466a",
+      "observedSHA256": "3fa9c01261e024e2d0545765bf21a0913e5132372af7bc857e07ee7d157a466a",
+      "equal": true
+    }
+  ],
+  "allTwoAccountStorageHashesUnchanged": true,
+  "remoteFileContentsRead": false,
+  "newHostForwardInstallRestart": false,
+  "accountSourceRPCs": 0,
+  "productionDeployment": false,
+  "cleanupAllowed": false,
+  "SSHCommandCount": 1
+}

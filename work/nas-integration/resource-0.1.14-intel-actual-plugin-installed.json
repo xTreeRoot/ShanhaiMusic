@@ -1,0 +1,19 @@
+{
+  "scope": "same frozen Intel014 at original isolated18796 instance, actual reviewed bittorrent0.2.6 package; authenticated existing app user, not a forged subject; no production deployment",
+  "packageSHA256": "870d69029da237b97a53131a609b1965bf2a612d863316d5d2970fe3a82af306",
+  "pluginSHA256": "7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594",
+  "pluginBytes": 25970,
+  "pluginVersion": "0.2.6",
+  "sourcesBefore": [
+    "local",
+    "bilibili",
+    "netease"
+  ],
+  "installStatus": 200,
+  "freshResourceLibrarySnapshotStatus": 200,
+  "freshResourceLibraryEmpty": true,
+  "permissions": "reviewed network2+Torrent, no process; no arbitrary media roots or system changes",
+  "requests": "bootstrap + actual plugin upload/install + plugin-owned local snapshot only; no account/login/search/transfer/status/statePOST",
+  "realBiliNeteaseStorageNotReadOrCopied": true,
+  "cleanupAllowed": false
+}

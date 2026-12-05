@@ -1,0 +1,32 @@
+{
+  "version": "0.1.14",
+  "packageSHA256": "637c72a15c069a03b92373eec9ab86b50ab123fc432588240378c221f1605cf9",
+  "scope": "actual frozen arm64 binary; authored offline resource source, direct local test-login; no real platform orBT network claims",
+  "historyStart": {
+    "duration": 24,
+    "paused": true,
+    "ready": 4,
+    "time": 7.224
+  },
+  "resumedFromResourceHistory": {
+    "duration": 24,
+    "paused": false,
+    "ready": 4,
+    "time": 7.339185
+  },
+  "pausedBeforeReload": {
+    "duration": 24,
+    "paused": true,
+    "ready": 4,
+    "time": 7.37326
+  },
+  "restoredAfterReload": {
+    "duration": 24,
+    "paused": true,
+    "ready": 4,
+    "time": 7.37326
+  },
+  "console": [],
+  "final": "paused then tab closed",
+  "NAS18796OrProductionAccessed": false
+}

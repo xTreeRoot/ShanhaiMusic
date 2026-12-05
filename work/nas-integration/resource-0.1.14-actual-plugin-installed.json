@@ -1,0 +1,11 @@
+{
+  "scope": "actual reviewed external bittorrent0.2.6 ZIP installed in own synthetic frozen014 DATA; generic resourceLibrary snapshot realJS; no search/transfer/status/BTnetwork requested",
+  "package": "/Users/xugenyin/file/mygo-resource-bittorrent/dist/plugin-universal.zip",
+  "sha256": "7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594",
+  "bytes": 25970,
+  "pluginVersion": "0.2.6",
+  "installed": true,
+  "emptySnapshot": true,
+  "newPermissions": "exact reviewed network2+Torrent, no process, within explicitly configured packaged app runtime; no system/NAS environment changes",
+  "productionOr18796Accessed": false
+}
