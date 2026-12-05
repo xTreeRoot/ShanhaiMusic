@@ -1,0 +1,352 @@
+[
+  {
+    "round": 1,
+    "command": [
+      "node",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "round": 1,
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\n",
+    "stderr": "(node:40774) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 1,
+    "command": [
+      "node",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:40775) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 1,
+    "command": [
+      "node",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:40776) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 1,
+    "command": [
+      "node",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:40777) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 1,
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:40778) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 1,
+    "command": [
+      "node",
+      "scripts/test-universal-plugin-bootstrap.mjs"
+    ],
+    "stdout": "PASS ios/qqmusic: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/youtube-music: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/soda: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bodian: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/netease: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bilibili: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/ximalaya: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bittorrent: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/qqmusic: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/youtube-music: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/soda: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bodian: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/netease: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bilibili: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/ximalaya: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bittorrent: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "round": 2,
+    "command": [
+      "node",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "round": 2,
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\n",
+    "stderr": "(node:40966) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 2,
+    "command": [
+      "node",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:40967) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 2,
+    "command": [
+      "node",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:40968) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 2,
+    "command": [
+      "node",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:40969) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 2,
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:40970) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 2,
+    "command": [
+      "node",
+      "scripts/test-universal-plugin-bootstrap.mjs"
+    ],
+    "stdout": "PASS ios/qqmusic: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/youtube-music: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/soda: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bodian: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/netease: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bilibili: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/ximalaya: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bittorrent: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/qqmusic: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/youtube-music: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/soda: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bodian: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/netease: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bilibili: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/ximalaya: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bittorrent: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "round": 3,
+    "command": [
+      "node",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "round": 3,
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\n",
+    "stderr": "(node:41168) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 3,
+    "command": [
+      "node",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:41169) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 3,
+    "command": [
+      "node",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:41170) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 3,
+    "command": [
+      "node",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:41171) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 3,
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:41172) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 3,
+    "command": [
+      "node",
+      "scripts/test-universal-plugin-bootstrap.mjs"
+    ],
+    "stdout": "PASS ios/qqmusic: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/youtube-music: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/soda: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bodian: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/netease: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bilibili: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/ximalaya: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bittorrent: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/qqmusic: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/youtube-music: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/soda: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bodian: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/netease: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bilibili: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/ximalaya: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bittorrent: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "round": 4,
+    "command": [
+      "node",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "round": 4,
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\n",
+    "stderr": "(node:41367) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 4,
+    "command": [
+      "node",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:41368) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 4,
+    "command": [
+      "node",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:41369) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 4,
+    "command": [
+      "node",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:41370) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 4,
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:41371) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 4,
+    "command": [
+      "node",
+      "scripts/test-universal-plugin-bootstrap.mjs"
+    ],
+    "stdout": "PASS ios/qqmusic: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/youtube-music: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/soda: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bodian: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/netease: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bilibili: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/ximalaya: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bittorrent: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/qqmusic: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/youtube-music: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/soda: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bodian: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/netease: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bilibili: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/ximalaya: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bittorrent: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "round": 5,
+    "command": [
+      "node",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "round": 5,
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\n",
+    "stderr": "(node:41576) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 5,
+    "command": [
+      "node",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:41577) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 5,
+    "command": [
+      "node",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:41578) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 5,
+    "command": [
+      "node",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:41579) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 5,
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:41580) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "round": 5,
+    "command": [
+      "node",
+      "scripts/test-universal-plugin-bootstrap.mjs"
+    ],
+    "stdout": "PASS ios/qqmusic: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/youtube-music: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/soda: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bodian: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/netease: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bilibili: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/ximalaya: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS ios/bittorrent: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/qqmusic: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/youtube-music: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/soda: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bodian: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/netease: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bilibili: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/ximalaya: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\nPASS android/bittorrent: actual QuickJS + host bootstrap, account/storage/restart, external requests=0\n",
+    "stderr": "",
+    "exitStatus": 0
+  }
+]

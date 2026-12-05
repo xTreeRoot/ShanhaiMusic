@@ -30,7 +30,7 @@ func (c *webChallenge) cancel() {
 	}
 }
 func (s *Server) bindWebSignIn(u *user, p *plugin.Plugin) {
-	p.OnWebSignIn(func(o plugin.WebSignIn) (string, error) { return s.awaitWebSignIn(u, p.Info().ID, o) })
+	p.OnWebSignIn(func(o plugin.WebSignIn) (string, error) { return s.awaitWebSignIn(u, p.Info().ID, o) }, plugin.WebSignInOptions{HTML: s.cfg.BrowserBinary != ""})
 }
 func validWebCookie(value string, required []string) bool {
 	if value == "" || len(value) > 64<<10 || strings.ContainsAny(value, "\r\n\x00") {

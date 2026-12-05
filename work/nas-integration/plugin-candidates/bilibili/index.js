@@ -46,6 +46,18 @@ const requestHeaders = () => ({
   "User-Agent": userAgent,
 });
 
+/** 只选插件已有媒体权限覆盖的 HTTPS 地址；平台返回的新 CDN 不扩权，使用同响应官方备用流。 */
+function mediaCandidates(stream) {
+  const candidates = [stream.base_url ?? stream.baseUrl, ...array(stream.backup_url ?? stream.backupUrl)];
+  return [...new Set(candidates.map(text).filter((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && !url.username && !url.password &&
+        (url.hostname.endsWith(".bilivideo.com") || url.hostname.endsWith(".bilivideo.cn"));
+    } catch { return false; }
+  }))];
+}
+
 function durationMilliseconds(value) {
   if (typeof value === "number") return Math.max(0, Math.round(value * 1000));
   const parts = text(value)
@@ -974,11 +986,11 @@ class BilibiliPlatformStrategy {
 
   async stream({ id, quality = "high" }) {
     const { detail, dash } = await this.playbackInfo(id);
-    const available = array(dash.audio).filter(audio => text(audio.base_url ?? audio.baseUrl));
+    const available = array(dash.audio).filter(audio => mediaCandidates(audio).length);
     const lowest = [...available].sort((a, b) => number(a.bandwidth, Infinity) - number(b.bandwidth, Infinity))[0];
     const lossless = available.find(audio => /flac/i.test(text(audio.mime_type ?? audio.mimeType)));
     const audio = object((quality === "standard" ? lowest : quality === "lossless" ? lossless : null) ?? available[0]);
-    const url = text(audio.base_url ?? audio.baseUrl);
+    const [url, ...backups] = mediaCandidates(audio);
     if (!url) throw fail("noSource", host.t("The video does not have a playable audio track."));
     return {
       url,
@@ -986,14 +998,14 @@ class BilibiliPlatformStrategy {
       quality: String(audio.id ?? ""),
       headers: requestHeaders(),
       size: number(audio.size),
-      backupUrls: array(audio.backup_url ?? audio.backupUrl).map(text).filter(url => /^https?:\/\//.test(url)),
+      backupUrls: backups,
       _cid: text(detail.cid),
     };
   }
 
   async video({ id, quality = "auto" }) {
     const { dash } = await this.playbackInfo(id, quality);
-    const streams = array(dash.video).filter((stream) => text(stream.base_url ?? stream.baseUrl));
+    const streams = array(dash.video).filter((stream) => mediaCandidates(stream).length);
     // AVC is supported by every system media framework used by the app.
     const avc = streams.filter((stream) => number(stream.codecid) === 7 || text(stream.codecs).startsWith("avc1"));
     const video = (avc.length ? avc : streams).sort((a, b) => {
@@ -1002,8 +1014,9 @@ class BilibiliPlatformStrategy {
       return score(a) - score(b) || number(a.bandwidth) - number(b.bandwidth);
     })[0];
     if (!video) throw fail("unavailable", host.t("This track has no playable MV."));
-    return { url: text(video.base_url ?? video.baseUrl), type: "mp4", quality: String(video.id ?? ""), width: number(video.width), height: number(video.height), headers: requestHeaders(),
-      backupUrls: array(video.backup_url ?? video.backupUrl).map(text).filter(url => /^https?:\/\//.test(url)) };
+    const [url, ...backups] = mediaCandidates(video);
+    return { url, type: "mp4", quality: String(video.id ?? ""), width: number(video.width), height: number(video.height), headers: requestHeaders(),
+      backupUrls: backups };
   }
 
   async lyrics({ id }) {

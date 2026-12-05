@@ -1,0 +1,99 @@
+[
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "environment": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-0.log",
+    "exitStatus": 0,
+    "seconds": 0.051
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "environment": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-1.log",
+    "exitStatus": 0,
+    "seconds": 0.069
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "environment": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-2.log",
+    "exitStatus": 0,
+    "seconds": 0.06
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "environment": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-3.log",
+    "exitStatus": 0,
+    "seconds": 0.248
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "environment": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-4.log",
+    "exitStatus": 0,
+    "seconds": 0.053
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./..."
+    ],
+    "environment": {
+      "CGO_ENABLED": "0"
+    },
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-5.log",
+    "exitStatus": 0,
+    "seconds": 6.885
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "environment": {},
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-6.log",
+    "exitStatus": 0,
+    "seconds": 0.456
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "environment": {},
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-7.log",
+    "exitStatus": 0,
+    "seconds": 1.762
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "upstreamRepository": "egoist/mygo-music-youtube-music",
+  "apiStatusRepository": 200,
+  "apiStatusLicense": 404,
+  "upstreamLicense": null,
+  "localLicenseFile": false,
+  "inventedLicense": false,
+  "redistributionStatus": "local compatibility candidate only; upstream authorization unresolved"
+}

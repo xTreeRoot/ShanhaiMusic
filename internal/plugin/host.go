@@ -21,6 +21,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/MoeForge/moejs"
 	"github.com/MoeForge/moejs/webapi"
@@ -55,6 +56,10 @@ type WebSignIn struct {
 	// UserAgent is what the page is told it's shown in, for a site that
 	// turns down what it doesn't know.
 	UserAgent string `json:"userAgent,omitempty"`
+	// HTML optionally supplies a plugin-owned sign-in document at URL. Only
+	// hosts explicitly advertising webSignInHTML may accept it. It has the same
+	// origin as CookiesOf; it never runs in the application's own browser page.
+	HTML string `json:"html,omitempty"`
 }
 
 // webSignIn shows a sign-in page and answers its cookies as a Cookie header.
@@ -69,6 +74,9 @@ type native = func(*moejs.Realm, moejs.Value, []moejs.Value) (moejs.Value, error
 // installHost gives the runtime the host global and console.
 func (p *Plugin) installHost(v *vm) error {
 	rt := v.rt
+	p.mu.Lock()
+	webHTML := p.webSignInHTML
+	p.mu.Unlock()
 	logFn := func(_ *moejs.Realm, _ moejs.Value, args []moejs.Value) (moejs.Value, error) {
 		parts := make([]string, len(args))
 		for i, a := range args {
@@ -88,7 +96,7 @@ func (p *Plugin) installHost(v *vm) error {
 	return rt.SetGlobal("host", map[string]any{
 		"platform":     runtime.GOOS,
 		"arch":         runtime.GOARCH,
-		"capabilities": map[string]any{"torrent": true, "torrentStreaming": true},
+		"capabilities": map[string]any{"torrent": true, "torrentStreaming": true, "webSignInHTML": webHTML},
 		"torrent":      moejs.NativeFunc(p.torrentRequest(v)),
 		"dir":          p.dir,
 		"dataDir":      p.data,
@@ -314,6 +322,24 @@ func (p *Plugin) checkWebSignIn(o WebSignIn) error {
 	}
 	if len(o.Until) == 0 {
 		return errors.New("webSignIn needs the names of the cookies that say it's done, as until")
+	}
+	if o.HTML != "" {
+		p.mu.Lock()
+		supported := p.webSignInHTML
+		p.mu.Unlock()
+		if !supported {
+			return errors.New("this host does not support webSignIn HTML")
+		}
+		if len(o.HTML) > 256<<10 || !utf8.ValidString(o.HTML) || strings.ContainsRune(o.HTML, 0) {
+			return errors.New("webSignIn HTML must be valid UTF-8 and at most 256 KiB")
+		}
+		page, _ := url.Parse(o.URL)
+		if page.User != nil || u.User != nil || page.Host != u.Host {
+			return errors.New("webSignIn HTML must use the cookiesOf origin without URL credentials")
+		}
+		if err := webapi.AllowHosts(network...)(&http.Request{URL: page}); err != nil {
+			return errors.New("webSignIn HTML origin is outside the plugin network permission")
+		}
 	}
 	return nil
 }

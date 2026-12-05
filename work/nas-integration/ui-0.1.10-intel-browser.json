@@ -1,0 +1,71 @@
+{
+  "version": "0.1.10",
+  "packageSHA256": "321b88f2b668eaa917cdd95dd397af6f4342f87acef0098c767a44f0163f58c6",
+  "scope": "Codex IAB -> existing18796 host -> exact frozen Intel package on actual NAS MacBook; no production; no Cookie copied",
+  "content": "BV1W4kWzcE3h",
+  "standard": {
+    "width": 852,
+    "height": 480,
+    "audioTime": 23.671117,
+    "videoTime": 23.3593,
+    "audioReady": 4,
+    "videoReady": 4,
+    "paused": false,
+    "errors": null
+  },
+  "high": {
+    "width": 1920,
+    "height": 1080,
+    "audioTime": 35.259883,
+    "videoTime": 35.2454,
+    "audioReady": 4,
+    "videoReady": 4,
+    "paused": false,
+    "errors": null
+  },
+  "highAfterKeyboardSeek": {
+    "audioTime": 42.431995,
+    "videoTime": 42.4434,
+    "audioReady": 4,
+    "videoReady": 4,
+    "paused": false,
+    "seeking": false
+  },
+  "final": {
+    "audioTime": 49.194391,
+    "videoTime": 49.2493,
+    "audioReady": 4,
+    "videoReady": 4,
+    "paused": true,
+    "videoSize": [
+      1920,
+      1080
+    ]
+  },
+  "console": [],
+  "retainedFailure": {
+    "firstRestoreAttempt": "The element has no supported sources.",
+    "audio": {
+      "ready": 0,
+      "duration": null,
+      "paused": true,
+      "error": null
+    },
+    "video": {
+      "ready": 4,
+      "duration": 1212.04,
+      "size": [
+        852,
+        480
+      ]
+    },
+    "recovery": "UI selected standard audio quality then played; audio+video loaded/decoded. Not attributed solely to lifecycle fix."
+  },
+  "accountWrites": "No login/session migration/platform list mutations; only expected app queue/index/position/quality/history by this IAB",
+  "notProven": [
+    "first restored playback reliability",
+    "real HTML website login completion",
+    "independent VIP/DRM rights",
+    "four mobile/native UI complete parity"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "repos": [
+    {
+      "repo": "xTreeRoot/mygo-music-soda",
+      "name": "soda"
+    },
+    {
+      "repo": "xTreeRoot/mygo-ximalaya",
+      "name": "mygo-ximalaya"
+    },
+    {
+      "repo": "xTreeRoot/mygo-music-youtube-music",
+      "name": "youtube-music"
+    },
+    {
+      "repo": "xTreeRoot/mygo-music-netease",
+      "name": "netease"
+    },
+    {
+      "repo": "xTreeRoot/mygo-music-qqmusic",
+      "name": "qqmusic"
+    },
+    {
+      "repo": "xTreeRoot/mygo-music-bodian",
+      "name": "bodian"
+    },
+    {
+      "repo": "xTreeRoot/mygo-music-bilibili",
+      "name": "bilibili"
+    },
+    {
+      "repo": "xTreeRoot/mygo-resource-bittorrent",
+      "name": "mygo-resource-bittorrent"
+    }
+  ],
+  "more": false
+}

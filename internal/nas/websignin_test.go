@@ -145,3 +145,62 @@ func TestIsolatedBrowserPipeCookiesCaptureAndCleanup(t *testing.T) {
 	}
 	t.Log("actual isolated engine via inherited pipes; HttpOnly synthetic-cookie origin scoping, screenshot and profile cleanup passed; not real platform sign-in")
 }
+
+func TestLoginHTMLOnlyFulfillsFirstExactIsolatedDocument(t *testing.T) {
+	b := &loginBrowser{htmlURL: "https://auth.example.test/login", html: "owned HTML", session: "isolated"}
+	for _, wrong := range [][4]string{
+		{"https://auth.example.test/login?elsewhere", "GET", "Document", "isolated"},
+		{"https://auth.example.test/login", "POST", "Document", "isolated"},
+		{"https://auth.example.test/login", "GET", "Script", "isolated"},
+		{"https://auth.example.test/login", "GET", "Document", "another-target"},
+	} {
+		if b.takeHTML(wrong[0], wrong[1], wrong[2], wrong[3]) != "" {
+			t.Fatal("HTML leaked outside first exact navigation")
+		}
+	}
+	if b.takeHTML(b.htmlURL, "GET", "Document", b.session) != "owned HTML" || b.takeHTML(b.htmlURL, "GET", "Document", b.session) != "" {
+		t.Fatal("HTML was not one-shot")
+	}
+}
+
+func TestIsolatedBrowserRendersPluginHTMLAtPermittedOrigin(t *testing.T) {
+	binary := os.Getenv("SHANHAI_TEST_BROWSER")
+	if binary == "" {
+		t.Skip("set explicit runtime to verify actual isolated document rendering")
+	}
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "staging"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	b, err := startLoginBrowser(binary, root, plugin.WebSignIn{URL: "https://example.com/login", CookiesOf: "https://example.com/", Until: []string{"SID"}, HTML: `<!doctype html><title>Owned HTML contract</title><p id="result">Isolated</p><script>document.cookie='SID=authored-only; Secure; Path=/';</script>`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for {
+		cookie, e := b.Cookies(ctx, "https://example.com/")
+		if e == nil && strings.Contains(cookie, "SID=authored-only") {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal("actual plugin document did not execute at expected origin", e)
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	image, err := b.Screenshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := jpeg.Decode(bytes.NewReader(image)); err != nil {
+		t.Fatal(err)
+	}
+	dir := b.dir
+	b.Close()
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatal("HTML sign-in profile retained")
+	}
+	t.Log("actual HTML document executed at HTTPS origin; synthetic cookie obtained; screenshot decoded; profile removed; no real platform login claimed")
+}

@@ -1,0 +1,977 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "independentRepositories": [
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-qqmusic",
+      "BASELINE": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-qqmusic",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-qqmusic/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "MODIFIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-qqmusic",
+        "stdout": "{\n  \"id\": \"qqmusic\",\n  \"version\": \"0.3.13\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-qqmusic/dist/plugin-universal.zip\",\n  \"bytes\": 162493,\n  \"sha256\": \"ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"3e31c5abbf0ab7ca6220f373ef73336a0b7d9bae6477d9f1e5860b8ef6d75414\",\n    \"index.js\": \"ed6bf9feabfd3b199de147bc714e58b83fa6b52259927ddfc04faa3ab2138af8\",\n    \"README.md\": \"acca33bfaff5e19c8d62a1551d6258bf8418504426bf2cdd0956617d1422d3a3\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"NOTICE.md\": \"7583b0123b6105b0d06bee1da3cf2c5bc3ab0a9cc7d215a7a0df02cff148968d\",\n    \"web-reference.LICENSE\": \"bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136\",\n    \"qrc-des.LICENSE\": \"69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9\",\n    \"qrc-pako.LICENSE\": \"dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de\",\n    \"locales/zh-CN.json\": \"c27eab8d30a4d2949d9fb4dbb49f024632fabf0f9d2a14eee187e8b6af029ef3\",\n    \"licenses/dist/LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"licenses/dist/jpeg-js.LICENSE\": \"c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8\",\n    \"licenses/dist/jsqr.LICENSE\": \"c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08\",\n    \"licenses/dist/pako.LICENSE\": \"a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539\",\n    \"licenses/dist/qrc-des.LICENSE\": \"69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9\",\n    \"licenses/dist/qrc-pako.LICENSE\": \"dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de\",\n    \"licenses/dist/web-reference.LICENSE\": \"bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-s6j4knva/index.js  564.4kb\n\n⚡ Done in 18ms\n",
+        "exitStatus": 0
+      },
+      "package": {
+        "id": "qqmusic",
+        "version": "0.3.13",
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-qqmusic/dist/plugin-universal.zip",
+        "bytes": 162493,
+        "sha256": "ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946",
+        "targets": [
+          "desktop",
+          "ios",
+          "android",
+          "nas"
+        ],
+        "files": {
+          "plugin.json": "3e31c5abbf0ab7ca6220f373ef73336a0b7d9bae6477d9f1e5860b8ef6d75414",
+          "index.js": "ed6bf9feabfd3b199de147bc714e58b83fa6b52259927ddfc04faa3ab2138af8",
+          "README.md": "acca33bfaff5e19c8d62a1551d6258bf8418504426bf2cdd0956617d1422d3a3",
+          "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+          "NOTICE.md": "7583b0123b6105b0d06bee1da3cf2c5bc3ab0a9cc7d215a7a0df02cff148968d",
+          "web-reference.LICENSE": "bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136",
+          "qrc-des.LICENSE": "69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9",
+          "qrc-pako.LICENSE": "dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de",
+          "locales/zh-CN.json": "c27eab8d30a4d2949d9fb4dbb49f024632fabf0f9d2a14eee187e8b6af029ef3",
+          "licenses/dist/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+          "licenses/dist/jpeg-js.LICENSE": "c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8",
+          "licenses/dist/jsqr.LICENSE": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+          "licenses/dist/pako.LICENSE": "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539",
+          "licenses/dist/qrc-des.LICENSE": "69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9",
+          "licenses/dist/qrc-pako.LICENSE": "dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de",
+          "licenses/dist/web-reference.LICENSE": "bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136"
+        }
+      },
+      "ROLLBACK": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-qqmusic",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-qqmusic/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "REAPPLIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-qqmusic",
+        "stdout": "{\n  \"id\": \"qqmusic\",\n  \"version\": \"0.3.13\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-qqmusic/dist/plugin-universal.zip\",\n  \"bytes\": 162493,\n  \"sha256\": \"ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"3e31c5abbf0ab7ca6220f373ef73336a0b7d9bae6477d9f1e5860b8ef6d75414\",\n    \"index.js\": \"ed6bf9feabfd3b199de147bc714e58b83fa6b52259927ddfc04faa3ab2138af8\",\n    \"README.md\": \"acca33bfaff5e19c8d62a1551d6258bf8418504426bf2cdd0956617d1422d3a3\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"NOTICE.md\": \"7583b0123b6105b0d06bee1da3cf2c5bc3ab0a9cc7d215a7a0df02cff148968d\",\n    \"web-reference.LICENSE\": \"bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136\",\n    \"qrc-des.LICENSE\": \"69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9\",\n    \"qrc-pako.LICENSE\": \"dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de\",\n    \"locales/zh-CN.json\": \"c27eab8d30a4d2949d9fb4dbb49f024632fabf0f9d2a14eee187e8b6af029ef3\",\n    \"licenses/dist/LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"licenses/dist/jpeg-js.LICENSE\": \"c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8\",\n    \"licenses/dist/jsqr.LICENSE\": \"c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08\",\n    \"licenses/dist/pako.LICENSE\": \"a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539\",\n    \"licenses/dist/qrc-des.LICENSE\": \"69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9\",\n    \"licenses/dist/qrc-pako.LICENSE\": \"dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de\",\n    \"licenses/dist/web-reference.LICENSE\": \"bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-esakgh7_/index.js  564.4kb\n\n⚡ Done in 18ms\n",
+        "exitStatus": 0
+      }
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-youtube-music",
+      "BASELINE": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-youtube-music",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-youtube-music/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "MODIFIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-youtube-music",
+        "stdout": "{\n  \"id\": \"youtube-music\",\n  \"version\": \"0.2.11\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-youtube-music/dist/plugin-universal.zip\",\n  \"bytes\": 32141,\n  \"sha256\": \"4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"30d4f83d8ac2fa7342ddb00e4b9694150d8813b892a12bd2149bf5faa15937b7\",\n    \"index.js\": \"b2a8e58edc3e2980b8652a2560f64ea40778f937ec051a0f013952e86902d6eb\",\n    \"README.md\": \"d602f6e6debfd932516ba70aacf3a32e198105eb392b282d9eae9a22d2ffea1d\",\n    \"locales/zh-CN.json\": \"b09cd31dab6f1f5b3d94e42c45bf6415c3d5cfda45f9cafffe35dd39ec880b50\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-4i09edwb/index.js  91.1kb\n\n⚡ Done in 4ms\n",
+        "exitStatus": 0
+      },
+      "package": {
+        "id": "youtube-music",
+        "version": "0.2.11",
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-youtube-music/dist/plugin-universal.zip",
+        "bytes": 32141,
+        "sha256": "4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a",
+        "targets": [
+          "desktop",
+          "ios",
+          "android",
+          "nas"
+        ],
+        "files": {
+          "plugin.json": "30d4f83d8ac2fa7342ddb00e4b9694150d8813b892a12bd2149bf5faa15937b7",
+          "index.js": "b2a8e58edc3e2980b8652a2560f64ea40778f937ec051a0f013952e86902d6eb",
+          "README.md": "d602f6e6debfd932516ba70aacf3a32e198105eb392b282d9eae9a22d2ffea1d",
+          "locales/zh-CN.json": "b09cd31dab6f1f5b3d94e42c45bf6415c3d5cfda45f9cafffe35dd39ec880b50"
+        }
+      },
+      "ROLLBACK": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-youtube-music",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-youtube-music/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "REAPPLIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-youtube-music",
+        "stdout": "{\n  \"id\": \"youtube-music\",\n  \"version\": \"0.2.11\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-youtube-music/dist/plugin-universal.zip\",\n  \"bytes\": 32141,\n  \"sha256\": \"4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"30d4f83d8ac2fa7342ddb00e4b9694150d8813b892a12bd2149bf5faa15937b7\",\n    \"index.js\": \"b2a8e58edc3e2980b8652a2560f64ea40778f937ec051a0f013952e86902d6eb\",\n    \"README.md\": \"d602f6e6debfd932516ba70aacf3a32e198105eb392b282d9eae9a22d2ffea1d\",\n    \"locales/zh-CN.json\": \"b09cd31dab6f1f5b3d94e42c45bf6415c3d5cfda45f9cafffe35dd39ec880b50\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-meiv542m/index.js  91.1kb\n\n⚡ Done in 4ms\n",
+        "exitStatus": 0
+      }
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-soda",
+      "BASELINE": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-soda",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-soda/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "MODIFIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-soda",
+        "stdout": "{\n  \"id\": \"soda\",\n  \"version\": \"0.4.8\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-soda/dist/plugin-universal.zip\",\n  \"bytes\": 84847,\n  \"sha256\": \"f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"00731ee14df105a47254c7c45dd8787824ffe09eee7e0e8b329a35ff1e6c97f6\",\n    \"index.js\": \"aa6c31be9d9b4e16b727bc9fa4f45cd9e098d86300f60fd19040db426ac9fc76\",\n    \"README.md\": \"6d4b00749eb09f7f2aedd573578dbe2ad7d6a2584ea823e46db7f30270184ae4\",\n    \"LICENSE\": \"e59323678181feb36de7a89e5778787404e416261b04313c205dda48a990ab36\",\n    \"THIRD_PARTY_NOTICES.md\": \"004a3f9e4c60d6ab4acc46075b8e9ee07a090e2e5db97dca714cdf07758467cd\",\n    \"licenses/vendor/LICENSE-react\": \"52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-wgad6tkn/index.js  259.8kb\n\n⚡ Done in 5ms\n",
+        "exitStatus": 0
+      },
+      "package": {
+        "id": "soda",
+        "version": "0.4.8",
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-soda/dist/plugin-universal.zip",
+        "bytes": 84847,
+        "sha256": "f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14",
+        "targets": [
+          "desktop",
+          "ios",
+          "android",
+          "nas"
+        ],
+        "files": {
+          "plugin.json": "00731ee14df105a47254c7c45dd8787824ffe09eee7e0e8b329a35ff1e6c97f6",
+          "index.js": "aa6c31be9d9b4e16b727bc9fa4f45cd9e098d86300f60fd19040db426ac9fc76",
+          "README.md": "6d4b00749eb09f7f2aedd573578dbe2ad7d6a2584ea823e46db7f30270184ae4",
+          "LICENSE": "e59323678181feb36de7a89e5778787404e416261b04313c205dda48a990ab36",
+          "THIRD_PARTY_NOTICES.md": "004a3f9e4c60d6ab4acc46075b8e9ee07a090e2e5db97dca714cdf07758467cd",
+          "licenses/vendor/LICENSE-react": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+        }
+      },
+      "ROLLBACK": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-soda",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-soda/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "REAPPLIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-soda",
+        "stdout": "{\n  \"id\": \"soda\",\n  \"version\": \"0.4.8\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-soda/dist/plugin-universal.zip\",\n  \"bytes\": 84847,\n  \"sha256\": \"f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"00731ee14df105a47254c7c45dd8787824ffe09eee7e0e8b329a35ff1e6c97f6\",\n    \"index.js\": \"aa6c31be9d9b4e16b727bc9fa4f45cd9e098d86300f60fd19040db426ac9fc76\",\n    \"README.md\": \"6d4b00749eb09f7f2aedd573578dbe2ad7d6a2584ea823e46db7f30270184ae4\",\n    \"LICENSE\": \"e59323678181feb36de7a89e5778787404e416261b04313c205dda48a990ab36\",\n    \"THIRD_PARTY_NOTICES.md\": \"004a3f9e4c60d6ab4acc46075b8e9ee07a090e2e5db97dca714cdf07758467cd\",\n    \"licenses/vendor/LICENSE-react\": \"52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-emcuj69_/index.js  259.8kb\n\n⚡ Done in 5ms\n",
+        "exitStatus": 0
+      }
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-bodian",
+      "BASELINE": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bodian",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bodian/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "MODIFIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bodian",
+        "stdout": "{\n  \"id\": \"bodian\",\n  \"version\": \"0.3.7\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bodian/dist/plugin-universal.zip\",\n  \"bytes\": 25490,\n  \"sha256\": \"06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"0c23f5ce08d9f37351fcc590691cba1d4c2760a7708f4f5c1d10df7ae01b1bad\",\n    \"index.js\": \"9f09782c0175351e9351d284cca673efabe8792c320a2d7eb04b0961b1e1526d\",\n    \"README.md\": \"5de81afdb35e8e37791e418418dbc49846760071e863833ef9ef9c420102880b\",\n    \"LICENSE\": \"b69ff7c8ac9904ae1a83732601f5db9f9fa1366fca0c62d1c359e74d709c1776\",\n    \"NOTICE.md\": \"ded4819d62eb0add4b982936486cce4ec4361ab6bcfae4bdcfdb6dc3fb9c130a\",\n    \"PyBodian-reference.LICENSE\": \"d99d0c7fc01a73f1fe973da203fdcbe047e6f94de8dbd2177822cdb402214bd0\",\n    \"locales/zh-CN.json\": \"744501cab36a9de22ca9dba7423c20a6846367fc0bd0c46ce632b8734916f8d8\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-i4387834/index.js  60.8kb\n\n⚡ Done in 4ms\n",
+        "exitStatus": 0
+      },
+      "package": {
+        "id": "bodian",
+        "version": "0.3.7",
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bodian/dist/plugin-universal.zip",
+        "bytes": 25490,
+        "sha256": "06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9",
+        "targets": [
+          "desktop",
+          "ios",
+          "android",
+          "nas"
+        ],
+        "files": {
+          "plugin.json": "0c23f5ce08d9f37351fcc590691cba1d4c2760a7708f4f5c1d10df7ae01b1bad",
+          "index.js": "9f09782c0175351e9351d284cca673efabe8792c320a2d7eb04b0961b1e1526d",
+          "README.md": "5de81afdb35e8e37791e418418dbc49846760071e863833ef9ef9c420102880b",
+          "LICENSE": "b69ff7c8ac9904ae1a83732601f5db9f9fa1366fca0c62d1c359e74d709c1776",
+          "NOTICE.md": "ded4819d62eb0add4b982936486cce4ec4361ab6bcfae4bdcfdb6dc3fb9c130a",
+          "PyBodian-reference.LICENSE": "d99d0c7fc01a73f1fe973da203fdcbe047e6f94de8dbd2177822cdb402214bd0",
+          "locales/zh-CN.json": "744501cab36a9de22ca9dba7423c20a6846367fc0bd0c46ce632b8734916f8d8"
+        }
+      },
+      "ROLLBACK": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bodian",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bodian/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "REAPPLIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bodian",
+        "stdout": "{\n  \"id\": \"bodian\",\n  \"version\": \"0.3.7\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bodian/dist/plugin-universal.zip\",\n  \"bytes\": 25490,\n  \"sha256\": \"06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"0c23f5ce08d9f37351fcc590691cba1d4c2760a7708f4f5c1d10df7ae01b1bad\",\n    \"index.js\": \"9f09782c0175351e9351d284cca673efabe8792c320a2d7eb04b0961b1e1526d\",\n    \"README.md\": \"5de81afdb35e8e37791e418418dbc49846760071e863833ef9ef9c420102880b\",\n    \"LICENSE\": \"b69ff7c8ac9904ae1a83732601f5db9f9fa1366fca0c62d1c359e74d709c1776\",\n    \"NOTICE.md\": \"ded4819d62eb0add4b982936486cce4ec4361ab6bcfae4bdcfdb6dc3fb9c130a\",\n    \"PyBodian-reference.LICENSE\": \"d99d0c7fc01a73f1fe973da203fdcbe047e6f94de8dbd2177822cdb402214bd0\",\n    \"locales/zh-CN.json\": \"744501cab36a9de22ca9dba7423c20a6846367fc0bd0c46ce632b8734916f8d8\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-9eix0smr/index.js  60.8kb\n\n⚡ Done in 4ms\n",
+        "exitStatus": 0
+      }
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-netease",
+      "BASELINE": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-netease",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-netease/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "MODIFIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-netease",
+        "stdout": "{\n  \"id\": \"netease\",\n  \"version\": \"0.1.21\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-netease/dist/plugin-universal.zip\",\n  \"bytes\": 34465,\n  \"sha256\": \"3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"8a7bb68d535ef4b468ef4e01c36cd7274ec4ade0934c1806a5f5b91fe3fc653e\",\n    \"index.js\": \"c4f198d4dda4f565b9b34bffb0cc22855f1973ec3b1c48328da39aad375836e2\",\n    \"README.md\": \"4f9348d6186a8d7b743a3e3e4bd624175ec3e0284d60692ef02603e40b87644e\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"THIRD_PARTY_NOTICES.md\": \"c4aa59cd01b291e78b59ef429e7ecf99b09e93ff14ee772e9cb26f3d416bb2ae\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-9vb8rxn8/index.js  60.3kb\n\n⚡ Done in 3ms\n",
+        "exitStatus": 0
+      },
+      "package": {
+        "id": "netease",
+        "version": "0.1.21",
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-netease/dist/plugin-universal.zip",
+        "bytes": 34465,
+        "sha256": "3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7",
+        "targets": [
+          "desktop",
+          "ios",
+          "android",
+          "nas"
+        ],
+        "files": {
+          "plugin.json": "8a7bb68d535ef4b468ef4e01c36cd7274ec4ade0934c1806a5f5b91fe3fc653e",
+          "index.js": "c4f198d4dda4f565b9b34bffb0cc22855f1973ec3b1c48328da39aad375836e2",
+          "README.md": "4f9348d6186a8d7b743a3e3e4bd624175ec3e0284d60692ef02603e40b87644e",
+          "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+          "THIRD_PARTY_NOTICES.md": "c4aa59cd01b291e78b59ef429e7ecf99b09e93ff14ee772e9cb26f3d416bb2ae"
+        }
+      },
+      "ROLLBACK": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-netease",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-netease/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "REAPPLIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-netease",
+        "stdout": "{\n  \"id\": \"netease\",\n  \"version\": \"0.1.21\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-netease/dist/plugin-universal.zip\",\n  \"bytes\": 34465,\n  \"sha256\": \"3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"8a7bb68d535ef4b468ef4e01c36cd7274ec4ade0934c1806a5f5b91fe3fc653e\",\n    \"index.js\": \"c4f198d4dda4f565b9b34bffb0cc22855f1973ec3b1c48328da39aad375836e2\",\n    \"README.md\": \"4f9348d6186a8d7b743a3e3e4bd624175ec3e0284d60692ef02603e40b87644e\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"THIRD_PARTY_NOTICES.md\": \"c4aa59cd01b291e78b59ef429e7ecf99b09e93ff14ee772e9cb26f3d416bb2ae\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-48ziut_t/index.js  60.3kb\n\n⚡ Done in 3ms\n",
+        "exitStatus": 0
+      }
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-bilibili",
+      "BASELINE": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bilibili",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bilibili/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "MODIFIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bilibili",
+        "stdout": "{\n  \"id\": \"bilibili\",\n  \"version\": \"1.1.7\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bilibili/dist/plugin-universal.zip\",\n  \"bytes\": 32404,\n  \"sha256\": \"1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"7ba312631cd57bcec580c15eb48639e32cc20d489047e9d055b13227d4458f00\",\n    \"index.js\": \"23a8a529a9a774471b974c618a9cc3d0cf209784162b177ffbce8876dcc9e97d\",\n    \"README.md\": \"26b306e7e470a099d531ac34465dffb6b6be2563e19c000fbcc0df35fde7971f\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"NOTICE.md\": \"7e7857a422857198fbe808c8a7a1349b82b5d2718ff65b32535167e0d7b3743e\",\n    \"locales/zh-CN.json\": \"aad7df1d450d1bb4392896562c3daff17fdedb6cb22bc6c99b3ddf76c343e826\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-s0ajb6rx/index.js  49.0kb\n\n⚡ Done in 3ms\n",
+        "exitStatus": 0
+      },
+      "package": {
+        "id": "bilibili",
+        "version": "1.1.7",
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bilibili/dist/plugin-universal.zip",
+        "bytes": 32404,
+        "sha256": "1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960",
+        "targets": [
+          "desktop",
+          "ios",
+          "android",
+          "nas"
+        ],
+        "files": {
+          "plugin.json": "7ba312631cd57bcec580c15eb48639e32cc20d489047e9d055b13227d4458f00",
+          "index.js": "23a8a529a9a774471b974c618a9cc3d0cf209784162b177ffbce8876dcc9e97d",
+          "README.md": "26b306e7e470a099d531ac34465dffb6b6be2563e19c000fbcc0df35fde7971f",
+          "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+          "NOTICE.md": "7e7857a422857198fbe808c8a7a1349b82b5d2718ff65b32535167e0d7b3743e",
+          "locales/zh-CN.json": "aad7df1d450d1bb4392896562c3daff17fdedb6cb22bc6c99b3ddf76c343e826"
+        }
+      },
+      "ROLLBACK": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bilibili",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bilibili/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "REAPPLIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bilibili",
+        "stdout": "{\n  \"id\": \"bilibili\",\n  \"version\": \"1.1.7\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-music-bilibili/dist/plugin-universal.zip\",\n  \"bytes\": 32404,\n  \"sha256\": \"1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"7ba312631cd57bcec580c15eb48639e32cc20d489047e9d055b13227d4458f00\",\n    \"index.js\": \"23a8a529a9a774471b974c618a9cc3d0cf209784162b177ffbce8876dcc9e97d\",\n    \"README.md\": \"26b306e7e470a099d531ac34465dffb6b6be2563e19c000fbcc0df35fde7971f\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"NOTICE.md\": \"7e7857a422857198fbe808c8a7a1349b82b5d2718ff65b32535167e0d7b3743e\",\n    \"locales/zh-CN.json\": \"aad7df1d450d1bb4392896562c3daff17fdedb6cb22bc6c99b3ddf76c343e826\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-kcf2qaom/index.js  49.0kb\n\n⚡ Done in 3ms\n",
+        "exitStatus": 0
+      }
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-ximalaya",
+      "BASELINE": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-ximalaya",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-ximalaya/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "MODIFIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-ximalaya",
+        "stdout": "{\n  \"id\": \"ximalaya\",\n  \"version\": \"0.1.11\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-ximalaya/dist/plugin-universal.zip\",\n  \"bytes\": 33896,\n  \"sha256\": \"bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"a4f2c16d53a7f4be41b306ba847a80355adce54d6fd2fef723ff816f4dd9b6d2\",\n    \"index.js\": \"9da53aae590e68fcad074e0ad4d5016f662d5aa72c76b70ae9202cd963a0ccc6\",\n    \"README.md\": \"04316e2358197ad2e518a7704704f6545cc390bc695891af2cd88f8010d37cfe\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"THIRD_PARTY_NOTICES.md\": \"ad4e896d80414441add11f1932c0ea0de79e56f564dd92767badd2cc4a8073fd\",\n    \"licenses/noble-ciphers.txt\": \"f36671a5487c9c5050efacb58011c37c24c55a889803cb036cf9d9a6347c1e2d\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-vu1gxd0n/index.js  51.0kb\n\n⚡ Done in 3ms\n",
+        "exitStatus": 0
+      },
+      "package": {
+        "id": "ximalaya",
+        "version": "0.1.11",
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-ximalaya/dist/plugin-universal.zip",
+        "bytes": 33896,
+        "sha256": "bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628",
+        "targets": [
+          "desktop",
+          "ios",
+          "android",
+          "nas"
+        ],
+        "files": {
+          "plugin.json": "a4f2c16d53a7f4be41b306ba847a80355adce54d6fd2fef723ff816f4dd9b6d2",
+          "index.js": "9da53aae590e68fcad074e0ad4d5016f662d5aa72c76b70ae9202cd963a0ccc6",
+          "README.md": "04316e2358197ad2e518a7704704f6545cc390bc695891af2cd88f8010d37cfe",
+          "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+          "THIRD_PARTY_NOTICES.md": "ad4e896d80414441add11f1932c0ea0de79e56f564dd92767badd2cc4a8073fd",
+          "licenses/noble-ciphers.txt": "f36671a5487c9c5050efacb58011c37c24c55a889803cb036cf9d9a6347c1e2d"
+        }
+      },
+      "ROLLBACK": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-ximalaya",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-ximalaya/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "REAPPLIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-ximalaya",
+        "stdout": "{\n  \"id\": \"ximalaya\",\n  \"version\": \"0.1.11\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-ximalaya/dist/plugin-universal.zip\",\n  \"bytes\": 33896,\n  \"sha256\": \"bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"a4f2c16d53a7f4be41b306ba847a80355adce54d6fd2fef723ff816f4dd9b6d2\",\n    \"index.js\": \"9da53aae590e68fcad074e0ad4d5016f662d5aa72c76b70ae9202cd963a0ccc6\",\n    \"README.md\": \"04316e2358197ad2e518a7704704f6545cc390bc695891af2cd88f8010d37cfe\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"THIRD_PARTY_NOTICES.md\": \"ad4e896d80414441add11f1932c0ea0de79e56f564dd92767badd2cc4a8073fd\",\n    \"licenses/noble-ciphers.txt\": \"f36671a5487c9c5050efacb58011c37c24c55a889803cb036cf9d9a6347c1e2d\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-6_2v4z2e/index.js  51.0kb\n\n⚡ Done in 3ms\n",
+        "exitStatus": 0
+      }
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-resource-bittorrent",
+      "BASELINE": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-resource-bittorrent",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-resource-bittorrent/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "MODIFIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-resource-bittorrent",
+        "stdout": "{\n  \"id\": \"bittorrent\",\n  \"version\": \"0.2.6\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-resource-bittorrent/dist/plugin-universal.zip\",\n  \"bytes\": 25970,\n  \"sha256\": \"7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"1ff230118d7e1fb02ac1c8c048f3a87aa33aed8f501288b1997435e3fe48837d\",\n    \"index.js\": \"5218312fbec7dab20e865bf45cbd3cca0cb67efe9c6597018d6951fe8ffd49c0\",\n    \"README.md\": \"b9d5cb21c25d4b0831f09e559e8b57bc271f521234d0d9f8aae8d6af51736e56\",\n    \"LICENSE\": \"3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986\",\n    \"NOTICE\": \"8bf345b3ced06098e215661dbf8dab8a73b762d64cd6bd3ac15a1f90899c2a94\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-00o_ygtj/index.js  35.6kb\n\n⚡ Done in 3ms\n",
+        "exitStatus": 0
+      },
+      "package": {
+        "id": "bittorrent",
+        "version": "0.2.6",
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-resource-bittorrent/dist/plugin-universal.zip",
+        "bytes": 25970,
+        "sha256": "7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594",
+        "targets": [
+          "desktop",
+          "ios",
+          "android",
+          "nas"
+        ],
+        "files": {
+          "plugin.json": "1ff230118d7e1fb02ac1c8c048f3a87aa33aed8f501288b1997435e3fe48837d",
+          "index.js": "5218312fbec7dab20e865bf45cbd3cca0cb67efe9c6597018d6951fe8ffd49c0",
+          "README.md": "b9d5cb21c25d4b0831f09e559e8b57bc271f521234d0d9f8aae8d6af51736e56",
+          "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "NOTICE": "8bf345b3ced06098e215661dbf8dab8a73b762d64cd6bd3ac15a1f90899c2a94"
+        }
+      },
+      "ROLLBACK": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-resource-bittorrent",
+        "stdout": "",
+        "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-resource-bittorrent/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+        "exitStatus": 2
+      },
+      "REAPPLIED": {
+        "command": [
+          "python3",
+          "scripts/package-universal.py",
+          "--esbuild",
+          "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+        ],
+        "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-resource-bittorrent",
+        "stdout": "{\n  \"id\": \"bittorrent\",\n  \"version\": \"0.2.6\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-on_iea9y/external-maintained-plugins/mygo-resource-bittorrent/dist/plugin-universal.zip\",\n  \"bytes\": 25970,\n  \"sha256\": \"7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"1ff230118d7e1fb02ac1c8c048f3a87aa33aed8f501288b1997435e3fe48837d\",\n    \"index.js\": \"5218312fbec7dab20e865bf45cbd3cca0cb67efe9c6597018d6951fe8ffd49c0\",\n    \"README.md\": \"b9d5cb21c25d4b0831f09e559e8b57bc271f521234d0d9f8aae8d6af51736e56\",\n    \"LICENSE\": \"3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986\",\n    \"NOTICE\": \"8bf345b3ced06098e215661dbf8dab8a73b762d64cd6bd3ac15a1f90899c2a94\"\n  }\n}\n",
+        "stderr": "\n  dist/.universal-eqxgjx2b/index.js  35.6kb\n\n⚡ Done in 3ms\n",
+        "exitStatus": 0
+      }
+    }
+  ],
+  "restoredHashesEqualBaseline": true,
+  "baselineSHA256": {
+    "external-maintained-plugins/mygo-music-qqmusic/.github/workflows/ci.yml": "5d3025c98c6d07760e83ed727f3ce9d6cbace76604fc80e7c152073f5ee4c94b",
+    "external-maintained-plugins/mygo-music-qqmusic/.gitignore": "ad854500ebbb829c353bd492bbb6eb2ba0c8c3c93870e4b0da7db687aae12507",
+    "external-maintained-plugins/mygo-music-qqmusic/CHANGELOG.md": "f14e4726d2091d7ace05a45f950dc6d41ae7117041afc337e4e425d1b256ccdf",
+    "external-maintained-plugins/mygo-music-qqmusic/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "external-maintained-plugins/mygo-music-qqmusic/NOTICE.md": "7583b0123b6105b0d06bee1da3cf2c5bc3ab0a9cc7d215a7a0df02cff148968d",
+    "external-maintained-plugins/mygo-music-qqmusic/README.md": "b6677e818996ae1ce4917e28500f3847877b847dbcfdd5ac7c082e0a58b0b9b4",
+    "external-maintained-plugins/mygo-music-qqmusic/artwork.test.mjs": "71f743ba924196626ea20037377ad1baad79c4cb0e6195806ffe1aba4c2eb35a",
+    "external-maintained-plugins/mygo-music-qqmusic/auth-lifecycle.test.mjs": "9921f7e84b67594a6f4c3f4bb61e4c2c1db205dd0ff2475230721362ae0824fd",
+    "external-maintained-plugins/mygo-music-qqmusic/auth-qq.js": "be794350a1d0efc8cb4b8b9c0cf42ea7aed857d565335aebd0de830708f7de11",
+    "external-maintained-plugins/mygo-music-qqmusic/auth-qq.test.mjs": "5212d546bd98126bed4328c047947f5dcb8683a3d7c6b54d92d1dc208ff9e073",
+    "external-maintained-plugins/mygo-music-qqmusic/auth-wechat.js": "09c46fc3e81ce7a1ffab3f4d978a263062cf0fcd46203aa4b951149c9d6368b6",
+    "external-maintained-plugins/mygo-music-qqmusic/auth-wechat.test.mjs": "06601764f3d91f4a2d7aa4cfc83629db1871da808a6fce9de0cabe8b289ec837",
+    "external-maintained-plugins/mygo-music-qqmusic/auth.test.mjs": "1b139c16264b97c2cffc665364db30557083be3567815a6a5493d5783c4bfe0b",
+    "external-maintained-plugins/mygo-music-qqmusic/browse.test.mjs": "942189c14f48db528cd71ac0857495c4f36740b65c4e9205d2eb43877b80d9a8",
+    "external-maintained-plugins/mygo-music-qqmusic/build.mjs": "8a35185fe6765c562d0608b64c5bd39d3a19f350c933f921a1f7710f12c55a21",
+    "external-maintained-plugins/mygo-music-qqmusic/compat.test.mjs": "ea3f0b235c56cf61417385309ad568107b864fa4372ee2782202c8cd8513a343",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/NOTICE.md": "7583b0123b6105b0d06bee1da3cf2c5bc3ab0a9cc7d215a7a0df02cff148968d",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/README.md": "b6677e818996ae1ce4917e28500f3847877b847dbcfdd5ac7c082e0a58b0b9b4",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/index.js": "5b0b4652d8c9d4d8a30f5fdf49ce735d6931be84094231bc179714f783fec8d5",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/jpeg-js.LICENSE": "c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/jsqr.LICENSE": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/locales/zh-CN.json": "c27eab8d30a4d2949d9fb4dbb49f024632fabf0f9d2a14eee187e8b6af029ef3",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/pako.LICENSE": "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/plugin.json": "2d347eaf0e17bde3ad8a6aa6c664e55db1be5dbfee90cf5019f239b8d2b40daa",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/qrc-des.LICENSE": "69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/qrc-pako.LICENSE": "dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/web-reference.LICENSE": "bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136",
+    "external-maintained-plugins/mygo-music-qqmusic/index.js": "b906a36395568ee30fde8dbc837078772cc9eb1f96d448e5843b04422a317bea",
+    "external-maintained-plugins/mygo-music-qqmusic/library.test.mjs": "93bdd974341b4024d39dd70922f1d12f107d3b39594a929ac1d86d64cd237e60",
+    "external-maintained-plugins/mygo-music-qqmusic/live.mjs": "429f694f50c2dcb0207dff7502881713c8fb5ad89d693e2b44b0bb19c5af5cb1",
+    "external-maintained-plugins/mygo-music-qqmusic/locales/zh-CN.json": "c27eab8d30a4d2949d9fb4dbb49f024632fabf0f9d2a14eee187e8b6af029ef3",
+    "external-maintained-plugins/mygo-music-qqmusic/login-selection.test.mjs": "adf1d837ff028e8fc6f0e3d31be8813043bbd8d3d6e75b90f4d2fb867a6fb9e5",
+    "external-maintained-plugins/mygo-music-qqmusic/login-task.js": "8ad6ec27a5b6258a592c0a0d3833115b6398e839e833847f99bd9aee250cecee",
+    "external-maintained-plugins/mygo-music-qqmusic/mobile-compat.test.mjs": "1fb701ab269e8a8c76b9c4687327c1bac3321c234dcec4a05ca206bc9f31ee5b",
+    "external-maintained-plugins/mygo-music-qqmusic/package-lock.json": "17ad57116284f255f1a3f7eac810a226f752b0e50ad441676b31bf2112a3e6a7",
+    "external-maintained-plugins/mygo-music-qqmusic/package.json": "af47c0e87bff3e2a41237696377c07457123b28f9534505f7f55e608f638ae32",
+    "external-maintained-plugins/mygo-music-qqmusic/playlist-fallback.test.mjs": "468cd6e355812ad794c1cafb2d5a5a5bd02d289e899b5f1c062096ec1529e36e",
+    "external-maintained-plugins/mygo-music-qqmusic/plugin.json": "adc14cab08eedd2137924989375c3564d3e115acb40e2bddb999735eb935cc33",
+    "external-maintained-plugins/mygo-music-qqmusic/qr.js": "06ee046995df5d4598bdce40f6c96c77ac4bd7e90f75222a64467d2fbc327f52",
+    "external-maintained-plugins/mygo-music-qqmusic/qr.test.mjs": "633113ab5dadbb9fd5999905aeddbfc24ee6277da808e9bc1e2e5d6068bdcb70",
+    "external-maintained-plugins/mygo-music-qqmusic/qrc-des.LICENSE": "69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9",
+    "external-maintained-plugins/mygo-music-qqmusic/qrc-pako.LICENSE": "dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de",
+    "external-maintained-plugins/mygo-music-qqmusic/qrc.test.mjs": "69ed75eb9460b0b96a54449b3813440418b936d02b9fe711199f95292e0d1710",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/check-artwork-live.mjs": "9f4eb1489eee8a08582e1aa9187a608576981058098d90965b458175f3be3369",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/check-qr-live.mjs": "e5dbcd86a00296436ba439e458ead7ad0ad886a60c16950c9058c8601743da63",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/package.py": "d83181188520821b1abfd12bb873be6dd15d6c4f6bc0682f970addb7f4ebe4e9",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/runtime/fixture.js": "eb6ecaa029cc39dbd8001472913e9f4cb51b3c0d48df517e54719de2acca110b",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/runtime/main.go": "56f7aa6f930ecdfc79139660bc87368672f2e357559e32b5e19cd09fcdeca6aa",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/test-desktop-runtime.sh": "420f03f2b07fe97d0c08196fc9e0657bb31e5852fb9b1cf05664e9f0d6a366bc",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/test-mobile-runtime.py": "00b5b9a3e410237b7f626c5a172a3744f5d067cc85170bc6d2ba70acf8ff742e",
+    "external-maintained-plugins/mygo-music-qqmusic/stream-fallback.test.mjs": "ce6d4f6eb87dd1d7761dcd4ff592bd0c8b7651f7a35ba35b463d0cc801b6fdec",
+    "external-maintained-plugins/mygo-music-qqmusic/test.mjs": "906904a2b53e7164c6939c6b2e3caaf02f3f961a56f200ed154ce78c2183a346",
+    "external-maintained-plugins/mygo-music-qqmusic/utf8.js": "587399d1c9aba89b360ac9f59cd8d35adff232416d8df021b2704ab38c99df32",
+    "external-maintained-plugins/mygo-music-qqmusic/web-reference.LICENSE": "bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136",
+    "external-maintained-plugins/mygo-music-qqmusic/wechat-host.js": "544d1f9d5686f00b8dbf40b36fb543d1bc8d85e1e31955cdd90c3bbe7840341e",
+    "external-maintained-plugins/mygo-music-youtube-music/.gitignore": "7a19722f8830cb98226925d4afc509d48ad3c1e1e8fa6d36d8268552f364333e",
+    "external-maintained-plugins/mygo-music-youtube-music/README.md": "e4b1d0447e3768d44d00975c3a3cc929ecf1e15e8764fb672278297e67ece109",
+    "external-maintained-plugins/mygo-music-youtube-music/index.js": "c6ed45560e72e15903f5f7b5646c58627aaf1b0fd48975d0b7107885e904647a",
+    "external-maintained-plugins/mygo-music-youtube-music/index.test.mjs": "de4b8c86d92eb8ea30ec8abd7d9c0a424f13de43f968cacac5aae199786bc1c1",
+    "external-maintained-plugins/mygo-music-youtube-music/interaction.test.mjs": "ac5325cd34d0845971bffc43958e4199292203398e9fa11ba3b7a23fa6169e56",
+    "external-maintained-plugins/mygo-music-youtube-music/locales/zh-CN.json": "b09cd31dab6f1f5b3d94e42c45bf6415c3d5cfda45f9cafffe35dd39ec880b50",
+    "external-maintained-plugins/mygo-music-youtube-music/media-policy.js": "be5298336fdf0a9595e4d069832fc0b56d2f698185fcefd02e337eeabe55b0f1",
+    "external-maintained-plugins/mygo-music-youtube-music/media-policy.test.mjs": "7ac9a0df2c0fbd9f4b70bbfae6bfa131d9c47fbe32601745a3e0e3278cef30f2",
+    "external-maintained-plugins/mygo-music-youtube-music/music.js": "7ac5b33ca3fe8ec382e30c43ca3d6c0bdf98aed867b1fcd1137938d73f92cb17",
+    "external-maintained-plugins/mygo-music-youtube-music/oauth.js": "2ebe6fab4f129aa24eddea45979eee386e9c04e0a764c937212ecc4b42ee8a82",
+    "external-maintained-plugins/mygo-music-youtube-music/oauth.test.mjs": "56ec5effe7004108c8a2694302d76a22216e38d1378e176592b44a9f188f9af6",
+    "external-maintained-plugins/mygo-music-youtube-music/package.json": "11ba11341df6ff386e162762ec47d7b2847870ecc44bbaef09ffd54ace61016b",
+    "external-maintained-plugins/mygo-music-youtube-music/plugin.json": "ccf026eb001812c998e1d0b9cee8bec8aa65bb6b605ca9b7c7eb8bd3cd79e846",
+    "external-maintained-plugins/mygo-music-youtube-music/youtube-api.js": "f17ba5dba873c97930391cfb77b74f720430f9783929e201725faeaff38f1780",
+    "external-maintained-plugins/mygo-music-youtube-music/youtube-feed.js": "b43ed42760691bd3c25d7e7455d13466b55bad9d1888bc68d82575031f798476",
+    "external-maintained-plugins/mygo-music-youtube-music/youtube-feed.test.mjs": "69bf96bc0f07068dc37473abee465f39a5082f870b566bbf93ac6b261b8cf99a",
+    "external-maintained-plugins/mygo-music-youtube-music/youtube-web.js": "8980fa170a78d8fd432e5463941bebd717ad2ad5f9058311bc7970c937959ede",
+    "external-maintained-plugins/mygo-music-youtube-music/youtube.test.mjs": "b6ed1b4a71297ae14b29a287457ac9a1925f019a8e8bd9af8da4bdc00021465a",
+    "external-maintained-plugins/mygo-music-soda/.gitignore": "7822e944c9cf71b18bdc11e8b2c0e606dd1a9e5addcc892356c6db4939b704f6",
+    "external-maintained-plugins/mygo-music-soda/LICENSE": "e59323678181feb36de7a89e5778787404e416261b04313c205dda48a990ab36",
+    "external-maintained-plugins/mygo-music-soda/README.md": "36f5769ffee9145ce74d31f98eb4d13cd77cb38030e0ed1a217b9f51939ac4f4",
+    "external-maintained-plugins/mygo-music-soda/THIRD_PARTY_NOTICES.md": "004a3f9e4c60d6ab4acc46075b8e9ee07a090e2e5db97dca714cdf07758467cd",
+    "external-maintained-plugins/mygo-music-soda/index.js": "f61d4227d019b7cb4965907f8c4897a11ee1f196c1ab78d906fe0fcf10cc5525",
+    "external-maintained-plugins/mygo-music-soda/index.test.mjs": "5d8ef4fcda568dd1917032bab86f3125df0438e51005b4d3bd3b93a15557e374",
+    "external-maintained-plugins/mygo-music-soda/login-page.js": "805537c4722832b704acb92871b45c272bbe682eaaa6e8fd90f7c0ca5747ee29",
+    "external-maintained-plugins/mygo-music-soda/login-page.test.mjs": "e001f151f406e863292a00cb612e9ebed28f998c3d5a2e1defe13c6d3722dae9",
+    "external-maintained-plugins/mygo-music-soda/login-verification.js": "1c7ab4384b2e9c9dbb7060a8746e64f192d1be2cc1a1ca65151872b7a7129421",
+    "external-maintained-plugins/mygo-music-soda/pack.py": "966350bd2ffda7b2f7584a798e6b19c3a77f8f69085384d3aca06cb175dc7d69",
+    "external-maintained-plugins/mygo-music-soda/package.json": "540f28407a1e0a5ed37aa0f45c16a656fa62d37a9d1f8ba8aaff8fd6882857bb",
+    "external-maintained-plugins/mygo-music-soda/playback.js": "bf7bc9becef277df1957947c1be3658beeb09d223ebecad34c0a5ec1d48ad227",
+    "external-maintained-plugins/mygo-music-soda/playback.test.mjs": "51ffd4c687649f1a9ef0b399149e9686cbcb7f715463418455afbf40d35c05a6",
+    "external-maintained-plugins/mygo-music-soda/plugin.json": "9d127f442dd2d393ee33a9760234209a8e17f6eb6a5be8649d2797f6bff40db0",
+    "external-maintained-plugins/mygo-music-soda/vendor/LICENSE-react": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
+    "external-maintained-plugins/mygo-music-soda/vendor/qr-source.js": "b65697c1824b15e7762b1acf57703566907b7d26ef60185e56bc619ede9c6d49",
+    "external-maintained-plugins/mygo-music-soda/vendor/verification-runtime.js": "5e5fbf8cbad2d3f2455ca80d04798ebcface531bf1a864f9be83898ab2619949",
+    "external-maintained-plugins/mygo-music-bodian/.github/workflows/check.yml": "28c59a626f5cbf2b5a099070a98505f11b9d5616c136dcc44803bfe3224f154b",
+    "external-maintained-plugins/mygo-music-bodian/.gitignore": "c2bb6ce8447057656e666fb265e4b4c053c06fa737baac535a9c7a43b4cd1872",
+    "external-maintained-plugins/mygo-music-bodian/LICENSE": "b69ff7c8ac9904ae1a83732601f5db9f9fa1366fca0c62d1c359e74d709c1776",
+    "external-maintained-plugins/mygo-music-bodian/NOTICE.md": "427249cbf44a0dc9b6ea858d5f113c39cfecc46e7cd17e9124d70f7be121ad65",
+    "external-maintained-plugins/mygo-music-bodian/PyBodian-reference.LICENSE": "d99d0c7fc01a73f1fe973da203fdcbe047e6f94de8dbd2177822cdb402214bd0",
+    "external-maintained-plugins/mygo-music-bodian/README.md": "3c1d863612906be916b2eec2a034cf6f5c4e196b3982093be41bee5a12bdb950",
+    "external-maintained-plugins/mygo-music-bodian/index.js": "ff4e9fa8a3aa745760e791d1596a9843ebf9260f6f7e58dddb4620a9dc3ae7a2",
+    "external-maintained-plugins/mygo-music-bodian/locales/zh-CN.json": "744501cab36a9de22ca9dba7423c20a6846367fc0bd0c46ce632b8734916f8d8",
+    "external-maintained-plugins/mygo-music-bodian/package.json": "7b602ee5cf4900b127f684cf0e6bbd43b0238197716c4e25650c4b2dbf9f18e0",
+    "external-maintained-plugins/mygo-music-bodian/plugin.json": "1e9f40bab95f2a2c2435e62bfb3f8e3a80dbab9afa194507b4062e98318be08a",
+    "external-maintained-plugins/mygo-music-bodian/scripts/live.mjs": "b777e5e98cc6fee1fb9f157b2fd2dd5fdceaebe1076caa604e16bbaef6f8703a",
+    "external-maintained-plugins/mygo-music-bodian/scripts/package.py": "5e12e3a0364c27c4211d587d39fb924650a49271e1a46f1bc08e06316ff9b2c8",
+    "external-maintained-plugins/mygo-music-bodian/scripts/runtime/fixture.js": "80e58d7ed2a9f06f3d35e12c971c359bb4a198dadb16fb64004c045da3dfd18b",
+    "external-maintained-plugins/mygo-music-bodian/scripts/runtime/main.go": "8d56ca86f8043aaa31eb78c21c606d5e710b7d66b50dac81859297f2717e98d8",
+    "external-maintained-plugins/mygo-music-bodian/scripts/test-desktop-runtime.sh": "00154cab19d0bb8c29554b657302234428058cbcfc32ea2b2a2e9937bb3c782e",
+    "external-maintained-plugins/mygo-music-bodian/scripts/test-mobile-runtime.py": "f0abb41f43a92de0516442a3190b1b2f5f24746f8521c7882d1e097dda0d5e3b",
+    "external-maintained-plugins/mygo-music-bodian/tests/browse.test.js": "4659e8a0f172de3ee549fcffd92c5afa786301240d078ac8088477cde02826cd",
+    "external-maintained-plugins/mygo-music-bodian/tests/harness.js": "260100fd2bbde9d4e87e7b747ca80462db6f711727ae0dd43c81daeee32f69a7",
+    "external-maintained-plugins/mygo-music-bodian/tests/mobile.test.js": "f6da079f1491ac9ff55304f390244c9da56efc77cc935baf6755d58509095008",
+    "external-maintained-plugins/mygo-music-bodian/tests/plugin.test.js": "fdeea71d5f025d0a818115197fdce16c08ba2ab9aa6388e4af19a3718286aed3",
+    "external-maintained-plugins/mygo-music-bodian/tests/radio.test.js": "4397196528db47f5313d1648fe6a7475331144f46433827e0e8ba8ee4c1b4b87",
+    "external-maintained-plugins/mygo-music-bodian/tests/stream.test.js": "e313cedaa91fa797e99dc15561c9ab8748134ecb9b77c80c8bc470e4a0c780b6",
+    "external-maintained-plugins/mygo-music-netease/.gitignore": "32eb9ed910aa1e9cd9856613e4a89f1c04698dca7b61f46f5674e0e54612f6d1",
+    "external-maintained-plugins/mygo-music-netease/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "external-maintained-plugins/mygo-music-netease/README.md": "a2a914908275244a36472f796713ee1329145b62336a13c8bc56b3a9deed849d",
+    "external-maintained-plugins/mygo-music-netease/THIRD_PARTY_NOTICES.md": "2592654de517e099d457071c580e47f1d3271cc83677f18cb7fa76f8c27b9f0b",
+    "external-maintained-plugins/mygo-music-netease/TODO.md": "58bf2e829b4abf5cdad50fbd9805cd9c4acedce33ddc21923a27548cd37b9348",
+    "external-maintained-plugins/mygo-music-netease/index.js": "944199e244270ca90af9b10545da83b0b43afa9419b286d75610859917ef3b24",
+    "external-maintained-plugins/mygo-music-netease/index.test.mjs": "76070510289013bf5b1434bdb5d398ac307a8754fd2a8954bfcab1581eecc9ee",
+    "external-maintained-plugins/mygo-music-netease/pack.py": "1bea76ec605c54b4b71d6f4eec6d7a86c49884741903e76d7a1237afa97b787d",
+    "external-maintained-plugins/mygo-music-netease/package.json": "674da34ea51ff513cb592c8e1f26d0b5587e408cea4437b65c99925a4538e60b",
+    "external-maintained-plugins/mygo-music-netease/plugin.json": "88b76fb531dafae49caf398a65014e3d01a4763dfb135d1731d1b4fce77a2494",
+    "external-maintained-plugins/mygo-music-bilibili/.github/workflows/check.yml": "7f440589922d16a34227655df55dc28848c2b21a7d8ad26d60af0d732c27a4a2",
+    "external-maintained-plugins/mygo-music-bilibili/.gitignore": "9125eb78c5a8fd55fe489f782ef9b317ee3315b5ec510a3494bd17d06fcdb0e4",
+    "external-maintained-plugins/mygo-music-bilibili/AGENTS.md": "8f3ebfda3b064381e14a1d82f8afed4a4476a45d5ab61cff3e04b494c391d0f1",
+    "external-maintained-plugins/mygo-music-bilibili/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "external-maintained-plugins/mygo-music-bilibili/NOTICE.md": "b64d16bea9f006cbf1a904363e1234de824282839b91b4f1b71259e2cac05eea",
+    "external-maintained-plugins/mygo-music-bilibili/README.md": "9b9af37a0d4777478e569e032f2db4528e8eb03db8e1fd9788410e312ec3b063",
+    "external-maintained-plugins/mygo-music-bilibili/index.js": "f5b8c11839cae5e70394655b2383924c9d211a7e2644e77b49532209e740c224",
+    "external-maintained-plugins/mygo-music-bilibili/locales/zh-CN.json": "aad7df1d450d1bb4392896562c3daff17fdedb6cb22bc6c99b3ddf76c343e826",
+    "external-maintained-plugins/mygo-music-bilibili/package.json": "513e13168258609dddf98aa82757336190c2248a35c6e3771e971530d5124f00",
+    "external-maintained-plugins/mygo-music-bilibili/plugin.json": "55628b51b92e945d39ee1a360746980f119d3b4f9aae1d5cf4441addc9cf4e07",
+    "external-maintained-plugins/mygo-music-bilibili/scripts/live.mjs": "9bc1b654df9670f213f247b272ffd5f8ce3df29b0e25c20f847b3fd203d093f6",
+    "external-maintained-plugins/mygo-music-bilibili/scripts/package.py": "f91fdb5c6292d49251ecb12a3bd21e22975e8adcd83e3c1573e9d94bb5db50e0",
+    "external-maintained-plugins/mygo-music-bilibili/scripts/test-desktop-runtime.sh": "a429455d63f441c9fa5f1d5aa9ea0ce4700309d6435714298c1c6fadcea57daf",
+    "external-maintained-plugins/mygo-music-bilibili/scripts/test-mobile-runtime.py": "6bf0d40ec2b4ec7ff59ce30b369bf8b6e66659a9d2825db6fa238c504eab077a",
+    "external-maintained-plugins/mygo-music-bilibili/test/desktop/media_test.go": "507910c2bddfbc7c644fa5fc920f135d7ee4b8507aea764db3fd9f72b628b7c5",
+    "external-maintained-plugins/mygo-music-bilibili/test/desktop/plugin_test.go": "47810de54683f0df9fe06fdbf83c659ea0183926f137e117bdd8979d9f47244e",
+    "external-maintained-plugins/mygo-music-bilibili/test/home.test.mjs": "6b67b1864bc28f013aae369e500703a1d3fb5d5384b82a6c5d798e6950c47035",
+    "external-maintained-plugins/mygo-music-bilibili/test/mobile.test.mjs": "fbb3d3273c0e55566e64e97c3f1a40eb4083586762dd5fbcae676cfec7fcf6ad",
+    "external-maintained-plugins/mygo-music-bilibili/test/sign-in.test.mjs": "3ed00138fac7e92b100357adf203e5436f0656f35fe2d09020e7a8f5fbedac45",
+    "external-maintained-plugins/mygo-ximalaya/.github/workflows/check.yml": "2cfc8a46a5a75ccde9571365231cc172ceb3246bdf5fd2bb124f4257a2799b5a",
+    "external-maintained-plugins/mygo-ximalaya/.gitignore": "f567ca4705751007f5e338a339015da5ca05db8e2e14001f4774872f1bd5041a",
+    "external-maintained-plugins/mygo-ximalaya/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "external-maintained-plugins/mygo-ximalaya/README.md": "49d6a63ecfdfee8d08c1246df4583e018ad2457e934de2740deb9335ee915c1b",
+    "external-maintained-plugins/mygo-ximalaya/THIRD_PARTY_NOTICES.md": "6aac1cc144b17eac7644bbde555422e5abe61c23b7595659bbee72ca63a0278a",
+    "external-maintained-plugins/mygo-ximalaya/index.js": "c5db5568e4e4c5db4e77bed25aacb5be8209a45fcb4283102317c99c28fb37b9",
+    "external-maintained-plugins/mygo-ximalaya/licenses/noble-ciphers.txt": "f36671a5487c9c5050efacb58011c37c24c55a889803cb036cf9d9a6347c1e2d",
+    "external-maintained-plugins/mygo-ximalaya/package-lock.json": "1b3f2d26d78302d1099d76a5f8149df08ca3a33f340f9b4fbdfc96652502b29e",
+    "external-maintained-plugins/mygo-ximalaya/package.json": "0e86032712cd98bc115f2dc5d68885ff7482da78f4e6d797c5dff333073c4ed1",
+    "external-maintained-plugins/mygo-ximalaya/plugin.json": "b4458cf14bf1a37b19782c1d41b9106b34f2951b3ffacbd7c4b3c838fa64d229",
+    "external-maintained-plugins/mygo-ximalaya/scripts/build.mjs": "94866f18be47393a1c0f6e5817c5b8f6996bc956ad871c5ff571e33245d4909a",
+    "external-maintained-plugins/mygo-ximalaya/scripts/pack.py": "094d375cf3ba90d29f91d871a97c314c597fcda5e41ce89dcfa55cfa543db566",
+    "external-maintained-plugins/mygo-ximalaya/scripts/smoke.mjs": "af0454d77660338641721c8448b566649a4906e362db163c19f02fc5224f740b",
+    "external-maintained-plugins/mygo-ximalaya/src/auth.js": "e8b673a3683f90188b11114d9938dbb0dc48f657e623c9c3c3d8f3afba7aa4f6",
+    "external-maintained-plugins/mygo-ximalaya/src/catalog.js": "37f708b7017c58f0817ac07f53828243feba81315b73a56ec8ac901fe9c0878c",
+    "external-maintained-plugins/mygo-ximalaya/src/client.js": "c491c083b491a3d3330c31838a22e547089f75fbeacd76f3783c4a519c454fec",
+    "external-maintained-plugins/mygo-ximalaya/src/index.js": "58676c816ccc8b95acdd87762480374f68e34f783c2eb593ad26f373b7950b9c",
+    "external-maintained-plugins/mygo-ximalaya/src/models.js": "313484fccf110c7f06f92d252b8fcc0ce80daf10999b270ba0da03cb76f8294a",
+    "external-maintained-plugins/mygo-ximalaya/src/playback.js": "a00931b044cba15f31aa262fd4a2f85f7623710bd9c7c6145c6396c2a3c68ec9",
+    "external-maintained-plugins/mygo-ximalaya/src/session.js": "6f5ebc69dbab5e360445b21cdfba62a4e74de073a59977217f2719532097fa43",
+    "external-maintained-plugins/mygo-ximalaya/src/utils.js": "c60a981b242472281a474a073f12560db9fd1a88d147c258df9fa14e494e619a",
+    "external-maintained-plugins/mygo-ximalaya/tests/artist.test.mjs": "18ccfb9dd43dd9e66f5c1942da70479419a16807433a5a1582d3dbd88a1990c6",
+    "external-maintained-plugins/mygo-ximalaya/tests/fixtures/history.json": "6e2ee5ef6fb108080b55a82bb53bf023eb7ee7f41667090dad307e84d65c2483",
+    "external-maintained-plugins/mygo-ximalaya/tests/fixtures/subscriptions.json": "050b43e666d6ee55de6f52433fc3904d88b4e5a13d630a6f269804b403090720",
+    "external-maintained-plugins/mygo-ximalaya/tests/helpers.mjs": "a1c275cc4b887a98aee965aa720aaac1eb529005f7a9b3498558707512f8f508",
+    "external-maintained-plugins/mygo-ximalaya/tests/plugin.test.mjs": "0a4e13fd4a2fc7f81642a5f4e79ab1097435c5a5d984f196dab5107b155c544d",
+    "external-maintained-plugins/mygo-ximalaya/tests/runtime.test.mjs": "f887ecda3ed4535580ad83add64d2a8c0bd4f984418d4f7172a5e0bbdc2e1e5c",
+    "external-maintained-plugins/mygo-resource-bittorrent/.github/workflows/verify.yml": "28fc8001f1b0ec916052601973b29e328d28e14969b5671b07fd58815f800405",
+    "external-maintained-plugins/mygo-resource-bittorrent/.gitignore": "e592a3be4d1497b648a6c1406fd1e6961f1fcac39b3f9458fb20a2a92c5010eb",
+    "external-maintained-plugins/mygo-resource-bittorrent/LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "external-maintained-plugins/mygo-resource-bittorrent/NOTICE": "8bf345b3ced06098e215661dbf8dab8a73b762d64cd6bd3ac15a1f90899c2a94",
+    "external-maintained-plugins/mygo-resource-bittorrent/README.md": "e33e38d5bc46605c79f587726d034b1dbd2d2ed43c83ca646b3eb6ca28fe1f45",
+    "external-maintained-plugins/mygo-resource-bittorrent/index.js": "1518d82e60a4bc407d6d3d7c6affd91624e294294723732deb713a5caf0f2ae8",
+    "external-maintained-plugins/mygo-resource-bittorrent/package.json": "6b7689b383d78e7709b94d3d8cbbfbc0f636850928dd80b1c33e5c13124566b6",
+    "external-maintained-plugins/mygo-resource-bittorrent/plugin.json": "22e3124ad25a121ec1885bc88d83558b3c747cbb4106f5fd7d8d96b6fe936050",
+    "external-maintained-plugins/mygo-resource-bittorrent/scripts/package.py": "d61cb60d58a6a3472cc08671f987ea40660a625f2fece61598205a1ba2216886",
+    "external-maintained-plugins/mygo-resource-bittorrent/scripts/smoke.js": "c2e120020573e32e97842a6572acd97be8e2cad4c716b89546e8e25054ed32bf",
+    "external-maintained-plugins/mygo-resource-bittorrent/src/library.js": "bf099260d2b59ffe802a9605af3f439487ce3269db04c0bba054af13cb78988c",
+    "external-maintained-plugins/mygo-resource-bittorrent/src/magnet.js": "990126a4e67c633f31e0ed201c0bc05cc8c2071b76371ceb7f4e1bb3dc67351b",
+    "external-maintained-plugins/mygo-resource-bittorrent/src/media.js": "98d9b9d8cd7477c5ee347d3b9b22c63b20840ebbd72f43b917fcffe660e85662",
+    "external-maintained-plugins/mygo-resource-bittorrent/src/providers.js": "3bb9156dabbd54f968154c15dd4176ebb1191939943fd893ca1c7c5cd8d6c216",
+    "external-maintained-plugins/mygo-resource-bittorrent/src/store.js": "1d30914c1014b91cced4a86022e75318b8194be848d5ceead26824adc917ee76",
+    "external-maintained-plugins/mygo-resource-bittorrent/test/library.test.js": "9d75ed097290ca1814a4e30bf505f6f5707ba531f9f395835a80dd3aada791dc",
+    "external-maintained-plugins/mygo-resource-bittorrent/test/plugin.test.js": "8de65a41364513746f7c68def94c967b95b5a82a616a527ed69fef0b08d5f2b5"
+  },
+  "modifiedSHA256": {
+    "external-maintained-plugins/mygo-music-qqmusic/.github/workflows/ci.yml": "5d3025c98c6d07760e83ed727f3ce9d6cbace76604fc80e7c152073f5ee4c94b",
+    "external-maintained-plugins/mygo-music-qqmusic/.gitignore": "6aa228259b18be203927913334ebb00da2e991e47c32db7963ecf68b16f9c7ec",
+    "external-maintained-plugins/mygo-music-qqmusic/CHANGELOG.md": "c02cba812a4691d11330b284f7586aa039b4dc1b0751b92cbc8bfa0c36d84a39",
+    "external-maintained-plugins/mygo-music-qqmusic/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "external-maintained-plugins/mygo-music-qqmusic/NOTICE.md": "7583b0123b6105b0d06bee1da3cf2c5bc3ab0a9cc7d215a7a0df02cff148968d",
+    "external-maintained-plugins/mygo-music-qqmusic/README.md": "acca33bfaff5e19c8d62a1551d6258bf8418504426bf2cdd0956617d1422d3a3",
+    "external-maintained-plugins/mygo-music-qqmusic/artwork.test.mjs": "71f743ba924196626ea20037377ad1baad79c4cb0e6195806ffe1aba4c2eb35a",
+    "external-maintained-plugins/mygo-music-qqmusic/auth-lifecycle.test.mjs": "9921f7e84b67594a6f4c3f4bb61e4c2c1db205dd0ff2475230721362ae0824fd",
+    "external-maintained-plugins/mygo-music-qqmusic/auth-qq.js": "be794350a1d0efc8cb4b8b9c0cf42ea7aed857d565335aebd0de830708f7de11",
+    "external-maintained-plugins/mygo-music-qqmusic/auth-qq.test.mjs": "5212d546bd98126bed4328c047947f5dcb8683a3d7c6b54d92d1dc208ff9e073",
+    "external-maintained-plugins/mygo-music-qqmusic/auth-wechat.js": "09c46fc3e81ce7a1ffab3f4d978a263062cf0fcd46203aa4b951149c9d6368b6",
+    "external-maintained-plugins/mygo-music-qqmusic/auth-wechat.test.mjs": "06601764f3d91f4a2d7aa4cfc83629db1871da808a6fce9de0cabe8b289ec837",
+    "external-maintained-plugins/mygo-music-qqmusic/auth.test.mjs": "1b139c16264b97c2cffc665364db30557083be3567815a6a5493d5783c4bfe0b",
+    "external-maintained-plugins/mygo-music-qqmusic/browse.test.mjs": "942189c14f48db528cd71ac0857495c4f36740b65c4e9205d2eb43877b80d9a8",
+    "external-maintained-plugins/mygo-music-qqmusic/build.mjs": "8a35185fe6765c562d0608b64c5bd39d3a19f350c933f921a1f7710f12c55a21",
+    "external-maintained-plugins/mygo-music-qqmusic/compat.test.mjs": "ea3f0b235c56cf61417385309ad568107b864fa4372ee2782202c8cd8513a343",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/NOTICE.md": "7583b0123b6105b0d06bee1da3cf2c5bc3ab0a9cc7d215a7a0df02cff148968d",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/README.md": "acca33bfaff5e19c8d62a1551d6258bf8418504426bf2cdd0956617d1422d3a3",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/index.js": "05b3ea0d8a498859c517db1b7dccc2559c853cdf3d604f549f202e8e047de0bd",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/jpeg-js.LICENSE": "c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/jsqr.LICENSE": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/locales/zh-CN.json": "c27eab8d30a4d2949d9fb4dbb49f024632fabf0f9d2a14eee187e8b6af029ef3",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/pako.LICENSE": "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/plugin.json": "3e31c5abbf0ab7ca6220f373ef73336a0b7d9bae6477d9f1e5860b8ef6d75414",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/qrc-des.LICENSE": "69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/qrc-pako.LICENSE": "dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de",
+    "external-maintained-plugins/mygo-music-qqmusic/dist/web-reference.LICENSE": "bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136",
+    "external-maintained-plugins/mygo-music-qqmusic/index.js": "04d7343e07b0603d7244d7c3e4253ab05f44a6d8e5f0ed58cc4c45e4a0e4b71c",
+    "external-maintained-plugins/mygo-music-qqmusic/library.test.mjs": "107ff5ace5b0f4f1c03e5d1dac96b2cf534f60b47f2910cd91274bf8b301e2a3",
+    "external-maintained-plugins/mygo-music-qqmusic/live.mjs": "429f694f50c2dcb0207dff7502881713c8fb5ad89d693e2b44b0bb19c5af5cb1",
+    "external-maintained-plugins/mygo-music-qqmusic/locales/zh-CN.json": "c27eab8d30a4d2949d9fb4dbb49f024632fabf0f9d2a14eee187e8b6af029ef3",
+    "external-maintained-plugins/mygo-music-qqmusic/login-selection.test.mjs": "adf1d837ff028e8fc6f0e3d31be8813043bbd8d3d6e75b90f4d2fb867a6fb9e5",
+    "external-maintained-plugins/mygo-music-qqmusic/login-task.js": "8ad6ec27a5b6258a592c0a0d3833115b6398e839e833847f99bd9aee250cecee",
+    "external-maintained-plugins/mygo-music-qqmusic/mobile-compat.test.mjs": "1fb701ab269e8a8c76b9c4687327c1bac3321c234dcec4a05ca206bc9f31ee5b",
+    "external-maintained-plugins/mygo-music-qqmusic/package-lock.json": "4998248b580aec83b6f60a54650abe2490122c26da7b6d190a876b91c0e93a6d",
+    "external-maintained-plugins/mygo-music-qqmusic/package.json": "09bf1ad881fe73661be367e790dd60ae53bf5c5b0733ba5dd4a00147366de042",
+    "external-maintained-plugins/mygo-music-qqmusic/playlist-fallback.test.mjs": "468cd6e355812ad794c1cafb2d5a5a5bd02d289e899b5f1c062096ec1529e36e",
+    "external-maintained-plugins/mygo-music-qqmusic/plugin.json": "6bb32fcd4058a90525f2d49f558a9f61530966d57d46a65d90e9b3840a3f8054",
+    "external-maintained-plugins/mygo-music-qqmusic/qr.js": "06ee046995df5d4598bdce40f6c96c77ac4bd7e90f75222a64467d2fbc327f52",
+    "external-maintained-plugins/mygo-music-qqmusic/qr.test.mjs": "633113ab5dadbb9fd5999905aeddbfc24ee6277da808e9bc1e2e5d6068bdcb70",
+    "external-maintained-plugins/mygo-music-qqmusic/qrc-des.LICENSE": "69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9",
+    "external-maintained-plugins/mygo-music-qqmusic/qrc-pako.LICENSE": "dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de",
+    "external-maintained-plugins/mygo-music-qqmusic/qrc.test.mjs": "69ed75eb9460b0b96a54449b3813440418b936d02b9fe711199f95292e0d1710",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/check-artwork-live.mjs": "9f4eb1489eee8a08582e1aa9187a608576981058098d90965b458175f3be3369",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/check-qr-live.mjs": "e5dbcd86a00296436ba439e458ead7ad0ad886a60c16950c9058c8601743da63",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/package-universal.py": "fd8abfddf6339fd51fa75a4513159b193b60431f7533b4d1ee269eeb392b3049",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/package.py": "d83181188520821b1abfd12bb873be6dd15d6c4f6bc0682f970addb7f4ebe4e9",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/runtime/fixture.js": "eb6ecaa029cc39dbd8001472913e9f4cb51b3c0d48df517e54719de2acca110b",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/runtime/main.go": "56f7aa6f930ecdfc79139660bc87368672f2e357559e32b5e19cd09fcdeca6aa",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/test-desktop-runtime.sh": "420f03f2b07fe97d0c08196fc9e0657bb31e5852fb9b1cf05664e9f0d6a366bc",
+    "external-maintained-plugins/mygo-music-qqmusic/scripts/test-mobile-runtime.py": "00b5b9a3e410237b7f626c5a172a3744f5d067cc85170bc6d2ba70acf8ff742e",
+    "external-maintained-plugins/mygo-music-qqmusic/stream-fallback.test.mjs": "ce6d4f6eb87dd1d7761dcd4ff592bd0c8b7651f7a35ba35b463d0cc801b6fdec",
+    "external-maintained-plugins/mygo-music-qqmusic/test.mjs": "906904a2b53e7164c6939c6b2e3caaf02f3f961a56f200ed154ce78c2183a346",
+    "external-maintained-plugins/mygo-music-qqmusic/utf8.js": "587399d1c9aba89b360ac9f59cd8d35adff232416d8df021b2704ab38c99df32",
+    "external-maintained-plugins/mygo-music-qqmusic/web-reference.LICENSE": "bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136",
+    "external-maintained-plugins/mygo-music-qqmusic/wechat-host.js": "544d1f9d5686f00b8dbf40b36fb543d1bc8d85e1e31955cdd90c3bbe7840341e",
+    "external-maintained-plugins/mygo-music-youtube-music/.gitignore": "7a19722f8830cb98226925d4afc509d48ad3c1e1e8fa6d36d8268552f364333e",
+    "external-maintained-plugins/mygo-music-youtube-music/README.md": "d602f6e6debfd932516ba70aacf3a32e198105eb392b282d9eae9a22d2ffea1d",
+    "external-maintained-plugins/mygo-music-youtube-music/index.js": "35c07da7a829b403cbce82824d1a03faf065adc72759c29a36b7421008187730",
+    "external-maintained-plugins/mygo-music-youtube-music/index.test.mjs": "de4b8c86d92eb8ea30ec8abd7d9c0a424f13de43f968cacac5aae199786bc1c1",
+    "external-maintained-plugins/mygo-music-youtube-music/interaction.test.mjs": "ac5325cd34d0845971bffc43958e4199292203398e9fa11ba3b7a23fa6169e56",
+    "external-maintained-plugins/mygo-music-youtube-music/locales/zh-CN.json": "b09cd31dab6f1f5b3d94e42c45bf6415c3d5cfda45f9cafffe35dd39ec880b50",
+    "external-maintained-plugins/mygo-music-youtube-music/media-policy.js": "be5298336fdf0a9595e4d069832fc0b56d2f698185fcefd02e337eeabe55b0f1",
+    "external-maintained-plugins/mygo-music-youtube-music/media-policy.test.mjs": "7ac9a0df2c0fbd9f4b70bbfae6bfa131d9c47fbe32601745a3e0e3278cef30f2",
+    "external-maintained-plugins/mygo-music-youtube-music/music.js": "7ac5b33ca3fe8ec382e30c43ca3d6c0bdf98aed867b1fcd1137938d73f92cb17",
+    "external-maintained-plugins/mygo-music-youtube-music/oauth.js": "2ebe6fab4f129aa24eddea45979eee386e9c04e0a764c937212ecc4b42ee8a82",
+    "external-maintained-plugins/mygo-music-youtube-music/oauth.test.mjs": "56ec5effe7004108c8a2694302d76a22216e38d1378e176592b44a9f188f9af6",
+    "external-maintained-plugins/mygo-music-youtube-music/package.json": "eeb677a1981871fe9d209e3e0b9ea1770a2251a034d983625bc3ed125b61c3a4",
+    "external-maintained-plugins/mygo-music-youtube-music/plugin.json": "30d4f83d8ac2fa7342ddb00e4b9694150d8813b892a12bd2149bf5faa15937b7",
+    "external-maintained-plugins/mygo-music-youtube-music/scripts/package-universal.py": "fd8abfddf6339fd51fa75a4513159b193b60431f7533b4d1ee269eeb392b3049",
+    "external-maintained-plugins/mygo-music-youtube-music/youtube-api.js": "f17ba5dba873c97930391cfb77b74f720430f9783929e201725faeaff38f1780",
+    "external-maintained-plugins/mygo-music-youtube-music/youtube-feed.js": "b43ed42760691bd3c25d7e7455d13466b55bad9d1888bc68d82575031f798476",
+    "external-maintained-plugins/mygo-music-youtube-music/youtube-feed.test.mjs": "69bf96bc0f07068dc37473abee465f39a5082f870b566bbf93ac6b261b8cf99a",
+    "external-maintained-plugins/mygo-music-youtube-music/youtube-web.js": "8980fa170a78d8fd432e5463941bebd717ad2ad5f9058311bc7970c937959ede",
+    "external-maintained-plugins/mygo-music-youtube-music/youtube.test.mjs": "219452757e99763a4d92e8653437cf8e9382a5901d3ab7f93e66756715d2dbb1",
+    "external-maintained-plugins/mygo-music-soda/.gitignore": "7822e944c9cf71b18bdc11e8b2c0e606dd1a9e5addcc892356c6db4939b704f6",
+    "external-maintained-plugins/mygo-music-soda/LICENSE": "e59323678181feb36de7a89e5778787404e416261b04313c205dda48a990ab36",
+    "external-maintained-plugins/mygo-music-soda/README.md": "6d4b00749eb09f7f2aedd573578dbe2ad7d6a2584ea823e46db7f30270184ae4",
+    "external-maintained-plugins/mygo-music-soda/THIRD_PARTY_NOTICES.md": "004a3f9e4c60d6ab4acc46075b8e9ee07a090e2e5db97dca714cdf07758467cd",
+    "external-maintained-plugins/mygo-music-soda/index.js": "349b306a4ade598792e769e748055e33aadcfbea850557f82f7b6025e09934d8",
+    "external-maintained-plugins/mygo-music-soda/index.test.mjs": "310034c51893935375b898b10ffd1d3e3d19122373ac4b97369dce2b65968e41",
+    "external-maintained-plugins/mygo-music-soda/login-page.js": "805537c4722832b704acb92871b45c272bbe682eaaa6e8fd90f7c0ca5747ee29",
+    "external-maintained-plugins/mygo-music-soda/login-page.test.mjs": "e001f151f406e863292a00cb612e9ebed28f998c3d5a2e1defe13c6d3722dae9",
+    "external-maintained-plugins/mygo-music-soda/login-verification.js": "1c7ab4384b2e9c9dbb7060a8746e64f192d1be2cc1a1ca65151872b7a7129421",
+    "external-maintained-plugins/mygo-music-soda/pack.py": "966350bd2ffda7b2f7584a798e6b19c3a77f8f69085384d3aca06cb175dc7d69",
+    "external-maintained-plugins/mygo-music-soda/package.json": "f7adc21bad7a33e33a05ecd911b962fcea97c988a3ea10ddc16ff22ddbeb4b02",
+    "external-maintained-plugins/mygo-music-soda/playback.js": "bf7bc9becef277df1957947c1be3658beeb09d223ebecad34c0a5ec1d48ad227",
+    "external-maintained-plugins/mygo-music-soda/playback.test.mjs": "51ffd4c687649f1a9ef0b399149e9686cbcb7f715463418455afbf40d35c05a6",
+    "external-maintained-plugins/mygo-music-soda/plugin.json": "00731ee14df105a47254c7c45dd8787824ffe09eee7e0e8b329a35ff1e6c97f6",
+    "external-maintained-plugins/mygo-music-soda/scripts/package-universal.py": "fd8abfddf6339fd51fa75a4513159b193b60431f7533b4d1ee269eeb392b3049",
+    "external-maintained-plugins/mygo-music-soda/vendor/LICENSE-react": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
+    "external-maintained-plugins/mygo-music-soda/vendor/qr-source.js": "b65697c1824b15e7762b1acf57703566907b7d26ef60185e56bc619ede9c6d49",
+    "external-maintained-plugins/mygo-music-soda/vendor/verification-runtime.js": "5e5fbf8cbad2d3f2455ca80d04798ebcface531bf1a864f9be83898ab2619949",
+    "external-maintained-plugins/mygo-music-bodian/.github/workflows/check.yml": "28c59a626f5cbf2b5a099070a98505f11b9d5616c136dcc44803bfe3224f154b",
+    "external-maintained-plugins/mygo-music-bodian/.gitignore": "c2bb6ce8447057656e666fb265e4b4c053c06fa737baac535a9c7a43b4cd1872",
+    "external-maintained-plugins/mygo-music-bodian/LICENSE": "b69ff7c8ac9904ae1a83732601f5db9f9fa1366fca0c62d1c359e74d709c1776",
+    "external-maintained-plugins/mygo-music-bodian/NOTICE.md": "ded4819d62eb0add4b982936486cce4ec4361ab6bcfae4bdcfdb6dc3fb9c130a",
+    "external-maintained-plugins/mygo-music-bodian/PyBodian-reference.LICENSE": "d99d0c7fc01a73f1fe973da203fdcbe047e6f94de8dbd2177822cdb402214bd0",
+    "external-maintained-plugins/mygo-music-bodian/README.md": "5de81afdb35e8e37791e418418dbc49846760071e863833ef9ef9c420102880b",
+    "external-maintained-plugins/mygo-music-bodian/index.js": "ff4e9fa8a3aa745760e791d1596a9843ebf9260f6f7e58dddb4620a9dc3ae7a2",
+    "external-maintained-plugins/mygo-music-bodian/locales/zh-CN.json": "744501cab36a9de22ca9dba7423c20a6846367fc0bd0c46ce632b8734916f8d8",
+    "external-maintained-plugins/mygo-music-bodian/package.json": "d0933f07505d530e8a62281fab6600882abac39fbf405255a6a0b7ded31c2c6c",
+    "external-maintained-plugins/mygo-music-bodian/plugin.json": "0c23f5ce08d9f37351fcc590691cba1d4c2760a7708f4f5c1d10df7ae01b1bad",
+    "external-maintained-plugins/mygo-music-bodian/scripts/live.mjs": "b777e5e98cc6fee1fb9f157b2fd2dd5fdceaebe1076caa604e16bbaef6f8703a",
+    "external-maintained-plugins/mygo-music-bodian/scripts/package-universal.py": "fd8abfddf6339fd51fa75a4513159b193b60431f7533b4d1ee269eeb392b3049",
+    "external-maintained-plugins/mygo-music-bodian/scripts/package.py": "5e12e3a0364c27c4211d587d39fb924650a49271e1a46f1bc08e06316ff9b2c8",
+    "external-maintained-plugins/mygo-music-bodian/scripts/runtime/fixture.js": "80e58d7ed2a9f06f3d35e12c971c359bb4a198dadb16fb64004c045da3dfd18b",
+    "external-maintained-plugins/mygo-music-bodian/scripts/runtime/main.go": "8d56ca86f8043aaa31eb78c21c606d5e710b7d66b50dac81859297f2717e98d8",
+    "external-maintained-plugins/mygo-music-bodian/scripts/test-desktop-runtime.sh": "00154cab19d0bb8c29554b657302234428058cbcfc32ea2b2a2e9937bb3c782e",
+    "external-maintained-plugins/mygo-music-bodian/scripts/test-mobile-runtime.py": "f0abb41f43a92de0516442a3190b1b2f5f24746f8521c7882d1e097dda0d5e3b",
+    "external-maintained-plugins/mygo-music-bodian/tests/browse.test.js": "4659e8a0f172de3ee549fcffd92c5afa786301240d078ac8088477cde02826cd",
+    "external-maintained-plugins/mygo-music-bodian/tests/harness.js": "260100fd2bbde9d4e87e7b747ca80462db6f711727ae0dd43c81daeee32f69a7",
+    "external-maintained-plugins/mygo-music-bodian/tests/mobile.test.js": "f6da079f1491ac9ff55304f390244c9da56efc77cc935baf6755d58509095008",
+    "external-maintained-plugins/mygo-music-bodian/tests/plugin.test.js": "fdeea71d5f025d0a818115197fdce16c08ba2ab9aa6388e4af19a3718286aed3",
+    "external-maintained-plugins/mygo-music-bodian/tests/radio.test.js": "4397196528db47f5313d1648fe6a7475331144f46433827e0e8ba8ee4c1b4b87",
+    "external-maintained-plugins/mygo-music-bodian/tests/stream.test.js": "e313cedaa91fa797e99dc15561c9ab8748134ecb9b77c80c8bc470e4a0c780b6",
+    "external-maintained-plugins/mygo-music-netease/.gitignore": "32eb9ed910aa1e9cd9856613e4a89f1c04698dca7b61f46f5674e0e54612f6d1",
+    "external-maintained-plugins/mygo-music-netease/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "external-maintained-plugins/mygo-music-netease/README.md": "4f9348d6186a8d7b743a3e3e4bd624175ec3e0284d60692ef02603e40b87644e",
+    "external-maintained-plugins/mygo-music-netease/THIRD_PARTY_NOTICES.md": "c4aa59cd01b291e78b59ef429e7ecf99b09e93ff14ee772e9cb26f3d416bb2ae",
+    "external-maintained-plugins/mygo-music-netease/TODO.md": "58bf2e829b4abf5cdad50fbd9805cd9c4acedce33ddc21923a27548cd37b9348",
+    "external-maintained-plugins/mygo-music-netease/index.js": "a1402bf74eb06a4e26e894322a66b3c2be0eb4ac9af454fe0fa5dd58ab2203c9",
+    "external-maintained-plugins/mygo-music-netease/index.test.mjs": "497e769c5bee0eb7070d7a9723a6103c752910b4a567ca9d997c18766fef6009",
+    "external-maintained-plugins/mygo-music-netease/pack.py": "1bea76ec605c54b4b71d6f4eec6d7a86c49884741903e76d7a1237afa97b787d",
+    "external-maintained-plugins/mygo-music-netease/package.json": "452e648e9d1c8e4f61d65c383e9ebfa0af1fa006fc22cbbf7a9f389828b6040e",
+    "external-maintained-plugins/mygo-music-netease/plugin.json": "8a7bb68d535ef4b468ef4e01c36cd7274ec4ade0934c1806a5f5b91fe3fc653e",
+    "external-maintained-plugins/mygo-music-netease/scripts/package-universal.py": "fd8abfddf6339fd51fa75a4513159b193b60431f7533b4d1ee269eeb392b3049",
+    "external-maintained-plugins/mygo-music-bilibili/.github/workflows/check.yml": "7f440589922d16a34227655df55dc28848c2b21a7d8ad26d60af0d732c27a4a2",
+    "external-maintained-plugins/mygo-music-bilibili/.gitignore": "231f46684c5df9872e267f9c2815b2004d3c7baf4a21a0915b84bf67cf19645c",
+    "external-maintained-plugins/mygo-music-bilibili/AGENTS.md": "8f3ebfda3b064381e14a1d82f8afed4a4476a45d5ab61cff3e04b494c391d0f1",
+    "external-maintained-plugins/mygo-music-bilibili/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "external-maintained-plugins/mygo-music-bilibili/NOTICE.md": "7e7857a422857198fbe808c8a7a1349b82b5d2718ff65b32535167e0d7b3743e",
+    "external-maintained-plugins/mygo-music-bilibili/README.md": "26b306e7e470a099d531ac34465dffb6b6be2563e19c000fbcc0df35fde7971f",
+    "external-maintained-plugins/mygo-music-bilibili/index.js": "69bf2d8f107667f2868ccff1a69076bd165bcdd04270791b87479fddce00fef3",
+    "external-maintained-plugins/mygo-music-bilibili/locales/zh-CN.json": "aad7df1d450d1bb4392896562c3daff17fdedb6cb22bc6c99b3ddf76c343e826",
+    "external-maintained-plugins/mygo-music-bilibili/package.json": "3d02ff5d7c2339e118f792d2a14e9a0a5a555d7dbfd1839c6fcff92712f8a20c",
+    "external-maintained-plugins/mygo-music-bilibili/plugin.json": "7ba312631cd57bcec580c15eb48639e32cc20d489047e9d055b13227d4458f00",
+    "external-maintained-plugins/mygo-music-bilibili/scripts/live.mjs": "9bc1b654df9670f213f247b272ffd5f8ce3df29b0e25c20f847b3fd203d093f6",
+    "external-maintained-plugins/mygo-music-bilibili/scripts/package-universal.py": "fd8abfddf6339fd51fa75a4513159b193b60431f7533b4d1ee269eeb392b3049",
+    "external-maintained-plugins/mygo-music-bilibili/scripts/package.py": "f91fdb5c6292d49251ecb12a3bd21e22975e8adcd83e3c1573e9d94bb5db50e0",
+    "external-maintained-plugins/mygo-music-bilibili/scripts/test-desktop-runtime.sh": "66fc0b986eba4714862c30427fe0e99d868d1ba628e5238b091fdb6a25964f88",
+    "external-maintained-plugins/mygo-music-bilibili/scripts/test-mobile-runtime.py": "6bf0d40ec2b4ec7ff59ce30b369bf8b6e66659a9d2825db6fa238c504eab077a",
+    "external-maintained-plugins/mygo-music-bilibili/test/desktop/media_test.go": "507910c2bddfbc7c644fa5fc920f135d7ee4b8507aea764db3fd9f72b628b7c5",
+    "external-maintained-plugins/mygo-music-bilibili/test/desktop/plugin_test.go": "47810de54683f0df9fe06fdbf83c659ea0183926f137e117bdd8979d9f47244e",
+    "external-maintained-plugins/mygo-music-bilibili/test/home.test.mjs": "8516e7a77163ea678702c3bbd9655257972fd6c521d1490771f8dd878ecd2b5b",
+    "external-maintained-plugins/mygo-music-bilibili/test/mobile.test.mjs": "eba6b88ed86b81d373302b3ef82b39b1db5420bee1be52d1b99fab4fc5e15e78",
+    "external-maintained-plugins/mygo-music-bilibili/test/sign-in.test.mjs": "3ed00138fac7e92b100357adf203e5436f0656f35fe2d09020e7a8f5fbedac45",
+    "external-maintained-plugins/mygo-music-bilibili/test/writes.test.mjs": "20e853cc03a7e99b1faa165a0dbd6ad2f89da2ea9517e406d8b36b7585fd4ec2",
+    "external-maintained-plugins/mygo-ximalaya/.github/workflows/check.yml": "2cfc8a46a5a75ccde9571365231cc172ceb3246bdf5fd2bb124f4257a2799b5a",
+    "external-maintained-plugins/mygo-ximalaya/.gitignore": "f567ca4705751007f5e338a339015da5ca05db8e2e14001f4774872f1bd5041a",
+    "external-maintained-plugins/mygo-ximalaya/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "external-maintained-plugins/mygo-ximalaya/README.md": "04316e2358197ad2e518a7704704f6545cc390bc695891af2cd88f8010d37cfe",
+    "external-maintained-plugins/mygo-ximalaya/THIRD_PARTY_NOTICES.md": "ad4e896d80414441add11f1932c0ea0de79e56f564dd92767badd2cc4a8073fd",
+    "external-maintained-plugins/mygo-ximalaya/index.js": "d413b2040a25483d131790f1f923d91617a5aa3d56e6cf4f416130c300244171",
+    "external-maintained-plugins/mygo-ximalaya/licenses/noble-ciphers.txt": "f36671a5487c9c5050efacb58011c37c24c55a889803cb036cf9d9a6347c1e2d",
+    "external-maintained-plugins/mygo-ximalaya/package-lock.json": "1e4e86b3aae5b889f06970fb215ac42bff822d89a21b9d2d866250ba4595439c",
+    "external-maintained-plugins/mygo-ximalaya/package.json": "3f4d3acb13005af7441758406e67a1d72c4a80b9cc9594dfdecd7967f73ece08",
+    "external-maintained-plugins/mygo-ximalaya/plugin.json": "a4f2c16d53a7f4be41b306ba847a80355adce54d6fd2fef723ff816f4dd9b6d2",
+    "external-maintained-plugins/mygo-ximalaya/scripts/build.mjs": "94866f18be47393a1c0f6e5817c5b8f6996bc956ad871c5ff571e33245d4909a",
+    "external-maintained-plugins/mygo-ximalaya/scripts/pack.py": "094d375cf3ba90d29f91d871a97c314c597fcda5e41ce89dcfa55cfa543db566",
+    "external-maintained-plugins/mygo-ximalaya/scripts/package-universal.py": "fd8abfddf6339fd51fa75a4513159b193b60431f7533b4d1ee269eeb392b3049",
+    "external-maintained-plugins/mygo-ximalaya/scripts/smoke.mjs": "af0454d77660338641721c8448b566649a4906e362db163c19f02fc5224f740b",
+    "external-maintained-plugins/mygo-ximalaya/src/auth.js": "e8b673a3683f90188b11114d9938dbb0dc48f657e623c9c3c3d8f3afba7aa4f6",
+    "external-maintained-plugins/mygo-ximalaya/src/catalog.js": "37f708b7017c58f0817ac07f53828243feba81315b73a56ec8ac901fe9c0878c",
+    "external-maintained-plugins/mygo-ximalaya/src/client.js": "07f3df97b6b0b9d7b9d5f2e38f9d1e275bec8d0d8a32fe91464c277f34881bf5",
+    "external-maintained-plugins/mygo-ximalaya/src/index.js": "de5cb7ec33e5bb53548c156dda2c9bf54bc55c94bcc03cfee3c093689265d22f",
+    "external-maintained-plugins/mygo-ximalaya/src/models.js": "313484fccf110c7f06f92d252b8fcc0ce80daf10999b270ba0da03cb76f8294a",
+    "external-maintained-plugins/mygo-ximalaya/src/playback.js": "a00931b044cba15f31aa262fd4a2f85f7623710bd9c7c6145c6396c2a3c68ec9",
+    "external-maintained-plugins/mygo-ximalaya/src/playlists.js": "f63a6d9538dea2d40bc000e2c177076f13018ab7da6ea9a299e5acc60dde7037",
+    "external-maintained-plugins/mygo-ximalaya/src/session.js": "6f5ebc69dbab5e360445b21cdfba62a4e74de073a59977217f2719532097fa43",
+    "external-maintained-plugins/mygo-ximalaya/src/utils.js": "c60a981b242472281a474a073f12560db9fd1a88d147c258df9fa14e494e619a",
+    "external-maintained-plugins/mygo-ximalaya/tests/artist.test.mjs": "18ccfb9dd43dd9e66f5c1942da70479419a16807433a5a1582d3dbd88a1990c6",
+    "external-maintained-plugins/mygo-ximalaya/tests/fixtures/history.json": "6e2ee5ef6fb108080b55a82bb53bf023eb7ee7f41667090dad307e84d65c2483",
+    "external-maintained-plugins/mygo-ximalaya/tests/fixtures/subscriptions.json": "050b43e666d6ee55de6f52433fc3904d88b4e5a13d630a6f269804b403090720",
+    "external-maintained-plugins/mygo-ximalaya/tests/helpers.mjs": "a1c275cc4b887a98aee965aa720aaac1eb529005f7a9b3498558707512f8f508",
+    "external-maintained-plugins/mygo-ximalaya/tests/playlists.test.mjs": "16079519eec50fe95d3ac3f5a874cdd655047539d45511dad90ea1d9594de0e6",
+    "external-maintained-plugins/mygo-ximalaya/tests/plugin.test.mjs": "0a4e13fd4a2fc7f81642a5f4e79ab1097435c5a5d984f196dab5107b155c544d",
+    "external-maintained-plugins/mygo-ximalaya/tests/runtime.test.mjs": "f887ecda3ed4535580ad83add64d2a8c0bd4f984418d4f7172a5e0bbdc2e1e5c",
+    "external-maintained-plugins/mygo-resource-bittorrent/.github/workflows/verify.yml": "28fc8001f1b0ec916052601973b29e328d28e14969b5671b07fd58815f800405",
+    "external-maintained-plugins/mygo-resource-bittorrent/.gitignore": "e592a3be4d1497b648a6c1406fd1e6961f1fcac39b3f9458fb20a2a92c5010eb",
+    "external-maintained-plugins/mygo-resource-bittorrent/LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "external-maintained-plugins/mygo-resource-bittorrent/NOTICE": "8bf345b3ced06098e215661dbf8dab8a73b762d64cd6bd3ac15a1f90899c2a94",
+    "external-maintained-plugins/mygo-resource-bittorrent/README.md": "b9d5cb21c25d4b0831f09e559e8b57bc271f521234d0d9f8aae8d6af51736e56",
+    "external-maintained-plugins/mygo-resource-bittorrent/index.js": "1518d82e60a4bc407d6d3d7c6affd91624e294294723732deb713a5caf0f2ae8",
+    "external-maintained-plugins/mygo-resource-bittorrent/package.json": "1d290b8e961664440609d6faad557ceac1c74285e708fa59d00cb4eea0e58149",
+    "external-maintained-plugins/mygo-resource-bittorrent/plugin.json": "1ff230118d7e1fb02ac1c8c048f3a87aa33aed8f501288b1997435e3fe48837d",
+    "external-maintained-plugins/mygo-resource-bittorrent/scripts/package-universal.py": "fd8abfddf6339fd51fa75a4513159b193b60431f7533b4d1ee269eeb392b3049",
+    "external-maintained-plugins/mygo-resource-bittorrent/scripts/package.py": "d61cb60d58a6a3472cc08671f987ea40660a625f2fece61598205a1ba2216886",
+    "external-maintained-plugins/mygo-resource-bittorrent/scripts/smoke.js": "c2e120020573e32e97842a6572acd97be8e2cad4c716b89546e8e25054ed32bf",
+    "external-maintained-plugins/mygo-resource-bittorrent/src/library.js": "bf099260d2b59ffe802a9605af3f439487ce3269db04c0bba054af13cb78988c",
+    "external-maintained-plugins/mygo-resource-bittorrent/src/magnet.js": "990126a4e67c633f31e0ed201c0bc05cc8c2071b76371ceb7f4e1bb3dc67351b",
+    "external-maintained-plugins/mygo-resource-bittorrent/src/media.js": "98d9b9d8cd7477c5ee347d3b9b22c63b20840ebbd72f43b917fcffe660e85662",
+    "external-maintained-plugins/mygo-resource-bittorrent/src/providers.js": "3bb9156dabbd54f968154c15dd4176ebb1191939943fd893ca1c7c5cd8d6c216",
+    "external-maintained-plugins/mygo-resource-bittorrent/src/store.js": "1d30914c1014b91cced4a86022e75318b8194be848d5ceead26824adc917ee76",
+    "external-maintained-plugins/mygo-resource-bittorrent/test/library.test.js": "9d75ed097290ca1814a4e30bf505f6f5707ba531f9f395835a80dd3aada791dc",
+    "external-maintained-plugins/mygo-resource-bittorrent/test/plugin.test.js": "8de65a41364513746f7c68def94c967b95b5a82a616a527ed69fef0b08d5f2b5"
+  },
+  "scope": "public source/package transaction only; offline actual VM tests recorded separately"
+}

@@ -1,0 +1,13 @@
+{
+  "version": "0.1.9",
+  "noLyrics": true,
+  "qualityControlVisible": true,
+  "audio": {
+    "duration": 1212.053333,
+    "error": null,
+    "paused": true,
+    "readyState": 4,
+    "time": 15.608247
+  },
+  "logs": []
+}

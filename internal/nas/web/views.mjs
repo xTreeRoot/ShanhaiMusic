@@ -518,7 +518,13 @@ export const createViews = (ctx, target, epoch) => {
       empty("暂无歌词");
       return;
     }
-    const data = await call("lyrics", { id: track.id });
+    let data = { lines: [], lrc: "" };
+    try {
+      data = await call("lyrics", { id: track.id });
+    } catch (error) {
+      // 字幕/歌词是可选能力；媒体页不能因为来源没有字幕而整页失败。
+      data = { lines: [], lrc: "" };
+    }
     const lines = data.lines || [];
     const lyrics = el("div", "lyrics");
     if (!lines.length)

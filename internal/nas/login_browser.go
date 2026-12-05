@@ -27,6 +27,8 @@ type loginBrowser struct {
 	input        *os.File
 	output       *os.File
 	dir, session string
+	htmlURL      string
+	html         string
 	mu           sync.Mutex
 	write        sync.Mutex
 	serial       int
@@ -49,6 +51,16 @@ var loginBrowserSlots = make(chan struct{}, 2)
 func startLoginBrowser(binary, root string, o plugin.WebSignIn, proxy ...*network.ExplicitProxy) (b *loginBrowser, err error) {
 	if !filepath.IsAbs(binary) {
 		return nil, errors.New("browser runtime must be an explicit absolute path")
+	}
+	htmlURL := ""
+	if o.HTML != "" {
+		page, e := url.Parse(o.URL)
+		cookies, ce := url.Parse(o.CookiesOf)
+		if e != nil || ce != nil || page.Scheme != "https" || cookies.Scheme != "https" || page.Host == "" || page.Host != cookies.Host || page.User != nil || cookies.User != nil || len(o.HTML) > 256<<10 {
+			return nil, errors.New("invalid isolated HTML sign-in document")
+		}
+		page.Fragment = ""
+		htmlURL = page.String()
 	}
 	select {
 	case loginBrowserSlots <- struct{}{}:
@@ -95,6 +107,7 @@ func startLoginBrowser(binary, root string, o plugin.WebSignIn, proxy ...*networ
 	inR.Close()
 	outW.Close()
 	b = &loginBrowser{cmd: cmd, input: inW, output: outR, dir: dir, pending: map[int]chan cdpReply{}, done: make(chan struct{}), frames: make(chan struct{}, 1)}
+	b.htmlURL, b.html = htmlURL, o.HTML
 	go b.read()
 	slotOwned = false
 	defer func(browser *loginBrowser) {
@@ -247,9 +260,11 @@ func publicLoginURL(ctx context.Context, raw string) bool {
 }
 func (b *loginBrowser) filter(r cdpReply) {
 	var event struct {
-		RequestID string `json:"requestId"`
-		Request   struct {
-			URL string `json:"url"`
+		RequestID    string `json:"requestId"`
+		ResourceType string `json:"resourceType"`
+		Request      struct {
+			URL    string `json:"url"`
+			Method string `json:"method"`
 		} `json:"request"`
 	}
 	if json.Unmarshal(r.Params, &event) != nil {
@@ -258,12 +273,31 @@ func (b *loginBrowser) filter(r cdpReply) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	method := "Fetch.continueRequest"
-	args := map[string]string{"requestId": event.RequestID}
+	args := map[string]any{"requestId": event.RequestID}
 	if !publicLoginURL(ctx, event.Request.URL) {
 		method = "Fetch.failRequest"
 		args["errorReason"] = "BlockedByClient"
+	} else if html := b.takeHTML(event.Request.URL, event.Request.Method, event.ResourceType, r.Session); html != "" {
+		method = "Fetch.fulfillRequest"
+		args["responseCode"] = 200
+		args["responseHeaders"] = []map[string]string{{"name": "Content-Type", "value": "text/html; charset=utf-8"}, {"name": "Cache-Control", "value": "no-store"}, {"name": "Referrer-Policy", "value": "no-referrer"}}
+		args["body"] = base64.StdEncoding.EncodeToString([]byte(html))
 	}
 	_ = b.call(ctx, method, args, r.Session, nil)
+}
+
+// Fulfill only the first exact document navigation in this isolated session.
+// Subresources, redirects, other targets and subsequent navigations keep the
+// normal public-network filter and can never receive the plugin HTML.
+func (b *loginBrowser) takeHTML(address, method, kind, session string) string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.html == "" || address != b.htmlURL || method != "GET" || kind != "Document" || session != b.session {
+		return ""
+	}
+	html := b.html
+	b.html = ""
+	return html
 }
 
 var errScreenshotInactive = errors.New("login page has not committed a render frame")

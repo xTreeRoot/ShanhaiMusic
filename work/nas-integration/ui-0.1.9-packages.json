@@ -1,0 +1,29 @@
+[
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.9-darwin-arm64.tar.gz",
+    "version": "0.1.9",
+    "bytes": 163085879,
+    "sha256": "0c078f05f902409a10fbc7f57999176a0f8c6037c8fd2138bcdc2f937fd5927e",
+    "manifestFiles": 572,
+    "sourceInputsVerified": 111,
+    "runtimeFilesIdenticalTo017": 567,
+    "runtimePayloadExactlyReused": true
+  },
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.9-darwin-amd64.tar.gz",
+    "version": "0.1.9",
+    "bytes": 177352058,
+    "sha256": "1882d724f4bfb8f36eb6b243725b62b024991fd2c95f43f737d1ffac8daeec73",
+    "manifestFiles": 578,
+    "sourceInputsVerified": 111,
+    "runtimeFilesIdenticalTo017": 573,
+    "runtimePayloadExactlyReused": true
+  },
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/bilibili-1.1.6.zip",
+    "version": "1.1.6",
+    "bytes": 28912,
+    "sha256": "308308e88db3ab8f87f8af0ba72e6abc309cd431ba41175ef0290303d7d89cd6",
+    "permissionsUnchanged": true
+  }
+]

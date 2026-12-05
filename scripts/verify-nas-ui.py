@@ -16,13 +16,14 @@ with tarfile.open(fileobj=io.BytesIO(prior_roles['MODIFIED_FILE.tar.gz'])) as t:
 names=set(prior)
 for folder in ['internal/nas/web']:
  names.update(p.relative_to(ROOT).as_posix() for p in (ROOT/folder).rglob('*') if p.is_file())
-names.update(['internal/nas/fusion_library.go','internal/nas/fusion_library_test.go','internal/nas/nodes_test.go','scripts/test-nas-shell.mjs','scripts/test-nas-browser.mjs','scripts/test-nas-remote.mjs','scripts/test-nas-discovery.mjs','scripts/verify-nas-ui.py'])
+names.update(['internal/nas/fusion_library.go','internal/nas/fusion_library_test.go','internal/nas/nodes_test.go','scripts/test-nas-shell.mjs','scripts/test-nas-cdn.mjs','scripts/test-nas-browser.mjs','scripts/test-nas-remote.mjs','scripts/test-nas-discovery.mjs','scripts/verify-nas-ui.py'])
+names.update(['internal/nas/login_browser.go','internal/nas/websignin.go','internal/nas/websignin_test.go','internal/nas/html_policy_probe_test.go','internal/nas/universal_plugins_test.go','internal/plugin/websignin_html_test.go','scripts/test-nas-now.mjs','scripts/test-universal-plugin-bootstrap.mjs','scripts/verify-universal-plugin-roles.py','plugins/README.md'])
 # Files omitted by the earlier role archive may still belong to its Git base.
 for n in names:
  if n not in prior:
   r=subprocess.run(['git','show','262daac8939acca8b550494e28e83eea5fdb65af:'+n],cwd=ROOT,capture_output=True)
   if r.returncode==0:prior[n]=r.stdout
-current={n:prior[n] if n.startswith('external-plugin-candidates/') else (ROOT/n).read_bytes() for n in sorted(names)}
+current={n:(OUT/'plugin-candidates'/n.removeprefix('external-plugin-candidates/')).read_bytes() if n.startswith('external-plugin-candidates/') else (ROOT/n).read_bytes() for n in sorted(names)}
 delta={n:prior.get(n) for n in current if prior.get(n)!=current[n]}
 # Extend the original baseline patch, preserving the independent plugin source payloads.
 patch=OUT/'DIFF_FILE.patch'
@@ -94,19 +95,35 @@ with tempfile.TemporaryDirectory(prefix='.ui-role-',dir=OUT) as directory:
     replace[str(ROOT/n)]=str(copy/n) if (copy/n).is_file() else ''
   # The same new black-box probe runs at every state.
   replace[str(ROOT/'internal/nas/fusion_library_test.go')]=str(ROOT/'internal/nas/fusion_library_test.go')
+  replace[str(ROOT/'internal/nas/html_policy_probe_test.go')]=str(ROOT/'internal/nas/html_policy_probe_test.go')
   overlay.write_text(json.dumps({'Replace':replace}))
  make_overlay();args=['go','test','-overlay',overlay,'./internal/nas','-run','^TestFusionLibraryTransactionProbe$','-count=1','-v']
- baseline=command(args,'BASELINE_UI',{'CGO_ENABLED':'0'});assert 'LINKED=0 MERGED_TRACKS=0' in baseline['stdout']
+ baseline=command(args,'BASELINE_UI',{'CGO_ENABLED':'0'});baseline_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'BASELINE_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert 'MEDIA_FALLBACK=untrusted.edge.mountaintoys.cn' in baseline_cdn['stdout'];assert 'LINKED=0 MERGED_TRACKS=0' in baseline['stdout']
+ html_args=['go','test','-overlay',overlay,'./internal/nas','-run','^TestHTMLPolicyTransactionProbe$','-count=1','-v']
+ baseline_html=command(html_args,'BASELINE_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=false' in baseline_html['stdout']
+ baseline_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'BASELINE_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'NOW_WITHOUT_LYRICS=false' in baseline_now['stdout']
+ baseline_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'BASELINE_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'VIDEO_LOADS=2' in baseline_video['stdout']
  command(['patch','-p1','--batch','-i',ui_patch],'APPLY_UI_PATCH',cwd=copy)
  assert all((copy/n).read_bytes()==data for n,data in current.items())
- make_overlay();modified=command(args,'MODIFIED_UI',{'CGO_ENABLED':'0'});assert 'LINKED=1 MERGED_TRACKS=2' in modified['stdout']
+ make_overlay();modified=command(args,'MODIFIED_UI',{'CGO_ENABLED':'0'});modified_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'MODIFIED_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert 'MEDIA_FALLBACK=media.bilivideo.com' in modified_cdn['stdout'];assert 'LINKED=1 MERGED_TRACKS=2' in modified['stdout']
+ modified_html=command(html_args,'MODIFIED_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=true' in modified_html['stdout']
+ modified_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'MODIFIED_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'NOW_WITHOUT_LYRICS=true' in modified_now['stdout']
+ modified_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'MODIFIED_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'VIDEO_LOADS=1 METADATA_ARMED=true' in modified_video['stdout']
  command([rollback,'--ui-previous',copy],'ROLLBACK_UI_BYTES')
  assert all((copy/n).read_bytes()==old if old is not None else not(copy/n).exists() for n,old in delta.items())
- make_overlay();restored=command(args,'ROLLBACK_UI',{'CGO_ENABLED':'0'});assert 'LINKED=0 MERGED_TRACKS=0' in restored['stdout']
+ make_overlay();restored=command(args,'ROLLBACK_UI',{'CGO_ENABLED':'0'});restored_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'ROLLBACK_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert restored_cdn['stdout']==baseline_cdn['stdout'];assert 'LINKED=0 MERGED_TRACKS=0' in restored['stdout']
+ restored_html=command(html_args,'ROLLBACK_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=false' in restored_html['stdout']
+ restored_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'ROLLBACK_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert restored_now['stdout']==baseline_now['stdout']
+ restored_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'ROLLBACK_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert restored_video['stdout']==baseline_video['stdout']
  command(['patch','-p1','--batch','-i',ui_patch],'REAPPLY_UI_PATCH',cwd=copy)
- make_overlay();reapplied=command(args,'REAPPLIED_UI',{'CGO_ENABLED':'0'});assert 'LINKED=1 MERGED_TRACKS=2' in reapplied['stdout']
+ make_overlay();reapplied=command(args,'REAPPLIED_UI',{'CGO_ENABLED':'0'});reapplied_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'REAPPLIED_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert reapplied_cdn['stdout']==modified_cdn['stdout'];assert 'LINKED=1 MERGED_TRACKS=2' in reapplied['stdout']
+ reapplied_html=command(html_args,'REAPPLIED_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=true' in reapplied_html['stdout']
+ reapplied_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'REAPPLIED_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert reapplied_now['stdout']==modified_now['stdout']
+ reapplied_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'REAPPLIED_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert reapplied_video['stdout']==modified_video['stdout']
  assert all((copy/n).read_bytes()==data for n,data in current.items())
-report={'target':str(ROOT),'branch':'nas','BASELINE':baseline,'MODIFIED':modified,'ROLLBACK':restored,'REAPPLIED':reapplied,'restoredHashesEqualBaseline':True,'changedFiles':list(delta),'baselineSHA256':{n:sha(v) if v is not None else None for n,v in delta.items()},'modifiedSHA256':{n:sha(current[n]) for n in delta}}
+report={'target':str(ROOT),'branch':'nas','BASELINE':baseline,'MODIFIED':modified,'ROLLBACK':restored,'REAPPLIED':reapplied,'CDN':{'BASELINE':baseline_cdn,'MODIFIED':modified_cdn,'ROLLBACK':restored_cdn,'REAPPLIED':reapplied_cdn},'restoredHashesEqualBaseline':True,'changedFiles':list(delta),'baselineSHA256':{n:sha(v) if v is not None else None for n,v in delta.items()},'modifiedSHA256':{n:sha(current[n]) for n in delta}}
+report.update(version='0.1.10-unfrozen',HTML_POLICY={'BASELINE':baseline_html,'MODIFIED':modified_html,'ROLLBACK':restored_html,'REAPPLIED':reapplied_html},NOW={'BASELINE':baseline_now,'MODIFIED':modified_now,'ROLLBACK':restored_now,'REAPPLIED':reapplied_now})
+report['VIDEO']={'BASELINE':baseline_video,'MODIFIED':modified_video,'ROLLBACK':restored_video,'REAPPLIED':reapplied_video}
 (OUT/'ui-0.1.8-transaction.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
 command(['sh','-n',rollback],'ROLLBACK_UI_SYNTAX')
 # Verify the cumulative patch reconstructs every source from its original base.

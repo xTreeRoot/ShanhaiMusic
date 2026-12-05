@@ -1,0 +1,94 @@
+[
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-qqmusic",
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitStatus": 0,
+    "seconds": 2.208,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/mygo-music-qqmusic-universal-final-0.log"
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-youtube-music",
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitStatus": 0,
+    "seconds": 0.337,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/mygo-music-youtube-music-universal-final-0.log"
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-soda",
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitStatus": 0,
+    "seconds": 0.408,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/mygo-music-soda-universal-final-0.log"
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-bodian",
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitStatus": 0,
+    "seconds": 6.488,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/mygo-music-bodian-universal-final-0.log"
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-netease",
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitStatus": 0,
+    "seconds": 9.115,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/mygo-music-netease-universal-final-0.log"
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-bilibili",
+    "command": [
+      "npm",
+      "run",
+      "check"
+    ],
+    "exitStatus": 0,
+    "seconds": 0.528,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/mygo-music-bilibili-universal-final-0.log"
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-ximalaya",
+    "command": [
+      "npm",
+      "run",
+      "check"
+    ],
+    "exitStatus": 0,
+    "seconds": 0.203,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/mygo-ximalaya-universal-final-0.log"
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-ximalaya",
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitStatus": 0,
+    "seconds": 0.846,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/mygo-ximalaya-universal-final-1.log"
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-resource-bittorrent",
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitStatus": 0,
+    "seconds": 0.271,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/mygo-resource-bittorrent-universal-final-0.log"
+  }
+]

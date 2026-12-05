@@ -1,0 +1,58 @@
+[
+  {
+    "path": "/Users/xugenyin/file/mygo-music-qqmusic",
+    "baseline": "ff94a71c49d545c4cb67f8a468216b1599c1100a",
+    "publishedReviewed": "db40a58fcc77640ca23fd7773381369d65eeaf28",
+    "current": "e10d89008500b5a3fe0a7f53799d9dd5c0f4a4e9",
+    "baselineArchive": "/Users/xugenyin/file/MB/work/nas-integration/revisions/plugin-four-in-one/mygo-music-qqmusic-baseline.tar.gz"
+  },
+  {
+    "path": "/Users/xugenyin/file/mygo-music-youtube-music",
+    "baseline": "39fac2824a064f7fb0aa1dca8e09c67e70248e64",
+    "publishedReviewed": "710293e2990318f9c61df723e7dd35271e62620b",
+    "current": "b8986dc50f1b7c1ae39a9285697ccfc7d1366aa9",
+    "baselineArchive": "/Users/xugenyin/file/MB/work/nas-integration/revisions/plugin-four-in-one/mygo-music-youtube-music-baseline.tar.gz"
+  },
+  {
+    "path": "/Users/xugenyin/file/mygo-music-soda",
+    "baseline": "b7e5944267f512c70662a689f1ea84edb3d38e92",
+    "publishedReviewed": "00407e99b761f56ef38caa2a247037c8526b5c67",
+    "current": "27c5e12740a4fa75e98a4a0491b7329d20cb5f99",
+    "baselineArchive": "/Users/xugenyin/file/MB/work/nas-integration/revisions/plugin-four-in-one/mygo-music-soda-baseline.tar.gz"
+  },
+  {
+    "path": "/Users/xugenyin/file/mygo-music-bodian",
+    "baseline": "40ce62a946b0efad10b5bd847d02f2aeffad9772",
+    "publishedReviewed": "632dc151da6fb737ebe9a66fa55b93efb5f97b90",
+    "current": "bdeda74c57c43410035033a7ca87498c7d065912",
+    "baselineArchive": "/Users/xugenyin/file/MB/work/nas-integration/revisions/plugin-four-in-one/mygo-music-bodian-baseline.tar.gz"
+  },
+  {
+    "path": "/Users/xugenyin/file/mygo-music-netease",
+    "baseline": "ee23f3c3cbd0316b0cb7c5c485354cd9cc4fe621",
+    "publishedReviewed": "22b4523da3348000c92e673ad799685a131d57fe",
+    "current": "5ee22fb3a12e8cda91a32f6f7090edffa5b5e293",
+    "baselineArchive": "/Users/xugenyin/file/MB/work/nas-integration/revisions/plugin-four-in-one/mygo-music-netease-baseline.tar.gz"
+  },
+  {
+    "path": "/Users/xugenyin/file/mygo-music-bilibili",
+    "baseline": "ac3653856e639be41651081b0b6561f474a6980f",
+    "publishedReviewed": "017f81c0d7dac3d2975edc453688c8826e4ee2b2",
+    "current": "017f81c0d7dac3d2975edc453688c8826e4ee2b2",
+    "baselineArchive": "/Users/xugenyin/file/MB/work/nas-integration/revisions/plugin-four-in-one/mygo-music-bilibili-baseline.tar.gz"
+  },
+  {
+    "path": "/Users/xugenyin/file/mygo-ximalaya",
+    "baseline": "6bfbb6a9e97825c68c4847f0168d8979bd3c7bb5",
+    "publishedReviewed": "cd38916dcf85dbd62f219a75dba25353080e131e",
+    "current": "26caea8f8b6fe1ff3b0f85ad5c8859ee06ae6a5c",
+    "baselineArchive": "/Users/xugenyin/file/MB/work/nas-integration/revisions/plugin-four-in-one/mygo-ximalaya-baseline.tar.gz"
+  },
+  {
+    "path": "/Users/xugenyin/file/mygo-resource-bittorrent",
+    "baseline": "fde5d117ab27b982a4d7e4cd59572d0de3ebdcde",
+    "publishedReviewed": "fde5d117ab27b982a4d7e4cd59572d0de3ebdcde",
+    "current": "fde5d117ab27b982a4d7e4cd59572d0de3ebdcde",
+    "baselineArchive": "/Users/xugenyin/file/MB/work/nas-integration/revisions/plugin-four-in-one/mygo-resource-bittorrent-baseline.tar.gz"
+  }
+]

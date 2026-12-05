@@ -1,0 +1,2565 @@
+diff --git a/external-maintained-plugins/mygo-music-bilibili/.gitignore b/external-maintained-plugins/mygo-music-bilibili/.gitignore
+--- a/external-maintained-plugins/mygo-music-bilibili/.gitignore
++++ b/external-maintained-plugins/mygo-music-bilibili/.gitignore
+@@ -7,3 +7,5 @@
+ storage.json
+ settings.json
+ __pycache__/
++
++/dist/
+diff --git a/external-maintained-plugins/mygo-music-bilibili/NOTICE.md b/external-maintained-plugins/mygo-music-bilibili/NOTICE.md
+--- a/external-maintained-plugins/mygo-music-bilibili/NOTICE.md
++++ b/external-maintained-plugins/mygo-music-bilibili/NOTICE.md
+@@ -1,7 +1,7 @@
+ # 来源与修改说明
+ 
+-主体源码、清单、中文翻译和原有 Node / Go 测试来自 [xTreeRoot/MB](https://github.com/xTreeRoot/MB) 的 `plugins/builtin/bilibili`。迁出时以 `android` 分支既有 JS 实现为基础，并保留 `main` 提交 `b9a23c6dd441cdf084921663f4f9f381831ea448` 中的通用账号迁移导出与媒体错误语义；保留根仓库 AGPL-3.0 许可证。本版本是独立维护的衍生作品。
++主体源码、清单、中文翻译和原有 Node / Go 测试来自 [xTreeRoot/ShanhaiMusic](https://github.com/xTreeRoot/ShanhaiMusic) 的 `plugins/builtin/bilibili`。迁出时以 `android` 分支既有 JS 实现为基础，并保留 `main` 提交 `b9a23c6dd441cdf084921663f4f9f381831ea448` 中的通用账号迁移导出与媒体错误语义；保留根仓库 AGPL-3.0 许可证。本版本是独立维护的衍生作品。
+ 
+-平台接口沿用 MB 已验证实现；首页及音乐区组织最初参考 [GentleM4dman/mygo-music-bilibili](https://github.com/GentleM4dman/mygo-music-bilibili)。没有复制任何用户账号、Cookie、档案或私有存储。
++平台接口沿用山海已验证实现；首页及音乐区组织最初参考 [GentleM4dman/mygo-music-bilibili](https://github.com/GentleM4dman/mygo-music-bilibili)。没有复制任何用户账号、Cookie、档案或私有存储。
+ 
+ 2026-11-21，xTreeRoot：迁出为可独立安装、更新和移除的三端插件；增加通用旧存储兼容、失效会话停用保留、忽略无法中止的迟到响应、账号一致性校验、二维码来源与 Cookie 格式校验，补齐音质选择、备用媒体地址和视频尺寸；扩充独立回归与实际宿主运行时脚本。
+diff --git a/external-maintained-plugins/mygo-music-bilibili/README.md b/external-maintained-plugins/mygo-music-bilibili/README.md
+--- a/external-maintained-plugins/mygo-music-bilibili/README.md
++++ b/external-maintained-plugins/mygo-music-bilibili/README.md
+@@ -1,8 +1,8 @@
+-# 哔哩哔哩插件 · 山海 / MB / MyGo
++# 哔哩哔哩插件 · 山海 / MyGo
+ 
+-**1.1.0**，独立维护的纯 JavaScript 信息源，同一份 `plugin.zip` 用于桌面、iOS 和 Android。平台 API、WBI 签名、扫码登录、分页、媒体地址与字幕转换全部属于本仓库，App 仅保留通用插件宿主和播放器，不再内置哔哩哔哩。
++**1.1.6**，独立维护的纯 JavaScript 信息源，同一份 `plugin.zip` 用于桌面、iOS 和 Android。平台 API、WBI 签名、扫码登录、分页、媒体地址与字幕转换全部属于本仓库，App 仅保留通用插件宿主和播放器，不再内置哔哩哔哩。
+ 
+-源码从 [xTreeRoot/MB](https://github.com/xTreeRoot/MB) 的桌面插件迁出，沿用 AGPL-3.0，来源见 [NOTICE.md](NOTICE.md)。无需 Node 后台、独立 API 服务、ffmpeg 或 Google 服务。
++源码从 [xTreeRoot/ShanhaiMusic](https://github.com/xTreeRoot/ShanhaiMusic) 的桌面插件迁出，沿用 AGPL-3.0，来源见 [NOTICE.md](NOTICE.md)。无需 Node 后台、独立 API 服务、ffmpeg 或 Google 服务。
+ 
+ ## 安装与升级
+ 
+@@ -12,7 +12,7 @@
+ xTreeRoot/mygo-music-bilibili
+ ```
+ 
+-也可以从 [Release](https://github.com/xTreeRoot/mygo-music-bilibili/releases/latest) 下载 `plugin.zip` 导入。三端使用同一个包。最低基础宿主版本为 MyGo 0.1.0，移动端需要支持 JavaScript 插件的山海 / MB；视频、歌词时间线、取消登录及账号迁移使用宿主的可选通用能力。
++也可以从 [Release](https://github.com/xTreeRoot/mygo-music-bilibili/releases/latest) 下载 `plugin.zip` 导入。三端使用同一个包。最低基础宿主版本为 MyGo 0.1.0，移动端需要支持 JavaScript 插件的山海；视频、歌词时间线、取消登录及账号迁移使用宿主的可选通用能力。
+ 
+ 插件 ID 继续使用 **`bilibili`**，不改写旧队列、收藏、下载及资料库引用。桌面沿用 `plugin-data/bilibili/storage.json`。新版移动宿主通过通用迁移保留旧的本地存储，插件负责旧字段转换；已有插件会话优先，不覆盖，旧数据不删除。旧宿主未提供迁移时需要重新扫码，不能用本插件读取其他应用或设备的账号。
+ 
+@@ -38,8 +38,8 @@
+ ## 验证
+ 
+ - 25 项 Node 离线回归全部通过，覆盖公开浏览、搜索与分页、WBI 参数、收藏、历史、字幕秒转毫秒、账号迁移、退出与保留、旧存储兼容、取消请求头 / 响应体、账号身份校验和音质选择。
+-- 使用 MB 桌面实际 Go 插件宿主运行独立插件，覆盖扫码 Cookie、取消、重新登录、收藏封面、音频与视频。
+-- 在 MB 实际 QuickJS 与 iOS / Android 宿主脚本中运行同一入口，覆盖搜索分页、横竖屏尺寸、中文时间字幕、音视频、扫码流程和会话复用。接口使用合成响应，运行时检查不等同于真机验收。
++- 使用山海桌面实际 Go 插件宿主运行独立插件，覆盖扫码 Cookie、取消、重新登录、收藏封面、音频与视频。
++- 在山海实际 QuickJS 与 iOS / Android 宿主脚本中运行同一入口，覆盖搜索分页、横竖屏尺寸、中文时间字幕、音视频、扫码流程和会话复用。接口使用合成响应，运行时检查不等同于真机验收。
+ - 匿名在线检查通过：首页、搜索及下一页、音频实际字节、视频资源、评论、官方二维码准备后取消。没有授权真实账号，也没有读取用户数据。真实账号扫码、账号写操作、VIP 和三端真机播放仍需单独验收。
+ 
+ ## 开发
+@@ -54,7 +54,7 @@
+ python3 scripts/test-mobile-runtime.py --mb /path/to/MB
+ ```
+ 
+-宿主检查仅只读访问 MB 源码。桌面脚本把公开宿主包复制到临时测试模块，移动脚本在临时目录编译 QuickJS；均不修改 MB、账号或设备。移动脚本默认固定执行开始时的 MB `HEAD`，可用 `--ref` 指定已提交的源版本。
++宿主检查仅只读访问山海源码。桌面脚本把公开宿主包复制到临时测试模块，移动脚本在临时目录编译 QuickJS；均不修改山海、账号或设备。移动脚本默认固定执行开始时的山海 `HEAD`，可用 `--ref` 指定已提交的源版本。
+ 
+ ## 许可证
+ 
+@@ -62,8 +62,24 @@
+ 
+ 播放器可通过 `interactionSummary({trackId})` 读取公开视频详情中的点赞和评论总数；缺失计数保持未知。
+ 
++## 1.1.5
++
++收藏夹和搜索按实际页码继续加载，过滤失效内容后也不会重读第一页。搜索标题移除关键词高亮标签，保留原文字。
++
+ ## 1.1.4
+ 
+ 播放器作者入口复用现有 UP 主主页与作品分页，不再因缺少 artist 导出而报错。
+ 
+ 作者页携带官网匿名访客上下文。作品请求被平台临时限制时保留已加载的 UP 资料并显示刷新提示，不伪造作品。
++
++### 1.1.6
++
++修复分 P 曲目的喜欢状态返回键，支持三端通过 `addToPlaylist` 将视频加入本人收藏夹（同一视频的分 P 共用收藏状态）。写入前核对收藏夹归属，服务端拒绝时保留错误。接口合同参考 sigcli/sigcli 的 bilibili_favorite.py：`/x/v3/fav/resource/deal` 的 `rid/type/add_media_ids/csrf` 表单。真实账号写入未在自动测试中执行。
++
++B 站通过 `playlistKind: "folder"` 声明“我的收藏 / 收藏夹”语义。添加与移除分别调用本人收藏夹的 `add_media_ids` / `del_media_ids` 合同，三端入口使用收藏夹名称。
++
++## 四端通用包
++
++桌面、iOS、Android 和 NAS 使用同一个 `id`、版本和 `dist/plugin-universal.zip`。NAS 在运行山海的设备端执行同一份插件，不在浏览器存储账号；账号、设置和下载仍各自隔离。安装和更新代码不搬运其他设备的 Cookie，也不删除原有私有数据。不同宿主仅按已实现能力开放登录、BT 和解码入口。
++
++构建：`python3 scripts/package-universal.py --esbuild /absolute/path/to/esbuild`。输出仅包含公开源码构建结果、清单、许可证和说明；`UNIVERSAL.json` 记录四端目标及每个文件的 SHA-256。真实账号和会员内容需分别验收，不以离线合同测试代替。
+diff --git a/external-maintained-plugins/mygo-music-bilibili/index.js b/external-maintained-plugins/mygo-music-bilibili/index.js
+--- a/external-maintained-plugins/mygo-music-bilibili/index.js
++++ b/external-maintained-plugins/mygo-music-bilibili/index.js
+@@ -45,6 +45,18 @@
+   Referer: `${siteOrigin}/`,
+   "User-Agent": userAgent,
+ });
++
++/** 只选插件已有媒体权限覆盖的 HTTPS 地址；平台返回的新 CDN 不扩权，使用同响应官方备用流。 */
++function mediaCandidates(stream) {
++  const candidates = [stream.base_url ?? stream.baseUrl, ...array(stream.backup_url ?? stream.backupUrl)];
++  return [...new Set(candidates.map(text).filter((value) => {
++    try {
++      const url = new URL(value);
++      return url.protocol === "https:" && !url.username && !url.password &&
++        (url.hostname.endsWith(".bilivideo.com") || url.hostname.endsWith(".bilivideo.cn"));
++    } catch { return false; }
++  }))];
++}
+ 
+ function durationMilliseconds(value) {
+   if (typeof value === "number") return Math.max(0, Math.round(value * 1000));
+@@ -237,6 +249,7 @@
+   folderMetadata = new Map();
+   likedState = new Map();
+   loginAttempt = null;
++  accountGeneration = 0;
+   visitorRequest = null;
+ 
+   headers() {
+@@ -377,7 +390,13 @@
+       signal.throwIfAborted();
+       if (!account) {
+         if (cookie) this.forgetSession(cookie);
+-        ({ cookie, account } = await this.scanLogin(signal));
++        if (typeof host.setting === "function" && host.setting("signInMethod") === "web") {
++          const result = await loginWait(host.webSignIn({ url: `${passportOrigin}/login`, cookiesOf: siteOrigin,
++            until: ["SESSDATA", "bili_jct", "DedeUserID"], userAgent }), signal);
++          cookie = text(result.cookie);
++          account = await this.checkCookie(cookie, signal);
++          if (!account) throw signedOut();
++        } else ({ cookie, account } = await this.scanLogin(signal));
+       }
+       signal.throwIfAborted();
+       this.rememberSession(cookie, true);
+@@ -468,6 +487,7 @@
+   }
+ 
+   resetAccount() {
++    this.accountGeneration++;
+     this.cookie = "";
+     this.accountSnapshot = null;
+     this.wbiKey = "";
+@@ -605,8 +625,11 @@
+       { keyword: query, search_type: "video", page: String(page), page_size: "20", order: "totalrank" },
+       { wbi: true },
+     );
+-    const tracks = await this.tracksFrom(data.result);
+-    return { tracks, more: page < number(data.numPages) };
++    const tracks = await this.tracksFrom(array(data.result).map((item) => ({
++      ...item,
++      title: text(item?.title).replace(/<em\s+class\s*=\s*(?:"keyword"|'keyword'|keyword)\s*>(.*?)<\/em\s*>/gis, "$1"),
++    })));
++    return { tracks, more: page < number(data.numPages), nextOffset: page * 20 };
+   }
+ 
+   async browse({ page }) {
+@@ -676,24 +699,99 @@
+     }));
+   }
+ 
++  playlistName(value) {
++    if (typeof value !== "string" || !value.trim() || value.length > 20 || /[\x00-\x1f\x7f]/.test(value)) {
++      throw fail("invalid", "收藏夹名称须为 1 到 20 字符，不能包含控制字符");
++    }
++    return value.trim();
++  }
++
++  async folderWriteContext(id) {
++    const cookie = this.cookie, generation = this.accountGeneration;
++    const account = await this.requireAccount();
++    this.assertFolderSession(cookie, generation);
++    const csrf = cookie.match(/(?:^|;\s*)bili_jct=([^;]+)/)?.[1];
++    if (!csrf) throw signedOut();
++    let folder;
++    if (id !== undefined) {
++      if (!/^[1-9]\d*$/.test(String(id))) throw fail("invalid", "无效的收藏夹 ID");
++      folder = await this.request("/x/v3/fav/folder/info", { media_id: String(id) });
++      this.assertFolderSession(cookie, generation);
++      if (text(folder.id) !== String(id) || text(folder.upper?.mid) !== account.id) {
++        throw fail("unavailable", "只能修改自己的收藏夹");
++      }
++    }
++    return { cookie, csrf, account, folder, generation };
++  }
++
++  assertFolderSession(cookie, generation = this.accountGeneration) {
++    if (!cookie || this.cookie !== cookie || generation !== this.accountGeneration) throw fail("signIn", "账号状态已改变，请重试");
++  }
++
++  async folderMutation(path, data, context) {
++    this.assertFolderSession(context.cookie, context.generation);
++    // Mutations are never retried after an uncertain network response.
++    const result = await this.request(path, {}, { body: new URLSearchParams({ ...data, csrf: context.csrf, csrf_token: context.csrf }).toString() });
++    this.assertFolderSession(context.cookie, context.generation);
++    this.folderMetadata.clear();
++    return result;
++  }
++
++  async createPlaylist({ name }) {
++    name = this.playlistName(name);
++    const context = await this.folderWriteContext();
++    const made = await this.folderMutation("/x/v3/fav/folder/add", { title: name, intro: "", privacy: "1", cover: "" }, context);
++    if (!/^[1-9]\d*$/.test(text(made.id))) throw new Error("平台未确认收藏夹 ID，请刷新，不要重复创建");
++    const checked = await this.folderWriteContext(text(made.id));
++    if (text(checked.folder.title) !== name) throw new Error("新收藏夹名称未确认，请刷新，不要重复创建");
++    return { id: text(made.id), name, mine: true, fixed: false, trackCount: number(checked.folder.media_count) };
++  }
++
++  async renamePlaylist({ id, name }) {
++    name = this.playlistName(name);
++    const context = await this.folderWriteContext(id);
++    // Preserve description/cover/privacy when the only requested edit is name.
++    const attr = Number(context.folder.attr);
++    if (!Number.isSafeInteger(attr) || attr < 0) throw new Error("平台未返回收藏夹隐私状态，已拒绝修改");
++    await this.folderMutation("/x/v3/fav/folder/edit", { media_id: String(id), title: name,
++      intro: text(context.folder.intro), cover: text(context.folder.cover), privacy: attr & 2 ? "1" : "0" }, context);
++  }
++
++  async deletePlaylist({ id }) {
++    const context = await this.folderWriteContext(id);
++    await this.folderMutation("/x/v3/fav/folder/del", { media_ids: String(id) }, context);
++  }
++
++  async editPlaylistTracks({ id, trackIds }, remove) {
++    if (!Array.isArray(trackIds) || trackIds.length > 100) throw fail("invalid", "无效的收藏视频列表");
++    const context = await this.folderWriteContext(id);
++    const videos = [...new Set(trackIds.map(bvidOf))];
++    if (videos.some(id => !id)) throw fail("invalid", "无效的视频 ID");
++    for (const bvid of videos) {
++      const detail = await this.detail(bvid);
++      this.assertFolderSession(context.cookie, context.generation);
++      if (!/^[1-9]\d*$/.test(text(detail.aid))) throw fail("invalid", "平台未返回视频资源 ID");
++      await this.folderMutation("/x/v3/fav/resource/deal", { rid: text(detail.aid), type: "2",
++        add_media_ids: remove ? "" : String(id), del_media_ids: remove ? String(id) : "" }, context);
++    }
++  }
++
++  async addToPlaylist(input) { return this.editPlaylistTracks(input, false); }
++  async removeFromPlaylist(input) { return this.editPlaylistTracks(input, true); }
++
+   async favoritesPage() {
+     const playlists = await this.playlists();
+     return {
+       title: host.t("Favorites"),
+       sections: [{
+         title: host.t("Playlists"),
+-        links: playlists.map((playlist) => ({
+-          title: playlist.name,
+-          subtitle: String(playlist.trackCount),
+-          imageUrl: playlist.imageUrl,
+-          page: `folder:${playlist.id}`,
+-        })),
++        playlists,
+       }],
+     };
+   }
+ 
+-  async playlist({ id }) {
+-    return this.folderContents(id, 1);
++  async playlist({ id, offset }) {
++    return this.folderContents(id, Math.floor(Math.max(0, number(offset)) / 20) + 1);
+   }
+ 
+   async folderContents(id, page) {
+@@ -717,8 +815,9 @@
+       description: text(metadata.intro),
+       owner: text(metadata.upper?.name),
+       trackCount: number(metadata.media_count),
+-      mine: true,
++      mine: !!this.accountSnapshot && text(metadata.upper?.mid) === this.accountSnapshot.id,
+       more: data.has_more === true || data.has_more === 1,
++      nextOffset: page * 20,
+       tracks: await this.tracksFrom(data.medias),
+     };
+   }
+@@ -873,12 +972,12 @@
+     return { tracks: await this.tracksFrom(list), more: page * 25 < total };
+   }
+ 
+-  async playbackInfo(id) {
++  async playbackInfo(id, quality = "auto") {
+     const bvid = bvidOf(id);
+     const detail = await this.detail(bvid);
+     // Use Zhuoqi's signed playback endpoint; current video pages may omit __playinfo__ entirely.
+     const data = await this.request("/x/player/wbi/playurl", {
+-      bvid, cid: text(detail.cid), qn: "80", fnval: "4048", fnver: "0", fourk: "1",
++      bvid, cid: text(detail.cid), qn: quality === "standard" ? "32" : quality === "high" ? "80" : "80", fnval: "4048", fnver: "0", fourk: "1",
+       gaia_source: "view-card", from_client: "BROWSER", is_main_page: "false",
+       need_fragment: "false", isGaiaAvoided: "true", voice_balance: "1", web_location: "1315873",
+     }, { wbi: true });
+@@ -887,11 +986,11 @@
+ 
+   async stream({ id, quality = "high" }) {
+     const { detail, dash } = await this.playbackInfo(id);
+-    const available = array(dash.audio).filter(audio => text(audio.base_url ?? audio.baseUrl));
++    const available = array(dash.audio).filter(audio => mediaCandidates(audio).length);
+     const lowest = [...available].sort((a, b) => number(a.bandwidth, Infinity) - number(b.bandwidth, Infinity))[0];
+     const lossless = available.find(audio => /flac/i.test(text(audio.mime_type ?? audio.mimeType)));
+     const audio = object((quality === "standard" ? lowest : quality === "lossless" ? lossless : null) ?? available[0]);
+-    const url = text(audio.base_url ?? audio.baseUrl);
++    const [url, ...backups] = mediaCandidates(audio);
+     if (!url) throw fail("noSource", host.t("The video does not have a playable audio track."));
+     return {
+       url,
+@@ -899,23 +998,25 @@
+       quality: String(audio.id ?? ""),
+       headers: requestHeaders(),
+       size: number(audio.size),
+-      backupUrls: array(audio.backup_url ?? audio.backupUrl).map(text).filter(url => /^https?:\/\//.test(url)),
++      backupUrls: backups,
+       _cid: text(detail.cid),
+     };
+   }
+ 
+-  async video({ id }) {
+-    const { dash } = await this.playbackInfo(id);
+-    const streams = array(dash.video).filter((stream) => text(stream.base_url ?? stream.baseUrl));
++  async video({ id, quality = "auto" }) {
++    const { dash } = await this.playbackInfo(id, quality);
++    const streams = array(dash.video).filter((stream) => mediaCandidates(stream).length);
+     // AVC is supported by every system media framework used by the app.
+     const avc = streams.filter((stream) => number(stream.codecid) === 7 || text(stream.codecs).startsWith("avc1"));
+     const video = (avc.length ? avc : streams).sort((a, b) => {
+-      const score = (stream) => Math.abs(number(stream.height) - 720);
++      const target = quality === "standard" ? 480 : quality === "high" ? 1080 : 720;
++      const score = (stream) => Math.abs(number(stream.height) - target);
+       return score(a) - score(b) || number(a.bandwidth) - number(b.bandwidth);
+     })[0];
+     if (!video) throw fail("unavailable", host.t("This track has no playable MV."));
+-    return { url: text(video.base_url ?? video.baseUrl), type: "mp4", headers: requestHeaders(),
+-      backupUrls: array(video.backup_url ?? video.backupUrl).map(text).filter(url => /^https?:\/\//.test(url)) };
++    const [url, ...backups] = mediaCandidates(video);
++    return { url, type: "mp4", quality: String(video.id ?? ""), width: number(video.width), height: number(video.height), headers: requestHeaders(),
++      backupUrls: backups };
+   }
+ 
+   async lyrics({ id }) {
+@@ -1024,15 +1125,15 @@
+       const bvid = bvidOf(id);
+       if (!bvid) continue;
+       if (this.likedState.has(bvid)) {
+-        out[bvid] = this.likedState.get(bvid);
++        out[id] = this.likedState.get(bvid);
+         continue;
+       }
+       const detail = await this.detail(bvid);
+       const relation = await this.request("/x/web-interface/archive/relation", {
+         aid: text(detail.aid),
+       });
+-      out[bvid] = relation.like === true;
+-      this.likedState.set(bvid, out[bvid]);
++      out[id] = relation.like === true;
++      this.likedState.set(bvid, out[id]);
+     }
+     return out;
+   }
+@@ -1100,6 +1201,14 @@
+   return activePlatformStrategy().playlists();
+ }
+ 
++export function addToPlaylist(input) {
++  return activePlatformStrategy().addToPlaylist(input);
++}
++
++export function removeFromPlaylist(input) {
++  return activePlatformStrategy().removeFromPlaylist(input);
++}
++
+ export function playlist(input) {
+   return activePlatformStrategy().playlist(input);
+ }
+@@ -1153,3 +1262,7 @@
+     tracks: section.tracks.slice(offset % 25), more: Boolean(section.morePage), empty: section.empty,
+   };
+ }
++
++export function createPlaylist(input) { return activePlatformStrategy().createPlaylist(input); }
++export function renamePlaylist(input) { return activePlatformStrategy().renamePlaylist(input); }
++export function deletePlaylist(input) { return activePlatformStrategy().deletePlaylist(input); }
+diff --git a/external-maintained-plugins/mygo-music-bilibili/package.json b/external-maintained-plugins/mygo-music-bilibili/package.json
+--- a/external-maintained-plugins/mygo-music-bilibili/package.json
++++ b/external-maintained-plugins/mygo-music-bilibili/package.json
+@@ -1,13 +1,14 @@
+ {
+   "name": "mygo-music-bilibili",
+-  "version": "1.1.4",
++  "version": "1.1.7",
+   "type": "module",
+   "private": true,
+   "license": "AGPL-3.0",
+   "scripts": {
+     "test": "node --test test/*.test.mjs",
+     "check": "node --check index.js && npm test",
+-    "test:live": "node scripts/live.mjs"
++    "test:live": "node scripts/live.mjs",
++    "package:universal": "python3 scripts/package-universal.py"
+   },
+   "engines": {
+     "node": ">=22"
+diff --git a/external-maintained-plugins/mygo-music-bilibili/plugin.json b/external-maintained-plugins/mygo-music-bilibili/plugin.json
+--- a/external-maintained-plugins/mygo-music-bilibili/plugin.json
++++ b/external-maintained-plugins/mygo-music-bilibili/plugin.json
+@@ -1,10 +1,11 @@
+ {
+   "id": "bilibili",
+   "name": "Bilibili",
+-  "version": "1.1.4",
++  "version": "1.1.7",
+   "minAppVersion": "0.1.0",
+   "main": "index.js",
+   "playback": "stream",
++  "playlistKind": "folder",
+   "requestHeaders": [
+     {
+       "hosts": [
+@@ -88,5 +89,22 @@
+       "title": "我的关注",
+       "page": "following"
+     }
++  ],
++  "settings": [
++    {
++      "key": "signInMethod",
++      "label": "登录方式",
++      "type": "select",
++      "options": [
++        {
++          "value": "qr",
++          "label": "App 扫码"
++        },
++        {
++          "value": "web",
++          "label": "隔离网页 / 本人 Cookie"
++        }
++      ]
++    }
+   ]
+ }
+diff --git a/external-maintained-plugins/mygo-music-bilibili/scripts/package-universal.py b/external-maintained-plugins/mygo-music-bilibili/scripts/package-universal.py
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-music-bilibili/scripts/package-universal.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""Build one public-file-only plugin ZIP for desktop, iOS, Android and NAS."""
++from pathlib import Path
++import argparse,hashlib,json,os,shutil,subprocess,tempfile,zipfile
++root=Path(__file__).resolve().parents[1]
++p=argparse.ArgumentParser();p.add_argument('--esbuild',default=os.environ.get('ESBUILD_BIN','esbuild'));args=p.parse_args()
++manifest=json.loads((root/'plugin.json').read_text());output=root/'dist';output.mkdir(exist_ok=True)
++# Resolve only public source files in this repository. No account/runtime data.
++entry=root/manifest.get('main','index.js')
++with tempfile.TemporaryDirectory(prefix='.universal-',dir=output) as tmp:
++ tmp=Path(tmp);bundle=tmp/'index.js'
++ subprocess.run([args.esbuild,str(entry),'--bundle','--format=esm','--platform=neutral','--target=es2020','--legal-comments=inline','--outfile='+str(bundle)],cwd=root,check=True)
++ manifest['main']='index.js'
++ payload={'plugin.json':(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode(),'index.js':bundle.read_bytes()}
++ for name in ['README.md','LICENSE','LICENSE.txt','NOTICE','NOTICE.md','THIRD_PARTY_NOTICES.md','web-reference.LICENSE','qrc-des.LICENSE','qrc-pako.LICENSE','PyBodian-reference.LICENSE']:
++  path=root/name
++  if path.is_file():payload[name]=path.read_bytes()
++ for folder in ['locales','licenses']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and not path.is_symlink():payload[path.relative_to(root).as_posix()]=path.read_bytes()
++ # Bundled third-party notices emitted by prebuilt/public JavaScript bundles.
++ for folder in ['dist','vendor']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and ('LICENSE' in path.name or path.name.endswith('.LICENSE')):
++    relative=(Path('licenses')/folder/path.relative_to(root/folder)).as_posix();payload[relative]=path.read_bytes()
++ assert not any(name.startswith(('/', '../')) or any(part=='..' for part in Path(name).parts) for name in payload)
++ source={'schemaVersion':1,'id':manifest['id'],'version':manifest['version'],'targets':['desktop','ios','android','nas'],'files':{name:hashlib.sha256(data).hexdigest() for name,data in payload.items()}}
++ payload['UNIVERSAL.json']=(json.dumps(source,ensure_ascii=False,indent=2)+'\n').encode()
++ archive=tmp/'plugin-universal.zip'
++ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
++  for name,data in sorted(payload.items()):
++   info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16;z.writestr(info,data)
++ with zipfile.ZipFile(archive) as z:
++  assert z.testzip() is None and set(z.namelist())==set(payload)
++  for name,data in payload.items():assert z.read(name)==data
++ destination=output/'plugin-universal.zip';archive.replace(destination)
++ report={'id':manifest['id'],'version':manifest['version'],'path':str(destination),'bytes':destination.stat().st_size,'sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),'targets':source['targets'],'files':source['files']}
++ (output/'universal-package.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
++ (output/'SHA256SUMS').write_text(report['sha256']+'  plugin-universal.zip\n')
++ print(json.dumps(report,ensure_ascii=False,indent=2))
+diff --git a/external-maintained-plugins/mygo-music-bilibili/scripts/test-desktop-runtime.sh b/external-maintained-plugins/mygo-music-bilibili/scripts/test-desktop-runtime.sh
+--- a/external-maintained-plugins/mygo-music-bilibili/scripts/test-desktop-runtime.sh
++++ b/external-maintained-plugins/mygo-music-bilibili/scripts/test-desktop-runtime.sh
+@@ -7,9 +7,11 @@
+ trap 'rm -rf "$runtime_tmp"' EXIT HUP INT TERM
+ cp "$MOEJS_HOST_DIR/go.mod" "$MOEJS_HOST_DIR/go.sum" "$runtime_tmp/"
+ mkdir -p "$runtime_tmp/internal"
+-for package in plugin music edge i18n local pluginprefs discoveryprefs; do
++for package in plugin music edge i18n local pluginprefs discoveryprefs devicebackup network; do
+     cp -R "$MOEJS_HOST_DIR/internal/$package" "$runtime_tmp/internal/$package"
+ done
++mkdir -p "$runtime_tmp/third_party"
++cp -R "$MOEJS_HOST_DIR/third_party/mygo-video" "$runtime_tmp/third_party/mygo-video"
+ cp -R "$plugin_root/test/desktop" "$runtime_tmp/validation"
+ cd "$runtime_tmp"
+ BILIBILI_PLUGIN_ROOT="$plugin_root" CGO_ENABLED=0 GOFLAGS=-mod=readonly go test -v ./validation
+diff --git a/external-maintained-plugins/mygo-music-bilibili/test/home.test.mjs b/external-maintained-plugins/mygo-music-bilibili/test/home.test.mjs
+--- a/external-maintained-plugins/mygo-music-bilibili/test/home.test.mjs
++++ b/external-maintained-plugins/mygo-music-bilibili/test/home.test.mjs
+@@ -28,6 +28,40 @@
+ 
+ const response = (data) => ({ ok: true, status: 200, json: async () => ({ code: 0, data }) });
+ const video = (id) => ({ bvid: `BV${id}`, goto: "av", title: `Video ${id}`, pic: "//i.example/cover.jpg", owner: { mid: 7, name: "UP" }, duration: 123 });
++
++test("playlist and search preserve the next API offset after filtering invalid entries", async () => {
++  const folderPages = [];
++  const searchPages = [];
++  await withPlugin((input) => {
++    const url = new URL(input);
++    if (url.pathname === "/x/v3/fav/resource/list") {
++      const page = url.searchParams.get("pn");
++      folderPages.push(page);
++      return response({ info: { id: 42, media_count: 21 }, has_more: page === "1", medias: [{}, video(page)] });
++    }
++    if (url.pathname === "/x/web-interface/wbi/search/type") {
++      const page = url.searchParams.get("page");
++      searchPages.push(page);
++      return response({ numPages: 2, result: [{ bvid: "", title: "invalid" }, { ...video(page), title: '1 < 2 <em class="keyword">入戏</em>' }] });
++    }
++    return discovery(input);
++  }, async (plugin) => {
++    const first = await plugin.playlist({ id: "42" });
++    assert.equal(first.more, true);
++    assert.equal(first.tracks.length, 1);
++    assert.equal(first.trackCount, 21);
++    const second = await plugin.playlist({ id: "42", offset: first.nextOffset });
++    assert.equal(second.more, false);
++    assert.notEqual(first.tracks[0].id, second.tracks[0].id);
++    assert.deepEqual(folderPages, ["1", "2"]);
++    const search = await plugin.search({ query: "入戏", kind: "tracks", offset: 0 });
++    assert.equal(search.tracks[0].name, "1 < 2 入戏");
++    assert.equal(search.more, true);
++    const last = await plugin.search({ query: "入戏", kind: "tracks", offset: search.nextOffset });
++    assert.equal(last.more, false);
++    assert.deepEqual(searchPages, ["1", "2"]);
++  });
++});
+ 
+ /** Respond using the documented discovery endpoints and their different schemas. */
+ function discovery(input) {
+diff --git a/external-maintained-plugins/mygo-music-bilibili/test/mobile.test.mjs b/external-maintained-plugins/mygo-music-bilibili/test/mobile.test.mjs
+--- a/external-maintained-plugins/mygo-music-bilibili/test/mobile.test.mjs
++++ b/external-maintained-plugins/mygo-music-bilibili/test/mobile.test.mjs
+@@ -70,3 +70,59 @@
+   assert.fail(path);
+  }});
+ });
++
++test('like status keeps requested multipart IDs while sharing the BV cache', async()=>{
++ let queries=0;
++ await fixture(async plugin=>{
++  const first=await plugin.isLiked({ids:['BV123:9','BV123:10']});
++  assert.deepEqual(first,{'BV123:9':true,'BV123:10':true});
++  assert.deepEqual(await plugin.isLiked({ids:['BV123:11']}),{'BV123:11':true});
++  assert.equal(queries,1);
++ },{storage:new Map([['session',{cookie:'SESSDATA=fixture; bili_jct=csrf',active:true}]]),fetch:async address=>{
++  const path=new URL(address).pathname;
++  if(path==='/x/web-interface/view')return response({aid:1,cid:2});
++  if(path==='/x/web-interface/archive/relation'){queries++;return response({like:true});}
++  assert.fail(path);
++ }});
++});
++
++test('adding to a platform folder validates ownership and uses the archive favorite contract',async()=>{
++ const writes=[];
++ await fixture(async plugin=>{
++  await plugin.addToPlaylist({id:'42',trackIds:['BV123:9','BV123:10']});
++  assert.equal(writes.length,1);
++  assert.deepEqual(Object.fromEntries(writes[0]),{rid:'7',type:'2',add_media_ids:'42',del_media_ids:'',csrf:'csrf',csrf_token:'csrf'});
++  await assert.rejects(plugin.addToPlaylist({id:'99',trackIds:['BV123']}),/自己的收藏夹/);
++  assert.equal(writes.length,1);
++  await plugin.removeFromPlaylist({id:'42',trackIds:['BV123:9']});
++  assert.deepEqual(Object.fromEntries(writes[1]),{rid:'7',type:'2',add_media_ids:'',del_media_ids:'42',csrf:'csrf',csrf_token:'csrf'});
++ },{storage:new Map([['session',{cookie:'SESSDATA=fixture; bili_jct=csrf',active:true}]]),fetch:async(address,options)=>{
++  const path=new URL(address).pathname;
++  if(path==='/x/web-interface/nav')return response({isLogin:true,mid:123,uname:'fixture'});
++  if(path==='/x/v3/fav/folder/created/list-all')return response({list:[{id:42,title:'Music'}]});
++  if(path==='/x/v3/fav/folder/info')return response({id:42,title:'Music',upper:{mid:123}});
++  if(path==='/x/web-interface/view')return response({aid:7,cid:2});
++  if(path==='/x/v3/fav/resource/deal'){writes.push(new URLSearchParams(options.body));return response({});}
++  assert.fail(path);
++ }});
++});
++
++for (const mode of ['primary-denied', 'untrusted-only']) {
++ test(`media permission boundary: ${mode} never broadens declared hosts`,async()=>{
++  await fixture(async(plugin)=>{
++   if(mode==='untrusted-only') {
++    await assert.rejects(plugin.stream({id:'BV123'}));await assert.rejects(plugin.video({id:'BV123'}));return;
++   }
++   const audio=await plugin.stream({id:'BV123'});assert.equal(audio.url,'https://upos-sz-mirrorhwo1.bilivideo.com/audio.m4a');assert.deepEqual(audio.backupUrls,[]);assert.equal(audio.headers.Cookie,undefined);
++   const video=await plugin.video({id:'BV123'});assert.equal(video.url,'https://upos-sz-mirrorcos.bilivideo.com/video.m4s');assert.equal(video.headers.Cookie,undefined);
++  },{fetch:async(address)=>{
++   const path=new URL(address).pathname;
++   if(path==='/x/web-interface/view')return response({aid:1,cid:2});
++   if(path==='/x/web-interface/nav')return response({wbi_img:{img_url:`https://i.example/${'a'.repeat(32)}.png`,sub_url:`https://i.example/${'b'.repeat(32)}.png`}});
++   if(path==='/x/player/wbi/playurl')return response({dash:{audio:[{base_url:'https://xy.edge.mountaintoys.cn/a.m4a',mime_type:'audio/mp4',backup_url:[
++    'https://bilivideo.com.attacker.test/a','http://media.bilivideo.com/plain','https://user:pass@media.bilivideo.com/a',
++    ...(mode==='primary-denied'?['https://upos-sz-mirrorhwo1.bilivideo.com/audio.m4a']:[])]}],video:[{base_url:'https://xy.edge.mountaintoys.cn/v.m4s',height:1080,codecid:7,backup_url:mode==='primary-denied'?['https://upos-sz-mirrorcos.bilivideo.com/video.m4s']:[]}]}});
++   assert.fail(path);
++  }});
++ });
++}
+diff --git a/external-maintained-plugins/mygo-music-bilibili/test/writes.test.mjs b/external-maintained-plugins/mygo-music-bilibili/test/writes.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-music-bilibili/test/writes.test.mjs
+@@ -0,0 +1,70 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++let serial=0;
++const response=data=>({ok:true,status:200,json:async()=>({code:0,data})});
++async function load(handler){
++ const storage=new Map([['session',{active:true,cookie:'SESSDATA=synthetic; DedeUserID=42; bili_jct=csrf'}]]);
++ globalThis.host={t:x=>x,crypto:{md5:()=> 'signed'},storage:{get:k=>structuredClone(storage.get(k)),set:(k,v)=>storage.set(k,structuredClone(v))}};
++ globalThis.fetch=handler;
++ return import(`../index.js?writes=${++serial}`);
++}
++test('dedicated folder mutations preserve privacy and target only one requested folder',async()=>{
++ const calls=[];
++ const plugin=await load(async(address,init)=>{
++  const url=new URL(address);calls.push({path:url.pathname,form:new URLSearchParams(init.body||'')});
++  if(url.pathname==='/x/web-interface/nav')return response({isLogin:true,mid:42,uname:'Fixture'});
++  if(url.pathname==='/x/v3/fav/folder/info')return response({id:8,title:'Test',upper:{mid:42},attr:2,intro:'Keep',cover:'https://i0.hdslb.com/keep'});
++  if(url.pathname==='/x/web-interface/view')return response({aid:7,cid:9,bvid:'BVtest'});
++  if(url.pathname==='/x/v3/fav/folder/add')return response({id:8});
++  return response({});
++ });
++ assert.equal((await plugin.createPlaylist({name:'Test'})).id,'8');
++ await plugin.renamePlaylist({id:'8',name:'Renamed'});
++ await plugin.addToPlaylist({id:'8',trackIds:['BVtest','BVtest']});
++ await plugin.removeFromPlaylist({id:'8',trackIds:['BVtest']});
++ await plugin.deletePlaylist({id:'8'});
++ const mutations=calls.filter(x=>x.form.size);
++ assert.deepEqual(mutations.map(x=>x.path),['/x/v3/fav/folder/add','/x/v3/fav/folder/edit','/x/v3/fav/resource/deal','/x/v3/fav/resource/deal','/x/v3/fav/folder/del']);
++ assert.equal(mutations[0].form.get('privacy'),'1');
++ assert.equal(mutations[1].form.get('privacy'),'1');assert.equal(mutations[1].form.get('intro'),'Keep');
++ assert.equal(mutations[2].form.get('add_media_ids'),'8');assert.equal(mutations[2].form.get('del_media_ids'),'');
++ assert.equal(mutations[3].form.get('del_media_ids'),'8');assert.equal(mutations[3].form.get('add_media_ids'),'');
++ assert.equal(mutations[4].form.get('media_ids'),'8');
++ assert.ok(mutations.every(x=>x.form.get('csrf')==='csrf'));
++});
++test('foreign folders, invalid names and stale sessions do not produce writes',async()=>{
++ let writes=0;
++ const plugin=await load(async(address,init)=>{
++  if(init.body)writes++;
++  if(new URL(address).pathname==='/x/web-interface/nav')return response({isLogin:true,mid:42});
++  return response({id:8,upper:{mid:99},attr:2});
++ });
++ await assert.rejects(plugin.renamePlaylist({id:'8',name:'No'}),{code:'unavailable'});
++ await assert.rejects(plugin.deletePlaylist({id:'8'}),{code:'unavailable'});
++ await assert.rejects(plugin.createPlaylist({name:'x\n'}),{code:'invalid'});
++ assert.equal(writes,0);
++});
++test('video preferences choose different actual AVC tracks and retain default720',async()=>{
++ const plugin=await load(async(address)=>{
++  const url=new URL(address);
++  if(url.pathname==='/x/web-interface/view')return response({aid:7,cid:9});
++  if(url.pathname==='/x/web-interface/nav')return response({isLogin:true,mid:42,wbi_img:{img_url:'https://i/'+ 'a'.repeat(32)+'.png',sub_url:'https://i/'+ 'b'.repeat(32)+'.png'}});
++  return response({dash:{video:[480,720,1080].map(height=>({height,width:height*16/9,id:height,codecid:7,base_url:`https://media.bilivideo.com/${height}`}))}});
++ });
++ assert.equal((await plugin.video({id:'BVtest'})).height,720);
++ assert.equal((await plugin.video({id:'BVtest',quality:'standard'})).height,480);
++ assert.equal((await plugin.video({id:'BVtest',quality:'high'})).height,1080);
++});
++
++test('web login is explicit, validates before storing, and canceled late results are ignored',async()=>{
++ const oldFetch=globalThis.fetch;
++ const storage=new Map();let finish;
++ globalThis.host={t:x=>x,setting:()=> 'web',webSignIn:()=>new Promise(resolve=>{finish=resolve;}),crypto:{md5:()=> 'signed'},storage:{get:k=>structuredClone(storage.get(k)),set:(k,v)=>storage.set(k,structuredClone(v))}};
++ globalThis.fetch=async()=>response({isLogin:true,mid:42,uname:'Fixture'});
++ const p=await import('../index.js?web-explicit');
++ const canceled=p.signIn();await Promise.resolve();p.cancelSignIn();finish({cookie:'SESSDATA=synthetic; DedeUserID=42; bili_jct=csrf'});
++ await assert.rejects(canceled);assert.equal(storage.has('session'),false);
++ host.webSignIn=async o=>{assert.equal(o.cookiesOf,'https://www.bilibili.com');assert.ok(o.until.includes('SESSDATA'));return {cookie:'SESSDATA=synthetic; DedeUserID=42; bili_jct=csrf'};};
++ assert.equal((await p.signIn()).id,'42');assert.equal(storage.get('session').active,true);
++ globalThis.fetch=oldFetch;
++});
+diff --git a/external-maintained-plugins/mygo-music-bodian/NOTICE.md b/external-maintained-plugins/mygo-music-bodian/NOTICE.md
+--- a/external-maintained-plugins/mygo-music-bodian/NOTICE.md
++++ b/external-maintained-plugins/mygo-music-bodian/NOTICE.md
+@@ -2,6 +2,6 @@
+ 
+ - 主体源码、接口适配和原有测试来自 [amqsy/mygo-music-bodian](https://github.com/amqsy/mygo-music-bodian)，提交 `c2b0c3aee00ee5dfc4e6253b628e9e784c504d1b`（0.3.3）。沿用 MIT，保留 LICENSE 与上游 Git 历史。
+ - 本地会话验证请求的签名协议参考 [MoeclubM/PyBodian](https://github.com/MoeclubM/PyBodian) 的 `_query_sign` / `users_login`，提交 `ceb7e4f62b2ebd0248300d43fa422e2bf11ee00c`。其 MIT 许可证保留在 `PyBodian-reference.LICENSE`。未引入其账号提取、TLS 设置或外部播放器代码。
+-- 宿主合同参考 [MyGo 插件文档](https://music.egoist.dev/zh/plugins/) 及 MB 桌面 MoeJS、iOS / Android QuickJS 实现。
++- 宿主合同参考 [MyGo 插件文档](https://music.egoist.dev/zh/plugins/) 及山海桌面 MoeJS、iOS / Android QuickJS 实现。
+ 
+ 2026-11-21 修改（xTreeRoot，0.3.4）：增加三端可取消登录和迟到响应保护、账号身份一致性校验、退出后保留会话及设备 ID、重新登录时先验证凭据、媒体域名与请求头、独立 ZIP 发布以及回归、匿名在线与实际运行时检查脚本。保留上游功能与 MIT 许可；这是独立维护的衍生版本。
+diff --git a/external-maintained-plugins/mygo-music-bodian/README.md b/external-maintained-plugins/mygo-music-bodian/README.md
+--- a/external-maintained-plugins/mygo-music-bodian/README.md
++++ b/external-maintained-plugins/mygo-music-bodian/README.md
+@@ -1,12 +1,12 @@
+-# 波点音乐插件 · MB / MyGo
++# 波点音乐插件 · 山海 / MyGo
+ 
+-**0.3.5**，同一份纯 JavaScript 插件用于 MB 桌面、iOS 和 Android。最低宿主兼容版本为 **MyGo 0.1.17**；移动端需使用支持 JavaScript 插件的 MB。直接访问波点 / 酷我服务，无需 Node 后台、独立 API 服务或外部播放器。
++**0.3.5**，同一份纯 JavaScript 插件用于山海桌面、iOS 和 Android。最低宿主兼容版本为 **MyGo 0.1.17**；移动端需使用支持 JavaScript 插件的山海。直接访问波点 / 酷我服务，无需 Node 后台、独立 API 服务或外部播放器。
+ 
+ 由 xTreeRoot 基于 [amqsy/mygo-music-bodian 0.3.3](https://github.com/amqsy/mygo-music-bodian) 继续维护，保留上游历史及 MIT 许可证。来源见 [NOTICE.md](NOTICE.md)。
+ 
+ ## 安装
+ 
+-在 MB「设置 → 插件」中选择从 GitHub 安装，输入：
++在山海「设置 → 插件」中选择从 GitHub 安装，输入：
+ 
+ ```text
+ xTreeRoot/mygo-music-bodian
+@@ -44,7 +44,7 @@
+ 2026-11-21 验证：
+ 
+ - 103 项离线行为回归全部通过，覆盖搜索分页、歌单、评论、歌词、音质回退，以及三端取消、停用 / 验证复用和身份保护。
+-- 在桌面实际 MoeJS + Web APIs 及分别提取的 MB iOS / Android 实际 QuickJS + 宿主脚本中，运行同一份入口，检查搜索分页、中文歌词、音频结果、扫码流程和退出 / 重新登录。API 使用合成响应，没有操作用户应用。
++- 在桌面实际 MoeJS + Web APIs 及分别提取的山海 iOS / Android 实际 QuickJS + 宿主脚本中，运行同一份入口，检查搜索分页、中文歌词、音频结果、扫码流程和退出 / 重新登录。API 使用合成响应，没有操作用户应用。
+ - 匿名在线检查覆盖四类搜索、下一页、建议、首页、榜单及歌曲、公开歌单、专辑、歌手、歌词、评论和免费标准 MP3 实际字节；官方二维码仅准备后取消，没有授权账号。
+ - 尚未进行真实账号扫码、VIP 音质、线上歌单写入及三端真机播放验收。运行时检查不等同于真机验收。
+ 
+@@ -58,15 +58,21 @@
+ python3 scripts/package.py
+ ```
+ 
+-可选实际运行时检查（仅只读访问 MB；编译产物和合成账号放临时目录）：
++可选实际运行时检查（仅只读访问山海；编译产物和合成账号放临时目录）：
+ 
+ ```sh
+ MOEJS_HOST_DIR=/path/to/MB sh scripts/test-desktop-runtime.sh
+ python3 scripts/test-mobile-runtime.py --mb /path/to/MB
+ ```
+ 
+-桌面检查需匹配 MB `go.mod` 的 Go 工具链；移动检查需 Python 3、Clang 及 MB 的 `ios` / `android` 引用。匿名在线检查仅在显式执行时访问服务，不在 CI 自动发起登录或修改音乐资源。
++桌面检查需匹配山海 `go.mod` 的 Go 工具链；移动检查需 Python 3、Clang 及山海的 `ios` / `android` 引用。匿名在线检查仅在显式执行时访问服务，不在 CI 自动发起登录或修改音乐资源。
+ 
+ ## 许可证
+ 
+ MIT。保留原作者版权和参考实现的许可证。本项目与波点音乐、酷我或腾讯无隶属关系。
++
++## 四端通用包
++
++桌面、iOS、Android 和 NAS 使用同一个 `id`、版本和 `dist/plugin-universal.zip`。NAS 在运行山海的设备端执行同一份插件，不在浏览器存储账号；账号、设置和下载仍各自隔离。安装和更新代码不搬运其他设备的 Cookie，也不删除原有私有数据。不同宿主仅按已实现能力开放登录、BT 和解码入口。
++
++构建：`python3 scripts/package-universal.py --esbuild /absolute/path/to/esbuild`。输出仅包含公开源码构建结果、清单、许可证和说明；`UNIVERSAL.json` 记录四端目标及每个文件的 SHA-256。真实账号和会员内容需分别验收，不以离线合同测试代替。
+diff --git a/external-maintained-plugins/mygo-music-bodian/package.json b/external-maintained-plugins/mygo-music-bodian/package.json
+--- a/external-maintained-plugins/mygo-music-bodian/package.json
++++ b/external-maintained-plugins/mygo-music-bodian/package.json
+@@ -1,13 +1,14 @@
+ {
+   "name": "mygo-music-bodian",
+-  "version": "0.3.6",
++  "version": "0.3.7",
+   "private": true,
+   "type": "module",
+   "license": "MIT",
+   "scripts": {
+     "test": "node --test tests/*.test.js",
+     "check": "node --check index.js && npm test",
+-    "test:live": "node scripts/live.mjs"
++    "test:live": "node scripts/live.mjs",
++    "package:universal": "python3 scripts/package-universal.py"
+   },
+   "engines": {
+     "node": ">=22"
+diff --git a/external-maintained-plugins/mygo-music-bodian/plugin.json b/external-maintained-plugins/mygo-music-bodian/plugin.json
+--- a/external-maintained-plugins/mygo-music-bodian/plugin.json
++++ b/external-maintained-plugins/mygo-music-bodian/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "bodian",
+   "name": "波点音乐",
+-  "version": "0.3.6",
++  "version": "0.3.7",
+   "minAppVersion": "0.1.17",
+   "main": "index.js",
+   "playback": "stream",
+diff --git a/external-maintained-plugins/mygo-music-bodian/scripts/package-universal.py b/external-maintained-plugins/mygo-music-bodian/scripts/package-universal.py
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-music-bodian/scripts/package-universal.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""Build one public-file-only plugin ZIP for desktop, iOS, Android and NAS."""
++from pathlib import Path
++import argparse,hashlib,json,os,shutil,subprocess,tempfile,zipfile
++root=Path(__file__).resolve().parents[1]
++p=argparse.ArgumentParser();p.add_argument('--esbuild',default=os.environ.get('ESBUILD_BIN','esbuild'));args=p.parse_args()
++manifest=json.loads((root/'plugin.json').read_text());output=root/'dist';output.mkdir(exist_ok=True)
++# Resolve only public source files in this repository. No account/runtime data.
++entry=root/manifest.get('main','index.js')
++with tempfile.TemporaryDirectory(prefix='.universal-',dir=output) as tmp:
++ tmp=Path(tmp);bundle=tmp/'index.js'
++ subprocess.run([args.esbuild,str(entry),'--bundle','--format=esm','--platform=neutral','--target=es2020','--legal-comments=inline','--outfile='+str(bundle)],cwd=root,check=True)
++ manifest['main']='index.js'
++ payload={'plugin.json':(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode(),'index.js':bundle.read_bytes()}
++ for name in ['README.md','LICENSE','LICENSE.txt','NOTICE','NOTICE.md','THIRD_PARTY_NOTICES.md','web-reference.LICENSE','qrc-des.LICENSE','qrc-pako.LICENSE','PyBodian-reference.LICENSE']:
++  path=root/name
++  if path.is_file():payload[name]=path.read_bytes()
++ for folder in ['locales','licenses']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and not path.is_symlink():payload[path.relative_to(root).as_posix()]=path.read_bytes()
++ # Bundled third-party notices emitted by prebuilt/public JavaScript bundles.
++ for folder in ['dist','vendor']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and ('LICENSE' in path.name or path.name.endswith('.LICENSE')):
++    relative=(Path('licenses')/folder/path.relative_to(root/folder)).as_posix();payload[relative]=path.read_bytes()
++ assert not any(name.startswith(('/', '../')) or any(part=='..' for part in Path(name).parts) for name in payload)
++ source={'schemaVersion':1,'id':manifest['id'],'version':manifest['version'],'targets':['desktop','ios','android','nas'],'files':{name:hashlib.sha256(data).hexdigest() for name,data in payload.items()}}
++ payload['UNIVERSAL.json']=(json.dumps(source,ensure_ascii=False,indent=2)+'\n').encode()
++ archive=tmp/'plugin-universal.zip'
++ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
++  for name,data in sorted(payload.items()):
++   info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16;z.writestr(info,data)
++ with zipfile.ZipFile(archive) as z:
++  assert z.testzip() is None and set(z.namelist())==set(payload)
++  for name,data in payload.items():assert z.read(name)==data
++ destination=output/'plugin-universal.zip';archive.replace(destination)
++ report={'id':manifest['id'],'version':manifest['version'],'path':str(destination),'bytes':destination.stat().st_size,'sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),'targets':source['targets'],'files':source['files']}
++ (output/'universal-package.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
++ (output/'SHA256SUMS').write_text(report['sha256']+'  plugin-universal.zip\n')
++ print(json.dumps(report,ensure_ascii=False,indent=2))
+diff --git a/external-maintained-plugins/mygo-music-netease/README.md b/external-maintained-plugins/mygo-music-netease/README.md
+--- a/external-maintained-plugins/mygo-music-netease/README.md
++++ b/external-maintained-plugins/mygo-music-netease/README.md
+@@ -1,6 +1,6 @@
+-# 网易云音乐 · MyGo Music 插件
++# 网易云音乐 · 山海跨平台插件
+ 
+-在 [MyGo Music](https://github.com/egoist/mygo-music) 中搜索和播放网易云音乐。需要 MyGo Music 0.1.21 或更新版本，无需额外服务。
++在山海桌面、iOS 和 Android 中搜索和播放网易云音乐。需要 MyGo Music 0.1.21 或更新版本，无需额外服务。
+ 
+ 网易云 CDN 封面使用 `{size}` 模板，由主程序按列表、卡片及播放页所需尺寸请求缩略图，减少首次下载和大图解码。0.1.20 之前的主程序不支持此模板，使用前请先升级。
+ 
+@@ -10,9 +10,9 @@
+ 
+ 0.1.17 增加公开 MV 音画同源及播放地址重新解析的回归验证，不改变取流逻辑。
+ 
+-## MB 会话恢复（宿主接入）
++## 山海 会话恢复（宿主接入）
+ 
+-插件不连接 MB 上游，也不掌握设备令牌、恢复密钥或用户的同步开关。只在宿主已配对且用户授权同步时，由宿主调用这些可选接口，并且只给已验签、确认身份的包传入解密后的会话。
++插件不连接 山海 上游，也不掌握设备令牌、恢复密钥或用户的同步开关。只在宿主已配对且用户授权同步时，由宿主调用这些可选接口，并且只给已验签、确认身份的包传入解密后的会话。
+ 
+ | 导出函数 | 输入与结果 |
+ | --- | --- |
+@@ -72,8 +72,14 @@
+ 
+ ## 0.1.18 验证
+ 
+-57 项 Node 回归通过。新增首页真实资源封面、四区顺序、单区失败隔离、完整页面路由与一次听歌排行请求验证。私人漫游在 MB 中的重复展示由宿主导航合并修复；插件不再复用无关歌单封面。实际个人账号的列表内容未在此次自动化测试中访问。
++57 项 Node 回归通过。新增首页真实资源封面、四区顺序、单区失败隔离、完整页面路由与一次听歌排行请求验证。私人漫游在 山海 中的重复展示由宿主导航合并修复；插件不再复用无关歌单封面。实际个人账号的列表内容未在此次自动化测试中访问。
+ 
+ ## 0.1.20
+ 
+ 歌手附加专辑请求失败时保留作者资料与歌曲，避免整页失败。
++
++## 四端通用包
++
++桌面、iOS、Android 和 NAS 使用同一个 `id`、版本和 `dist/plugin-universal.zip`。NAS 在运行山海的设备端执行同一份插件，不在浏览器存储账号；账号、设置和下载仍各自隔离。安装和更新代码不搬运其他设备的 Cookie，也不删除原有私有数据。不同宿主仅按已实现能力开放登录、BT 和解码入口。
++
++构建：`python3 scripts/package-universal.py --esbuild /absolute/path/to/esbuild`。输出仅包含公开源码构建结果、清单、许可证和说明；`UNIVERSAL.json` 记录四端目标及每个文件的 SHA-256。真实账号和会员内容需分别验收，不以离线合同测试代替。
+diff --git a/external-maintained-plugins/mygo-music-netease/THIRD_PARTY_NOTICES.md b/external-maintained-plugins/mygo-music-netease/THIRD_PARTY_NOTICES.md
+--- a/external-maintained-plugins/mygo-music-netease/THIRD_PARTY_NOTICES.md
++++ b/external-maintained-plugins/mygo-music-netease/THIRD_PARTY_NOTICES.md
+@@ -46,7 +46,7 @@
+ uses NetEase's intelligence endpoint; live continuation and account validation
+ remain pending, so the candidate is not listed in the plugin's navigation.
+ 
+-MB iOS compatibility changes on 2026-11-19 by xTreeRoot are based on
++山海 iOS compatibility changes on 2026-11-19 by xTreeRoot are based on
+ sogud/mygo-music-netease commit `7b8cb7a7203170afbfee5cb132e34624f69013c4`
+ (version 0.1.14). They add bounded transport recovery for QR status polling and
+ the account read after approval, preserving the QR key and pending session.
+diff --git a/external-maintained-plugins/mygo-music-netease/index.js b/external-maintained-plugins/mygo-music-netease/index.js
+--- a/external-maintained-plugins/mygo-music-netease/index.js
++++ b/external-maintained-plugins/mygo-music-netease/index.js
+@@ -449,7 +449,24 @@
+   const started = ++epoch;
+   loginEpoch = started;
+   stagedRestore = null;
+-  try { return await qrSignIn(started); }
++  try {
++    if (typeof host.setting === "function" && host.setting("signInMethod") === "web") {
++      const result = await host.webSignIn({ url: `${SITE}/`, cookiesOf: SITE, until: ["MUSIC_U"], userAgent: UA });
++      if (epoch !== started) throw new Error("登录已取消或被替换");
++      const cookies = {};
++      for (const pair of String(result.cookie || "").split(";")) {
++        const at = pair.indexOf("=");
++        if (at > 0 && COOKIE_NAMES.includes(pair.slice(0, at).trim())) cookies[pair.slice(0, at).trim()] = pair.slice(at + 1).trim();
++      }
++      if (!cookies.MUSIC_U) throw fail("signIn", "网页登录未返回有效的网易云会话");
++      const pending = { cookies, profile: null };
++      pending.profile = await profileFor(pending);
++      if (epoch !== started) throw new Error("登录已取消或被替换");
++      if (!pending.profile) throw fail("signIn", "平台未确认该网页登录账号");
++      applySession(pending); return pending.profile;
++    }
++    return await qrSignIn(started);
++  }
+   finally { if (loginEpoch === started) loginEpoch = null; }
+ }
+ 
+@@ -670,6 +687,62 @@
+     if (!data.more || items.length < 200) return result;
+     if (offset >= 1800) throw new Error("账号歌单超过首版支持的 2000 个，暂时无法完整加载");
+   }
++}
++
++// The platform owns these mutations. Recheck both account epoch and playlist
++// ownership before writing; never retry a mutation after an uncertain reply.
++function playlistName(value) {
++  if (typeof value !== "string" || !value.trim() || value.length > 40 || /[\x00-\x1f\x7f]/.test(value)) {
++    throw new Error("歌单名称须为 1 到 40 字符，不能包含控制字符");
++  }
++  return value.trim();
++}
++
++async function ownedPlaylist(id, activeSession, generation) {
++  const profile = await requireAccount();
++  checkAccountSession(activeSession, generation);
++  const data = await request("/api/v6/playlist/detail", { id, n: 0 }, { session: activeSession, keepSession: true });
++  checkAccountSession(activeSession, generation);
++  const item = data.playlist;
++  if (String(item?.id) !== id || String(item.creator?.userId) !== profile.id || Number(item.specialType) === 5) {
++    throw fail("unavailable", "只能编辑自己的普通歌单，不能修改喜欢列表或他人歌单");
++  }
++  return item;
++}
++
++export async function createPlaylist({ name }) {
++  name = playlistName(name);
++  const activeSession = currentSession(), generation = epoch;
++  const profile = await requireAccount();
++  checkAccountSession(activeSession, generation);
++  // Default to private: a test or a newly created playlist is not published.
++  const data = await eapi("/api/playlist/create", { name, privacy: "10", type: "NORMAL" }, { session: activeSession, keepSession: true });
++  checkAccountSession(activeSession, generation);
++  let item = data.playlist;
++  if (!item?.id) throw new Error("平台未确认新歌单，请先刷新歌单列表，不要重复创建");
++  // A successful create may omit creator/name. Read the returned ID only;
++  // never repeat the write to fill in a partial response.
++  if (String(item.creator?.userId) !== profile.id || item.name !== name) {
++    item = await ownedPlaylist(idOf(item.id), activeSession, generation);
++  }
++  if (item.name !== name) throw new Error("新歌单名称未能确认，请先刷新，不要重复创建");
++  return toPlaylist(item);
++}
++
++export async function renamePlaylist({ id, name }) {
++  id = idOf(id); name = playlistName(name);
++  const activeSession = currentSession(), generation = epoch;
++  await ownedPlaylist(id, activeSession, generation);
++  await eapi("/api/playlist/update/name", { id, name }, { session: activeSession, keepSession: true });
++  checkAccountSession(activeSession, generation);
++}
++
++export async function deletePlaylist({ id }) {
++  id = idOf(id);
++  const activeSession = currentSession(), generation = epoch;
++  await ownedPlaylist(id, activeSession, generation);
++  await eapi("/api/playlist/remove", { ids: JSON.stringify([Number(id)]) }, { session: activeSession, keepSession: true });
++  checkAccountSession(activeSession, generation);
+ }
+ 
+ export async function playlist({ id }) {
+diff --git a/external-maintained-plugins/mygo-music-netease/index.test.mjs b/external-maintained-plugins/mygo-music-netease/index.test.mjs
+--- a/external-maintained-plugins/mygo-music-netease/index.test.mjs
++++ b/external-maintained-plugins/mygo-music-netease/index.test.mjs
+@@ -1138,3 +1138,81 @@
+   const result = await plugin.artist({ id: '5' });
+   assert.equal(result.artist.id, '5'); assert.equal(result.artist.name, 'Artist'); assert.deepEqual(result.albums, []);
+ });
++
++test('playlist mutations validate ownership and use private creation without mutation retries', async () => {
++  const calls=[];
++  const {plugin}=await setup(async(address,init)=>{
++    const url=new URL(address);
++    if(url.pathname==='/api/nuser/account/get')return response({code:200,profile:{userId:42,nickname:'Fixture'}});
++    if(url.pathname==='/api/v6/playlist/detail')return response({code:200,playlist:{id:8,creator:{userId:42}}});
++    const {path,data}=decode(init.body);calls.push({path,data});
++    if(path==='/api/playlist/create')return response({code:200,playlist:{id:8,name:data.name,creator:{userId:42}}});
++    return response({code:200});
++  },{cookies:{MUSIC_U:'synthetic'}});
++  assert.equal((await plugin.createPlaylist({name:' Isolated test '})).id,'8');
++  await plugin.renamePlaylist({id:'8',name:'Renamed'});
++  await plugin.deletePlaylist({id:'8'});
++  assert.deepEqual(calls.map(x=>x.path),['/api/playlist/create','/api/playlist/update/name','/api/playlist/remove']);
++  assert.equal(calls[0].data.privacy,'10');
++  assert.equal(calls[1].data.name,'Renamed');
++  assert.equal(calls[2].data.ids,'[8]');
++  await assert.rejects(plugin.createPlaylist({name:' '}));
++  await assert.rejects(plugin.renamePlaylist({id:'8',name:'x\n'}));
++  assert.equal(calls.length,3);
++});
++
++test('playlist mutations reject foreign/fixed playlists and never retry uncertain writes', async()=>{
++  for(const playlist of [{id:8,creator:{userId:99}},{id:8,creator:{userId:42},specialType:5}]){
++    let writes=0;
++    const {plugin}=await setup(async(address)=>{
++      const path=new URL(address).pathname;
++      if(path==='/api/nuser/account/get')return response({code:200,profile:{userId:42}});
++      if(path==='/api/v6/playlist/detail')return response({code:200,playlist});
++      writes++;return response({code:200});
++    },{cookies:{MUSIC_U:'synthetic'}});
++    await assert.rejects(plugin.renamePlaylist({id:'8',name:'No'}),{code:'unavailable'});
++    await assert.rejects(plugin.deletePlaylist({id:'8'}),{code:'unavailable'});
++    assert.equal(writes,0);
++  }
++  let writes=0;
++  const {plugin}=await setup(async(address)=>{
++    if(new URL(address).pathname==='/api/nuser/account/get')return response({code:200,profile:{userId:42}});
++    writes++;throw new Error('uncertain transport');
++  },{cookies:{MUSIC_U:'synthetic'}});
++  await assert.rejects(plugin.createPlaylist({name:'No automatic retry'}),{code:'network'});
++  assert.equal(writes,1);
++});
++
++test('partial create response resolves returned ID once without recreating',async()=>{
++  let writes=0,reads=0;
++  const {plugin}=await setup(async(address,init)=>{
++    const path=new URL(address).pathname;
++    if(path==='/api/nuser/account/get')return response({code:200,profile:{userId:42}});
++    if(path==='/api/v6/playlist/detail'){reads++;return response({code:200,playlist:{id:8,name:'Private',creator:{userId:42}}});}
++    writes++;assert.equal(decode(init.body).path,'/api/playlist/create');return response({code:200,playlist:{id:8}});
++  },{cookies:{MUSIC_U:'synthetic'}});
++  const made=await plugin.createPlaylist({name:'Private'});
++  assert.equal(made.id,'8');assert.equal(made.mine,true);assert.equal(writes,1);assert.equal(reads,1);
++});
++
++test('explicit isolated web sign-in validates platform account and stores only declared cookies',async()=>{
++ const {plugin,storage}=await setup(async(address,init)=>{
++  assert.equal(new URL(address).pathname,'/api/nuser/account/get');
++  assert.equal(init.headers.Cookie,'MUSIC_U=web-synthetic; __csrf=csrf');
++  return response({code:200,profile:{userId:42,nickname:'WebFixture'}});
++ });
++ host.setting=()=> 'web';
++ host.webSignIn=async options=>{assert.deepEqual(options.until,['MUSIC_U']);assert.equal(options.cookiesOf,'https://music.163.com');return {cookie:'MUSIC_U=web-synthetic; __csrf=csrf; unknown=excluded'};};
++ assert.equal((await plugin.signIn()).id,'42');
++ assert.deepEqual(storage.get('session').cookies,{MUSIC_U:'web-synthetic',__csrf:'csrf'});
++});
++test('canceled or failed web sign-in leaves original account data untouched',async()=>{
++ let finish;
++ const old={cookies:{MUSIC_U:'prior'},profile:{id:'7'}};
++ const {plugin,storage}=await setup(async()=>response({code:200,profile:{userId:42}}),old);
++ host.setting=()=> 'web';host.webSignIn=()=>new Promise(resolve=>{finish=resolve;});
++ const pending=plugin.signIn();plugin.cancelSignIn();finish({cookie:'MUSIC_U=late'});
++ await assert.rejects(pending,/取消|替换/);assert.deepEqual(storage.get('session'),old);
++ host.webSignIn=async()=>{throw new Error('user canceled');};
++ await assert.rejects(plugin.signIn(),/user canceled/);assert.deepEqual(storage.get('session'),old);
++});
+diff --git a/external-maintained-plugins/mygo-music-netease/package.json b/external-maintained-plugins/mygo-music-netease/package.json
+--- a/external-maintained-plugins/mygo-music-netease/package.json
++++ b/external-maintained-plugins/mygo-music-netease/package.json
+@@ -1,12 +1,13 @@
+ {
+   "name": "mygo-music-netease",
+-  "version": "0.1.20",
++  "version": "0.1.21",
+   "private": true,
+   "type": "module",
+   "license": "AGPL-3.0-only",
+   "scripts": {
+     "check": "node --check index.js",
+     "test": "node --test index.test.mjs",
+-    "pack": "python3 pack.py"
++    "pack": "python3 pack.py",
++    "package:universal": "python3 scripts/package-universal.py"
+   }
+ }
+diff --git a/external-maintained-plugins/mygo-music-netease/plugin.json b/external-maintained-plugins/mygo-music-netease/plugin.json
+--- a/external-maintained-plugins/mygo-music-netease/plugin.json
++++ b/external-maintained-plugins/mygo-music-netease/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "netease",
+   "name": "网易云音乐",
+-  "version": "0.1.20",
++  "version": "0.1.21",
+   "minAppVersion": "0.1.21",
+   "main": "index.js",
+   "playback": "stream",
+@@ -9,7 +9,9 @@
+     "network": [
+       "music.163.com",
+       "interfacepc.music.163.com",
+-      "*.vod.126.net"
++      "*.vod.126.net",
++      "music.126.net",
++      "*.music.126.net"
+     ]
+   },
+   "navigation": [
+@@ -101,5 +103,22 @@
+       "title": "我的播客",
+       "builtin": "shows"
+     }
++  ],
++  "settings": [
++    {
++      "key": "signInMethod",
++      "label": "登录方式",
++      "type": "select",
++      "options": [
++        {
++          "value": "qr",
++          "label": "App 扫码"
++        },
++        {
++          "value": "web",
++          "label": "隔离网页 / 本人 Cookie"
++        }
++      ]
++    }
+   ]
+ }
+diff --git a/external-maintained-plugins/mygo-music-netease/scripts/package-universal.py b/external-maintained-plugins/mygo-music-netease/scripts/package-universal.py
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-music-netease/scripts/package-universal.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""Build one public-file-only plugin ZIP for desktop, iOS, Android and NAS."""
++from pathlib import Path
++import argparse,hashlib,json,os,shutil,subprocess,tempfile,zipfile
++root=Path(__file__).resolve().parents[1]
++p=argparse.ArgumentParser();p.add_argument('--esbuild',default=os.environ.get('ESBUILD_BIN','esbuild'));args=p.parse_args()
++manifest=json.loads((root/'plugin.json').read_text());output=root/'dist';output.mkdir(exist_ok=True)
++# Resolve only public source files in this repository. No account/runtime data.
++entry=root/manifest.get('main','index.js')
++with tempfile.TemporaryDirectory(prefix='.universal-',dir=output) as tmp:
++ tmp=Path(tmp);bundle=tmp/'index.js'
++ subprocess.run([args.esbuild,str(entry),'--bundle','--format=esm','--platform=neutral','--target=es2020','--legal-comments=inline','--outfile='+str(bundle)],cwd=root,check=True)
++ manifest['main']='index.js'
++ payload={'plugin.json':(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode(),'index.js':bundle.read_bytes()}
++ for name in ['README.md','LICENSE','LICENSE.txt','NOTICE','NOTICE.md','THIRD_PARTY_NOTICES.md','web-reference.LICENSE','qrc-des.LICENSE','qrc-pako.LICENSE','PyBodian-reference.LICENSE']:
++  path=root/name
++  if path.is_file():payload[name]=path.read_bytes()
++ for folder in ['locales','licenses']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and not path.is_symlink():payload[path.relative_to(root).as_posix()]=path.read_bytes()
++ # Bundled third-party notices emitted by prebuilt/public JavaScript bundles.
++ for folder in ['dist','vendor']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and ('LICENSE' in path.name or path.name.endswith('.LICENSE')):
++    relative=(Path('licenses')/folder/path.relative_to(root/folder)).as_posix();payload[relative]=path.read_bytes()
++ assert not any(name.startswith(('/', '../')) or any(part=='..' for part in Path(name).parts) for name in payload)
++ source={'schemaVersion':1,'id':manifest['id'],'version':manifest['version'],'targets':['desktop','ios','android','nas'],'files':{name:hashlib.sha256(data).hexdigest() for name,data in payload.items()}}
++ payload['UNIVERSAL.json']=(json.dumps(source,ensure_ascii=False,indent=2)+'\n').encode()
++ archive=tmp/'plugin-universal.zip'
++ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
++  for name,data in sorted(payload.items()):
++   info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16;z.writestr(info,data)
++ with zipfile.ZipFile(archive) as z:
++  assert z.testzip() is None and set(z.namelist())==set(payload)
++  for name,data in payload.items():assert z.read(name)==data
++ destination=output/'plugin-universal.zip';archive.replace(destination)
++ report={'id':manifest['id'],'version':manifest['version'],'path':str(destination),'bytes':destination.stat().st_size,'sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),'targets':source['targets'],'files':source['files']}
++ (output/'universal-package.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
++ (output/'SHA256SUMS').write_text(report['sha256']+'  plugin-universal.zip\n')
++ print(json.dumps(report,ensure_ascii=False,indent=2))
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/.gitignore b/external-maintained-plugins/mygo-music-qqmusic/.gitignore
+--- a/external-maintained-plugins/mygo-music-qqmusic/.gitignore
++++ b/external-maintained-plugins/mygo-music-qqmusic/.gitignore
+@@ -10,3 +10,5 @@
+ .granted.json
+ .origin.json
+ __pycache__/
++
++/dist/
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/CHANGELOG.md b/external-maintained-plugins/mygo-music-qqmusic/CHANGELOG.md
+--- a/external-maintained-plugins/mygo-music-qqmusic/CHANGELOG.md
++++ b/external-maintained-plugins/mygo-music-qqmusic/CHANGELOG.md
+@@ -1,3 +1,7 @@
++## 0.3.12
++
++- 固定“我喜欢”列表允许添加和移除曲目，使用原生目录 201 写入并回读喜欢状态；仍禁止重命名、删除和排序系统歌单。
++
+ # 0.3.9
+ 
+ - 修复长逐字歌词在移动端解密时触发 `InternalError: interrupted`；分段解密并让出宿主执行循环，保留逐字时间和翻译。
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/README.md b/external-maintained-plugins/mygo-music-qqmusic/README.md
+--- a/external-maintained-plugins/mygo-music-qqmusic/README.md
++++ b/external-maintained-plugins/mygo-music-qqmusic/README.md
+@@ -1,12 +1,12 @@
+-# QQ 音乐插件 · MB / MyGo
++# QQ 音乐插件 · 山海 / MyGo
+ 
+-**0.3.8**，同一份插件用于 MB 桌面、iOS 和 Android。最低宿主兼容版本为 **MyGo 0.1.20**；移动端需支持 JavaScript 插件的 MB 版本。纯 JavaScript 直接连接腾讯服务，无需 API 服务、Node 后台、ffmpeg 或 Google 服务。
++**0.3.12**，同一份插件用于山海桌面、iOS 和 Android。最低宿主兼容版本为 **MyGo 0.1.20**；移动端需支持 JavaScript 插件的山海版本。纯 JavaScript 直接连接腾讯服务，无需 API 服务、Node 后台、ffmpeg 或 Google 服务。
+ 
+ 本项目由 xTreeRoot 维护，基于 [Lorpaves/mygo-music-qqmusic 0.3.5](https://github.com/Lorpaves/mygo-music-qqmusic)，继续保留 Amamiya23 上游历史及 AGPL-3.0、第三方许可证。来源见 [NOTICE.md](NOTICE.md)。
+ 
+ ## 安装
+ 
+-在 MB 的「设置 → 插件」中选择从 GitHub 安装，输入：
++在山海的「设置 → 插件」中选择从 GitHub 安装，输入：
+ 
+ ```text
+ xTreeRoot/mygo-music-qqmusic
+@@ -57,7 +57,7 @@
+ 
+ - 默认完整回归：223 项，220 项通过、0 失败、3 项可选在线 / MoeJS 测试跳过。覆盖源码和发行包的扫码切换、取消、旧会话恢复、封面规范化、搜索分页、音质回退、歌词及歌单行为。
+ - 发行包单独通过桌面 MoeJS + Web APIs 的搜索、分页、歌词、音频和会话检查。
+-- 从 MB `main` 只读提取 iOS / Android 实际 QuickJS 引擎和宿主脚本，发行包通过两种扫码交换、双向切换、会话保留、HTTPS 封面、中文歌词、QRC、音频及分页检查；接口使用合成响应。
++- 从山海 `main` 只读提取 iOS / Android 实际 QuickJS 引擎和宿主脚本，发行包通过两种扫码交换、双向切换、会话保留、HTTPS 封面、中文歌词、QRC、音频及分页检查；接口使用合成响应。
+ - 匿名实网封面检查：本次首页和四类搜索共返回 172 个图片引用、121 个不同地址，全部通过 HTTPS、HTTP 200、图片内容类型及真实图片文件头检查；图片数量随推荐内容变化。
+ - 匿名实网业务检查通过：四类搜索、下一页、建议、首页、榜单、967 首完整歌单、专辑、歌手、歌词、评论及真实 MP3 字节。
+ - QQ / 微信官方二维码准备及取消检查通过；未进行真实账号扫码授权。VIP 音质和真机账号切换仍需实际授权验收。
+@@ -77,14 +77,14 @@
+ 
+ `index.js` 是源码入口，仓库清单指向 `dist/index.js`；发行 ZIP 的清单指向同目录 `index.js`。构建后提交 `dist`，CI 会检查构建结果与提交内容一致。打包使用公开文件白名单，不包含账号和设置。
+ 
+-可选真实运行时检查（只读访问 MB 仓库，产物和合成账号存储均放临时目录）：
++可选真实运行时检查（只读访问山海仓库，产物和合成账号存储均放临时目录）：
+ 
+ ```sh
+ MOEJS_HOST_DIR=/path/to/MB sh scripts/test-desktop-runtime.sh
+ python3 scripts/test-mobile-runtime.py --mb /path/to/MB
+ ```
+ 
+-桌面检查需要与 MB `go.mod` 匹配的 Go；移动检查需要 Python 3、Clang 及本地 MB 的 `main` 引用。可选密码运算回归使用 `MOEJS_HOST_DIR` 环境变量，`go` 必须指向项目要求的工具链。
++桌面检查需要与山海 `go.mod` 匹配的 Go；移动检查需要 Python 3、Clang 及本地山海的 `main` 引用。可选密码运算回归使用 `MOEJS_HOST_DIR` 环境变量，`go` 必须指向项目要求的工具链。
+ 
+ `npm run test:signed-in` 为上游保留的只读账号检查，必须自行确认插件数据路径，未在本次验证中执行。账号写入操作仅用合成响应测试，没有创建、删除或修改线上歌单或收藏。
+ 
+@@ -95,3 +95,9 @@
+ ## 0.3.11
+ 
+ 歌手作品支持连续分页，展示简介；附加专辑服务失败不再阻断整页。
++
++## 四端通用包
++
++桌面、iOS、Android 和 NAS 使用同一个 `id`、版本和 `dist/plugin-universal.zip`。NAS 在运行山海的设备端执行同一份插件，不在浏览器存储账号；账号、设置和下载仍各自隔离。安装和更新代码不搬运其他设备的 Cookie，也不删除原有私有数据。不同宿主仅按已实现能力开放登录、BT 和解码入口。
++
++构建：`python3 scripts/package-universal.py --esbuild /absolute/path/to/esbuild`。输出仅包含公开源码构建结果、清单、许可证和说明；`UNIVERSAL.json` 记录四端目标及每个文件的 SHA-256。真实账号和会员内容需分别验收，不以离线合同测试代替。
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/dist/README.md b/external-maintained-plugins/mygo-music-qqmusic/dist/README.md
+--- a/external-maintained-plugins/mygo-music-qqmusic/dist/README.md
++++ b/external-maintained-plugins/mygo-music-qqmusic/dist/README.md
+@@ -1,12 +1,12 @@
+-# QQ 音乐插件 · MB / MyGo
++# QQ 音乐插件 · 山海 / MyGo
+ 
+-**0.3.8**，同一份插件用于 MB 桌面、iOS 和 Android。最低宿主兼容版本为 **MyGo 0.1.20**；移动端需支持 JavaScript 插件的 MB 版本。纯 JavaScript 直接连接腾讯服务，无需 API 服务、Node 后台、ffmpeg 或 Google 服务。
++**0.3.12**，同一份插件用于山海桌面、iOS 和 Android。最低宿主兼容版本为 **MyGo 0.1.20**；移动端需支持 JavaScript 插件的山海版本。纯 JavaScript 直接连接腾讯服务，无需 API 服务、Node 后台、ffmpeg 或 Google 服务。
+ 
+ 本项目由 xTreeRoot 维护，基于 [Lorpaves/mygo-music-qqmusic 0.3.5](https://github.com/Lorpaves/mygo-music-qqmusic)，继续保留 Amamiya23 上游历史及 AGPL-3.0、第三方许可证。来源见 [NOTICE.md](NOTICE.md)。
+ 
+ ## 安装
+ 
+-在 MB 的「设置 → 插件」中选择从 GitHub 安装，输入：
++在山海的「设置 → 插件」中选择从 GitHub 安装，输入：
+ 
+ ```text
+ xTreeRoot/mygo-music-qqmusic
+@@ -57,7 +57,7 @@
+ 
+ - 默认完整回归：223 项，220 项通过、0 失败、3 项可选在线 / MoeJS 测试跳过。覆盖源码和发行包的扫码切换、取消、旧会话恢复、封面规范化、搜索分页、音质回退、歌词及歌单行为。
+ - 发行包单独通过桌面 MoeJS + Web APIs 的搜索、分页、歌词、音频和会话检查。
+-- 从 MB `main` 只读提取 iOS / Android 实际 QuickJS 引擎和宿主脚本，发行包通过两种扫码交换、双向切换、会话保留、HTTPS 封面、中文歌词、QRC、音频及分页检查；接口使用合成响应。
++- 从山海 `main` 只读提取 iOS / Android 实际 QuickJS 引擎和宿主脚本，发行包通过两种扫码交换、双向切换、会话保留、HTTPS 封面、中文歌词、QRC、音频及分页检查；接口使用合成响应。
+ - 匿名实网封面检查：本次首页和四类搜索共返回 172 个图片引用、121 个不同地址，全部通过 HTTPS、HTTP 200、图片内容类型及真实图片文件头检查；图片数量随推荐内容变化。
+ - 匿名实网业务检查通过：四类搜索、下一页、建议、首页、榜单、967 首完整歌单、专辑、歌手、歌词、评论及真实 MP3 字节。
+ - QQ / 微信官方二维码准备及取消检查通过；未进行真实账号扫码授权。VIP 音质和真机账号切换仍需实际授权验收。
+@@ -77,14 +77,14 @@
+ 
+ `index.js` 是源码入口，仓库清单指向 `dist/index.js`；发行 ZIP 的清单指向同目录 `index.js`。构建后提交 `dist`，CI 会检查构建结果与提交内容一致。打包使用公开文件白名单，不包含账号和设置。
+ 
+-可选真实运行时检查（只读访问 MB 仓库，产物和合成账号存储均放临时目录）：
++可选真实运行时检查（只读访问山海仓库，产物和合成账号存储均放临时目录）：
+ 
+ ```sh
+ MOEJS_HOST_DIR=/path/to/MB sh scripts/test-desktop-runtime.sh
+ python3 scripts/test-mobile-runtime.py --mb /path/to/MB
+ ```
+ 
+-桌面检查需要与 MB `go.mod` 匹配的 Go；移动检查需要 Python 3、Clang 及本地 MB 的 `main` 引用。可选密码运算回归使用 `MOEJS_HOST_DIR` 环境变量，`go` 必须指向项目要求的工具链。
++桌面检查需要与山海 `go.mod` 匹配的 Go；移动检查需要 Python 3、Clang 及本地山海的 `main` 引用。可选密码运算回归使用 `MOEJS_HOST_DIR` 环境变量，`go` 必须指向项目要求的工具链。
+ 
+ `npm run test:signed-in` 为上游保留的只读账号检查，必须自行确认插件数据路径，未在本次验证中执行。账号写入操作仅用合成响应测试，没有创建、删除或修改线上歌单或收藏。
+ 
+@@ -95,3 +95,9 @@
+ ## 0.3.11
+ 
+ 歌手作品支持连续分页，展示简介；附加专辑服务失败不再阻断整页。
++
++## 四端通用包
++
++桌面、iOS、Android 和 NAS 使用同一个 `id`、版本和 `dist/plugin-universal.zip`。NAS 在运行山海的设备端执行同一份插件，不在浏览器存储账号；账号、设置和下载仍各自隔离。安装和更新代码不搬运其他设备的 Cookie，也不删除原有私有数据。不同宿主仅按已实现能力开放登录、BT 和解码入口。
++
++构建：`python3 scripts/package-universal.py --esbuild /absolute/path/to/esbuild`。输出仅包含公开源码构建结果、清单、许可证和说明；`UNIVERSAL.json` 记录四端目标及每个文件的 SHA-256。真实账号和会员内容需分别验收，不以离线合同测试代替。
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/dist/index.js b/external-maintained-plugins/mygo-music-qqmusic/dist/index.js
+--- a/external-maintained-plugins/mygo-music-qqmusic/dist/index.js
++++ b/external-maintained-plugins/mygo-music-qqmusic/dist/index.js
+@@ -15156,7 +15156,12 @@
+   const owned = async (s) => array((await call(s, "music.musicasset.PlaylistBaseRead", "GetPlaylistByUin", { uin: s.musicid })).v_playlist, "playlists");
+   const belongsTo = (p, s) => !p.uin || String(p.uin) === s.musicid;
+   const editable = (p, s) => belongsTo(p, s) && Number.isInteger(Number(p.dirId)) && Number(p.dirId) > 0 && Number(p.dirId) < 200 && (p.dirType == null || Number(p.dirType) === 0) && !Number(p.invalid || 0);
+-  const ownPlaylist = (p, s) => ({ ...asPlaylist(p, belongsTo(p, s)), fixed: !editable(p, s) });
++  const ownPlaylist = (p, s) => ({
++    ...asPlaylist(p, belongsTo(p, s)),
++    fixed: !editable(p, s),
++    addable: belongsTo(p, s) && Number(p.dirId) === 201 && !Number(p.invalid || 0),
++    removable: belongsTo(p, s) && Number(p.dirId) === 201 && !Number(p.invalid || 0)
++  });
+   async function encrypted(s) {
+     if (typeof s.encryptUin === "string" && s.encryptUin) return s.encryptUin;
+     const query3 = new URLSearchParams({ ct: "20", cv: "4747474", cid: "205360838", userid: s.musicid, format: "json" });
+@@ -15314,6 +15319,15 @@
+     const s = await account2();
+     if (!Array.isArray(trackIds) || !trackIds.length || trackIds.length > 100) throw new Error("Select 1-100 songs");
+     trackIds.forEach(mid);
++    const matches = (await owned(s)).filter((p2) => String(p2.tid) === String(idNumber(id, "playlist ID")));
++    const liked3 = matches.length === 1 && belongsTo(matches[0], s) && Number(matches[0].dirId) === 201 && !Number(matches[0].invalid || 0);
++    if (liked3) {
++      const songIds2 = await Promise.all(trackIds.map((song) => songID(s, song)));
++      await write(s, "music.musicasset.PlaylistDetailWrite", add ? "AddSonglist" : "DelSonglist", { dirId: 201, v_songInfo: songIds2.map((songId) => ({ songId, songType: 0 })) });
++      const after = await status2(s, trackIds);
++      if (trackIds.some((song) => after[song] !== add)) throw new Error("QQ Music did not confirm liked state");
++      return;
++    }
+     const p = await ordinary(s, id);
+     const songIds = await Promise.all(trackIds.map((song) => songID(s, song)));
+     const result = await write(s, "music.musicasset.PlaylistDetailWrite", add ? "AddSonglist" : "DelSonglist", { dirId: p.dir, v_songInfo: songIds.map((songId) => ({ songId, songType: 0 })) });
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/dist/plugin.json b/external-maintained-plugins/mygo-music-qqmusic/dist/plugin.json
+--- a/external-maintained-plugins/mygo-music-qqmusic/dist/plugin.json
++++ b/external-maintained-plugins/mygo-music-qqmusic/dist/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "qqmusic",
+   "name": "QQ Music",
+-  "version": "0.3.11",
++  "version": "0.3.13",
+   "minAppVersion": "0.1.20",
+   "main": "index.js",
+   "playback": "stream",
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/index.js b/external-maintained-plugins/mygo-music-qqmusic/index.js
+--- a/external-maintained-plugins/mygo-music-qqmusic/index.js
++++ b/external-maintained-plugins/mygo-music-qqmusic/index.js
+@@ -791,7 +791,9 @@
+   // Current GetPlaylistByUin omits dirType. Ownership comes from the account's
+   // list and owner ID; system directories (e.g. 201, liked songs) stay fixed.
+   const editable = (p, s) => belongsTo(p, s) && Number.isInteger(Number(p.dirId)) && Number(p.dirId) > 0 && Number(p.dirId) < 200 && (p.dirType == null || Number(p.dirType) === 0) && !Number(p.invalid || 0);
+-  const ownPlaylist = (p, s) => ({ ...asPlaylist(p, belongsTo(p, s)), fixed: !editable(p, s) });
++  const ownPlaylist = (p, s) => ({ ...asPlaylist(p, belongsTo(p, s)), fixed: !editable(p, s),
++    addable: belongsTo(p, s) && Number(p.dirId) === 201 && !Number(p.invalid || 0),
++    removable: belongsTo(p, s) && Number(p.dirId) === 201 && !Number(p.invalid || 0) });
+   async function encrypted(s) {
+     if (typeof s.encryptUin === 'string' && s.encryptUin) return s.encryptUin;
+     const query = new URLSearchParams({ ct: '20', cv: '4747474', cid: '205360838', userid: s.musicid, format: 'json' });
+@@ -942,6 +944,15 @@
+     const s = await account();
+     if (!Array.isArray(trackIds) || !trackIds.length || trackIds.length > 100) throw new Error('Select 1-100 songs');
+     trackIds.forEach(mid);
++    const matches = (await owned(s)).filter(p => String(p.tid) === String(idNumber(id, 'playlist ID')));
++    const liked = matches.length === 1 && belongsTo(matches[0], s) && Number(matches[0].dirId) === 201 && !Number(matches[0].invalid || 0);
++    if (liked) {
++      const songIds = await Promise.all(trackIds.map(song => songID(s, song)));
++      await write(s, 'music.musicasset.PlaylistDetailWrite', add ? 'AddSonglist' : 'DelSonglist', { dirId: 201, v_songInfo: songIds.map(songId => ({ songId, songType: 0 })) });
++      const after = await status(s, trackIds);
++      if (trackIds.some(song => after[song] !== add)) throw new Error('QQ Music did not confirm liked state');
++      return;
++    }
+     const p = await ordinary(s, id);
+     const songIds = await Promise.all(trackIds.map(song => songID(s, song)));
+     const result = await write(s, 'music.musicasset.PlaylistDetailWrite', add ? 'AddSonglist' : 'DelSonglist', { dirId: p.dir, v_songInfo: songIds.map(songId => ({ songId, songType: 0 })) });
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/library.test.mjs b/external-maintained-plugins/mygo-music-qqmusic/library.test.mjs
+--- a/external-maintained-plugins/mygo-music-qqmusic/library.test.mjs
++++ b/external-maintained-plugins/mygo-music-qqmusic/library.test.mjs
+@@ -58,9 +58,9 @@
+   assert.deepEqual(await lib.isLiked({ ids: ['song1'] }), { song1: true });
+ });
+ 
+-test('playlist edit resolves owned directory and rejects system lists', async () => {
++test('playlist edit resolves owned directory and rejects unknown system lists', async () => {
+   const { lib, calls } = setup((method, p) => {
+-    if (method === 'GetPlaylistByUin') return { v_playlist: [own, { tid: 901, dirId: 201, dirType: 0 }] };
++    if (method === 'GetPlaylistByUin') return { v_playlist: [own, { tid: 901, dirId: 202, dirType: 0 }] };
+     if (method === 'get_song_detail_yqq') return { track_info: { mid: p.song_mid, id: 42 } };
+     if (method === 'AddSonglist') { assert.deepEqual(p, { dirId: 12, v_songInfo: [{ songId: 42, songType: 0 }] }); return ok; }
+     throw new Error(method);
+@@ -214,3 +214,19 @@
+   await assert.rejects(lib.savedAlbums(), /incomplete/);
+   await assert.rejects(lib.saveAlbum({ id: 'AlbumMID', on: true }), /confirm/);
+ });
++
++test('liked playlist removal uses native directory 201 and confirms unlike without renaming the system list',async()=>{
++ let liked=true;
++ const {lib,calls}=setup((method,p)=>{
++  if(method==='GetPlaylistByUin')return {v_playlist:[{tid:901,dirId:201,dirName:'Liked',uin:'10001'}]};
++  if(method==='CgiGetPlaylistFavInfo')return {v_list:[],hasmore:0};
++  if(method==='get_song_detail_yqq')return {track_info:{mid:p.song_mid,id:42}};
++  if(method==='DelSonglist'){assert.deepEqual(p,{dirId:201,v_songInfo:[{songId:42,songType:0}]});liked=false;return ok;}
++  if(method==='IsSongFanByMid')return {m_fan:{song1:liked}};
++  throw Error(method);
++ });
++ const [target]=await lib.playlists();assert.equal(target.fixed,true);assert.equal(target.removable,true);assert.equal(target.addable,true);
++ await lib.removeFromPlaylist({id:'901',trackIds:['song1']});assert.equal(liked,false);
++ await assert.rejects(lib.renamePlaylist({id:'901',name:'bad'}),/ordinary/);
++ assert.equal(calls.filter(c=>c.method==='DelSonglist').length,1);
++});
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/package-lock.json b/external-maintained-plugins/mygo-music-qqmusic/package-lock.json
+--- a/external-maintained-plugins/mygo-music-qqmusic/package-lock.json
++++ b/external-maintained-plugins/mygo-music-qqmusic/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "mygo-music-qqmusic",
+-  "version": "0.3.11",
++  "version": "0.3.13",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "mygo-music-qqmusic",
+-      "version": "0.3.11",
++      "version": "0.3.13",
+       "license": "AGPL-3.0",
+       "devDependencies": {
+         "esbuild": "^0.28.2",
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/package.json b/external-maintained-plugins/mygo-music-qqmusic/package.json
+--- a/external-maintained-plugins/mygo-music-qqmusic/package.json
++++ b/external-maintained-plugins/mygo-music-qqmusic/package.json
+@@ -6,7 +6,8 @@
+     "test": "node --test test.mjs playlist-fallback.test.mjs stream-fallback.test.mjs auth.test.mjs auth-lifecycle.test.mjs auth-qq.test.mjs auth-wechat.test.mjs qr.test.mjs browse.test.mjs library.test.mjs qrc.test.mjs compat.test.mjs mobile-compat.test.mjs login-selection.test.mjs artwork.test.mjs",
+     "check": "node --check index.js && node --check dist/index.js",
+     "test:live": "node live.mjs",
+-    "test:signed-in": "node live.mjs --signed-in"
++    "test:signed-in": "node live.mjs --signed-in",
++    "package:universal": "python3 scripts/package-universal.py"
+   },
+   "devDependencies": {
+     "esbuild": "^0.28.2",
+@@ -16,7 +17,7 @@
+     "qrcode": "^1.5.4"
+   },
+   "name": "mygo-music-qqmusic",
+-  "version": "0.3.11",
++  "version": "0.3.13",
+   "license": "AGPL-3.0",
+   "repository": {
+     "type": "git",
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/plugin.json b/external-maintained-plugins/mygo-music-qqmusic/plugin.json
+--- a/external-maintained-plugins/mygo-music-qqmusic/plugin.json
++++ b/external-maintained-plugins/mygo-music-qqmusic/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "qqmusic",
+   "name": "QQ Music",
+-  "version": "0.3.11",
++  "version": "0.3.13",
+   "minAppVersion": "0.1.20",
+   "main": "dist/index.js",
+   "playback": "stream",
+diff --git a/external-maintained-plugins/mygo-music-qqmusic/scripts/package-universal.py b/external-maintained-plugins/mygo-music-qqmusic/scripts/package-universal.py
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-music-qqmusic/scripts/package-universal.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""Build one public-file-only plugin ZIP for desktop, iOS, Android and NAS."""
++from pathlib import Path
++import argparse,hashlib,json,os,shutil,subprocess,tempfile,zipfile
++root=Path(__file__).resolve().parents[1]
++p=argparse.ArgumentParser();p.add_argument('--esbuild',default=os.environ.get('ESBUILD_BIN','esbuild'));args=p.parse_args()
++manifest=json.loads((root/'plugin.json').read_text());output=root/'dist';output.mkdir(exist_ok=True)
++# Resolve only public source files in this repository. No account/runtime data.
++entry=root/manifest.get('main','index.js')
++with tempfile.TemporaryDirectory(prefix='.universal-',dir=output) as tmp:
++ tmp=Path(tmp);bundle=tmp/'index.js'
++ subprocess.run([args.esbuild,str(entry),'--bundle','--format=esm','--platform=neutral','--target=es2020','--legal-comments=inline','--outfile='+str(bundle)],cwd=root,check=True)
++ manifest['main']='index.js'
++ payload={'plugin.json':(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode(),'index.js':bundle.read_bytes()}
++ for name in ['README.md','LICENSE','LICENSE.txt','NOTICE','NOTICE.md','THIRD_PARTY_NOTICES.md','web-reference.LICENSE','qrc-des.LICENSE','qrc-pako.LICENSE','PyBodian-reference.LICENSE']:
++  path=root/name
++  if path.is_file():payload[name]=path.read_bytes()
++ for folder in ['locales','licenses']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and not path.is_symlink():payload[path.relative_to(root).as_posix()]=path.read_bytes()
++ # Bundled third-party notices emitted by prebuilt/public JavaScript bundles.
++ for folder in ['dist','vendor']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and ('LICENSE' in path.name or path.name.endswith('.LICENSE')):
++    relative=(Path('licenses')/folder/path.relative_to(root/folder)).as_posix();payload[relative]=path.read_bytes()
++ assert not any(name.startswith(('/', '../')) or any(part=='..' for part in Path(name).parts) for name in payload)
++ source={'schemaVersion':1,'id':manifest['id'],'version':manifest['version'],'targets':['desktop','ios','android','nas'],'files':{name:hashlib.sha256(data).hexdigest() for name,data in payload.items()}}
++ payload['UNIVERSAL.json']=(json.dumps(source,ensure_ascii=False,indent=2)+'\n').encode()
++ archive=tmp/'plugin-universal.zip'
++ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
++  for name,data in sorted(payload.items()):
++   info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16;z.writestr(info,data)
++ with zipfile.ZipFile(archive) as z:
++  assert z.testzip() is None and set(z.namelist())==set(payload)
++  for name,data in payload.items():assert z.read(name)==data
++ destination=output/'plugin-universal.zip';archive.replace(destination)
++ report={'id':manifest['id'],'version':manifest['version'],'path':str(destination),'bytes':destination.stat().st_size,'sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),'targets':source['targets'],'files':source['files']}
++ (output/'universal-package.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
++ (output/'SHA256SUMS').write_text(report['sha256']+'  plugin-universal.zip\n')
++ print(json.dumps(report,ensure_ascii=False,indent=2))
+diff --git a/external-maintained-plugins/mygo-music-soda/README.md b/external-maintained-plugins/mygo-music-soda/README.md
+--- a/external-maintained-plugins/mygo-music-soda/README.md
++++ b/external-maintained-plugins/mygo-music-soda/README.md
+@@ -1,10 +1,10 @@
+-# 汽水音乐 · MB 跨平台插件
++# 汽水音乐 · 山海跨平台插件
+ 
+-基于 [sogud/mygo-music-soda](https://github.com/sogud/mygo-music-soda) 0.2.0 的 MIT 开源插件，当前版本 **0.4.5**。桌面、iOS 与 Android 使用同一份包。无需桌面辅助进程、Node、ffmpeg 或本机服务。
++基于 [sogud/mygo-music-soda](https://github.com/sogud/mygo-music-soda) 0.2.0 的 MIT 开源插件，当前版本 **0.4.7**。桌面、iOS 与 Android 使用同一份包。无需桌面辅助进程、Node、ffmpeg 或本机服务。
+ 
+ ## 安装
+ 
+-在 MB → 我的 → 插件中从 GitHub 安装 `xTreeRoot/mygo-music-soda`，或者从 [Releases](https://github.com/xTreeRoot/mygo-music-soda/releases) 下载 ZIP 导入。插件 ID 保持 `soda`，音源名称为「汽水音乐」。宿主插件兼容版本需达到 0.1.27。
++在山海 → 我的 → 插件中从 GitHub 安装 `xTreeRoot/mygo-music-soda`，或者从 [Releases](https://github.com/xTreeRoot/mygo-music-soda/releases) 下载 ZIP 导入。插件 ID 保持 `soda`，音源名称为「汽水音乐」。宿主插件兼容版本需达到 0.1.27。
+ 
+ ## 已实现能力
+ 
+@@ -13,13 +13,15 @@
+ - 播放地址只共享进行中的解析；旧地址失效后可重新向平台解析，歌词缓存不受影响。
+ - 逐字歌词；没有逐字数据时返回原始歌词。
+ - 试听片段会明确报错，避免把片段当成完整歌曲。
+-- 在 MB 内的独立登录网页中使用汽水官方安全 SDK，浏览器自行维护本次 Cookie 与安全参数；使用汽水音乐 App 扫描专用二维码并确认。仅在平台核对账号后才写入本机插件数据；退出后停用，重新登录时先在线核对已存账号。
++- 在山海内的独立登录网页中使用汽水官方安全 SDK，浏览器自行维护本次 Cookie 与安全参数；使用汽水音乐 App 扫描专用二维码并确认。仅在平台核对账号后才写入本机插件数据；退出后停用，重新登录时先在线核对已存账号。
+ - 按官方 SodaMusic 3.7.0 登录组件核对：GET 取码、POST 确认，使用 API 本身作为回调，携带 CSRF 请求头，并构造 `/light/invoke/scan_login` 专用汽水二维码。扫码票据来自二维码 URL，轮询票据来自响应 token，两者分别保留。使用本机匿名注册得到的设备与安装 ID，账号与歌单读取继续使用 PC User-Agent。
+ - 请求被平台拒绝时显示所处阶段和平台数字错误码，不展示响应内容。
+-- 登录网页切到后台时暂停轮询，回到 MB 后继续同一会话；临时网络断线最多恢复两次，平台拒绝不自动重试。浏览器返回会话后再核对个人资料，验证失败或取消均不覆盖原账号。
++- 登录网页切到后台时暂停轮询，回到山海后继续同一会话；临时网络断线最多恢复两次，平台拒绝不自动重试。浏览器返回会话后再核对个人资料，验证失败或取消均不覆盖原账号。
+ - 登录后的个人库按自建、收藏、系统歌单分组；打开时按需加载曲目。平台向该会话返回账号所属的「喜欢」歌单时，也能在独立页面查看；没返回时会说明原因，不假装是空列表。
+ 
+-这版仍需每台设备单独登录，不会读取另一款桌面插件的会话，也不走节点同步。个人库只读：没有歌单编辑、点赞写入、收藏专辑、搜索或 MV。若扫码流程返回额外安全验证（`2046`）并提供官方挑战，本版本会在同一隔离网页中显示官方验证组件。需本人完成验证；成功后沿用原二维码、Cookie、trace 与 portrait，仅续传一次。取消、超时或重复挑战均终止本次登录，不替换已存账号。平台未提供挑战时仍显示阶段和错误码。资料库、取流等普通接口的 2046 不会自动跳入登录验证。
++支持山海山海节点会话同步：两台设备安装同一 `soda` 插件，并连接同一个节点。宿主加密上传已登录会话，接收端在线核对汽水账号后才保存，不传扫码票据、设备注册或插件设置。不读取其他插件的会话；汽水拒绝、会话过期或要求额外验证时，需要在本机重新登录。
++
++个人库可读取并向本人创建的普通歌单添加歌曲；没有重命名、删除歌单、点赞写入、收藏专辑、搜索或 MV。若扫码流程返回额外安全验证（`2046`）并提供官方挑战，本版本会在同一隔离网页中显示官方验证组件。需本人完成验证；成功后沿用原二维码、Cookie、trace 与 portrait，仅续传一次。取消、超时或重复挑战均终止本次登录，不替换已存账号。平台未提供挑战时仍显示阶段和错误码。资料库、取流等普通接口的 2046 不会自动跳入登录验证。
+ 
+ ## 登录协议核对
+ 
+@@ -29,7 +31,7 @@
+ 
+ 匿名对照结果：仅带官方渲染层的字符串版本 `3.7.0` 而缺少注册 ID，会返回 4031；同一版本参数配合新注册实例，注册、取码及三次等待状态均返回 HTTP 200、业务码 0。0.3.5 使用数字兼容版本 `30020100` 可取码，但用户完成汽水专用扫码后仍返回 2156，因此不能视为已修复。0.3.6 已加入注册实例，但用户完成扫码后仍返回 7，完整授权没有修复。0.4.0 改为在隔离 WebKit 网页中加载官方安全 SDK，并在同一网页中完成取码和确认，避免手工搬运浏览器的安全会话。
+ 
+-0.4.0 的真实 WebKit 匿名验证中，官方 SDK 1.0.0.41 加载、`ttwid` 会话初始化、取码和三次等待扫码均正常。只记录状态码与资源域名，不记录二维码、账号、Cookie 或响应正文。2026-11-20，用户在 MB iOS build 23 完成汽水 App 扫码确认，已确认登录成功并显示个人歌单。其他账号与宿主仍需分别验收。
++0.4.0 的真实 WebKit 匿名验证中，官方 SDK 1.0.0.41 加载、`ttwid` 会话初始化、取码和三次等待扫码均正常。只记录状态码与资源域名，不记录二维码、账号、Cookie 或响应正文。2026-11-20，用户在山海 iOS build 23 完成汽水 App 扫码确认，已确认登录成功并显示个人歌单。其他账号与宿主仍需分别验收。
+ 
+ 注册接口合同参考现有公开插件 [Guyu23/mygo-music-qishui](https://github.com/Guyu23/mygo-music-qishui)，并完成独立匿名请求验证；适配代码独立实现。官方客户端脚本仅用于核对协议事实，没有随插件分发。
+ 
+@@ -45,7 +47,7 @@
+ npm run pack
+ ```
+ 
+-Node 与 Python 仅用于开发测试和打包。运行时使用宿主网络与隔离存储；插件不会上传、导出或记录登录凭据。
++Node 与 Python 仅用于开发测试和打包。运行时使用宿主网络与隔离存储；插件不自行上传或记录登录凭据，只有山海的会话同步接口可以取得加密所需的会话数据。
+ 
+ [MIT](LICENSE) · [第三方来源](THIRD_PARTY_NOTICES.md)
+ 
+@@ -65,3 +67,13 @@
+ 在支持 `host.capabilities.cencAudio` 的宿主中，已登录账号通过官方 `/luna/track` 合同进行本次播放授权，返回完整 AAC 与授权随附的内容密钥；宿主在手机本地处理标准 CENC 容器，不依赖电脑、节点或第三方签名服务。首次支持山海 iOS Build 47。旧宿主继续使用原有公开 AAC 路径。
+ 
+ 本轮实测有效 SVIP 账号的张杰《他不懂》返回完整 231.864 秒，解码校验覆盖歌曲结尾；匿名请求仍只返回 60 秒，插件继续拒绝将试听作为整曲。权限由官方接口裁定，不保证其他地区、版权或账号均可播放。当前优先提供标准或高码率 AAC，不将 AAC 标为无损。
++
++### 0.4.7
++
++新增 `addToPlaylist`：复用现有账号 Cookie、设备登记和本人歌单列表，按官方 PC 的 `MAppendPlaylistMedia` 合同提交 `/luna/pc/me/playlist/media/append`。拒绝系统、外部收藏及其他账号歌单；有歧义的写入失败不自动重试。平台可能要求额外风控签名/验证，错误会原样作为操作失败反馈；真实账号写入尚未验收，不宣称绕过风控。接口与字段另对照 lane128/mygo-music-qishui 的 helper/library-actions.mjs（只参考合同，未复制其代码或原生签名库）。
++
++## 四端通用包
++
++桌面、iOS、Android 和 NAS 使用同一个 `id`、版本和 `dist/plugin-universal.zip`。NAS 在运行山海的设备端执行同一份插件，不在浏览器存储账号；账号、设置和下载仍各自隔离。安装和更新代码不搬运其他设备的 Cookie，也不删除原有私有数据。不同宿主仅按已实现能力开放登录、BT 和解码入口。
++
++构建：`python3 scripts/package-universal.py --esbuild /absolute/path/to/esbuild`。输出仅包含公开源码构建结果、清单、许可证和说明；`UNIVERSAL.json` 记录四端目标及每个文件的 SHA-256。真实账号和会员内容需分别验收，不以离线合同测试代替。
+diff --git a/external-maintained-plugins/mygo-music-soda/index.js b/external-maintained-plugins/mygo-music-soda/index.js
+--- a/external-maintained-plugins/mygo-music-soda/index.js
++++ b/external-maintained-plugins/mygo-music-soda/index.js
+@@ -26,6 +26,7 @@
+ const PAGE_SIZE = 50;
+ let loginAttempt;
+ let accountRevision = 0;
++let stagedSession;
+ 
+ function fail(message) {
+   const error = new Error(message);
+@@ -161,10 +162,13 @@
+   return stored?.version === 1 && accountID(stored.id) && Array.isArray(stored.cookies) && stored.cookies.length <= 128 ? stored : null;
+ }
+ 
++function libraryCookie(cookie) {
++  return typeof cookie?.name === 'string' && !cookie.name.startsWith('passport_csrf_') &&
++    [ACCOUNT_PATH, LIBRARY_PATH, PRIVATE_DETAIL_PATH].some(path => cookieApplies(cookie, path));
++}
++
+ function saveAccount(profile, cookies, active) {
+-  const forLibrary = cookies.filter(cookie => !cookie.name.startsWith('passport_csrf_') &&
+-    [ACCOUNT_PATH, LIBRARY_PATH, PRIVATE_DETAIL_PATH].some(path => cookieApplies(cookie, path)));
+-  host.storage.set(SESSION_KEY, { version: 1, id: profile.id, cookies: forLibrary, active });
++  host.storage.set(SESSION_KEY, { version: 1, id: profile.id, cookies: cookies.filter(libraryCookie), active });
+ }
+ 
+ async function verifiedProfile(jar, signal) {
+@@ -315,6 +319,7 @@
+ export function cancelSignIn() {
+   loginAttempt?.controller.abort();
+   loginAttempt = undefined;
++  stagedSession = undefined;
+ }
+ 
+ export async function signIn() {
+@@ -366,6 +371,67 @@
+   }
+ }
+ 
++function transferableJar(cookies) {
++  if (!Array.isArray(cookies) || cookies.length > 128) return null;
++  const jar = [];
++  const scopes = new Set();
++  for (const cookie of cookies) {
++    if (!libraryCookie(cookie) || cookie.value.length > 8192 ||
++        (cookie.expires != null && !Number.isSafeInteger(cookie.expires))) return null;
++    const { name, value, domain, path, expires } = cookie;
++    const scope = JSON.stringify([name, domain, path]);
++    if (scopes.has(scope)) return null;
++    scopes.add(scope);
++    jar.push({ name, value, domain, path, ...(expires == null ? {} : { expires }) });
++  }
++  return sessionPresent(jar) && JSON.stringify(jar).length <= 90_000 ? jar : null;
++}
++
++export async function exportSession() {
++  const saved = storedAccount();
++  const cookies = saved?.active && transferableJar(saved.cookies.filter(libraryCookie));
++  if (!cookies || loginAttempt) throw loginRequired();
++  const revision = accountRevision;
++  const profile = await verifiedProfile(cookies);
++  if (revision !== accountRevision || loginAttempt || profile.id !== saved.id) throw loginRequired();
++  const verified = transferableJar(cookies.filter(libraryCookie));
++  if (!verified) throw loginRequired();
++  saveAccount(profile, verified, true);
++  return { format: 1, account_id: profile.id, account_label: profile.name, session: { cookies: verified } };
++}
++
++export async function validateSession(input) {
++  stagedSession = undefined;
++  if (input?.format !== 1 || accountID(input.account_id) !== input.account_id || loginAttempt || storedAccount()?.active) return null;
++  const jar = transferableJar(input.session?.cookies);
++  if (!jar) return null;
++  const candidate = { revision: accountRevision, input: JSON.stringify(jar) };
++  stagedSession = candidate;
++  try {
++    const profile = await verifiedProfile(jar);
++    if (stagedSession !== candidate || accountRevision !== candidate.revision || profile.id !== input.account_id) return null;
++    candidate.verified = { profile, jar };
++    return profile;
++  } catch (error) {
++    if (stagedSession !== candidate || error.code === 'signIn') return null;
++    throw error;
++  } finally {
++    if (!candidate.verified && stagedSession === candidate) stagedSession = undefined;
++  }
++}
++
++export function commitSession(input) {
++  const candidate = stagedSession;
++  stagedSession = undefined;
++  if (!candidate?.verified || candidate.revision !== accountRevision || storedAccount()?.active || loginAttempt || input?.format !== 1) return null;
++  const { profile, jar } = candidate.verified;
++  if (input.account_id !== profile.id || input.account?.id !== profile.id || !sessionPresent(jar) ||
++      JSON.stringify(transferableJar(input.session?.cookies)) !== candidate.input) return null;
++  saveAccount(profile, jar, true);
++  accountRevision++;
++  return profile;
++}
++
+ export function signOut() {
+   cancelSignIn();
+   accountRevision++;
+@@ -484,6 +550,35 @@
+     return { tracks: tracks.slice(offset, offset + PAGE_SIZE), more: offset + PAGE_SIZE < tracks.length };
+   });
+ }
++
++// MAppendPlaylistMedia 的 JSON 合同来自官方 PC 客户端；写操作不自动重放。
++async function changePlatformPlaylist({ id, trackIds }, add) {
++  const playlistID = typeof id === 'string' && id.startsWith('account:') ? accountID(id.slice(8)) : '';
++  if (!playlistID || !Array.isArray(trackIds) || !trackIds.length || trackIds.length > 1000 || trackIds.some(value => !accountID(value))) {
++    throw fail('平台歌单或歌曲编号无效');
++  }
++  const ids = [...new Set(trackIds.map(accountID))];
++  return withLibrary(async (owner, jar) => {
++    const revision = accountRevision;
++    const row = (await libraryRows(jar)).get(playlistID);
++    if (!row || accountID(row.owner?.id) !== owner || ![2, 3, 11].includes(Number(row.type))) throw fail('只能添加到本人创建的普通汽水歌单');
++    if (revision !== accountRevision) throw loginRequired();
++    const device = host.storage.get(DEVICE_KEY);
++    if (!accountID(device?.id) || !accountID(device?.install)) throw loginRequired();
++    const body = JSON.stringify({ playlist_id: playlistID, media: ids.map(value => ({ id: value, type: 'track' })) });
++    await accountRequest(LIBRARY_PATH + '/media/' + (add ? 'append' : 'delete'), {
++      aid: APP_ID, app_name: 'luna_pc', region: 'cn', geo_region: 'cn', os_region: 'cn', sim_region: '',
++      device_id: device.id, iid: device.install, cdid: '', fp: device.id, version_name: CLIENT_VERSION, version_code: '30070000',
++      channel: 'official', build_mode: 'master', network_carrier: '', ac: 'wifi', tz_name: 'Asia/Shanghai', resolution: '',
++      device_platform: 'windows', device_type: 'Windows', os_version: 'Windows 10',
++    }, jar, { body, headers: { 'Content-Type': 'application/json; charset=utf-8', 'User-Agent': 'LunaPC/3.7.0(452316191)',
++      'X-SS-STUB': host.crypto.md5(body).toUpperCase(), 'X-Luna-Background-Type': 'foreground',
++      'X-Luna-Is-Background-Req': '0', 'X-Luna-Is-Local-User': '0' } });
++  });
++}
++
++export function addToPlaylist(input) { return changePlatformPlaylist(input, true); }
++export function removeFromPlaylist(input) { return changePlatformPlaylist(input, false); }
+ 
+ async function request(path, body) {
+   const response = await fetch(API + path, {
+diff --git a/external-maintained-plugins/mygo-music-soda/index.test.mjs b/external-maintained-plugins/mygo-music-soda/index.test.mjs
+--- a/external-maintained-plugins/mygo-music-soda/index.test.mjs
++++ b/external-maintained-plugins/mygo-music-soda/index.test.mjs
+@@ -245,6 +245,71 @@
+   assert.equal(storage.get('qishuiAccount').active, false);
+ });
+ 
++test('a second installation restores the verified account and reads its private library without scanning', async context => {
++  fastPolling(context);
++  accountFixture();
++  const desktop = await import(`./index.js?test=${++sequence}`);
++  await desktop.signIn();
++  const input = JSON.parse(JSON.stringify(await desktop.exportSession()));
++  assert.deepEqual(Object.keys(input.session), ['cookies']);
++
++  const phone = accountFixture();
++  const mobile = await import(`./index.js?test=${++sequence}`);
++  phone.reply.set(mePath, (_, options) => {
++    assert.equal(options.headers.Cookie, 'sessionid=fixture-session');
++    return response({ my_info: { id: fixtureAccount, nickname: 'Verified' } }, {
++      cookies: ['sessionid=fixture-renewed; Path=/; Secure; HttpOnly'],
++    });
++  });
++  phone.reply.set(libraryPath, (_, options) => {
++    assert.equal(options.headers.Cookie, 'sessionid=fixture-renewed');
++    return response({ playlists: [{ id: fixtureList, title: 'Private', owner: { id: fixtureAccount } }], has_more: false });
++  });
++  assert.equal(await mobile.account(), null);
++  const verified = await mobile.validateSession(input);
++  assert.equal(verified.id, fixtureAccount);
++  assert.equal(phone.storage.size, 0);
++  assert.equal(mobile.commitSession({ ...input, account: verified }).id, fixtureAccount);
++  assert.equal(phone.storage.has('qishuiDevice'), false);
++  assert.equal((await mobile.playlists())[0].id, `account:${fixtureList}`);
++  assert.deepEqual(phone.requests.map(request => request.url.pathname), [mePath, libraryPath]);
++  assert.deepEqual(phone.prompts, []);
++});
++
++test('an expired, foreign, or cancelled session cannot change installed account state', async context => {
++  fastPolling(context);
++  const { storage, requests, reply } = accountFixture();
++  const plugin = await import(`./index.js?test=${++sequence}`);
++  await plugin.signIn();
++  const input = await plugin.exportSession();
++  const before = structuredClone(storage.get('qishuiAccount'));
++  assert.equal(await plugin.validateSession(input), null);
++  assert.deepEqual(storage.get('qishuiAccount'), before);
++
++  reply.set(mePath, () => response({ status_code: 1000016 }));
++  await assert.rejects(plugin.exportSession(), { code: 'signIn' });
++  assert.deepEqual(storage.get('qishuiAccount'), before);
++  plugin.signOut();
++  await assert.rejects(plugin.exportSession(), { code: 'signIn' });
++  const inactive = structuredClone(storage.get('qishuiAccount'));
++  requests.length = 0;
++  const malformed = structuredClone(input);
++  malformed.session.cookies[0].domain = 'outside.test';
++  assert.equal(await plugin.validateSession(malformed), null);
++  assert.equal(requests.length, 0);
++
++  reply.set(mePath, () => response({ my_info: { id: '2', nickname: 'Other' } }));
++  assert.equal(await plugin.validateSession(input), null);
++  assert.equal(plugin.commitSession({ ...input, account: { id: fixtureAccount } }), null);
++  reply.set(mePath, () => response({ status_code: 1000016 }));
++  assert.equal(await plugin.validateSession(input), null);
++  reply.set(mePath, () => response({ my_info: { id: fixtureAccount, nickname: 'Verified' } }));
++  const verified = await plugin.validateSession(input);
++  plugin.signOut();
++  assert.equal(plugin.commitSession({ ...input, account: verified }), null);
++  assert.deepEqual(storage.get('qishuiAccount'), inactive);
++});
++
+ test('app-switch disconnects recover the same QR, pending cookies and verified profile', async context => {
+   const timer = globalThis.setTimeout;
+   context.mock.method(globalThis, 'setTimeout', (callback, ms) => timer(callback, ms <= 2000 ? 0 : ms));
+@@ -528,3 +593,23 @@
+   assert.equal(storage.has('qishuiAccount'), false);
+   assert.equal(storage.has('qishuiDevice'), false);
+ });
++
++test('platform playlist append validates ownership, preserves int64 strings and never retries a write', async context => {
++ fastPolling(context);
++ const {reply}=accountFixture();
++ const plugin=await import(`./index.js?test=${++sequence}`);await plugin.signIn();
++ reply.set(libraryPath,()=>response({playlists:[{id:fixtureList,title:'Mine',type:2,owner:{id:fixtureAccount}},{id:'32',title:'Other',type:2,owner:{id:'100'}},{id:'31',title:'Liked',type:1,owner:{id:fixtureAccount}}],has_more:false}));
++ let writes=0;
++ reply.set(libraryPath+'/media/append',(_,options)=>{
++  writes++;assert.equal(options.method,'POST');assert.equal(options.headers.Cookie,'sessionid=fixture-session');
++  const body=JSON.parse(options.body);assert.deepEqual(body,{playlist_id:fixtureList,media:[{id:fixtureTrack,type:'track'}]});
++  assert.equal(options.headers['X-SS-STUB'],createHash('md5').update(options.body).digest('hex').toUpperCase());return response({status_code:0});
++ });
++ await plugin.addToPlaylist({id:`account:${fixtureList}`,trackIds:[fixtureTrack,fixtureTrack]});assert.equal(writes,1);
++ reply.set(libraryPath+'/media/delete',(_,options)=>{assert.equal(options.method,'POST');assert.deepEqual(JSON.parse(options.body),{playlist_id:fixtureList,media:[{id:fixtureTrack,type:'track'}]});return response({status_code:0});});
++ await plugin.removeFromPlaylist({id:`account:${fixtureList}`,trackIds:[fixtureTrack]});
++ for(const id of ['account:32','account:31','account:999'])await assert.rejects(plugin.addToPlaylist({id,trackIds:[fixtureTrack]}),/本人/);
++ assert.equal(writes,1);
++ reply.set(libraryPath+'/media/append',()=>{writes++;throw Error('ambiguous');});
++ await assert.rejects(plugin.addToPlaylist({id:`account:${fixtureList}`,trackIds:[fixtureTrack]}));assert.equal(writes,2);
++});
+diff --git a/external-maintained-plugins/mygo-music-soda/package.json b/external-maintained-plugins/mygo-music-soda/package.json
+--- a/external-maintained-plugins/mygo-music-soda/package.json
++++ b/external-maintained-plugins/mygo-music-soda/package.json
+@@ -1,12 +1,13 @@
+ {
+   "name": "mygo-music-soda",
+-  "version": "0.4.5",
++  "version": "0.4.8",
+   "private": true,
+   "type": "module",
+   "license": "MIT",
+   "scripts": {
+     "check": "node --check index.js && node --check playback.js && node --check login-page.js && node --check login-verification.js",
+     "pack": "python3 pack.py",
+-    "test": "node --test index.test.mjs login-page.test.mjs playback.test.mjs"
++    "test": "node --test index.test.mjs login-page.test.mjs playback.test.mjs",
++    "package:universal": "python3 scripts/package-universal.py"
+   }
+ }
+diff --git a/external-maintained-plugins/mygo-music-soda/plugin.json b/external-maintained-plugins/mygo-music-soda/plugin.json
+--- a/external-maintained-plugins/mygo-music-soda/plugin.json
++++ b/external-maintained-plugins/mygo-music-soda/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "soda",
+   "name": "汽水音乐",
+-  "version": "0.4.5",
++  "version": "0.4.8",
+   "minAppVersion": "0.1.27",
+   "main": "index.js",
+   "playback": "stream",
+diff --git a/external-maintained-plugins/mygo-music-soda/scripts/package-universal.py b/external-maintained-plugins/mygo-music-soda/scripts/package-universal.py
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-music-soda/scripts/package-universal.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""Build one public-file-only plugin ZIP for desktop, iOS, Android and NAS."""
++from pathlib import Path
++import argparse,hashlib,json,os,shutil,subprocess,tempfile,zipfile
++root=Path(__file__).resolve().parents[1]
++p=argparse.ArgumentParser();p.add_argument('--esbuild',default=os.environ.get('ESBUILD_BIN','esbuild'));args=p.parse_args()
++manifest=json.loads((root/'plugin.json').read_text());output=root/'dist';output.mkdir(exist_ok=True)
++# Resolve only public source files in this repository. No account/runtime data.
++entry=root/manifest.get('main','index.js')
++with tempfile.TemporaryDirectory(prefix='.universal-',dir=output) as tmp:
++ tmp=Path(tmp);bundle=tmp/'index.js'
++ subprocess.run([args.esbuild,str(entry),'--bundle','--format=esm','--platform=neutral','--target=es2020','--legal-comments=inline','--outfile='+str(bundle)],cwd=root,check=True)
++ manifest['main']='index.js'
++ payload={'plugin.json':(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode(),'index.js':bundle.read_bytes()}
++ for name in ['README.md','LICENSE','LICENSE.txt','NOTICE','NOTICE.md','THIRD_PARTY_NOTICES.md','web-reference.LICENSE','qrc-des.LICENSE','qrc-pako.LICENSE','PyBodian-reference.LICENSE']:
++  path=root/name
++  if path.is_file():payload[name]=path.read_bytes()
++ for folder in ['locales','licenses']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and not path.is_symlink():payload[path.relative_to(root).as_posix()]=path.read_bytes()
++ # Bundled third-party notices emitted by prebuilt/public JavaScript bundles.
++ for folder in ['dist','vendor']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and ('LICENSE' in path.name or path.name.endswith('.LICENSE')):
++    relative=(Path('licenses')/folder/path.relative_to(root/folder)).as_posix();payload[relative]=path.read_bytes()
++ assert not any(name.startswith(('/', '../')) or any(part=='..' for part in Path(name).parts) for name in payload)
++ source={'schemaVersion':1,'id':manifest['id'],'version':manifest['version'],'targets':['desktop','ios','android','nas'],'files':{name:hashlib.sha256(data).hexdigest() for name,data in payload.items()}}
++ payload['UNIVERSAL.json']=(json.dumps(source,ensure_ascii=False,indent=2)+'\n').encode()
++ archive=tmp/'plugin-universal.zip'
++ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
++  for name,data in sorted(payload.items()):
++   info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16;z.writestr(info,data)
++ with zipfile.ZipFile(archive) as z:
++  assert z.testzip() is None and set(z.namelist())==set(payload)
++  for name,data in payload.items():assert z.read(name)==data
++ destination=output/'plugin-universal.zip';archive.replace(destination)
++ report={'id':manifest['id'],'version':manifest['version'],'path':str(destination),'bytes':destination.stat().st_size,'sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),'targets':source['targets'],'files':source['files']}
++ (output/'universal-package.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
++ (output/'SHA256SUMS').write_text(report['sha256']+'  plugin-universal.zip\n')
++ print(json.dumps(report,ensure_ascii=False,indent=2))
+diff --git a/external-maintained-plugins/mygo-music-youtube-music/README.md b/external-maintained-plugins/mygo-music-youtube-music/README.md
+--- a/external-maintained-plugins/mygo-music-youtube-music/README.md
++++ b/external-maintained-plugins/mygo-music-youtube-music/README.md
+@@ -1,6 +1,6 @@
+-# YouTube · MB 跨平台插件
++# YouTube · 山海跨平台插件
+ 
+-Fork 自 [egoist/mygo-music-youtube-music](https://github.com/egoist/mygo-music-youtube-music)。版本 **0.2.6**，需要宿主合同 0.1.28。插件 ID 保持 `youtube-music`，更新保留已有账号和设置。
++Fork 自 [egoist/mygo-music-youtube-music](https://github.com/egoist/mygo-music-youtube-music)。版本 **0.2.11**，需要宿主合同 0.1.28。插件 ID 保持 `youtube-music`，更新保留已有账号和设置。
+ 
+ 默认首页及搜索来自普通 YouTube；YouTube Music 保留为“音乐专区”，旧音乐视频、Charts、New Releases 路由继续兼容。公开网页请求不发送原生 OAuth Bearer，避免网页客户端拒绝原生令牌导致 400。网页配置读取当前真实客户端配置，不拼接日期猜版本。
+ 
+@@ -53,3 +53,17 @@
+ ## 0.2.9
+ 
+ 作者页补齐频道名称、头像和介绍，沿用真实频道作品分页。
++
++### 0.2.10
++
++三端可读取本人 YouTube 普通歌单，并通过播放器及歌曲列表的“添加到平台歌单”写入。使用 YouTube Data API `playlistItems.insert` 官方合同；需要已授权的 YouTube OAuth 会话。山海稍后观看占位条目不作为可写目标。服务端拒绝时反馈原操作错误，不回退为本地收藏。
++
++## 四端通用包
++
++桌面、iOS、Android 和 NAS 使用同一个 `id`、版本和 `dist/plugin-universal.zip`。NAS 在运行山海的设备端执行同一份插件，不在浏览器存储账号；账号、设置和下载仍各自隔离。安装和更新代码不搬运其他设备的 Cookie，也不删除原有私有数据。不同宿主仅按已实现能力开放登录、BT 和解码入口。
++
++构建：`python3 scripts/package-universal.py --esbuild /absolute/path/to/esbuild`。输出仅包含公开源码构建结果、清单、许可证和说明；`UNIVERSAL.json` 记录四端目标及每个文件的 SHA-256。真实账号和会员内容需分别验收，不以离线合同测试代替。
++
++## 许可证核查
++
++本仓库和上游 `egoist/mygo-music-youtube-music` 当前均未提供仓库级许可证文件，GitHub repository metadata 的 `license` 为 null（2026-12-06 核对）。不擅自补写 AGPL/MIT 授权。通用 ZIP 暂仅作本机兼容性验收候选；公开再分发前需确认原作者授权。已有源码来源链接保留。
+diff --git a/external-maintained-plugins/mygo-music-youtube-music/index.js b/external-maintained-plugins/mygo-music-youtube-music/index.js
+--- a/external-maintained-plugins/mygo-music-youtube-music/index.js
++++ b/external-maintained-plugins/mygo-music-youtube-music/index.js
+@@ -92,12 +92,52 @@
+   const answer = await api('videos', { part: 'snippet,contentDetails', myRating: 'like', maxResults: 50, pageToken: token });
+   const tracks = apiTracks(answer); return { tracks, more: keep(key, offset + tracks.length, answer.nextPageToken) };
+ }
+-async function playlists() {
++export async function playlists() {
+   if (!hasOAuth()) return [];
+   const items = []; let pageToken;
+   do { const answer = await api('playlists', { part: 'snippet,contentDetails', mine: true, maxResults: 50, pageToken }); items.push(...(answer.items || [])); pageToken = answer.nextPageToken; } while (pageToken && items.length < 1000);
+   return [{ id: 'mb:watch-later', name: title('稍后观看 · MB', 'Watch Later · MB'), mine: true, fixed: true }, ...items.map(item => ({ id: item.id, name: item.snippet.title, imageUrl: thumbnail(item.snippet), mine: true }))];
+ }
++/** 按 YouTube Data API playlistItems.insert 合同加入本人普通歌单。 */
++export async function addToPlaylist({ id, trackIds }) {
++  const ids = [...new Set(trackIds || [])];
++  if (!ids.length || ids.length > 50 || ids.some(value => !videoId(value))) throw new Error('无效的 YouTube 视频 ID');
++  const owned = await playlists();
++  if (!owned.some(item => item.id === id && item.mine && !item.fixed)) throw new Error('只能添加到本人可编辑的 YouTube 歌单');
++  for (const video of ids) {
++    await api('playlistItems', { part: 'snippet' }, 'POST', {
++      snippet: { playlistId: id, resourceId: { kind: 'youtube#video', videoId: video } },
++    });
++  }
++  cursors.clear();
++}
++
++/** 官方 playlistItems.delete 使用条目 ID，不能把视频 ID 当作删除 ID。 */
++export async function removeFromPlaylist({ id, trackIds }) {
++  if (!Array.isArray(trackIds) || !trackIds.length || trackIds.length > 50 || trackIds.some(value => !videoId(value))) throw new Error('无效的 YouTube 视频 ID');
++  if (!(await playlists()).some(item => item.id === id && item.mine && !item.fixed)) throw new Error('只能编辑本人普通 YouTube 歌单');
++  const wanted = new Set(trackIds), entries = [], tokens = new Set();
++  let pageToken;
++  for (let page = 0; page < 1000; page++) {
++    const answer = await api('playlistItems', { part: 'snippet,contentDetails', playlistId: id, maxResults: 50, pageToken });
++    if (!Array.isArray(answer.items)) throw new Error('YouTube 未返回完整歌单');
++    for (const entry of answer.items) {
++      const video = entry.contentDetails?.videoId || entry.snippet?.resourceId?.videoId;
++      if (wanted.has(video)) {
++        if (typeof entry.id !== 'string' || !entry.id) throw new Error('YouTube 未返回歌单条目 ID');
++        entries.push(entry.id);
++      }
++    }
++    if (!answer.nextPageToken) {
++      for (const entry of entries) await api('playlistItems', { id: entry }, 'DELETE');
++      cursors.clear(); return;
++    }
++    if (tokens.has(answer.nextPageToken)) throw new Error('YouTube 歌单分页未前进');
++    pageToken = answer.nextPageToken; tokens.add(pageToken);
++  }
++  throw new Error('YouTube 歌单超过可加载范围');
++}
++
+ export async function playlist({ id, offset = 0 }) {
+   const key = `playlist:${id}`, token = cursor(key, offset);
+   if (offset > 0 && !token) return { tracks: [], more: false };
+diff --git a/external-maintained-plugins/mygo-music-youtube-music/package.json b/external-maintained-plugins/mygo-music-youtube-music/package.json
+--- a/external-maintained-plugins/mygo-music-youtube-music/package.json
++++ b/external-maintained-plugins/mygo-music-youtube-music/package.json
+@@ -1,10 +1,11 @@
+ {
+   "name": "mb-youtube-music",
+-  "version": "0.2.9",
++  "version": "0.2.11",
+   "private": true,
+   "type": "module",
+   "scripts": {
+     "check": "node --check media-policy.js && node --check index.js && node --check music.js && node --check oauth.js && node --check youtube-web.js && node --check youtube-api.js && node --check youtube-feed.js",
+-    "test": "node --test *.test.mjs"
++    "test": "node --test *.test.mjs",
++    "package:universal": "python3 scripts/package-universal.py"
+   }
+ }
+diff --git a/external-maintained-plugins/mygo-music-youtube-music/plugin.json b/external-maintained-plugins/mygo-music-youtube-music/plugin.json
+--- a/external-maintained-plugins/mygo-music-youtube-music/plugin.json
++++ b/external-maintained-plugins/mygo-music-youtube-music/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "youtube-music",
+   "name": "YouTube",
+-  "version": "0.2.9",
++  "version": "0.2.11",
+   "minAppVersion": "0.1.28",
+   "main": "index.js",
+   "playback": "stream",
+diff --git a/external-maintained-plugins/mygo-music-youtube-music/scripts/package-universal.py b/external-maintained-plugins/mygo-music-youtube-music/scripts/package-universal.py
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-music-youtube-music/scripts/package-universal.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""Build one public-file-only plugin ZIP for desktop, iOS, Android and NAS."""
++from pathlib import Path
++import argparse,hashlib,json,os,shutil,subprocess,tempfile,zipfile
++root=Path(__file__).resolve().parents[1]
++p=argparse.ArgumentParser();p.add_argument('--esbuild',default=os.environ.get('ESBUILD_BIN','esbuild'));args=p.parse_args()
++manifest=json.loads((root/'plugin.json').read_text());output=root/'dist';output.mkdir(exist_ok=True)
++# Resolve only public source files in this repository. No account/runtime data.
++entry=root/manifest.get('main','index.js')
++with tempfile.TemporaryDirectory(prefix='.universal-',dir=output) as tmp:
++ tmp=Path(tmp);bundle=tmp/'index.js'
++ subprocess.run([args.esbuild,str(entry),'--bundle','--format=esm','--platform=neutral','--target=es2020','--legal-comments=inline','--outfile='+str(bundle)],cwd=root,check=True)
++ manifest['main']='index.js'
++ payload={'plugin.json':(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode(),'index.js':bundle.read_bytes()}
++ for name in ['README.md','LICENSE','LICENSE.txt','NOTICE','NOTICE.md','THIRD_PARTY_NOTICES.md','web-reference.LICENSE','qrc-des.LICENSE','qrc-pako.LICENSE','PyBodian-reference.LICENSE']:
++  path=root/name
++  if path.is_file():payload[name]=path.read_bytes()
++ for folder in ['locales','licenses']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and not path.is_symlink():payload[path.relative_to(root).as_posix()]=path.read_bytes()
++ # Bundled third-party notices emitted by prebuilt/public JavaScript bundles.
++ for folder in ['dist','vendor']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and ('LICENSE' in path.name or path.name.endswith('.LICENSE')):
++    relative=(Path('licenses')/folder/path.relative_to(root/folder)).as_posix();payload[relative]=path.read_bytes()
++ assert not any(name.startswith(('/', '../')) or any(part=='..' for part in Path(name).parts) for name in payload)
++ source={'schemaVersion':1,'id':manifest['id'],'version':manifest['version'],'targets':['desktop','ios','android','nas'],'files':{name:hashlib.sha256(data).hexdigest() for name,data in payload.items()}}
++ payload['UNIVERSAL.json']=(json.dumps(source,ensure_ascii=False,indent=2)+'\n').encode()
++ archive=tmp/'plugin-universal.zip'
++ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
++  for name,data in sorted(payload.items()):
++   info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16;z.writestr(info,data)
++ with zipfile.ZipFile(archive) as z:
++  assert z.testzip() is None and set(z.namelist())==set(payload)
++  for name,data in payload.items():assert z.read(name)==data
++ destination=output/'plugin-universal.zip';archive.replace(destination)
++ report={'id':manifest['id'],'version':manifest['version'],'path':str(destination),'bytes':destination.stat().st_size,'sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),'targets':source['targets'],'files':source['files']}
++ (output/'universal-package.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
++ (output/'SHA256SUMS').write_text(report['sha256']+'  plugin-universal.zip\n')
++ print(json.dumps(report,ensure_ascii=False,indent=2))
+diff --git a/external-maintained-plugins/mygo-music-youtube-music/youtube.test.mjs b/external-maintained-plugins/mygo-music-youtube-music/youtube.test.mjs
+--- a/external-maintained-plugins/mygo-music-youtube-music/youtube.test.mjs
++++ b/external-maintained-plugins/mygo-music-youtube-music/youtube.test.mjs
+@@ -48,9 +48,9 @@
+  };
+  assert.deepEqual((await plugin.lyrics({id})).lines,[{start:100,end:600,text:'Hello world'},{start:700,end:4700,text:'Next'}]);
+ });
+-test('removed playlist mutation is not exposed and disabled comments return an empty page',async()=>{
++test('playlist reads and inserts are exposed while disabled comments return an empty page',async()=>{
+  session();
+- assert.equal(plugin.playlists,undefined);assert.equal(plugin.removeFromPlaylist,undefined);assert.equal(plugin.recent,undefined);assert.equal(plugin.played,undefined);
++ assert.equal(typeof plugin.playlists,'function');assert.equal(typeof plugin.addToPlaylist,'function');assert.equal(typeof plugin.removeFromPlaylist,'function');assert.equal(plugin.recent,undefined);assert.equal(plugin.played,undefined);
+  globalThis.fetch=async()=>reply({error:{errors:[{reason:'commentsDisabled'}]}},403);
+  assert.deepEqual(await plugin.comments({trackId:'00000000001'}),{comments:[],more:false});guest();
+ });
+@@ -81,3 +81,28 @@
+  const author=await plugin.artist({id:'UCfixture'}); assert.equal(author.more,true); assert.equal(author.artist.name,'Fixture Creator'); assert.equal(author.artist.description,'Channel introduction');
+  assert.equal((await plugin.artist({id:'UCfixture',offset:1})).more,false);guest();
+ });
++
++test('playlist insert checks ownership and sends the official snippet without local fallback',async()=>{
++ session();const writes=[];
++ globalThis.fetch=async(address,options)=>{
++  const url=new URL(address);
++  if(url.pathname.endsWith('/playlists'))return reply({items:[{id:'PLfixture',snippet:{title:'Mine'}}]});
++  assert.ok(url.pathname.endsWith('/playlistItems'));assert.equal(options.method,'POST');
++  writes.push(JSON.parse(options.body));return reply({id:'added'});
++ };
++ await plugin.addToPlaylist({id:'PLfixture',trackIds:[id,id]});
++ assert.deepEqual(writes,[{snippet:{playlistId:'PLfixture',resourceId:{kind:'youtube#video',videoId:id}}}]);
++ await assert.rejects(plugin.addToPlaylist({id:'foreign',trackIds:[id]}),/本人/);assert.equal(writes.length,1);
++ await assert.rejects(plugin.addToPlaylist({id:'PLfixture',trackIds:['bad']}),/无效/);guest();
++});
++
++test('playlist removal resolves entry IDs over all pages before issuing deletes',async()=>{
++ session();const deleted=[];
++ globalThis.fetch=async(address,options)=>{
++  const u=new URL(address),q=u.searchParams;
++  if(u.pathname.endsWith('/playlists'))return reply({items:[{id:'PLfixture',snippet:{title:'Mine'}}]});
++  if(options.method==='DELETE'){deleted.push(q.get('id'));return {ok:true,status:204};}
++  return reply(q.has('pageToken')?{items:[{id:'entry2',contentDetails:{videoId:id}}]}:{items:[{id:'other',contentDetails:{videoId:'00000000001'}}],nextPageToken:'next'});
++ };
++ await plugin.removeFromPlaylist({id:'PLfixture',trackIds:[id]});assert.deepEqual(deleted,['entry2']);guest();
++});
+diff --git a/external-maintained-plugins/mygo-resource-bittorrent/README.md b/external-maintained-plugins/mygo-resource-bittorrent/README.md
+--- a/external-maintained-plugins/mygo-resource-bittorrent/README.md
++++ b/external-maintained-plugins/mygo-resource-bittorrent/README.md
+@@ -21,3 +21,9 @@
+ 删除下载任务会停止并移除任务记录，已经下载的文件会保留；收藏和目录不受影响。
+ 
+ 不含名称的磁力会先显示解析状态；元数据返回后更新真实名称和全部文件。没有节点响应时无法凭哈希推断文件内容，宿主详情页会保留等待状态与重新解析入口。解析结果会同步保存在收藏和目录中。
++
++## 四端通用包
++
++桌面、iOS、Android 和 NAS 使用同一个 `id`、版本和 `dist/plugin-universal.zip`。NAS 在运行山海的设备端执行同一份插件，不在浏览器存储账号；账号、设置和下载仍各自隔离。安装和更新代码不搬运其他设备的 Cookie，也不删除原有私有数据。不同宿主仅按已实现能力开放登录、BT 和解码入口。
++
++构建：`python3 scripts/package-universal.py --esbuild /absolute/path/to/esbuild`。输出仅包含公开源码构建结果、清单、许可证和说明；`UNIVERSAL.json` 记录四端目标及每个文件的 SHA-256。真实账号和会员内容需分别验收，不以离线合同测试代替。
+diff --git a/external-maintained-plugins/mygo-resource-bittorrent/package.json b/external-maintained-plugins/mygo-resource-bittorrent/package.json
+--- a/external-maintained-plugins/mygo-resource-bittorrent/package.json
++++ b/external-maintained-plugins/mygo-resource-bittorrent/package.json
+@@ -1,12 +1,13 @@
+ {
+   "name": "mygo-resource-bittorrent",
+-  "version": "0.2.5",
++  "version": "0.2.6",
+   "private": true,
+   "type": "module",
+   "license": "GPL-3.0-or-later",
+   "scripts": {
+     "test": "node --test test/*.test.js",
+     "package": "npm test && python3 scripts/package.py",
+-    "smoke": "node scripts/smoke.js"
++    "smoke": "node scripts/smoke.js",
++    "package:universal": "python3 scripts/package-universal.py"
+   }
+ }
+diff --git a/external-maintained-plugins/mygo-resource-bittorrent/plugin.json b/external-maintained-plugins/mygo-resource-bittorrent/plugin.json
+--- a/external-maintained-plugins/mygo-resource-bittorrent/plugin.json
++++ b/external-maintained-plugins/mygo-resource-bittorrent/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "bittorrent",
+   "name": "磁力资源",
+-  "version": "0.2.5",
++  "version": "0.2.6",
+   "main": "index.js",
+   "playback": "stream",
+   "minAppVersion": "0.1.30",
+diff --git a/external-maintained-plugins/mygo-resource-bittorrent/scripts/package-universal.py b/external-maintained-plugins/mygo-resource-bittorrent/scripts/package-universal.py
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-resource-bittorrent/scripts/package-universal.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""Build one public-file-only plugin ZIP for desktop, iOS, Android and NAS."""
++from pathlib import Path
++import argparse,hashlib,json,os,shutil,subprocess,tempfile,zipfile
++root=Path(__file__).resolve().parents[1]
++p=argparse.ArgumentParser();p.add_argument('--esbuild',default=os.environ.get('ESBUILD_BIN','esbuild'));args=p.parse_args()
++manifest=json.loads((root/'plugin.json').read_text());output=root/'dist';output.mkdir(exist_ok=True)
++# Resolve only public source files in this repository. No account/runtime data.
++entry=root/manifest.get('main','index.js')
++with tempfile.TemporaryDirectory(prefix='.universal-',dir=output) as tmp:
++ tmp=Path(tmp);bundle=tmp/'index.js'
++ subprocess.run([args.esbuild,str(entry),'--bundle','--format=esm','--platform=neutral','--target=es2020','--legal-comments=inline','--outfile='+str(bundle)],cwd=root,check=True)
++ manifest['main']='index.js'
++ payload={'plugin.json':(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode(),'index.js':bundle.read_bytes()}
++ for name in ['README.md','LICENSE','LICENSE.txt','NOTICE','NOTICE.md','THIRD_PARTY_NOTICES.md','web-reference.LICENSE','qrc-des.LICENSE','qrc-pako.LICENSE','PyBodian-reference.LICENSE']:
++  path=root/name
++  if path.is_file():payload[name]=path.read_bytes()
++ for folder in ['locales','licenses']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and not path.is_symlink():payload[path.relative_to(root).as_posix()]=path.read_bytes()
++ # Bundled third-party notices emitted by prebuilt/public JavaScript bundles.
++ for folder in ['dist','vendor']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and ('LICENSE' in path.name or path.name.endswith('.LICENSE')):
++    relative=(Path('licenses')/folder/path.relative_to(root/folder)).as_posix();payload[relative]=path.read_bytes()
++ assert not any(name.startswith(('/', '../')) or any(part=='..' for part in Path(name).parts) for name in payload)
++ source={'schemaVersion':1,'id':manifest['id'],'version':manifest['version'],'targets':['desktop','ios','android','nas'],'files':{name:hashlib.sha256(data).hexdigest() for name,data in payload.items()}}
++ payload['UNIVERSAL.json']=(json.dumps(source,ensure_ascii=False,indent=2)+'\n').encode()
++ archive=tmp/'plugin-universal.zip'
++ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
++  for name,data in sorted(payload.items()):
++   info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16;z.writestr(info,data)
++ with zipfile.ZipFile(archive) as z:
++  assert z.testzip() is None and set(z.namelist())==set(payload)
++  for name,data in payload.items():assert z.read(name)==data
++ destination=output/'plugin-universal.zip';archive.replace(destination)
++ report={'id':manifest['id'],'version':manifest['version'],'path':str(destination),'bytes':destination.stat().st_size,'sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),'targets':source['targets'],'files':source['files']}
++ (output/'universal-package.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
++ (output/'SHA256SUMS').write_text(report['sha256']+'  plugin-universal.zip\n')
++ print(json.dumps(report,ensure_ascii=False,indent=2))
+diff --git a/external-maintained-plugins/mygo-ximalaya/README.md b/external-maintained-plugins/mygo-ximalaya/README.md
+--- a/external-maintained-plugins/mygo-ximalaya/README.md
++++ b/external-maintained-plugins/mygo-ximalaya/README.md
+@@ -48,7 +48,7 @@
+ 
+ `0.1.4` 同音质档位优先选择 MP3，避免部分专辑的 M4A 实为 HE-AACv2（SBR/PS）、超出 MyGo AAC-LC 解码器支持范围而报 `go-aac/pcm: unsupported stream`。已确认「魔鬼积木」有这一编码差异。
+ 
+-`0.1.5` 修复 MB iOS 全局选择无损后，喜马拉雅单集缺少 FLAC 而无法播放：由插件按已返回的可用格式自动降级，同音质档位仍优先 MP3。
++`0.1.5` 修复山海 iOS 全局选择无损后，喜马拉雅单集缺少 FLAC 而无法播放：由插件按已返回的可用格式自动降级，同音质档位仍优先 MP3。
+ 
+ `0.1.6` 支持宿主取消登录后丢弃迟到的扫码结果；当前 Android 宿主未接网页扫码桥接，缺少桥接时仍保留公开搜索与播放。插件只提供音频，不声明视频播放；喜马拉雅会话未验证可以跨设备迁移，不导出凭据。
+ 
+@@ -104,3 +104,13 @@
+ ## 0.1.9
+ 
+ 新增主播主页，展示头像、介绍、作品和节目专辑；作品支持触底分页，正确转换官网时长。
++
++### 0.1.10
++
++“我喜欢的声音”接入平台列表与红心。播放器和歌曲列表可以将单集真正添加到喜马拉雅账号的这个列表；也可取消喜欢。使用官网公开的 `/revision/my/getLikeTracks` 分页和 `/revision/like/setLikeTrack`、`cancelLikeTrack` 表单合同（已对照官网脚本 1e1a58.js 和 96cb09.js）。该系统列表不可改名或删除，但声明 `addable` 允许宿主添加。当前未实现 App 自建听单的创建与编辑，不使用会公开发布内容的转载专辑接口冒充。真实账号写入尚未验收。
++
++## 四端通用包
++
++桌面、iOS、Android 和 NAS 使用同一个 `id`、版本和 `dist/plugin-universal.zip`。NAS 在运行山海的设备端执行同一份插件，不在浏览器存储账号；账号、设置和下载仍各自隔离。安装和更新代码不搬运其他设备的 Cookie，也不删除原有私有数据。不同宿主仅按已实现能力开放登录、BT 和解码入口。
++
++构建：`python3 scripts/package-universal.py --esbuild /absolute/path/to/esbuild`。输出仅包含公开源码构建结果、清单、许可证和说明；`UNIVERSAL.json` 记录四端目标及每个文件的 SHA-256。真实账号和会员内容需分别验收，不以离线合同测试代替。
+diff --git a/external-maintained-plugins/mygo-ximalaya/THIRD_PARTY_NOTICES.md b/external-maintained-plugins/mygo-ximalaya/THIRD_PARTY_NOTICES.md
+--- a/external-maintained-plugins/mygo-ximalaya/THIRD_PARTY_NOTICES.md
++++ b/external-maintained-plugins/mygo-ximalaya/THIRD_PARTY_NOTICES.md
+@@ -33,7 +33,7 @@
+ the plugin does not grant access to content a listener is not entitled to play.
+ 
+ 
+-MB compatibility changes by xTreeRoot on 2026-11-19 are based on
++山海 compatibility changes by xTreeRoot on 2026-11-19 are based on
+ specialhua/mygo-ximalaya commit `5084fa6` (version 0.1.4). When an episode
+ has no FLAC variant, lossless requests use an available high/standard variant
+ and report the actual quality. Source: https://github.com/xTreeRoot/mygo-ximalaya,
+diff --git a/external-maintained-plugins/mygo-ximalaya/index.js b/external-maintained-plugins/mygo-ximalaya/index.js
+--- a/external-maintained-plugins/mygo-ximalaya/index.js
++++ b/external-maintained-plugins/mygo-ximalaya/index.js
+@@ -165,7 +165,14 @@
+   let response;
+   let body;
+   try {
+-    response = await fetch(url.toString(), { headers, signal: controller.signal, redirect: "error" });
++    if (options.body != null) headers["Content-Type"] = "application/x-www-form-urlencoded;charset=UTF-8";
++    response = await fetch(url.toString(), {
++      headers,
++      signal: controller.signal,
++      redirect: "error",
++      method: options.body == null ? "GET" : "POST",
++      ...options.body == null ? {} : { body: new URLSearchParams(options.body).toString() }
++    });
+     assertCurrent(started);
+     const wasSignedIn = signedIn(active);
+     acceptCookies(response, active);
+@@ -923,9 +930,9 @@
+   if (!formats.length) throw fail("unavailable", "该单集没有 MyGo 支持的音频格式");
+   const losslessFormats = formats.filter((audio2) => mediaType(audio2.type) === "flac");
+   const candidates = quality === "lossless" && losslessFormats.length ? losslessFormats : formats;
+-  const target = quality === "standard" ? 0 : 1;
++  const target2 = quality === "standard" ? 0 : 1;
+   const codecRank = { mp3: 0, m4a: 1, aac: 2, flac: 3 };
+-  const rank = (a) => Math.abs(Number(a.qualityLevel ?? 1) - target) * 10 + codecRank[mediaType(a.type)];
++  const rank = (a) => Math.abs(Number(a.qualityLevel ?? 1) - target2) * 10 + codecRank[mediaType(a.type)];
+   const audio = [...candidates].sort((a, b) => rank(a) - rank(b))[0];
+   const type = mediaType(audio.type);
+   const url = decodePlayURL(audio.url);
+@@ -955,6 +962,67 @@
+   } finally {
+     if (pending.get(key) === promise) pending.delete(key);
+   }
++}
++
++// src/playlists.js
++var target = { id: "liked-tracks", name: "我喜欢的声音", mine: true, fixed: true, addable: true, removable: true };
++async function playlists() {
++  await requireAccount();
++  return [{ ...target }];
++}
++async function liked({ offset = 0 } = {}) {
++  offset = offsetOf(offset);
++  if (offset % PAGE_SIZE || offset > 25e3) throw new Error("喜欢列表分页已过期");
++  await requireAccount();
++  const pageNum = offset / PAGE_SIZE + 1;
++  const { data } = await request("/revision/my/getLikeTracks", { pageNum, pageSize: PAGE_SIZE });
++  if (!data || !Array.isArray(data.tracksList) || typeof data.hasMore !== "boolean" || data.pageNum != null && Number(data.pageNum) !== pageNum) throw new Error("喜马拉雅喜欢列表响应无效");
++  if (data.hasMore && data.tracksList.length !== PAGE_SIZE) throw new Error("喜马拉雅喜欢列表不完整");
++  return { tracks: data.tracksList.map((row) => toTrack(row)), more: data.hasMore, nextOffset: offset + PAGE_SIZE };
++}
++async function playlist({ id }) {
++  if (id !== target.id) throw fail("unsupported", "没有这个喜马拉雅平台列表");
++  const tracks2 = [], ids = /* @__PURE__ */ new Set();
++  for (let offset = 0; offset <= 25e3; offset += PAGE_SIZE) {
++    const page = await liked({ offset });
++    for (const track of page.tracks) {
++      if (ids.has(track.id)) throw new Error("喜马拉雅喜欢列表重复分页");
++      ids.add(track.id);
++      tracks2.push(track);
++    }
++    if (!page.more) return { ...target, tracks: tracks2 };
++  }
++  throw new Error("喜欢列表超过可加载范围");
++}
++async function isLiked({ ids }) {
++  if (!Array.isArray(ids) || ids.length > 1e3) throw new Error("无效的声音列表");
++  const requested = ids.map(idOf);
++  const saved = new Set((await playlist({ id: target.id })).tracks.map((track) => track.id));
++  return Object.fromEntries(requested.map((id) => [id, saved.has(id)]));
++}
++async function like({ id, on }) {
++  id = idOf(id);
++  if (typeof on !== "boolean") throw new Error("无效的喜欢状态");
++  await requireAccount();
++  await request("/revision/like/" + (on ? "setLikeTrack" : "cancelLikeTrack"), {}, { body: { trackId: id } });
++}
++var likeEpisode = like;
++async function changeList({ id, trackIds }, on) {
++  if (id !== target.id) throw fail("unsupported", "只能添加到“我喜欢的声音”平台列表");
++  if (!Array.isArray(trackIds) || !trackIds.length || trackIds.length > 100) throw new Error("无效的声音列表");
++  const ids = [...new Set(trackIds.map(idOf))];
++  await requireAccount();
++  const generation2 = epoch();
++  for (const trackId of ids) {
++    assertCurrent(generation2);
++    await like({ id: trackId, on });
++  }
++}
++function addToPlaylist(input) {
++  return changeList(input, true);
++}
++function removeFromPlaylist(input) {
++  return changeList(input, false);
+ }
+ 
+ // src/index.js
+@@ -1018,12 +1086,20 @@
+ }
+ export {
+   account,
++  addToPlaylist,
+   artist,
+   browse,
+   cancelSignIn,
+   home,
++  isLiked,
++  like,
++  likeEpisode,
++  liked,
+   played,
++  playlist,
++  playlists,
+   recent2 as recent,
++  removeFromPlaylist,
+   search,
+   show,
+   signIn,
+diff --git a/external-maintained-plugins/mygo-ximalaya/package-lock.json b/external-maintained-plugins/mygo-ximalaya/package-lock.json
+--- a/external-maintained-plugins/mygo-ximalaya/package-lock.json
++++ b/external-maintained-plugins/mygo-ximalaya/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "mygo-ximalaya",
+-  "version": "0.1.9",
++  "version": "0.1.11",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "mygo-ximalaya",
+-      "version": "0.1.9",
++      "version": "0.1.11",
+       "license": "AGPL-3.0-only",
+       "dependencies": {
+         "@noble/ciphers": "2.4.0"
+diff --git a/external-maintained-plugins/mygo-ximalaya/package.json b/external-maintained-plugins/mygo-ximalaya/package.json
+--- a/external-maintained-plugins/mygo-ximalaya/package.json
++++ b/external-maintained-plugins/mygo-ximalaya/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "mygo-ximalaya",
+-  "version": "0.1.9",
++  "version": "0.1.11",
+   "private": true,
+   "type": "module",
+   "license": "AGPL-3.0-only",
+@@ -10,7 +10,8 @@
+     "pretest": "npm run build",
+     "test": "node --test tests/*.test.mjs",
+     "smoke": "node scripts/smoke.mjs",
+-    "pack": "npm run build && python3 scripts/pack.py"
++    "pack": "npm run build && python3 scripts/pack.py",
++    "package:universal": "python3 scripts/package-universal.py"
+   },
+   "dependencies": {
+     "@noble/ciphers": "2.4.0"
+diff --git a/external-maintained-plugins/mygo-ximalaya/plugin.json b/external-maintained-plugins/mygo-ximalaya/plugin.json
+--- a/external-maintained-plugins/mygo-ximalaya/plugin.json
++++ b/external-maintained-plugins/mygo-ximalaya/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "ximalaya",
+   "name": "喜马拉雅",
+-  "version": "0.1.9",
++  "version": "0.1.11",
+   "minAppVersion": "0.1.20",
+   "main": "index.js",
+   "playback": "stream",
+diff --git a/external-maintained-plugins/mygo-ximalaya/scripts/package-universal.py b/external-maintained-plugins/mygo-ximalaya/scripts/package-universal.py
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-ximalaya/scripts/package-universal.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""Build one public-file-only plugin ZIP for desktop, iOS, Android and NAS."""
++from pathlib import Path
++import argparse,hashlib,json,os,shutil,subprocess,tempfile,zipfile
++root=Path(__file__).resolve().parents[1]
++p=argparse.ArgumentParser();p.add_argument('--esbuild',default=os.environ.get('ESBUILD_BIN','esbuild'));args=p.parse_args()
++manifest=json.loads((root/'plugin.json').read_text());output=root/'dist';output.mkdir(exist_ok=True)
++# Resolve only public source files in this repository. No account/runtime data.
++entry=root/manifest.get('main','index.js')
++with tempfile.TemporaryDirectory(prefix='.universal-',dir=output) as tmp:
++ tmp=Path(tmp);bundle=tmp/'index.js'
++ subprocess.run([args.esbuild,str(entry),'--bundle','--format=esm','--platform=neutral','--target=es2020','--legal-comments=inline','--outfile='+str(bundle)],cwd=root,check=True)
++ manifest['main']='index.js'
++ payload={'plugin.json':(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode(),'index.js':bundle.read_bytes()}
++ for name in ['README.md','LICENSE','LICENSE.txt','NOTICE','NOTICE.md','THIRD_PARTY_NOTICES.md','web-reference.LICENSE','qrc-des.LICENSE','qrc-pako.LICENSE','PyBodian-reference.LICENSE']:
++  path=root/name
++  if path.is_file():payload[name]=path.read_bytes()
++ for folder in ['locales','licenses']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and not path.is_symlink():payload[path.relative_to(root).as_posix()]=path.read_bytes()
++ # Bundled third-party notices emitted by prebuilt/public JavaScript bundles.
++ for folder in ['dist','vendor']:
++  for path in sorted((root/folder).rglob('*')):
++   if path.is_file() and ('LICENSE' in path.name or path.name.endswith('.LICENSE')):
++    relative=(Path('licenses')/folder/path.relative_to(root/folder)).as_posix();payload[relative]=path.read_bytes()
++ assert not any(name.startswith(('/', '../')) or any(part=='..' for part in Path(name).parts) for name in payload)
++ source={'schemaVersion':1,'id':manifest['id'],'version':manifest['version'],'targets':['desktop','ios','android','nas'],'files':{name:hashlib.sha256(data).hexdigest() for name,data in payload.items()}}
++ payload['UNIVERSAL.json']=(json.dumps(source,ensure_ascii=False,indent=2)+'\n').encode()
++ archive=tmp/'plugin-universal.zip'
++ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
++  for name,data in sorted(payload.items()):
++   info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16;z.writestr(info,data)
++ with zipfile.ZipFile(archive) as z:
++  assert z.testzip() is None and set(z.namelist())==set(payload)
++  for name,data in payload.items():assert z.read(name)==data
++ destination=output/'plugin-universal.zip';archive.replace(destination)
++ report={'id':manifest['id'],'version':manifest['version'],'path':str(destination),'bytes':destination.stat().st_size,'sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),'targets':source['targets'],'files':source['files']}
++ (output/'universal-package.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
++ (output/'SHA256SUMS').write_text(report['sha256']+'  plugin-universal.zip\n')
++ print(json.dumps(report,ensure_ascii=False,indent=2))
+diff --git a/external-maintained-plugins/mygo-ximalaya/src/client.js b/external-maintained-plugins/mygo-ximalaya/src/client.js
+--- a/external-maintained-plugins/mygo-ximalaya/src/client.js
++++ b/external-maintained-plugins/mygo-ximalaya/src/client.js
+@@ -16,7 +16,9 @@
+   let response;
+   let body;
+   try {
+-    response = await fetch(url.toString(), { headers, signal: controller.signal, redirect: "error" });
++    if (options.body != null) headers["Content-Type"] = "application/x-www-form-urlencoded;charset=UTF-8";
++    response = await fetch(url.toString(), { headers, signal: controller.signal, redirect: "error",
++      method: options.body == null ? "GET" : "POST", ...(options.body == null ? {} : { body: new URLSearchParams(options.body).toString() }) });
+     assertCurrent(started);
+     const wasSignedIn = signedIn(active);
+     acceptCookies(response, active);
+diff --git a/external-maintained-plugins/mygo-ximalaya/src/index.js b/external-maintained-plugins/mygo-ximalaya/src/index.js
+--- a/external-maintained-plugins/mygo-ximalaya/src/index.js
++++ b/external-maintained-plugins/mygo-ximalaya/src/index.js
+@@ -5,6 +5,7 @@
+ 
+ export { account, artist, played, search, show, signIn };
+ export { stream } from "./playback.js";
++export { playlists, playlist, liked, isLiked, like, likeEpisode, addToPlaylist, removeFromPlaylist } from "./playlists.js";
+ 
+ export function signOut() { clearSession(); }
+ export function cancelSignIn() { beginSignIn(); }
+diff --git a/external-maintained-plugins/mygo-ximalaya/src/playlists.js b/external-maintained-plugins/mygo-ximalaya/src/playlists.js
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-ximalaya/src/playlists.js
+@@ -0,0 +1,62 @@
++// 喜马拉雅官网的“我喜欢的声音”是账号同步列表；不把转载发布接口当作自建听单。
++import { requireAccount } from './auth.js';
++import { request } from './client.js';
++import { epoch, assertCurrent } from './session.js';
++import { toTrack } from './models.js';
++import { PAGE_SIZE, idOf, offsetOf, fail } from './utils.js';
++
++const target = { id: 'liked-tracks', name: '我喜欢的声音', mine: true, fixed: true, addable: true, removable: true };
++export async function playlists() { await requireAccount(); return [{ ...target }]; }
++
++export async function liked({ offset = 0 } = {}) {
++  offset = offsetOf(offset);
++  if (offset % PAGE_SIZE || offset > 25000) throw new Error('喜欢列表分页已过期');
++  await requireAccount();
++  const pageNum = offset / PAGE_SIZE + 1;
++  const { data } = await request('/revision/my/getLikeTracks', { pageNum, pageSize: PAGE_SIZE });
++  if (!data || !Array.isArray(data.tracksList) || typeof data.hasMore !== 'boolean' ||
++      (data.pageNum != null && Number(data.pageNum) !== pageNum)) throw new Error('喜马拉雅喜欢列表响应无效');
++  if (data.hasMore && data.tracksList.length !== PAGE_SIZE) throw new Error('喜马拉雅喜欢列表不完整');
++  return { tracks: data.tracksList.map(row => toTrack(row)), more: data.hasMore, nextOffset: offset + PAGE_SIZE };
++}
++
++export async function playlist({ id }) {
++  if (id !== target.id) throw fail('unsupported', '没有这个喜马拉雅平台列表');
++  const tracks = [], ids = new Set();
++  for (let offset = 0; offset <= 25000; offset += PAGE_SIZE) {
++    const page = await liked({ offset });
++    for (const track of page.tracks) {
++      if (ids.has(track.id)) throw new Error('喜马拉雅喜欢列表重复分页');
++      ids.add(track.id); tracks.push(track);
++    }
++    if (!page.more) return { ...target, tracks };
++  }
++  throw new Error('喜欢列表超过可加载范围');
++}
++
++export async function isLiked({ ids }) {
++  if (!Array.isArray(ids) || ids.length > 1000) throw new Error('无效的声音列表');
++  const requested = ids.map(idOf);
++  const saved = new Set((await playlist({ id: target.id })).tracks.map(track => track.id));
++  return Object.fromEntries(requested.map(id => [id, saved.has(id)]));
++}
++
++export async function like({ id, on }) {
++  id = idOf(id);
++  if (typeof on !== 'boolean') throw new Error('无效的喜欢状态');
++  await requireAccount();
++  await request('/revision/like/' + (on ? 'setLikeTrack' : 'cancelLikeTrack'), {}, { body: { trackId: id } });
++}
++export const likeEpisode = like;
++
++async function changeList({ id, trackIds }, on) {
++  if (id !== target.id) throw fail('unsupported', '只能添加到“我喜欢的声音”平台列表');
++  if (!Array.isArray(trackIds) || !trackIds.length || trackIds.length > 100) throw new Error('无效的声音列表');
++  const ids = [...new Set(trackIds.map(idOf))];
++  await requireAccount();
++  const generation = epoch();
++  for (const trackId of ids) { assertCurrent(generation); await like({ id: trackId, on }); }
++}
++
++export function addToPlaylist(input) { return changeList(input, true); }
++export function removeFromPlaylist(input) { return changeList(input, false); }
+diff --git a/external-maintained-plugins/mygo-ximalaya/tests/playlists.test.mjs b/external-maintained-plugins/mygo-ximalaya/tests/playlists.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/external-maintained-plugins/mygo-ximalaya/tests/playlists.test.mjs
+@@ -0,0 +1,38 @@
++// Regress actual official website list and like contracts with synthetic sessions.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { loadPlugin, savedSession, profile, json } from './helpers.mjs';
++
++test('platform target writes real liked-track forms and preserves account scoping', async()=>{
++ const writes=[];
++ const {plugin}=await loadPlugin(({url,init})=>{
++  if(url.pathname==='/revision/main/getCurrentUser')return profile();
++  if(url.pathname==='/revision/like/setLikeTrack' || url.pathname==='/revision/like/cancelLikeTrack'){
++   assert.equal(init.method,'POST');assert.match(init.headers['Content-Type'],/urlencoded/);
++   writes.push([url.pathname,new URLSearchParams(init.body).get('trackId')]);return json({ret:200});
++  }
++  assert.fail(url.pathname);
++ },savedSession());
++ const [target]=await plugin.playlists();assert.equal(target.mine,true);assert.equal(target.fixed,true);assert.equal(target.addable,true);
++ await plugin.addToPlaylist({id:target.id,trackIds:['123','123']});
++ await plugin.removeFromPlaylist({id:target.id,trackIds:['123']});
++ assert.deepEqual(writes,[['/revision/like/setLikeTrack','123'],['/revision/like/cancelLikeTrack','123']]);
++ await assert.rejects(plugin.addToPlaylist({id:'foreign',trackIds:['123']}),/我喜欢/);
++ await assert.rejects(plugin.addToPlaylist({id:target.id,trackIds:['123','bad']}),/ID/);
++ assert.equal(writes.length,2);
++});
++
++test('liked pages preserve official hasMore and refuse partial or repeated lists',async()=>{
++ let broken=false;
++ const {plugin}=await loadPlugin(({url})=>{
++  if(url.pathname==='/revision/main/getCurrentUser')return profile();
++  assert.equal(url.pathname,'/revision/my/getLikeTracks');
++  const page=Number(url.searchParams.get('pageNum'));
++  return json({ret:200,data:{pageNum:page,hasMore:page===1,tracksList:broken?[]:page===1?Array.from({length:30},(_,i)=>({trackId:100+i,title:'Track '+i})):[{trackId:999,title:'Tail'}]}});
++ },savedSession());
++ const first=await plugin.liked({offset:0});assert.equal(first.more,true);assert.equal(first.nextOffset,30);
++ const tail=await plugin.liked({offset:30});assert.equal(tail.tracks[0].id,'999');assert.equal(tail.more,false);
++ const list=await plugin.playlist({id:'liked-tracks'});assert.equal(list.tracks.length,31);
++ assert.deepEqual(await plugin.isLiked({ids:['100','999','777']}),{'100':true,'999':true,'777':false});
++ broken=true;await assert.rejects(plugin.liked(),/不完整/);
++});

@@ -70,3 +70,22 @@ test('standard and lossless media use actual formats and never send account cook
   assert.fail(path);
  }});
 });
+for (const mode of ['primary-denied', 'untrusted-only']) {
+ test(`media permission boundary: ${mode} never broadens declared hosts`,async()=>{
+  await fixture(async(plugin)=>{
+   if(mode==='untrusted-only') {
+    await assert.rejects(plugin.stream({id:'BV123'}));await assert.rejects(plugin.video({id:'BV123'}));return;
+   }
+   const audio=await plugin.stream({id:'BV123'});assert.equal(audio.url,'https://upos-sz-mirrorhwo1.bilivideo.com/audio.m4a');assert.deepEqual(audio.backupUrls,[]);assert.equal(audio.headers.Cookie,undefined);
+   const video=await plugin.video({id:'BV123'});assert.equal(video.url,'https://upos-sz-mirrorcos.bilivideo.com/video.m4s');assert.equal(video.headers.Cookie,undefined);
+  },{fetch:async(address)=>{
+   const path=new URL(address).pathname;
+   if(path==='/x/web-interface/view')return response({aid:1,cid:2});
+   if(path==='/x/web-interface/nav')return response({wbi_img:{img_url:`https://i.example/${'a'.repeat(32)}.png`,sub_url:`https://i.example/${'b'.repeat(32)}.png`}});
+   if(path==='/x/player/wbi/playurl')return response({dash:{audio:[{base_url:'https://xy.edge.mountaintoys.cn/a.m4a',mime_type:'audio/mp4',backup_url:[
+    'https://bilivideo.com.attacker.test/a','http://media.bilivideo.com/plain','https://user:pass@media.bilivideo.com/a',
+    ...(mode==='primary-denied'?['https://upos-sz-mirrorhwo1.bilivideo.com/audio.m4a']:[])]}],video:[{base_url:'https://xy.edge.mountaintoys.cn/v.m4s',height:1080,codecid:7,backup_url:mode==='primary-denied'?['https://upos-sz-mirrorcos.bilivideo.com/video.m4s']:[]}]}});
+   assert.fail(path);
+  }});
+ });
+}

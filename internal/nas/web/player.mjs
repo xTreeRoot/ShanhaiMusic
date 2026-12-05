@@ -254,13 +254,6 @@ video.pause();
       engine: ctx.state.settings.engine || "native",
     });
     if (epoch !== videoGeneration) return;
-    videoTransport=mountMedia(video,new URL(media.url,document.baseURI).href,media.type,(error)=>{if(epoch===videoGeneration)toast(error.message)});
-    if(ctx.boot.sources.find(x=>x.info.id===track.source)?.can.includes("lyrics")){
-     const captions=document.createElement("track");captions.kind="subtitles";captions.label="歌词 / 字幕";captions.srclang="zh";captions.default=true;
-     const address=new URL("./api/subtitles",document.baseURI);address.searchParams.set("source",track.source);address.searchParams.set("id",track.id);address.searchParams.set("duration",String(track.duration||0));captions.src=address.href;video.append(captions);
-    }
-    videoMode = true;
-    document.querySelector("#video-stage").classList.remove("hidden");
     video.addEventListener(
       "loadedmetadata",
       () => {
@@ -272,7 +265,13 @@ video.pause();
       },
       { once: true },
     );
-    video.load();
+    videoTransport=mountMedia(video,new URL(media.url,document.baseURI).href,media.type,(error)=>{if(epoch===videoGeneration)toast(error.message)});
+    if(ctx.boot.sources.find(x=>x.info.id===track.source)?.can.includes("lyrics")){
+     const captions=document.createElement("track");captions.kind="subtitles";captions.label="歌词 / 字幕";captions.srclang="zh";captions.default=true;
+     const address=new URL("./api/subtitles",document.baseURI);address.searchParams.set("source",track.source);address.searchParams.set("id",track.id);address.searchParams.set("duration",String(track.duration||0));captions.src=address.href;video.append(captions);
+    }
+    videoMode = true;
+    document.querySelector("#video-stage").classList.remove("hidden");
   };
   audio.addEventListener("playing", () => {
     document.querySelector("#play-pause").textContent = "Ⅱ";
@@ -326,6 +325,7 @@ video.pause();
     if (
       videoMode &&
       video.readyState >= 2 &&
+      !video.seeking &&
       Math.abs(video.currentTime - audio.currentTime) > 0.5
     )
       video.currentTime = audio.currentTime;

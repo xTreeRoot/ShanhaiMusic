@@ -1,0 +1,22 @@
+{
+  "syntheticOnly": true,
+  "productionTouched": false,
+  "oldPID": 26172,
+  "pid": 48073,
+  "binaryPath": "/Users/xugenyin/file/MB/work/nas-integration/private/shanhai-ui-0.1.8-frozen",
+  "previousBinarySHA256": "ba2d679d37e6425172c10303956590bb75f61e4c3eb3f0ac569d9a664e1e1899",
+  "binarySHA256": "b00e7e5dd2800c0d9b7d6782e8d21fad84b1f7111328e7ab583bf9584a38b12c",
+  "health": {
+    "id": "shanhai",
+    "status": "ok",
+    "version": "0.1.10"
+  },
+  "sources": [
+    "local",
+    "authored-adaptive-fixture",
+    "ui-contract"
+  ],
+  "sameDataDirectory": "/Users/xugenyin/file/MB/work/nas-integration/private/ui-0.1.8/DATA",
+  "fixtureSHA256": "8f2afaf119d619e2751c164131c26b9ddb4dff465185067af3b5f647eceaa969",
+  "syntheticFixtureToken": true
+}

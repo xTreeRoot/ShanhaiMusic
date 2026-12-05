@@ -9,7 +9,7 @@ class Node {
  constructor(){this.children=[];this.handlers={};this.value='';this.textContent='';this.src='';this.currentTime=0;this.duration=24;this.paused=true;this.classList={add(){},remove(){},toggle(){}};}
  append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=nodes;} setAttribute(k,v){this[k]=v;} removeAttribute(k){if(k==='src')this.src='';else delete this[k];}
  addEventListener(name,fn,options){(this.handlers[name]||=[]).push({fn,once:options?.once});} removeEventListener(name,fn){this.handlers[name]=(this.handlers[name]||[]).filter(item=>item.fn!==fn);} async fire(name){for(const item of [...this.handlers[name]||[]]){if(item.once)this.removeEventListener(name,item.fn);await item.fn({});}}
- pause(){if(!this.paused){this.paused=true;void this.fire('pause');}} load(){this.currentTime=0;} async play(){this.paused=false;await this.fire('playing');}
+ pause(){if(!this.paused){this.paused=true;void this.fire('pause');}} load(){this.currentTime=0;this.loads=(this.loads||0)+1;this.metadataAttachedAtLoad=Boolean(this.handlers.loadedmetadata?.length);} async play(){this.paused=false;await this.fire('playing');}
 }
 const dom=new Map();const $=name=>{if(!dom.has(name))dom.set(name,new Node());return dom.get(name);};
 const calls=[],messages=[],actions={};let failNext=false,deferredRequest;let state={settings:{},queue:[],index:-1,position:0},remote={playing:false,trackId:'b',position:2000,duration:90000,volume:70};
@@ -19,7 +19,7 @@ const context=vm.createContext({console,URL,Date,Math,Number,Promise,Event,Custo
 const modules=new Map();
 async function load(file){if(modules.has(file))return modules.get(file);const text=await fs.readFile(path.join(sourceRoot,'internal/nas/web',file),'utf8');const mod=new vm.SourceTextModule(text,{context});modules.set(file,mod);await mod.link(async(spec)=>{if(spec==='./api.mjs'){if(!modules.has('api')){const a=new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context});modules.set('api',a);}return modules.get('api');}return load(spec.slice(2));});return mod;}
 const mod=await load('player.mjs');await mod.evaluate();
-const ctx={state,boot:{sources:[{info:{id:'remote',playback:'remote'}},{info:{id:'local',playback:'stream'}}]}};
+const ctx={state,boot:{sources:[{info:{id:'remote',playback:'remote'},can:[]},{info:{id:'local',playback:'stream'},can:['video']}]}};
 const queue=[{source:'remote',id:'a',name:'Remote A'},{source:'local',id:'owned',name:'Owned'},{source:'remote',id:'a',name:'Duplicate A'},{source:'remote',id:'b',name:'Remote B'}];
 let player=mod.namespace.createPlayer(ctx);
 try{
@@ -56,5 +56,19 @@ try{
   assert.equal(state.position,9);await $('#audio').fire('loadedmetadata');assert.equal($('#audio').currentTime,9);assert.equal($('#audio').paused,true);
   $('#audio').error={code:3};await $('#audio').fire('error');await wait();await $('#audio').fire('loadedmetadata');assert.equal($('#audio').currentTime,9);
   console.log('PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection');
+  const video=$('#video');video.loads=0;
+  await player.toggleVideo();
+  if(process.argv.includes('--video-probe'))console.log('VIDEO_LOADS='+video.loads+' METADATA_ARMED='+video.metadataAttachedAtLoad);
+  else {
+    assert.equal(video.loads,1,'mountMedia owns media loading; a second video.load resets the active transport');
+    assert.equal(video.metadataAttachedAtLoad,true,'restore listener must be installed before the transport starts');
+    await video.fire('loadedmetadata');assert.equal(video.currentTime,9);
+    video.readyState=2;video.seeking=true;video.currentTime=1;$('#audio').currentTime=12;
+    await $('#audio').fire('timeupdate');assert.equal(video.currentTime,1,'a pending video seek must not be repeatedly reset by the audio clock');
+    video.seeking=false;await $('#audio').fire('timeupdate');assert.equal(video.currentTime,12);
+    ctx.state.settings.videoQuality='standard';api.events.dispatchEvent(new context.CustomEvent('quality-change',{detail:{key:'videoQuality'}}));await wait();
+    assert.equal(calls.filter(c=>c.input?.video).at(-1).input.quality,'standard');
+    console.log('PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded');
+  }
  }
 }finally{player.dispose?.();}

@@ -1,0 +1,66 @@
+[
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-qqmusic",
+    "branch": "main",
+    "commit": "fb0b017852029f245125878c14c6c21589692e28",
+    "sourceTree": "b83a23c044cc3f2650288c178be37ad0d9be700e",
+    "pushed": false,
+    "released": false
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-youtube-music",
+    "branch": "main",
+    "commit": "3e8aedcc1f6b8f9a1bb7cf845161b69a20181a03",
+    "sourceTree": "99ea739dc71396932b47a2e8ab0f37d0ad8c57e9",
+    "pushed": false,
+    "released": false
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-soda",
+    "branch": "main",
+    "commit": "716b2687acf3f3420d9629c504fecc9529528cf4",
+    "sourceTree": "7344bc9e293161525b4e39783e9d33a9286b9646",
+    "pushed": false,
+    "released": false
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-bodian",
+    "branch": "main",
+    "commit": "47bdad5527333e11ef5cb2ca73643d40d4e246f0",
+    "sourceTree": "b04ae2d518a7b9ba8096490268f0e7b3fef723a3",
+    "pushed": false,
+    "released": false
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-netease",
+    "branch": "main",
+    "commit": "f5aa82473587d0fb03f8760ddbb9452b36e40403",
+    "sourceTree": "67ff166e4cf306d570f17e2c928eaa60613a21b5",
+    "pushed": false,
+    "released": false
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-music-bilibili",
+    "branch": "main",
+    "commit": "a8472fc912261d2527d33701140f2c3e062f1bb0",
+    "sourceTree": "50b4375814639d998bdc0abd6a93208e3070f9b6",
+    "pushed": false,
+    "released": false
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-ximalaya",
+    "branch": "main",
+    "commit": "444ddc9c5d53af576aedeb3a3f70397d0df5bfaf",
+    "sourceTree": "2219e94ab23bc22e9be338884a1bf8da8335556a",
+    "pushed": false,
+    "released": false
+  },
+  {
+    "repository": "/Users/xugenyin/file/mygo-resource-bittorrent",
+    "branch": "main",
+    "commit": "476809ea2044b71077978323f6926c7b09c447f2",
+    "sourceTree": "b9b35d451aa05fc56225925d38389667ee7ab903",
+    "pushed": false,
+    "released": false
+  }
+]

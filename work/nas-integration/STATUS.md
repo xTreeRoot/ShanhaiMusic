@@ -1,3 +1,19 @@
+# 当前：0.1.10 冻结候选，未部署生产
+
+- 沿用 `/Users/xugenyin/file/MB` 的 `nas` 工作区；0.1.9 两份冻结包与真实账号 Intel DATA 保留，不覆盖、不复制 Cookie。
+- 新补通用 `webSignInHTML`：只在配置了隔离浏览器的实例声明；UTF-8 ≤256 KiB、相同 HTTPS origin、原插件网络权限；只对首次精确文档 GET 注入。实际同包运行资源执行合成 HTML、Cookie、JPEG 与临时档案清理连续5轮/race通过。汽水实际生成 HTML 215220B，未真人登录，不宣称汽水网页登录已通过。
+- 修播放器视频重复 load 和 seek 进行中被音频时钟重设位置。原同输入 `VIDEO_LOADS=2`，修改 `1 METADATA_ARMED=true`；回退恢复2，再应用恢复1。独立 Codex IAB 新冻结 arm64 真 DASH 音视频 ready4、320×180、6.568/6.558秒同时播放，键盘拖动后恢复，画质重载后继续解码；不据此声称真实B站新视频卡顿已解决。
+- 维护目录8插件已产出各自单一四端通用ZIP（非内置来源）：QQ、YouTube、汽水、波点、网易云、B站、喜马拉雅、BT。实际NAS Go安装器+JS账号/存储/设置/隔离/重启连续5轮；iOS和Android各8组真实bootstrap+QuickJS合同连续5轮。不是移动端真机/平台登录全验收。
+- B站38、网易云63项更新回归通过；其余插件原回归全部通过。YouTube上游与本仓库缺许可证，仓库API license=null、license API404已保留，候选仅用于本机兼容性验收，不擅自补许可证/公开发布。
+- CGO0全量Go、插件回归、MyGo vet、HTML/8插件race及Web行为5轮通过；同四角色包含独立插件公开源码，补丁重建、原哈希回退及重新应用完成。
+- 两架构0.1.10原生包都真实构建，111编译/嵌入输入、全部manifest文件SHA复核；运行资源复用原已验字节、无新下载。Intel同包原实例升级已过：storage/state四阶段SHA一致、23资产MIME/CORS/SHA、health200/匿名401；Codex IAB同一B站长视频标准852×480/高1920×1080均ready4真播，高档拖动恢复。首次恢复播放无可用源仍保留，不能说启动可靠性全过。
+- 还差：真实平台HTML登录闭环、独立VIP/DRM权益、恢复队列首次播放可靠性、真实账号跨设备迁移，以及各移动端实际设备/引擎的同包验收。评论关注未授权，不执行。
+
+当前包：`ui-0.1.10-packages.json`；浏览器：`ui-0.1.10-browser.json`；8插件：`plugin-four-in-one-packages.json` / `plugin-four-in-one-mobile-bootstrap.json`；三态回退：`ui-0.1.8-transaction.json` / `plugin-four-in-one-transaction.json`。
+
+---
+以下为0.1.8历史；其中“待Intel”已由0.1.8/0.1.9协作报告补齐，不代表当前状态：
+
 # 山海 Web 0.1.8：桌面界面重构与资料库补齐（未生产部署）
 
 - 工作树 `/Users/xugenyin/file/MB`，`nas`；桌面参考本地 `main`（仓库没有 `master`），只读 `ui_main.go`/`ui_player.go`/`ui_kit.go`。

@@ -194,6 +194,7 @@ type Plugin struct {
 	vm               *vm
 	prompt           func(music.SignInPrompt)
 	webSignInHandler func(WebSignIn) (string, error)
+	webSignInHTML    bool
 	httpTransport    http.RoundTripper
 }
 

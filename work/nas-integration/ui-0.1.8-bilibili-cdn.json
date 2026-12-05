@@ -1,0 +1,46 @@
+{
+  "scope": "existing Intel independent DATA, plugin code-only update; no platform writes",
+  "package": "/Users/xugenyin/file/MB/work/nas-integration/packages/bilibili-1.1.6.zip",
+  "sha256": "308308e88db3ab8f87f8af0ba72e6abc309cd431ba41175ef0290303d7d89cd6",
+  "bytes": 28912,
+  "storageBefore": "2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7",
+  "baselineHTTP": 403,
+  "baselineOutput": {
+    "error": "media host is outside the plugin's declared network permission"
+  },
+  "previousIABDeniedHTTP": 403,
+  "storageAfterCodeInstall": "2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7",
+  "modifiedHTTP": 200,
+  "modifiedOutput": {
+    "kind": "audio",
+    "quality": "30280",
+    "type": "m4a"
+  },
+  "storageAfterMediaRead": "2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7",
+  "permissionsUnchanged": true,
+  "cookiesCopied": false,
+  "platformWrites": false,
+  "IAB": {
+    "sameVideo": "BV1W4kWzcE3h",
+    "audio": {
+      "duration": 1212.053333,
+      "time": 8.323462,
+      "readyState": 4,
+      "paused": false,
+      "error": null
+    },
+    "video": {
+      "duration": 1212.04,
+      "width": 1920,
+      "height": 1080,
+      "loadedBeforeFixReadyState": 4,
+      "duringAudioVideoPlaybackReadyState": 1,
+      "time": 18.002815,
+      "paused": false,
+      "error": null,
+      "boundary": "metadata and moving clock observed; latest AV snapshot buffering, not a smooth-video pass"
+    },
+    "afterTestPaused": true,
+    "platformWrites": false
+  }
+}

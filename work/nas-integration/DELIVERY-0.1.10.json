@@ -1,0 +1,419 @@
+{
+  "version": "0.1.10",
+  "status": "frozen candidate; not production deployed; full-parity goal remains active",
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.10-darwin-arm64.tar.gz",
+      "arch": "arm64",
+      "bytes": 163090555,
+      "sha256": "3bc05cab7bbd4ce63d6fa8ca4b5df5ceb7f7dfffd6321b07ec73003902eed215",
+      "manifestFiles": 572,
+      "sourceInputsVerified": 111,
+      "version": "0.1.10"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.10-darwin-amd64.tar.gz",
+      "arch": "amd64",
+      "bytes": 177348794,
+      "sha256": "321b88f2b668eaa917cdd95dd397af6f4342f87acef0098c767a44f0163f58c6",
+      "manifestFiles": 578,
+      "sourceInputsVerified": 111,
+      "version": "0.1.10"
+    }
+  ],
+  "independentPlugins": [
+    {
+      "id": "qqmusic",
+      "version": "0.3.13",
+      "path": "/Users/xugenyin/file/mygo-music-qqmusic/dist/plugin-universal.zip",
+      "bytes": 162493,
+      "sha256": "ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946",
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ],
+      "files": {
+        "plugin.json": "3e31c5abbf0ab7ca6220f373ef73336a0b7d9bae6477d9f1e5860b8ef6d75414",
+        "index.js": "ed6bf9feabfd3b199de147bc714e58b83fa6b52259927ddfc04faa3ab2138af8",
+        "README.md": "acca33bfaff5e19c8d62a1551d6258bf8418504426bf2cdd0956617d1422d3a3",
+        "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "NOTICE.md": "7583b0123b6105b0d06bee1da3cf2c5bc3ab0a9cc7d215a7a0df02cff148968d",
+        "web-reference.LICENSE": "bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136",
+        "qrc-des.LICENSE": "69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9",
+        "qrc-pako.LICENSE": "dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de",
+        "locales/zh-CN.json": "c27eab8d30a4d2949d9fb4dbb49f024632fabf0f9d2a14eee187e8b6af029ef3",
+        "licenses/dist/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "licenses/dist/jpeg-js.LICENSE": "c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8",
+        "licenses/dist/jsqr.LICENSE": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+        "licenses/dist/pako.LICENSE": "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539",
+        "licenses/dist/qrc-des.LICENSE": "69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9",
+        "licenses/dist/qrc-pako.LICENSE": "dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de",
+        "licenses/dist/web-reference.LICENSE": "bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136"
+      }
+    },
+    {
+      "id": "youtube-music",
+      "version": "0.2.11",
+      "path": "/Users/xugenyin/file/mygo-music-youtube-music/dist/plugin-universal.zip",
+      "bytes": 32141,
+      "sha256": "4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a",
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ],
+      "files": {
+        "plugin.json": "30d4f83d8ac2fa7342ddb00e4b9694150d8813b892a12bd2149bf5faa15937b7",
+        "index.js": "b2a8e58edc3e2980b8652a2560f64ea40778f937ec051a0f013952e86902d6eb",
+        "README.md": "d602f6e6debfd932516ba70aacf3a32e198105eb392b282d9eae9a22d2ffea1d",
+        "locales/zh-CN.json": "b09cd31dab6f1f5b3d94e42c45bf6415c3d5cfda45f9cafffe35dd39ec880b50"
+      }
+    },
+    {
+      "id": "soda",
+      "version": "0.4.8",
+      "path": "/Users/xugenyin/file/mygo-music-soda/dist/plugin-universal.zip",
+      "bytes": 84847,
+      "sha256": "f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14",
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ],
+      "files": {
+        "plugin.json": "00731ee14df105a47254c7c45dd8787824ffe09eee7e0e8b329a35ff1e6c97f6",
+        "index.js": "aa6c31be9d9b4e16b727bc9fa4f45cd9e098d86300f60fd19040db426ac9fc76",
+        "README.md": "6d4b00749eb09f7f2aedd573578dbe2ad7d6a2584ea823e46db7f30270184ae4",
+        "LICENSE": "e59323678181feb36de7a89e5778787404e416261b04313c205dda48a990ab36",
+        "THIRD_PARTY_NOTICES.md": "004a3f9e4c60d6ab4acc46075b8e9ee07a090e2e5db97dca714cdf07758467cd",
+        "licenses/vendor/LICENSE-react": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+      }
+    },
+    {
+      "id": "bodian",
+      "version": "0.3.7",
+      "path": "/Users/xugenyin/file/mygo-music-bodian/dist/plugin-universal.zip",
+      "bytes": 25490,
+      "sha256": "06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9",
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ],
+      "files": {
+        "plugin.json": "0c23f5ce08d9f37351fcc590691cba1d4c2760a7708f4f5c1d10df7ae01b1bad",
+        "index.js": "9f09782c0175351e9351d284cca673efabe8792c320a2d7eb04b0961b1e1526d",
+        "README.md": "5de81afdb35e8e37791e418418dbc49846760071e863833ef9ef9c420102880b",
+        "LICENSE": "b69ff7c8ac9904ae1a83732601f5db9f9fa1366fca0c62d1c359e74d709c1776",
+        "NOTICE.md": "ded4819d62eb0add4b982936486cce4ec4361ab6bcfae4bdcfdb6dc3fb9c130a",
+        "PyBodian-reference.LICENSE": "d99d0c7fc01a73f1fe973da203fdcbe047e6f94de8dbd2177822cdb402214bd0",
+        "locales/zh-CN.json": "744501cab36a9de22ca9dba7423c20a6846367fc0bd0c46ce632b8734916f8d8"
+      }
+    },
+    {
+      "id": "netease",
+      "version": "0.1.21",
+      "path": "/Users/xugenyin/file/mygo-music-netease/dist/plugin-universal.zip",
+      "bytes": 34465,
+      "sha256": "3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7",
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ],
+      "files": {
+        "plugin.json": "8a7bb68d535ef4b468ef4e01c36cd7274ec4ade0934c1806a5f5b91fe3fc653e",
+        "index.js": "c4f198d4dda4f565b9b34bffb0cc22855f1973ec3b1c48328da39aad375836e2",
+        "README.md": "4f9348d6186a8d7b743a3e3e4bd624175ec3e0284d60692ef02603e40b87644e",
+        "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "THIRD_PARTY_NOTICES.md": "c4aa59cd01b291e78b59ef429e7ecf99b09e93ff14ee772e9cb26f3d416bb2ae"
+      }
+    },
+    {
+      "id": "bilibili",
+      "version": "1.1.7",
+      "path": "/Users/xugenyin/file/mygo-music-bilibili/dist/plugin-universal.zip",
+      "bytes": 32404,
+      "sha256": "1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960",
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ],
+      "files": {
+        "plugin.json": "7ba312631cd57bcec580c15eb48639e32cc20d489047e9d055b13227d4458f00",
+        "index.js": "23a8a529a9a774471b974c618a9cc3d0cf209784162b177ffbce8876dcc9e97d",
+        "README.md": "26b306e7e470a099d531ac34465dffb6b6be2563e19c000fbcc0df35fde7971f",
+        "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "NOTICE.md": "7e7857a422857198fbe808c8a7a1349b82b5d2718ff65b32535167e0d7b3743e",
+        "locales/zh-CN.json": "aad7df1d450d1bb4392896562c3daff17fdedb6cb22bc6c99b3ddf76c343e826"
+      }
+    },
+    {
+      "id": "ximalaya",
+      "version": "0.1.11",
+      "path": "/Users/xugenyin/file/mygo-ximalaya/dist/plugin-universal.zip",
+      "bytes": 33896,
+      "sha256": "bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628",
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ],
+      "files": {
+        "plugin.json": "a4f2c16d53a7f4be41b306ba847a80355adce54d6fd2fef723ff816f4dd9b6d2",
+        "index.js": "9da53aae590e68fcad074e0ad4d5016f662d5aa72c76b70ae9202cd963a0ccc6",
+        "README.md": "04316e2358197ad2e518a7704704f6545cc390bc695891af2cd88f8010d37cfe",
+        "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "THIRD_PARTY_NOTICES.md": "ad4e896d80414441add11f1932c0ea0de79e56f564dd92767badd2cc4a8073fd",
+        "licenses/noble-ciphers.txt": "f36671a5487c9c5050efacb58011c37c24c55a889803cb036cf9d9a6347c1e2d"
+      }
+    },
+    {
+      "id": "bittorrent",
+      "version": "0.2.6",
+      "path": "/Users/xugenyin/file/mygo-resource-bittorrent/dist/plugin-universal.zip",
+      "bytes": 25970,
+      "sha256": "7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594",
+      "targets": [
+        "desktop",
+        "ios",
+        "android",
+        "nas"
+      ],
+      "files": {
+        "plugin.json": "1ff230118d7e1fb02ac1c8c048f3a87aa33aed8f501288b1997435e3fe48837d",
+        "index.js": "5218312fbec7dab20e865bf45cbd3cca0cb67efe9c6597018d6951fe8ffd49c0",
+        "README.md": "b9d5cb21c25d4b0831f09e559e8b57bc271f521234d0d9f8aae8d6af51736e56",
+        "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+        "NOTICE": "8bf345b3ced06098e215661dbf8dab8a73b762d64cd6bd3ac15a1f90899c2a94"
+      }
+    }
+  ],
+  "sourceCommits": [
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-qqmusic",
+      "branch": "main",
+      "commit": "fb0b017852029f245125878c14c6c21589692e28",
+      "sourceTree": "b83a23c044cc3f2650288c178be37ad0d9be700e",
+      "pushed": false,
+      "released": false
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-youtube-music",
+      "branch": "main",
+      "commit": "3e8aedcc1f6b8f9a1bb7cf845161b69a20181a03",
+      "sourceTree": "99ea739dc71396932b47a2e8ab0f37d0ad8c57e9",
+      "pushed": false,
+      "released": false
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-soda",
+      "branch": "main",
+      "commit": "716b2687acf3f3420d9629c504fecc9529528cf4",
+      "sourceTree": "7344bc9e293161525b4e39783e9d33a9286b9646",
+      "pushed": false,
+      "released": false
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-bodian",
+      "branch": "main",
+      "commit": "47bdad5527333e11ef5cb2ca73643d40d4e246f0",
+      "sourceTree": "b04ae2d518a7b9ba8096490268f0e7b3fef723a3",
+      "pushed": false,
+      "released": false
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-netease",
+      "branch": "main",
+      "commit": "f5aa82473587d0fb03f8760ddbb9452b36e40403",
+      "sourceTree": "67ff166e4cf306d570f17e2c928eaa60613a21b5",
+      "pushed": false,
+      "released": false
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-music-bilibili",
+      "branch": "main",
+      "commit": "a8472fc912261d2527d33701140f2c3e062f1bb0",
+      "sourceTree": "50b4375814639d998bdc0abd6a93208e3070f9b6",
+      "pushed": false,
+      "released": false
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-ximalaya",
+      "branch": "main",
+      "commit": "444ddc9c5d53af576aedeb3a3f70397d0df5bfaf",
+      "sourceTree": "2219e94ab23bc22e9be338884a1bf8da8335556a",
+      "pushed": false,
+      "released": false
+    },
+    {
+      "repository": "/Users/xugenyin/file/mygo-resource-bittorrent",
+      "branch": "main",
+      "commit": "476809ea2044b71077978323f6926c7b09c447f2",
+      "sourceTree": "b9b35d451aa05fc56225925d38389667ee7ab903",
+      "pushed": false,
+      "released": false
+    }
+  ],
+  "verification": {
+    "fullGoPluginsVet": [
+      {
+        "command": [
+          "node",
+          "scripts/test-nas-player.mjs"
+        ],
+        "environment": {
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        },
+        "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-0.log",
+        "exitStatus": 0,
+        "seconds": 0.051
+      },
+      {
+        "command": [
+          "node",
+          "scripts/test-nas-player.mjs"
+        ],
+        "environment": {
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        },
+        "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-1.log",
+        "exitStatus": 0,
+        "seconds": 0.069
+      },
+      {
+        "command": [
+          "node",
+          "scripts/test-nas-player.mjs"
+        ],
+        "environment": {
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        },
+        "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-2.log",
+        "exitStatus": 0,
+        "seconds": 0.06
+      },
+      {
+        "command": [
+          "node",
+          "scripts/test-nas-player.mjs"
+        ],
+        "environment": {
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        },
+        "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-3.log",
+        "exitStatus": 0,
+        "seconds": 0.248
+      },
+      {
+        "command": [
+          "node",
+          "scripts/test-nas-player.mjs"
+        ],
+        "environment": {
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        },
+        "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-4.log",
+        "exitStatus": 0,
+        "seconds": 0.053
+      },
+      {
+        "command": [
+          "go",
+          "test",
+          "./..."
+        ],
+        "environment": {
+          "CGO_ENABLED": "0"
+        },
+        "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-5.log",
+        "exitStatus": 0,
+        "seconds": 6.885
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "test:plugins"
+        ],
+        "environment": {},
+        "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-6.log",
+        "exitStatus": 0,
+        "seconds": 0.456
+      },
+      {
+        "command": [
+          "go",
+          "tool",
+          "mygo",
+          "vet",
+          "."
+        ],
+        "environment": {},
+        "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-validation-7.log",
+        "exitStatus": 0,
+        "seconds": 1.762
+      }
+    ],
+    "webBehaviorRounds": 5,
+    "nasActualZipVMIsolationRestartRounds": 5,
+    "mobileActualBootstrapPairsPerRound": 16,
+    "mobileRounds": 5,
+    "mobileScope": "QuickJS with actual bootstrap, not native device UI",
+    "htmlSameOriginRealEngineRounds": 5,
+    "race": {
+      "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-all-race.log",
+      "exitStatus": 0
+    },
+    "arm64IAB": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.10-browser.json",
+    "intelIAB": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.10-intel-browser.json",
+    "intelBackend": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.10-upgrade/FINAL.json"
+  },
+  "roles": {
+    "MODIFIED_FILE.tar.gz": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+    "DIFF_FILE.patch": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+    "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+    "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  },
+  "observedThreeStates": {
+    "fusion": [
+      "LINKED=0 MERGED_TRACKS=0",
+      "LINKED=1 MERGED_TRACKS=2",
+      "LINKED=0 MERGED_TRACKS=0"
+    ],
+    "html": [
+      "HTML_POLICY=false",
+      "HTML_POLICY=true",
+      "HTML_POLICY=false"
+    ],
+    "videoLoads": [
+      "VIDEO_LOADS=2",
+      "VIDEO_LOADS=1 METADATA_ARMED=true",
+      "VIDEO_LOADS=2"
+    ],
+    "universalBuilderExit": [
+      2,
+      0,
+      2
+    ]
+  },
+  "remaining": [
+    "initial restored media playback intermittently failed; UI standard audio change recovered",
+    "actual platform HTML login and independent VIP/DRM rights",
+    "real account cross-device migration",
+    "mobile device native UI/engines same universal packages",
+    "YouTube upstream license absent; no redistribution release"
+  ],
+  "realAccountData": "existing Intel root preserved cleanupAllowed=false; no cookie copy or new login; only recorded IAB queue/position/quality/history changes",
+  "production": "no deployment this turn",
+  "disk": "approximately3.8GiB available; only new0.1.10 two packages with reused resources; own completed6,831,504B diagnostic binary removed; native runtime and referenced historical evidence retained"
+}

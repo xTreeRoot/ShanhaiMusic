@@ -1,3 +1,117 @@
+diff --git a/external-plugin-candidates/bilibili/index.js b/external-plugin-candidates/bilibili/index.js
+--- a/external-plugin-candidates/bilibili/index.js
++++ b/external-plugin-candidates/bilibili/index.js
+@@ -45,6 +45,18 @@
+   Referer: `${siteOrigin}/`,
+   "User-Agent": userAgent,
+ });
++
++/** 只选插件已有媒体权限覆盖的 HTTPS 地址；平台返回的新 CDN 不扩权，使用同响应官方备用流。 */
++function mediaCandidates(stream) {
++  const candidates = [stream.base_url ?? stream.baseUrl, ...array(stream.backup_url ?? stream.backupUrl)];
++  return [...new Set(candidates.map(text).filter((value) => {
++    try {
++      const url = new URL(value);
++      return url.protocol === "https:" && !url.username && !url.password &&
++        (url.hostname.endsWith(".bilivideo.com") || url.hostname.endsWith(".bilivideo.cn"));
++    } catch { return false; }
++  }))];
++}
+ 
+ function durationMilliseconds(value) {
+   if (typeof value === "number") return Math.max(0, Math.round(value * 1000));
+@@ -974,11 +986,11 @@
+ 
+   async stream({ id, quality = "high" }) {
+     const { detail, dash } = await this.playbackInfo(id);
+-    const available = array(dash.audio).filter(audio => text(audio.base_url ?? audio.baseUrl));
++    const available = array(dash.audio).filter(audio => mediaCandidates(audio).length);
+     const lowest = [...available].sort((a, b) => number(a.bandwidth, Infinity) - number(b.bandwidth, Infinity))[0];
+     const lossless = available.find(audio => /flac/i.test(text(audio.mime_type ?? audio.mimeType)));
+     const audio = object((quality === "standard" ? lowest : quality === "lossless" ? lossless : null) ?? available[0]);
+-    const url = text(audio.base_url ?? audio.baseUrl);
++    const [url, ...backups] = mediaCandidates(audio);
+     if (!url) throw fail("noSource", host.t("The video does not have a playable audio track."));
+     return {
+       url,
+@@ -986,14 +998,14 @@
+       quality: String(audio.id ?? ""),
+       headers: requestHeaders(),
+       size: number(audio.size),
+-      backupUrls: array(audio.backup_url ?? audio.backupUrl).map(text).filter(url => /^https?:\/\//.test(url)),
++      backupUrls: backups,
+       _cid: text(detail.cid),
+     };
+   }
+ 
+   async video({ id, quality = "auto" }) {
+     const { dash } = await this.playbackInfo(id, quality);
+-    const streams = array(dash.video).filter((stream) => text(stream.base_url ?? stream.baseUrl));
++    const streams = array(dash.video).filter((stream) => mediaCandidates(stream).length);
+     // AVC is supported by every system media framework used by the app.
+     const avc = streams.filter((stream) => number(stream.codecid) === 7 || text(stream.codecs).startsWith("avc1"));
+     const video = (avc.length ? avc : streams).sort((a, b) => {
+@@ -1002,8 +1014,9 @@
+       return score(a) - score(b) || number(a.bandwidth) - number(b.bandwidth);
+     })[0];
+     if (!video) throw fail("unavailable", host.t("This track has no playable MV."));
+-    return { url: text(video.base_url ?? video.baseUrl), type: "mp4", quality: String(video.id ?? ""), width: number(video.width), height: number(video.height), headers: requestHeaders(),
+-      backupUrls: array(video.backup_url ?? video.backupUrl).map(text).filter(url => /^https?:\/\//.test(url)) };
++    const [url, ...backups] = mediaCandidates(video);
++    return { url, type: "mp4", quality: String(video.id ?? ""), width: number(video.width), height: number(video.height), headers: requestHeaders(),
++      backupUrls: backups };
+   }
+ 
+   async lyrics({ id }) {
+diff --git a/external-plugin-candidates/bilibili/package.json b/external-plugin-candidates/bilibili/package.json
+--- a/external-plugin-candidates/bilibili/package.json
++++ b/external-plugin-candidates/bilibili/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "mygo-music-bilibili",
+-  "version": "1.1.5",
++  "version": "1.1.6",
+   "type": "module",
+   "private": true,
+   "license": "AGPL-3.0",
+diff --git a/external-plugin-candidates/bilibili/plugin.json b/external-plugin-candidates/bilibili/plugin.json
+--- a/external-plugin-candidates/bilibili/plugin.json
++++ b/external-plugin-candidates/bilibili/plugin.json
+@@ -1,7 +1,7 @@
+ {
+   "id": "bilibili",
+   "name": "Bilibili",
+-  "version": "1.1.5",
++  "version": "1.1.6",
+   "minAppVersion": "0.1.0",
+   "main": "index.js",
+   "playback": "stream",
+diff --git a/external-plugin-candidates/bilibili/test/mobile.test.mjs b/external-plugin-candidates/bilibili/test/mobile.test.mjs
+--- a/external-plugin-candidates/bilibili/test/mobile.test.mjs
++++ b/external-plugin-candidates/bilibili/test/mobile.test.mjs
+@@ -70,3 +70,22 @@
+   assert.fail(path);
+  }});
+ });
++for (const mode of ['primary-denied', 'untrusted-only']) {
++ test(`media permission boundary: ${mode} never broadens declared hosts`,async()=>{
++  await fixture(async(plugin)=>{
++   if(mode==='untrusted-only') {
++    await assert.rejects(plugin.stream({id:'BV123'}));await assert.rejects(plugin.video({id:'BV123'}));return;
++   }
++   const audio=await plugin.stream({id:'BV123'});assert.equal(audio.url,'https://upos-sz-mirrorhwo1.bilivideo.com/audio.m4a');assert.deepEqual(audio.backupUrls,[]);assert.equal(audio.headers.Cookie,undefined);
++   const video=await plugin.video({id:'BV123'});assert.equal(video.url,'https://upos-sz-mirrorcos.bilivideo.com/video.m4s');assert.equal(video.headers.Cookie,undefined);
++  },{fetch:async(address)=>{
++   const path=new URL(address).pathname;
++   if(path==='/x/web-interface/view')return response({aid:1,cid:2});
++   if(path==='/x/web-interface/nav')return response({wbi_img:{img_url:`https://i.example/${'a'.repeat(32)}.png`,sub_url:`https://i.example/${'b'.repeat(32)}.png`}});
++   if(path==='/x/player/wbi/playurl')return response({dash:{audio:[{base_url:'https://xy.edge.mountaintoys.cn/a.m4a',mime_type:'audio/mp4',backup_url:[
++    'https://bilivideo.com.attacker.test/a','http://media.bilivideo.com/plain','https://user:pass@media.bilivideo.com/a',
++    ...(mode==='primary-denied'?['https://upos-sz-mirrorhwo1.bilivideo.com/audio.m4a']:[])]}],video:[{base_url:'https://xy.edge.mountaintoys.cn/v.m4s',height:1080,codecid:7,backup_url:mode==='primary-denied'?['https://upos-sz-mirrorcos.bilivideo.com/video.m4s']:[]}]}});
++   assert.fail(path);
++  }});
++ });
++}
 diff --git a/internal/nas/api.go b/internal/nas/api.go
 --- a/internal/nas/api.go
 +++ b/internal/nas/api.go
@@ -245,6 +359,134 @@ new file mode 100644
 +		t.Fatal("unlink removed merged content")
 +	}
 +}
+diff --git a/internal/nas/html_policy_probe_test.go b/internal/nas/html_policy_probe_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/html_policy_probe_test.go
+@@ -0,0 +1,38 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"testing"
++
++	"mygo-music/internal/music"
++)
++
++// The identical input can run over frozen baseline/current/rollback overlays.
++// A nonempty configured path selects a browser-capable policy but no sign-in is
++// started; this probe does not execute any browser or contact a platform.
++func TestHTMLPolicyTransactionProbe(t *testing.T) {
++	s := testServer(t, "")
++	s.cfg.BrowserBinary = "/contract-only-not-executed/browser"
++	var b bytes.Buffer
++	z := zip.NewWriter(&b)
++	for name, value := range map[string]string{
++		"plugin.json": `{"id":"html-policy-probe","version":"1.0.0","permissions":{"network":[]}}`,
++		"index.js":    `export function account(){return {id:String(host.capabilities.webSignInHTML===true)}}`,
++	} {
++		f, err := z.Create(name)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if _, err := f.Write([]byte(value)); err != nil {
++			t.Fatal(err)
++		}
++	}
++	if err := z.Close(); err != nil {
++		t.Fatal(err)
++	}
++	pending := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "probe.zip", b.Bytes()))
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
++	account := unpack[music.Account](t, rpc(t, s, "alice", map[string]any{"source": "html-policy-probe", "method": "account"}))
++	t.Log("HTML_POLICY=" + account.ID)
++}
+diff --git a/internal/nas/login_browser.go b/internal/nas/login_browser.go
+--- a/internal/nas/login_browser.go
++++ b/internal/nas/login_browser.go
+@@ -27,6 +27,8 @@
+ 	input        *os.File
+ 	output       *os.File
+ 	dir, session string
++	htmlURL      string
++	html         string
+ 	mu           sync.Mutex
+ 	write        sync.Mutex
+ 	serial       int
+@@ -49,6 +51,16 @@
+ func startLoginBrowser(binary, root string, o plugin.WebSignIn, proxy ...*network.ExplicitProxy) (b *loginBrowser, err error) {
+ 	if !filepath.IsAbs(binary) {
+ 		return nil, errors.New("browser runtime must be an explicit absolute path")
++	}
++	htmlURL := ""
++	if o.HTML != "" {
++		page, e := url.Parse(o.URL)
++		cookies, ce := url.Parse(o.CookiesOf)
++		if e != nil || ce != nil || page.Scheme != "https" || cookies.Scheme != "https" || page.Host == "" || page.Host != cookies.Host || page.User != nil || cookies.User != nil || len(o.HTML) > 256<<10 {
++			return nil, errors.New("invalid isolated HTML sign-in document")
++		}
++		page.Fragment = ""
++		htmlURL = page.String()
+ 	}
+ 	select {
+ 	case loginBrowserSlots <- struct{}{}:
+@@ -95,6 +107,7 @@
+ 	inR.Close()
+ 	outW.Close()
+ 	b = &loginBrowser{cmd: cmd, input: inW, output: outR, dir: dir, pending: map[int]chan cdpReply{}, done: make(chan struct{}), frames: make(chan struct{}, 1)}
++	b.htmlURL, b.html = htmlURL, o.HTML
+ 	go b.read()
+ 	slotOwned = false
+ 	defer func(browser *loginBrowser) {
+@@ -247,9 +260,11 @@
+ }
+ func (b *loginBrowser) filter(r cdpReply) {
+ 	var event struct {
+-		RequestID string `json:"requestId"`
+-		Request   struct {
+-			URL string `json:"url"`
++		RequestID    string `json:"requestId"`
++		ResourceType string `json:"resourceType"`
++		Request      struct {
++			URL    string `json:"url"`
++			Method string `json:"method"`
+ 		} `json:"request"`
+ 	}
+ 	if json.Unmarshal(r.Params, &event) != nil {
+@@ -258,12 +273,31 @@
+ 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+ 	defer cancel()
+ 	method := "Fetch.continueRequest"
+-	args := map[string]string{"requestId": event.RequestID}
++	args := map[string]any{"requestId": event.RequestID}
+ 	if !publicLoginURL(ctx, event.Request.URL) {
+ 		method = "Fetch.failRequest"
+ 		args["errorReason"] = "BlockedByClient"
++	} else if html := b.takeHTML(event.Request.URL, event.Request.Method, event.ResourceType, r.Session); html != "" {
++		method = "Fetch.fulfillRequest"
++		args["responseCode"] = 200
++		args["responseHeaders"] = []map[string]string{{"name": "Content-Type", "value": "text/html; charset=utf-8"}, {"name": "Cache-Control", "value": "no-store"}, {"name": "Referrer-Policy", "value": "no-referrer"}}
++		args["body"] = base64.StdEncoding.EncodeToString([]byte(html))
+ 	}
+ 	_ = b.call(ctx, method, args, r.Session, nil)
++}
++
++// Fulfill only the first exact document navigation in this isolated session.
++// Subresources, redirects, other targets and subsequent navigations keep the
++// normal public-network filter and can never receive the plugin HTML.
++func (b *loginBrowser) takeHTML(address, method, kind, session string) string {
++	b.mu.Lock()
++	defer b.mu.Unlock()
++	if b.html == "" || address != b.htmlURL || method != "GET" || kind != "Document" || session != b.session {
++		return ""
++	}
++	html := b.html
++	b.html = ""
++	return html
+ }
+ 
+ var errScreenshotInactive = errors.New("login page has not committed a render frame")
 diff --git a/internal/nas/nodes_test.go b/internal/nas/nodes_test.go
 --- a/internal/nas/nodes_test.go
 +++ b/internal/nas/nodes_test.go
@@ -288,10 +530,183 @@ diff --git a/internal/nas/server.go b/internal/nas/server.go
  )
  
 -const Version = "0.1.7"
-+const Version = "0.1.8"
++const Version = "0.1.10"
  
  // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
  const SourceCompatibility = "0.1.30"
+diff --git a/internal/nas/universal_plugins_test.go b/internal/nas/universal_plugins_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/universal_plugins_test.go
+@@ -0,0 +1,168 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"crypto/sha256"
++	"encoding/hex"
++	"encoding/json"
++	"errors"
++	"io"
++	"net/http"
++	"os"
++	"path/filepath"
++	"testing"
++
++	"mygo-music/internal/plugin"
++)
++
++type universalOfflineTransport func(*http.Request) (*http.Response, error)
++
++func (f universalOfflineTransport) RoundTrip(r *http.Request) (*http.Response, error) {
++	return f(r)
++}
++
++// This opt-in integration consumes the actual independently built public ZIPs.
++// It never reads installed accounts or accesses an external platform. A network
++// request is an error, not a fabricated successful platform response.
++func TestMaintainedUniversalPluginPackages(t *testing.T) {
++	index := os.Getenv("SHANHAI_UNIVERSAL_PACKAGE_INDEX")
++	if index == "" {
++		t.Skip("set SHANHAI_UNIVERSAL_PACKAGE_INDEX to the reviewed package inventory")
++	}
++	b, err := os.ReadFile(index)
++	if err != nil {
++		t.Fatal(err)
++	}
++	var packages []struct {
++		ID, Version, Path, SHA256 string
++		Bytes                     int64
++		Files                     map[string]string
++	}
++	if err := json.Unmarshal(b, &packages); err != nil || len(packages) != 8 {
++		t.Fatalf("expected eight reviewed packages: %v", err)
++	}
++	for _, pkg := range packages {
++		t.Run(pkg.ID, func(t *testing.T) {
++			data, err := os.ReadFile(pkg.Path)
++			if err != nil {
++				t.Fatal(err)
++			}
++			sum := sha256.Sum256(data)
++			if int64(len(data)) != pkg.Bytes || hex.EncodeToString(sum[:]) != pkg.SHA256 {
++				t.Fatal("ZIP changed after review")
++			}
++			archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
++			if err != nil {
++				t.Fatal(err)
++			}
++			var manifest plugin.Manifest
++			seen := map[string]bool{}
++			for _, file := range archive.File {
++				if seen[file.Name] || !filepath.IsLocal(file.Name) || file.Mode()&os.ModeSymlink != 0 {
++					t.Fatal("unsafe/duplicate payload", file.Name)
++				}
++				seen[file.Name] = true
++				reader, err := file.Open()
++				if err != nil {
++					t.Fatal(err)
++				}
++				payload, err := io.ReadAll(reader)
++				reader.Close()
++				if err != nil {
++					t.Fatal(err)
++				}
++				if file.Name == "UNIVERSAL.json" {
++					continue
++				}
++				hash := sha256.Sum256(payload)
++				if hex.EncodeToString(hash[:]) != pkg.Files[file.Name] {
++					t.Fatal("undeclared/changed payload", file.Name)
++				}
++				if file.Name == "plugin.json" {
++					if err := json.Unmarshal(payload, &manifest); err != nil {
++						t.Fatal(err)
++					}
++				}
++			}
++			if len(seen) != len(pkg.Files)+1 || manifest.ID != pkg.ID || manifest.Version != pkg.Version {
++				t.Fatal("manifest inventory mismatch")
++			}
++			dir := t.TempDir()
++			s, err := New(Config{DataDir: dir, BasePath: "/apps/shanhai/", Token: testToken, TorrentEnabled: true})
++			if err != nil {
++				t.Fatal(err)
++			}
++			t.Cleanup(s.Close)
++			pending := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "reviewed.zip", data))
++			unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
++			u, err := s.user("alice")
++			if err != nil {
++				t.Fatal(err)
++			}
++			p := u.plugins[pkg.ID]
++			if p == nil {
++				t.Fatal("real installer did not register plugin")
++			}
++			networkCalls := 0
++			blockNetwork := universalOfflineTransport(func(*http.Request) (*http.Response, error) {
++				networkCalls++
++				return nil, errors.New("offline contract test prohibits network")
++			})
++			p.SetHTTPTransport(blockNetwork)
++			if !p.Can("account") {
++				t.Fatal("missing generic account contract")
++			}
++			account, err := p.Account() // Compiles AND evaluates the real bundled module.
++			if err != nil || (pkg.ID != "bittorrent" && account != nil) {
++				t.Fatalf("fresh isolated account: %v, %v", account, err)
++			}
++			if pkg.ID == "bittorrent" {
++				unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": pkg.ID, "method": "resourceLibrary", "resource": map[string]string{"action": "createFolder", "name": "Isolated contract folder"}}))
++			} else if err := p.SignOut(); err != nil {
++				t.Fatal("real JS signOut/storage execution", err)
++			}
++			unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": pkg.ID, "method": "setSetting", "key": "universal-contract-test", "value": "isolated-value"}))
++			unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "name", "id": pkg.ID, "name": "Isolated name"}))
++			storage := filepath.Join(u.dir, "plugin-data", pkg.ID, "storage.json")
++			before, err := os.ReadFile(storage)
++			// Soda correctly leaves a never-signed-in empty profile absent.
++			absent := pkg.ID == "soda" && errors.Is(err, os.ErrNotExist)
++			if err != nil && !absent {
++				t.Fatal("real JS did not persist host.storage", err)
++			}
++			if out := rpc(t, s, "bob", map[string]any{"source": pkg.ID, "method": "account"}); out.Code != 404 {
++				t.Fatal("source leaked to another user")
++			}
++			if out := request(t, s, "", "GET", "api/bootstrap", nil); out.Code != 401 {
++				t.Fatal("anonymous access accepted")
++			}
++			s.Close()
++			restored := testServer(t, dir)
++			ru, err := restored.user("alice")
++			if err != nil {
++				t.Fatal(err)
++			}
++			rp := ru.plugins[pkg.ID]
++			if rp == nil || rp.Setting("universal-contract-test") != "isolated-value" {
++				t.Fatal("restart lost installed package/setting")
++			}
++			rp.SetHTTPTransport(blockNetwork)
++			if _, err := rp.Account(); err != nil {
++				t.Fatal("restarted actual JS runtime", err)
++			}
++			if pkg.ID == "bittorrent" {
++				out := rpc(t, restored, "alice", map[string]any{"source": pkg.ID, "method": "resourceLibrary", "resource": map[string]string{"action": "snapshot"}})
++				if out.Code != 200 || !bytes.Contains(out.Body.Bytes(), []byte("Isolated contract folder")) {
++					t.Fatal("restart lost actual JS resource folder", out.Body.String())
++				}
++			}
++			after, err := os.ReadFile(storage)
++			storageRestored := absent && errors.Is(err, os.ErrNotExist) || !absent && err == nil && bytes.Equal(before, after)
++			if !storageRestored || networkCalls != 0 {
++				t.Fatalf("storage changed or unexpected platform request: error=%v requests=%d", err, networkCalls)
++			}
++			t.Logf("ZIP=%s version=%s actual-JS-account/restart=PASS settings-persisted storage-absent=%v anonymous401 bob404 external-requests=0; platform login/playback NOT tested", pkg.SHA256, pkg.Version, absent)
++		})
++	}
++}
 diff --git a/internal/nas/web/api.mjs b/internal/nas/web/api.mjs
 --- a/internal/nas/web/api.mjs
 +++ b/internal/nas/web/api.mjs
@@ -985,6 +1400,43 @@ diff --git a/internal/nas/web/player.mjs b/internal/nas/web/player.mjs
      const cover = document.querySelector("#now-cover");
      cover.replaceChildren();
      if (track?.album?.imageUrl) cover.append(image(track.album.imageUrl));
+@@ -254,13 +254,6 @@
+       engine: ctx.state.settings.engine || "native",
+     });
+     if (epoch !== videoGeneration) return;
+-    videoTransport=mountMedia(video,new URL(media.url,document.baseURI).href,media.type,(error)=>{if(epoch===videoGeneration)toast(error.message)});
+-    if(ctx.boot.sources.find(x=>x.info.id===track.source)?.can.includes("lyrics")){
+-     const captions=document.createElement("track");captions.kind="subtitles";captions.label="歌词 / 字幕";captions.srclang="zh";captions.default=true;
+-     const address=new URL("./api/subtitles",document.baseURI);address.searchParams.set("source",track.source);address.searchParams.set("id",track.id);address.searchParams.set("duration",String(track.duration||0));captions.src=address.href;video.append(captions);
+-    }
+-    videoMode = true;
+-    document.querySelector("#video-stage").classList.remove("hidden");
+     video.addEventListener(
+       "loadedmetadata",
+       () => {
+@@ -272,7 +265,13 @@
+       },
+       { once: true },
+     );
+-    video.load();
++    videoTransport=mountMedia(video,new URL(media.url,document.baseURI).href,media.type,(error)=>{if(epoch===videoGeneration)toast(error.message)});
++    if(ctx.boot.sources.find(x=>x.info.id===track.source)?.can.includes("lyrics")){
++     const captions=document.createElement("track");captions.kind="subtitles";captions.label="歌词 / 字幕";captions.srclang="zh";captions.default=true;
++     const address=new URL("./api/subtitles",document.baseURI);address.searchParams.set("source",track.source);address.searchParams.set("id",track.id);address.searchParams.set("duration",String(track.duration||0));captions.src=address.href;video.append(captions);
++    }
++    videoMode = true;
++    document.querySelector("#video-stage").classList.remove("hidden");
+   };
+   audio.addEventListener("playing", () => {
+     document.querySelector("#play-pause").textContent = "Ⅱ";
+@@ -326,6 +325,7 @@
+     if (
+       videoMode &&
+       video.readyState >= 2 &&
++      !video.seeking &&
+       Math.abs(video.currentTime - audio.currentTime) > 0.5
+     )
+       video.currentTime = audio.currentTime;
 diff --git a/internal/nas/web/plugins.mjs b/internal/nas/web/plugins.mjs
 --- a/internal/nas/web/plugins.mjs
 +++ b/internal/nas/web/plugins.mjs
@@ -2702,7 +3154,7 @@ diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
      const actions = el("div", "actions");
      actions.append(
        button("评论", () =>
-@@ -483,9 +513,9 @@
+@@ -483,12 +513,18 @@
      );
      if (can("video", track.source))
        actions.append(button("打开视频", () => ctx.player.toggleVideo()));
@@ -2713,8 +3165,18 @@ diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
 +      empty("暂无歌词");
        return;
      }
-     const data = await call("lyrics", { id: track.id });
-@@ -501,7 +531,7 @@
+-    const data = await call("lyrics", { id: track.id });
++    let data = { lines: [], lrc: "" };
++    try {
++      data = await call("lyrics", { id: track.id });
++    } catch (error) {
++      // 字幕/歌词是可选能力；媒体页不能因为来源没有字幕而整页失败。
++      data = { lines: [], lrc: "" };
++    }
+     const lines = data.lines || [];
+     const lyrics = el("div", "lyrics");
+     if (!lines.length)
+@@ -501,7 +537,7 @@
        lyrics.append(row);
        return row;
      });
@@ -2723,7 +3185,7 @@ diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
      const listener = (event) => {
        if (ctx.epoch !== epoch) {
          events.removeEventListener("time", listener);
-@@ -624,7 +654,7 @@
+@@ -624,7 +660,7 @@
      if (!method) throw new Error("未知页面");
      if (!can(method)) {
        heading(info()?.info.name || "信息源");
@@ -2732,7 +3194,7 @@ diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
        target.append(
          button("打开插件中心", () => navigate({ view: "plugins" })),
        );
-@@ -645,18 +675,18 @@
+@@ -645,18 +681,18 @@
        );
        if (method === "home" && info()?.discovery?.sections?.length) {
          target.append(button("首页栏目",()=>editDiscovery(info())));
@@ -2755,7 +3217,7 @@ diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
              () => navigate({ view: "library" }),
              "primary",
            ),
-@@ -696,6 +726,9 @@
+@@ -696,6 +732,9 @@
            "primary",
          ),
        );
@@ -2765,7 +3227,7 @@ diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
      if (method === "playlist" && data.mine) {
        const actions = el("div", "actions");
        if (can("renamePlaylist"))
-@@ -760,7 +793,7 @@
+@@ -760,7 +799,7 @@
      }
      if (data.tracks?.length)
        target.append(
@@ -2774,7 +3236,7 @@ diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
        );
      if (method === "playlist")
        trackList(
-@@ -768,6 +801,9 @@
+@@ -768,6 +807,9 @@
          target,
          data.mine || data.removable
            ? {
@@ -2784,6 +3246,234 @@ diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
                remove: async (track, index) => {
                  await call("removeFromPlaylist", {
                    id: route.id,
+diff --git a/internal/nas/websignin.go b/internal/nas/websignin.go
+--- a/internal/nas/websignin.go
++++ b/internal/nas/websignin.go
+@@ -30,7 +30,7 @@
+ 	}
+ }
+ func (s *Server) bindWebSignIn(u *user, p *plugin.Plugin) {
+-	p.OnWebSignIn(func(o plugin.WebSignIn) (string, error) { return s.awaitWebSignIn(u, p.Info().ID, o) })
++	p.OnWebSignIn(func(o plugin.WebSignIn) (string, error) { return s.awaitWebSignIn(u, p.Info().ID, o) }, plugin.WebSignInOptions{HTML: s.cfg.BrowserBinary != ""})
+ }
+ func validWebCookie(value string, required []string) bool {
+ 	if value == "" || len(value) > 64<<10 || strings.ContainsAny(value, "\r\n\x00") {
+diff --git a/internal/nas/websignin_test.go b/internal/nas/websignin_test.go
+--- a/internal/nas/websignin_test.go
++++ b/internal/nas/websignin_test.go
+@@ -145,3 +145,62 @@
+ 	}
+ 	t.Log("actual isolated engine via inherited pipes; HttpOnly synthetic-cookie origin scoping, screenshot and profile cleanup passed; not real platform sign-in")
+ }
++
++func TestLoginHTMLOnlyFulfillsFirstExactIsolatedDocument(t *testing.T) {
++	b := &loginBrowser{htmlURL: "https://auth.example.test/login", html: "owned HTML", session: "isolated"}
++	for _, wrong := range [][4]string{
++		{"https://auth.example.test/login?elsewhere", "GET", "Document", "isolated"},
++		{"https://auth.example.test/login", "POST", "Document", "isolated"},
++		{"https://auth.example.test/login", "GET", "Script", "isolated"},
++		{"https://auth.example.test/login", "GET", "Document", "another-target"},
++	} {
++		if b.takeHTML(wrong[0], wrong[1], wrong[2], wrong[3]) != "" {
++			t.Fatal("HTML leaked outside first exact navigation")
++		}
++	}
++	if b.takeHTML(b.htmlURL, "GET", "Document", b.session) != "owned HTML" || b.takeHTML(b.htmlURL, "GET", "Document", b.session) != "" {
++		t.Fatal("HTML was not one-shot")
++	}
++}
++
++func TestIsolatedBrowserRendersPluginHTMLAtPermittedOrigin(t *testing.T) {
++	binary := os.Getenv("SHANHAI_TEST_BROWSER")
++	if binary == "" {
++		t.Skip("set explicit runtime to verify actual isolated document rendering")
++	}
++	root := t.TempDir()
++	if err := os.Mkdir(filepath.Join(root, "staging"), 0700); err != nil {
++		t.Fatal(err)
++	}
++	b, err := startLoginBrowser(binary, root, plugin.WebSignIn{URL: "https://example.com/login", CookiesOf: "https://example.com/", Until: []string{"SID"}, HTML: `<!doctype html><title>Owned HTML contract</title><p id="result">Isolated</p><script>document.cookie='SID=authored-only; Secure; Path=/';</script>`})
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer b.Close()
++	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++	defer cancel()
++	for {
++		cookie, e := b.Cookies(ctx, "https://example.com/")
++		if e == nil && strings.Contains(cookie, "SID=authored-only") {
++			break
++		}
++		select {
++		case <-ctx.Done():
++			t.Fatal("actual plugin document did not execute at expected origin", e)
++		case <-time.After(20 * time.Millisecond):
++		}
++	}
++	image, err := b.Screenshot(ctx)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, err := jpeg.Decode(bytes.NewReader(image)); err != nil {
++		t.Fatal(err)
++	}
++	dir := b.dir
++	b.Close()
++	if _, err := os.Stat(dir); !os.IsNotExist(err) {
++		t.Fatal("HTML sign-in profile retained")
++	}
++	t.Log("actual HTML document executed at HTTPS origin; synthetic cookie obtained; screenshot decoded; profile removed; no real platform login claimed")
++}
+diff --git a/internal/plugin/host.go b/internal/plugin/host.go
+--- a/internal/plugin/host.go
++++ b/internal/plugin/host.go
+@@ -21,6 +21,7 @@
+ 	"strings"
+ 	"sync"
+ 	"time"
++	"unicode/utf8"
+ 
+ 	"github.com/MoeForge/moejs"
+ 	"github.com/MoeForge/moejs/webapi"
+@@ -55,6 +56,10 @@
+ 	// UserAgent is what the page is told it's shown in, for a site that
+ 	// turns down what it doesn't know.
+ 	UserAgent string `json:"userAgent,omitempty"`
++	// HTML optionally supplies a plugin-owned sign-in document at URL. Only
++	// hosts explicitly advertising webSignInHTML may accept it. It has the same
++	// origin as CookiesOf; it never runs in the application's own browser page.
++	HTML string `json:"html,omitempty"`
+ }
+ 
+ // webSignIn shows a sign-in page and answers its cookies as a Cookie header.
+@@ -69,6 +74,9 @@
+ // installHost gives the runtime the host global and console.
+ func (p *Plugin) installHost(v *vm) error {
+ 	rt := v.rt
++	p.mu.Lock()
++	webHTML := p.webSignInHTML
++	p.mu.Unlock()
+ 	logFn := func(_ *moejs.Realm, _ moejs.Value, args []moejs.Value) (moejs.Value, error) {
+ 		parts := make([]string, len(args))
+ 		for i, a := range args {
+@@ -88,7 +96,7 @@
+ 	return rt.SetGlobal("host", map[string]any{
+ 		"platform":     runtime.GOOS,
+ 		"arch":         runtime.GOARCH,
+-		"capabilities": map[string]any{"torrent": true, "torrentStreaming": true},
++		"capabilities": map[string]any{"torrent": true, "torrentStreaming": true, "webSignInHTML": webHTML},
+ 		"torrent":      moejs.NativeFunc(p.torrentRequest(v)),
+ 		"dir":          p.dir,
+ 		"dataDir":      p.data,
+@@ -315,6 +323,24 @@
+ 	if len(o.Until) == 0 {
+ 		return errors.New("webSignIn needs the names of the cookies that say it's done, as until")
+ 	}
++	if o.HTML != "" {
++		p.mu.Lock()
++		supported := p.webSignInHTML
++		p.mu.Unlock()
++		if !supported {
++			return errors.New("this host does not support webSignIn HTML")
++		}
++		if len(o.HTML) > 256<<10 || !utf8.ValidString(o.HTML) || strings.ContainsRune(o.HTML, 0) {
++			return errors.New("webSignIn HTML must be valid UTF-8 and at most 256 KiB")
++		}
++		page, _ := url.Parse(o.URL)
++		if page.User != nil || u.User != nil || page.Host != u.Host {
++			return errors.New("webSignIn HTML must use the cookiesOf origin without URL credentials")
++		}
++		if err := webapi.AllowHosts(network...)(&http.Request{URL: page}); err != nil {
++			return errors.New("webSignIn HTML origin is outside the plugin network permission")
++		}
++	}
+ 	return nil
+ }
+ 
+diff --git a/internal/plugin/plugin.go b/internal/plugin/plugin.go
+--- a/internal/plugin/plugin.go
++++ b/internal/plugin/plugin.go
+@@ -194,6 +194,7 @@
+ 	vm               *vm
+ 	prompt           func(music.SignInPrompt)
+ 	webSignInHandler func(WebSignIn) (string, error)
++	webSignInHTML    bool
+ 	httpTransport    http.RoundTripper
+ }
+ 
+diff --git a/internal/plugin/websignin_handler.go b/internal/plugin/websignin_handler.go
+--- a/internal/plugin/websignin_handler.go
++++ b/internal/plugin/websignin_handler.go
+@@ -1,9 +1,16 @@
+ package plugin
++
++// WebSignInOptions declares only features implemented by this host policy.
++// Ordinary desktop page windows do not support plugin-supplied HTML.
++type WebSignInOptions struct {
++	HTML bool
++}
+ 
+ // OnWebSignIn supplies an instance-specific host policy. Unlike the legacy
+ // desktop default, this cannot mix different users installing the same plugin.
+-func (p *Plugin) OnWebSignIn(show func(WebSignIn) (string, error)) {
++func (p *Plugin) OnWebSignIn(show func(WebSignIn) (string, error), options ...WebSignInOptions) {
+ 	p.mu.Lock()
+ 	defer p.mu.Unlock()
+ 	p.webSignInHandler = show
++	p.webSignInHTML = show != nil && len(options) > 0 && options[0].HTML
+ }
+diff --git a/internal/plugin/websignin_html_test.go b/internal/plugin/websignin_html_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/plugin/websignin_html_test.go
+@@ -0,0 +1,47 @@
++package plugin
++
++import (
++	"strings"
++	"testing"
++)
++
++func TestWebSignInHTMLRequiresActualHostPolicyAndSamePermittedOrigin(t *testing.T) {
++	p := load(t, `{"id":"html-contract","permissions":{"network":["auth.example.test"]}}`, `
++export async function signIn(){
++ if(host.capabilities.webSignInHTML!==true) throw new Error('HTML host unavailable');
++ const result=await host.webSignIn({url:'https://auth.example.test/login',cookiesOf:'https://auth.example.test/',until:['SID'],html:'<!doctype html><title>Plugin document</title>'});
++ return {id:result.cookie};
++}`)
++	var asked WebSignIn
++	show := func(o WebSignIn) (string, error) { asked = o; return "SID=synthetic", nil }
++	p.OnWebSignIn(show, WebSignInOptions{HTML: true})
++	account, err := p.SignIn()
++	if err != nil || account.ID != "SID=synthetic" || !strings.Contains(asked.HTML, "Plugin document") {
++		t.Fatal("HTML contract was not passed to the explicitly capable host", err)
++	}
++	valid := asked
++	for name, mutate := range map[string]func(*WebSignIn){
++		"oversize":     func(o *WebSignIn) { o.HTML = strings.Repeat("x", 256<<10+1) },
++		"invalid-utf8": func(o *WebSignIn) { o.HTML = string([]byte{0xff}) },
++		"nul":          func(o *WebSignIn) { o.HTML = "hello\x00" },
++		"other-origin": func(o *WebSignIn) { o.URL = "https://other.example.test/login" },
++		"other-port":   func(o *WebSignIn) { o.URL = "https://auth.example.test:8443/login" },
++		"credentials":  func(o *WebSignIn) { o.URL = "https://user:password@auth.example.test/login" },
++	} {
++		t.Run(name, func(t *testing.T) {
++			o := valid
++			mutate(&o)
++			if p.checkWebSignIn(o) == nil {
++				t.Fatal("unsafe HTML sign-in accepted")
++			}
++		})
++	}
++	p.OnWebSignIn(show) // An ordinary page host must never silently ignore HTML.
++	if p.checkWebSignIn(valid) == nil {
++		t.Fatal("ordinary page handler advertised HTML")
++	}
++	p.Close()
++	if _, err := p.SignIn(); err == nil {
++		t.Fatal("restarted ordinary page host still claimed HTML capability")
++	}
++}
 diff --git a/nas/app.json b/nas/app.json
 --- a/nas/app.json
 +++ b/nas/app.json
@@ -2792,10 +3482,22 @@ diff --git a/nas/app.json b/nas/app.json
    "id": "shanhai",
    "name": "山海",
 -  "version": "0.1.7",
-+  "version": "0.1.8",
++  "version": "0.1.10",
    "basePath": "/apps/shanhai/",
    "runtime": {
      "platform": "darwin",
+diff --git a/plugins/README.md b/plugins/README.md
+--- a/plugins/README.md
++++ b/plugins/README.md
+@@ -36,6 +36,8 @@
+ ### 授权 CENC 音频（可选）
+ 
+ `host.capabilities.cencAudio === true` 时，`stream()` 可在标准资源上附加 `encryption: { scheme: "cenc", key: "32位十六进制内容密钥" }`，`type` 必须为 `m4a`。密钥必须来自当前账号对该资源的合法授权；平台私有密钥封装、权益校验与取流请求留在插件。旧宿主不得接收需要此能力的资源，插件需保留公开资源兼容路径或明确报告不支持。
++
++`host.capabilities.webSignInHTML === true` 才允许 `host.webSignIn()` 附加 `html`：有效 UTF-8、最大 256 KiB，`url` 与 `cookiesOf` 必须同 HTTPS origin（含端口），且属于插件现有网络权限，URL 不得包含账号密码。NAS 的隔离浏览器只对首次精确文档 GET 注入该 HTML，其他资源与导航继续走公网地址过滤；不在 Web UI iframe 中执行，不复用个人浏览器。无已配置浏览器时不声明此能力，普通桌面窗口也不静默忽略 HTML。此通用能力不代表具体平台登录已通过。
+ 
+ 首个实现为 iOS Build 47，Android 自 0.1.44 支持：宿主检查插件网络权限与每次重定向，读取最多 16 MiB 的非分片 AAC MP4，在后台处理标准 CENC AES-CTR；支持 8/16 字节 IV、清晰子样本及交错文本轨。未知加密方案、分片容器、错误表格均拒绝。结果保存到独立可回收的播放缓存，播放器及下载使用本地资源；不记录内容密钥，不变更账号、原始下载、时间轴或授权时长。其他宿主未声明此能力时继续旧协议。
+ 
 diff --git a/scripts/build-nas.sh b/scripts/build-nas.sh
 --- a/scripts/build-nas.sh
 +++ b/scripts/build-nas.sh
@@ -2855,6 +3557,110 @@ diff --git a/scripts/test-nas-browser.mjs b/scripts/test-nas-browser.mjs
      .waitFor();
    await frame.waitForFunction(
      () => document.querySelector("#audio").readyState >= 1,
+diff --git a/scripts/test-nas-cdn.mjs b/scripts/test-nas-cdn.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/test-nas-cdn.mjs
+@@ -0,0 +1,15 @@
++/** 同输入复验独立插件选择已声明CDN备用流；不调用真实平台，不访问账号。 */
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import {createHash} from 'node:crypto';
++const root=process.env.NAS_PLUGIN_ROOT||path.resolve('work/nas-integration/plugin-candidates');
++const source=await fs.readFile(path.join(root,'bilibili/index.js'),'utf8');
++globalThis.host={t:v=>v,storage:{get:()=>undefined},crypto:{md5:v=>createHash('md5').update(v).digest('hex')}};
++globalThis.fetch=async address=>({ok:true,status:200,json:async()=>({code:0,data:
++ new URL(address).pathname==='/x/web-interface/view'?{aid:1,cid:2}:
++ new URL(address).pathname==='/x/web-interface/nav'?{wbi_img:{img_url:`https://i.example/${'a'.repeat(32)}.png`,sub_url:`https://i.example/${'b'.repeat(32)}.png`}}:
++ {dash:{audio:[{base_url:'https://untrusted.edge.mountaintoys.cn/a.m4a',mime_type:'audio/mp4',backup_url:['https://media.bilivideo.com/a.m4a']}]}}
++})});
++const plugin=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
++const stream=await plugin.stream({id:'BVfixture'});
++console.log('MEDIA_FALLBACK='+new URL(stream.url).hostname);
+diff --git a/scripts/test-nas-now.mjs b/scripts/test-nas-now.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/test-nas-now.mjs
+@@ -0,0 +1,38 @@
++/** 回归真实播放页在来源没有字幕时保留媒体操作；不把 DOM 合同测试当媒体解码。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import vm from 'node:vm';
++import { fileURLToPath } from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++class Node {
++  constructor(tag='',className='',text=''){Object.assign(this,{tag,className,textContent:text,children:[],handlers:{},classes:new Set()});this.classList={add:value=>this.classes.add(value),toggle:(value,on)=>on?this.classes.add(value):this.classes.delete(value)};}
++  append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=nodes;}
++  setAttribute(key,value){this[key]=value;} addEventListener(name,fn){this.handlers[name]=fn;}
++}
++const flatten=node=>[node,...node.children.flatMap(flatten)];
++let lyricResult,lyricCalls=0,toggled=0,seek=-1;const saved=[],events=new EventTarget();
++const api={requestApi:async()=>{},sourceApi:async()=>{lyricCalls++;if(lyricResult instanceof Error)throw lyricResult;return lyricResult;},stateApi:async input=>{saved.push(input);return {settings:input.settings};},events,navigate(){},el:(...args)=>new Node(...args),button:(title,fn)=>{const n=new Node('button','',title);n.handlers.click=fn;return n;},toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node('img'),showModal(){},ask:async()=>'',confirmAction:async()=>false};
++const context=vm.createContext({console,CustomEvent:class extends Event{constructor(name,init){super(name);this.detail=init.detail;}},document:{querySelector:()=>null}});
++const source=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/views.mjs'),'utf8'),{context});
++await source.link(spec=>{const exports=spec==='./api.mjs'?api:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[key,value]of Object.entries(exports))this.setExport(key,value);},{context});});await source.evaluate();
++const make=async(capabilities,result)=>{
++  lyricResult=result;const target=new Node(),ctx={source:'fixture',epoch:1,boot:{sources:[{info:{id:'fixture'},can:capabilities}]},state:{settings:{}},player:{current:()=>({source:'fixture',id:'owned',name:'Owned'}),toggleVideo:()=>toggled++,seekTo:value=>seek=value}};
++  await source.namespace.createViews(ctx,target,1).render({view:'now'});return {target,ctx,nodes:flatten(target)};
++};
++let failed=false,first;
++try{first=await make(['lyrics','video'],Error('no subtitles available'));}catch{failed=true;}
++if(process.argv.includes('--probe')){console.log('NOW_WITHOUT_LYRICS='+(!failed));}
++else{
++  assert.equal(failed,false,'optional lyrics must not reject the entire now page');
++  assert.ok(first.nodes.some(n=>n.textContent==='暂无歌词'));
++  const quality=first.nodes.find(n=>n['aria-label']==='音质'),video=first.nodes.find(n=>n['aria-label']==='画质');assert.ok(quality&&video);
++  quality.value='lossless';await quality.handlers.change();assert.equal(saved.at(-1).settings.quality,'lossless');
++  await first.nodes.find(n=>n.textContent==='打开视频').handlers.click();assert.equal(toggled,1);
++  const count=lyricCalls;await make(['video'],null);assert.equal(lyricCalls,count,'undeclared lyrics must not be called');
++  const timed=await make(['lyrics'],{lines:[{start:1000,text:'One'},{start:2500,text:'Two'}]});
++  await timed.nodes.find(n=>n.textContent==='Two').handlers.click();assert.equal(seek,2.5);
++  const event=new Event('time');event.detail=2;events.dispatchEvent(event);assert.ok(timed.nodes.find(n=>n.textContent==='One').classes.has('current'));
++  timed.ctx.epoch=2;event.detail=3;events.dispatchEvent(event);assert.ok(!timed.nodes.find(n=>n.textContent==='Two').classes.has('current'),'obsolete page listener must detach');
++  console.log('PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal');
++}
+diff --git a/scripts/test-nas-player.mjs b/scripts/test-nas-player.mjs
+--- a/scripts/test-nas-player.mjs
++++ b/scripts/test-nas-player.mjs
+@@ -9,7 +9,7 @@
+  constructor(){this.children=[];this.handlers={};this.value='';this.textContent='';this.src='';this.currentTime=0;this.duration=24;this.paused=true;this.classList={add(){},remove(){},toggle(){}};}
+  append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=nodes;} setAttribute(k,v){this[k]=v;} removeAttribute(k){if(k==='src')this.src='';else delete this[k];}
+  addEventListener(name,fn,options){(this.handlers[name]||=[]).push({fn,once:options?.once});} removeEventListener(name,fn){this.handlers[name]=(this.handlers[name]||[]).filter(item=>item.fn!==fn);} async fire(name){for(const item of [...this.handlers[name]||[]]){if(item.once)this.removeEventListener(name,item.fn);await item.fn({});}}
+- pause(){if(!this.paused){this.paused=true;void this.fire('pause');}} load(){this.currentTime=0;} async play(){this.paused=false;await this.fire('playing');}
++ pause(){if(!this.paused){this.paused=true;void this.fire('pause');}} load(){this.currentTime=0;this.loads=(this.loads||0)+1;this.metadataAttachedAtLoad=Boolean(this.handlers.loadedmetadata?.length);} async play(){this.paused=false;await this.fire('playing');}
+ }
+ const dom=new Map();const $=name=>{if(!dom.has(name))dom.set(name,new Node());return dom.get(name);};
+ const calls=[],messages=[],actions={};let failNext=false,deferredRequest;let state={settings:{},queue:[],index:-1,position:0},remote={playing:false,trackId:'b',position:2000,duration:90000,volume:70};
+@@ -19,7 +19,7 @@
+ const modules=new Map();
+ async function load(file){if(modules.has(file))return modules.get(file);const text=await fs.readFile(path.join(sourceRoot,'internal/nas/web',file),'utf8');const mod=new vm.SourceTextModule(text,{context});modules.set(file,mod);await mod.link(async(spec)=>{if(spec==='./api.mjs'){if(!modules.has('api')){const a=new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context});modules.set('api',a);}return modules.get('api');}return load(spec.slice(2));});return mod;}
+ const mod=await load('player.mjs');await mod.evaluate();
+-const ctx={state,boot:{sources:[{info:{id:'remote',playback:'remote'}},{info:{id:'local',playback:'stream'}}]}};
++const ctx={state,boot:{sources:[{info:{id:'remote',playback:'remote'},can:[]},{info:{id:'local',playback:'stream'},can:['video']}]}};
+ const queue=[{source:'remote',id:'a',name:'Remote A'},{source:'local',id:'owned',name:'Owned'},{source:'remote',id:'a',name:'Duplicate A'},{source:'remote',id:'b',name:'Remote B'}];
+ let player=mod.namespace.createPlayer(ctx);
+ try{
+@@ -56,5 +56,19 @@
+   assert.equal(state.position,9);await $('#audio').fire('loadedmetadata');assert.equal($('#audio').currentTime,9);assert.equal($('#audio').paused,true);
+   $('#audio').error={code:3};await $('#audio').fire('error');await wait();await $('#audio').fire('loadedmetadata');assert.equal($('#audio').currentTime,9);
+   console.log('PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection');
++  const video=$('#video');video.loads=0;
++  await player.toggleVideo();
++  if(process.argv.includes('--video-probe'))console.log('VIDEO_LOADS='+video.loads+' METADATA_ARMED='+video.metadataAttachedAtLoad);
++  else {
++    assert.equal(video.loads,1,'mountMedia owns media loading; a second video.load resets the active transport');
++    assert.equal(video.metadataAttachedAtLoad,true,'restore listener must be installed before the transport starts');
++    await video.fire('loadedmetadata');assert.equal(video.currentTime,9);
++    video.readyState=2;video.seeking=true;video.currentTime=1;$('#audio').currentTime=12;
++    await $('#audio').fire('timeupdate');assert.equal(video.currentTime,1,'a pending video seek must not be repeatedly reset by the audio clock');
++    video.seeking=false;await $('#audio').fire('timeupdate');assert.equal(video.currentTime,12);
++    ctx.state.settings.videoQuality='standard';api.events.dispatchEvent(new context.CustomEvent('quality-change',{detail:{key:'videoQuality'}}));await wait();
++    assert.equal(calls.filter(c=>c.input?.video).at(-1).input.quality,'standard');
++    console.log('PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded');
++  }
+  }
+ }finally{player.dispose?.();}
 diff --git a/scripts/test-nas-plugins.mjs b/scripts/test-nas-plugins.mjs
 --- a/scripts/test-nas-plugins.mjs
 +++ b/scripts/test-nas-plugins.mjs
@@ -2913,11 +3719,83 @@ new file mode 100644
 +const nav=sourceNavigation({can:['home','browse','playlists'],info:{navigation:[{builtin:'home',title:'精选'},{page:'p'},{page:'p'}]}});
 +assert.equal(nav.filter(item=>item.key==='page:p').length,1);assert.equal(nav.filter(item=>item.route.view==='plugins'||item.route.view==='settings').length,0);
 +console.log('PASS capability routes are deduplicated; source-independent tools do not pollute source navigation');
+diff --git a/scripts/test-universal-plugin-bootstrap.mjs b/scripts/test-universal-plugin-bootstrap.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/test-universal-plugin-bootstrap.mjs
+@@ -0,0 +1,67 @@
++/** 在 QuickJS 中加载实际四端 ZIP 与只读移动端 bootstrap；验证 JS 合同，不冒充设备或真实账号验收。 */
++import assert from 'node:assert/strict';
++import { createHash } from 'node:crypto';
++import { execFileSync } from 'node:child_process';
++import fs from 'node:fs/promises';
++import { createRequire } from 'node:module';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++const inventory=JSON.parse(await fs.readFile(process.env.SHANHAI_UNIVERSAL_PACKAGE_INDEX||path.join(root,'work/nas-integration/plugin-four-in-one-packages.json'),'utf8'));
++const require=createRequire(path.join(root,'../mygo-ximalaya/package.json'));
++const {getQuickJS}=require('quickjs-emscripten');
++const engine=await getQuickJS(),reports=[];
++const bootstrapPath='ios/Sources/MBFoundation/Resources/PluginBootstrap.js';
++for(const [platform,ref] of [['ios',process.env.SHANHAI_IOS_REF||'ios'],['android',process.env.SHANHAI_ANDROID_REF||'origin/android']]){
++  const commit=execFileSync('git',['rev-parse',ref],{cwd:root,encoding:'utf8'}).trim();
++  let bootstrap=execFileSync('git',['show',`${commit}:${bootstrapPath}`],{cwd:root,encoding:'utf8'});
++  if(platform==='android'){
++    // Match PluginRuntime.kt's existing bootstrap platform substitution.
++    assert.equal(bootstrap.split('platform: "ios"').length,2);
++    bootstrap=bootstrap.replace('platform: "ios"','platform: "android"');
++  }
++  for(const pkg of inventory){
++    const payload=JSON.parse(execFileSync('python3',['-c','import json,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(json.dumps({"source":z.read("index.js").decode(),"manifest":json.loads(z.read("plugin.json"))}))',pkg.path],{encoding:'utf8',maxBuffer:8*1024*1024}));
++    const storage=new Map();let requests=0;
++    const run=async(restarted)=>{
++      const vm=engine.newContext(),deadline=Date.now()+8000;
++      vm.runtime.setMemoryLimit(256*1024*1024);vm.runtime.setMaxStackSize(1024*1024);vm.runtime.setInterruptHandler(()=>Date.now()>deadline);
++      const evaluate=(source,name='contract.js',options={})=>vm.unwrapResult(vm.evalCode(source,name,options));
++      try{
++        const bridge=vm.newFunction('__host',(operation,args)=>{
++          const op=vm.getString(operation),values=vm.dump(args);let value=null;
++          switch(op){
++            case 'storage.get':value=storage.get(values[0])??null;break;
++            case 'storage.set':storage.set(values[0],structuredClone(values[1]));break;
++            case 'storage.remove':storage.delete(values[0]);break;
++            case 'setting':value='';break;
++            case 't':value=values[0];break;
++            case 'language':value='zh-CN';break;
++            case 'console':case 'prompt':break;
++            case 'md5':value=createHash('md5').update(values[0]).digest('hex');break;
++            case 'url':{const u=new URL(values[0],values[1]);value=Object.fromEntries(['protocol','host','hostname','port','pathname','search','hash','href','username','password'].map(k=>[k,u[k]]));break;}
++            case 'base64.encode':value=Buffer.from(values[0],'binary').toString('base64');break;
++            case 'base64.decode':value=Buffer.from(values[0],'base64').toString('binary');break;
++            default:throw Error('unhandled actual bootstrap operation: '+op);
++          }
++          return vm.unwrapResult(vm.evalCode('('+JSON.stringify({value})+')'));
++        });vm.setProp(vm.global,'__host',bridge);bridge.dispose();
++        const request=vm.newFunction('__request',()=>{requests++;throw Error('no external request permitted in offline compatibility test');});vm.setProp(vm.global,'__request',request);request.dispose();
++        evaluate(bootstrap,'actual-mobile-bootstrap.js').dispose();
++        const exported=evaluate(payload.source,'index.js',{type:'module'});vm.setProp(vm.global,'plugin',exported);exported.dispose();
++        evaluate(`globalThis.done=false;globalThis.failure=null;globalThis.result=null; (async()=>{try{result=await plugin.account();${pkg.id==='bittorrent'?`if(!${restarted})await plugin.resourceLibrary({action:'createFolder',name:'Mobile contract folder'});result=await plugin.resourceLibrary({action:'snapshot'});`:`if(!${restarted})await plugin.signOut();`}done=true;}catch(error){failure=String(error);done=true;}})();`).dispose();
++        for(let i=0;i<1000;i++){
++          const pending=vm.runtime.executePendingJobs();if(pending.error){const err=vm.dump(pending.error);pending.error.dispose();throw Error(JSON.stringify(err));}
++          const done=evaluate('done');const ready=vm.dump(done);done.dispose();if(ready)break;
++          if(i===999)throw Error('plugin promise never completed');
++        }
++        const failure=evaluate('failure');assert.equal(vm.dump(failure),null,`${platform}/${pkg.id}`);failure.dispose();
++        const result=evaluate('JSON.stringify(result)');const value=JSON.parse(vm.getString(result));result.dispose();
++        if(pkg.id==='bittorrent')assert.equal(value.folders[0]?.name,'Mobile contract folder');else assert.equal(value,null);
++      }finally{vm.dispose();}
++    };
++    await run(false);const fingerprint=JSON.stringify([...storage]);await run(true);assert.equal(JSON.stringify([...storage]),fingerprint);assert.equal(requests,0);
++    const report={platform,id:pkg.id,version:pkg.version,packageSHA256:pkg.sha256,bootstrapCommit:commit,bootstrapSHA256:createHash('sha256').update(bootstrap).digest('hex'),actualQuickJSModule:true,emptyAccount:true,restartStorage:true,externalRequests:requests,scope:'actual JS bootstrap contract only; native UI/engine/platform login not tested'};reports.push(report);console.log(`PASS ${platform}/${pkg.id}: actual QuickJS + host bootstrap, account/storage/restart, external requests=0`);
++  }
++}
++const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-ui.py b/scripts/verify-nas-ui.py
 new file mode 100644
 --- /dev/null
 +++ b/scripts/verify-nas-ui.py
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,138 @@
 +#!/usr/bin/env python3
 +"""Extend the same native roles with a 0.1.7 -> desktop-style UI transaction."""
 +import base64,difflib,hashlib,io,json,os,pathlib,shlex,subprocess,tarfile,tempfile
@@ -2936,13 +3814,14 @@ new file mode 100644
 +names=set(prior)
 +for folder in ['internal/nas/web']:
 + names.update(p.relative_to(ROOT).as_posix() for p in (ROOT/folder).rglob('*') if p.is_file())
-+names.update(['internal/nas/fusion_library.go','internal/nas/fusion_library_test.go','internal/nas/nodes_test.go','scripts/test-nas-shell.mjs','scripts/test-nas-browser.mjs','scripts/test-nas-remote.mjs','scripts/test-nas-discovery.mjs','scripts/verify-nas-ui.py'])
++names.update(['internal/nas/fusion_library.go','internal/nas/fusion_library_test.go','internal/nas/nodes_test.go','scripts/test-nas-shell.mjs','scripts/test-nas-cdn.mjs','scripts/test-nas-browser.mjs','scripts/test-nas-remote.mjs','scripts/test-nas-discovery.mjs','scripts/verify-nas-ui.py'])
++names.update(['internal/nas/login_browser.go','internal/nas/websignin.go','internal/nas/websignin_test.go','internal/nas/html_policy_probe_test.go','internal/nas/universal_plugins_test.go','internal/plugin/websignin_html_test.go','scripts/test-nas-now.mjs','scripts/test-universal-plugin-bootstrap.mjs','scripts/verify-universal-plugin-roles.py','plugins/README.md'])
 +# Files omitted by the earlier role archive may still belong to its Git base.
 +for n in names:
 + if n not in prior:
 +  r=subprocess.run(['git','show','262daac8939acca8b550494e28e83eea5fdb65af:'+n],cwd=ROOT,capture_output=True)
 +  if r.returncode==0:prior[n]=r.stdout
-+current={n:prior[n] if n.startswith('external-plugin-candidates/') else (ROOT/n).read_bytes() for n in sorted(names)}
++current={n:(OUT/'plugin-candidates'/n.removeprefix('external-plugin-candidates/')).read_bytes() if n.startswith('external-plugin-candidates/') else (ROOT/n).read_bytes() for n in sorted(names)}
 +delta={n:prior.get(n) for n in current if prior.get(n)!=current[n]}
 +# Extend the original baseline patch, preserving the independent plugin source payloads.
 +patch=OUT/'DIFF_FILE.patch'
@@ -3014,19 +3893,35 @@ new file mode 100644
 +    replace[str(ROOT/n)]=str(copy/n) if (copy/n).is_file() else ''
 +  # The same new black-box probe runs at every state.
 +  replace[str(ROOT/'internal/nas/fusion_library_test.go')]=str(ROOT/'internal/nas/fusion_library_test.go')
++  replace[str(ROOT/'internal/nas/html_policy_probe_test.go')]=str(ROOT/'internal/nas/html_policy_probe_test.go')
 +  overlay.write_text(json.dumps({'Replace':replace}))
 + make_overlay();args=['go','test','-overlay',overlay,'./internal/nas','-run','^TestFusionLibraryTransactionProbe$','-count=1','-v']
-+ baseline=command(args,'BASELINE_UI',{'CGO_ENABLED':'0'});assert 'LINKED=0 MERGED_TRACKS=0' in baseline['stdout']
++ baseline=command(args,'BASELINE_UI',{'CGO_ENABLED':'0'});baseline_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'BASELINE_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert 'MEDIA_FALLBACK=untrusted.edge.mountaintoys.cn' in baseline_cdn['stdout'];assert 'LINKED=0 MERGED_TRACKS=0' in baseline['stdout']
++ html_args=['go','test','-overlay',overlay,'./internal/nas','-run','^TestHTMLPolicyTransactionProbe$','-count=1','-v']
++ baseline_html=command(html_args,'BASELINE_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=false' in baseline_html['stdout']
++ baseline_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'BASELINE_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'NOW_WITHOUT_LYRICS=false' in baseline_now['stdout']
++ baseline_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'BASELINE_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'VIDEO_LOADS=2' in baseline_video['stdout']
 + command(['patch','-p1','--batch','-i',ui_patch],'APPLY_UI_PATCH',cwd=copy)
 + assert all((copy/n).read_bytes()==data for n,data in current.items())
-+ make_overlay();modified=command(args,'MODIFIED_UI',{'CGO_ENABLED':'0'});assert 'LINKED=1 MERGED_TRACKS=2' in modified['stdout']
++ make_overlay();modified=command(args,'MODIFIED_UI',{'CGO_ENABLED':'0'});modified_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'MODIFIED_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert 'MEDIA_FALLBACK=media.bilivideo.com' in modified_cdn['stdout'];assert 'LINKED=1 MERGED_TRACKS=2' in modified['stdout']
++ modified_html=command(html_args,'MODIFIED_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=true' in modified_html['stdout']
++ modified_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'MODIFIED_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'NOW_WITHOUT_LYRICS=true' in modified_now['stdout']
++ modified_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'MODIFIED_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'VIDEO_LOADS=1 METADATA_ARMED=true' in modified_video['stdout']
 + command([rollback,'--ui-previous',copy],'ROLLBACK_UI_BYTES')
 + assert all((copy/n).read_bytes()==old if old is not None else not(copy/n).exists() for n,old in delta.items())
-+ make_overlay();restored=command(args,'ROLLBACK_UI',{'CGO_ENABLED':'0'});assert 'LINKED=0 MERGED_TRACKS=0' in restored['stdout']
++ make_overlay();restored=command(args,'ROLLBACK_UI',{'CGO_ENABLED':'0'});restored_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'ROLLBACK_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert restored_cdn['stdout']==baseline_cdn['stdout'];assert 'LINKED=0 MERGED_TRACKS=0' in restored['stdout']
++ restored_html=command(html_args,'ROLLBACK_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=false' in restored_html['stdout']
++ restored_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'ROLLBACK_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert restored_now['stdout']==baseline_now['stdout']
++ restored_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'ROLLBACK_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert restored_video['stdout']==baseline_video['stdout']
 + command(['patch','-p1','--batch','-i',ui_patch],'REAPPLY_UI_PATCH',cwd=copy)
-+ make_overlay();reapplied=command(args,'REAPPLIED_UI',{'CGO_ENABLED':'0'});assert 'LINKED=1 MERGED_TRACKS=2' in reapplied['stdout']
++ make_overlay();reapplied=command(args,'REAPPLIED_UI',{'CGO_ENABLED':'0'});reapplied_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'REAPPLIED_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert reapplied_cdn['stdout']==modified_cdn['stdout'];assert 'LINKED=1 MERGED_TRACKS=2' in reapplied['stdout']
++ reapplied_html=command(html_args,'REAPPLIED_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=true' in reapplied_html['stdout']
++ reapplied_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'REAPPLIED_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert reapplied_now['stdout']==modified_now['stdout']
++ reapplied_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'REAPPLIED_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert reapplied_video['stdout']==modified_video['stdout']
 + assert all((copy/n).read_bytes()==data for n,data in current.items())
-+report={'target':str(ROOT),'branch':'nas','BASELINE':baseline,'MODIFIED':modified,'ROLLBACK':restored,'REAPPLIED':reapplied,'restoredHashesEqualBaseline':True,'changedFiles':list(delta),'baselineSHA256':{n:sha(v) if v is not None else None for n,v in delta.items()},'modifiedSHA256':{n:sha(current[n]) for n in delta}}
++report={'target':str(ROOT),'branch':'nas','BASELINE':baseline,'MODIFIED':modified,'ROLLBACK':restored,'REAPPLIED':reapplied,'CDN':{'BASELINE':baseline_cdn,'MODIFIED':modified_cdn,'ROLLBACK':restored_cdn,'REAPPLIED':reapplied_cdn},'restoredHashesEqualBaseline':True,'changedFiles':list(delta),'baselineSHA256':{n:sha(v) if v is not None else None for n,v in delta.items()},'modifiedSHA256':{n:sha(current[n]) for n in delta}}
++report.update(version='0.1.10-unfrozen',HTML_POLICY={'BASELINE':baseline_html,'MODIFIED':modified_html,'ROLLBACK':restored_html,'REAPPLIED':reapplied_html},NOW={'BASELINE':baseline_now,'MODIFIED':modified_now,'ROLLBACK':restored_now,'REAPPLIED':reapplied_now})
++report['VIDEO']={'BASELINE':baseline_video,'MODIFIED':modified_video,'ROLLBACK':restored_video,'REAPPLIED':reapplied_video}
 +(OUT/'ui-0.1.8-transaction.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
 +command(['sh','-n',rollback],'ROLLBACK_UI_SYNTAX')
 +# Verify the cumulative patch reconstructs every source from its original base.
@@ -3039,3 +3934,178 @@ new file mode 100644
 + assert all((copy/n).read_bytes()==data for n,data in current.items())
 +for name in ['MODIFIED_FILE.tar.gz','DIFF_FILE.patch','VERIFICATION.txt','ROLLBACK.sh']:
 + p=OUT/name;data=p.read_bytes();print(json.dumps({'role':name,'path':str(p),'bytes':len(data),'sha256':sha(data)}))
+diff --git a/scripts/verify-universal-plugin-roles.py b/scripts/verify-universal-plugin-roles.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/verify-universal-plugin-roles.py
+@@ -0,0 +1,170 @@
++#!/usr/bin/env python3
++"""Extend the existing four roles with public independent-plugin sources.
++
++All rollback execution is against a disposable source copy, never an installed
++plugin/data directory. Preserve the older role modes and cumulative source patch.
++"""
++import base64
++import difflib
++import hashlib
++import io
++import json
++import os
++from pathlib import Path
++import subprocess
++import tarfile
++import tempfile
++
++ROOT = Path(__file__).resolve().parents[1]
++OUT = ROOT / "work/nas-integration"
++REV = OUT / "revisions/plugin-four-in-one"
++ESBUILD = "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
++sha = lambda data: hashlib.sha256(data).hexdigest()
++
++
++def tarbytes(files):
++    stream = io.BytesIO()
++    with tarfile.open(fileobj=stream, mode="w:gz") as archive:
++        for name, data in sorted(files.items()):
++            item = tarfile.TarInfo(name)
++            item.size, item.mode = len(data), 0o644
++            archive.addfile(item, io.BytesIO(data))
++    return stream.getvalue()
++
++
++def readtar(path):
++    with (tarfile.open(fileobj=path) if hasattr(path, "read") else tarfile.open(path)) as archive:
++        return {item.name: archive.extractfile(item).read() for item in archive if item.isfile()}
++
++
++def command(args, label, cwd, expected=0):
++    result = subprocess.run(list(map(str, args)), cwd=cwd, capture_output=True, text=True)
++    record = dict(command=list(map(str, args)), cwd=str(cwd), stdout=result.stdout,
++                  stderr=result.stderr, exitStatus=result.returncode)
++    with (OUT / "VERIFICATION.txt").open("a") as ledger:
++        ledger.write("\n" + label + "\n" + json.dumps(record, ensure_ascii=False, indent=2) + "\n")
++    print(label, result.returncode, flush=True)
++    assert result.returncode == expected, record
++    return record
++
++
++roles = ["MODIFIED_FILE.tar.gz", "DIFF_FILE.patch", "VERIFICATION.txt", "ROLLBACK.sh"]
++before = REV / "roles-before-universal.tar.gz"
++live_payload = readtar(OUT / "MODIFIED_FILE.tar.gz")
++if before.exists() and not any(name.startswith("external-maintained-plugins/") for name in live_payload):
++    initial = REV / "roles-before-universal-initial.tar.gz"
++    if not initial.exists():
++        initial.write_bytes(before.read_bytes())
++    before.write_bytes(tarbytes({name: (OUT / name).read_bytes() for name in roles}))
++elif not before.exists():
++    before.write_bytes(tarbytes({name: (OUT / name).read_bytes() for name in roles}))
++original_roles = readtar(before)
++payload = readtar(io.BytesIO(original_roles["MODIFIED_FILE.tar.gz"]))
++baseline, modified, reports = {}, {}, []
++index = json.loads((OUT / "plugin-four-in-one-baseline.json").read_text())
++for entry in index:
++    repository = Path(entry["path"])
++    prefix = "external-maintained-plugins/" + repository.name + "/"
++    baseline.update({prefix + name: data for name, data in readtar(entry["baselineArchive"]).items()})
++    # Explicitly include only reviewed tracked public sources and our new builder.
++    names = subprocess.check_output(["git", "ls-files", "-z"], cwd=repository).decode().split("\0")
++    names = sorted(set(filter(None, names)) | {"scripts/package-universal.py"})
++    for name in names:
++        path = repository / name
++        assert path.is_file() and not path.is_symlink(), path
++        assert not any(part in {".git", "node_modules", "plugin-data", "DATA"} for part in path.relative_to(repository).parts)
++        modified[prefix + name] = path.read_bytes()
++
++patch = io.StringIO()
++for name in sorted(set(baseline) | set(modified)):
++    old, new = baseline.get(name), modified.get(name)
++    if old == new:
++        continue
++    patch.write(f"diff --git a/{name} b/{name}\n")
++    if old is None:
++        patch.write("new file mode 100644\n")
++    if new is None:
++        patch.write("deleted file mode 100644\n")
++    for line in difflib.unified_diff((old or b"").decode().splitlines(keepends=True),
++                                     (new or b"").decode().splitlines(keepends=True),
++                                     fromfile="a/" + name if old is not None else "/dev/null",
++                                     tofile="b/" + name if new is not None else "/dev/null"):
++        patch.write(line)
++        if not line.endswith("\n"):
++            patch.write("\n\\ No newline at end of file\n")
++revision_patch = REV / "universal.patch"
++revision_patch.write_text(patch.getvalue())
++checks = "".join(sha(data) + " " + name + "\n" for name, data in sorted(modified.items()))
++restored = "".join(sha(data) + " " + name + "\n" for name, data in sorted(baseline.items()))
++remove = "\n".join(' rm -f -- "$root/' + name + '"' for name in sorted(set(modified) - set(baseline)))
++encoded = base64.encodebytes(tarbytes(baseline)).decode().strip()
++mode = '''if [ "$#" -eq 2 ] && [ "$1" = --universal-plugins-previous ]; then
++ root=$(CDPATH='' cd -- "$2" && pwd -P)
++ [ "$root" != / ] || exit 2
++ hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
++ cat <<'UNIVERSAL_CURRENT' | while read -r expected relative; do
++CHECKS_UNIVERSAL_CURRENT
++ part=$relative
++ while [ "$part" != . ]; do [ ! -L "$root/$part" ] || exit 3; part=$(dirname "$part"); done
++ [ -f "$root/$relative" ] && [ "$(hash "$root/$relative")" = "$expected" ] || { echo "Changed source copy refused: $relative" >&2; exit 4; }
++ done
++ tmp=$(mktemp -d "${TMPDIR:-/tmp}/shanhai-plugin-rollback.XXXXXX")
++ trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
++ if [ "$(uname -s)" = Darwin ]; then flag=-D; else flag=-d; fi
++ base64 "$flag" > "$tmp/baseline.tar.gz" <<'UNIVERSAL_PAYLOAD'
++ENCODED_UNIVERSAL_PAYLOAD
++ tar -xzf "$tmp/baseline.tar.gz" -C "$root"
++REMOVE
++ cat <<'UNIVERSAL_RESTORED' | while read -r expected relative; do
++RESTORED_UNIVERSAL_RESTORED
++ [ "$(hash "$root/$relative")" = "$expected" ] || exit 5
++ done
++ printf 'ROLLBACK: eight public plugin source baselines restored; no account DATA touched\n'
++ exit 0
++fi
++'''.replace("CHECKS_", checks).replace("ENCODED_", encoded + "\n").replace("REMOVE", remove).replace("RESTORED_", restored)
++rollback = OUT / "ROLLBACK.sh"
++rollback.write_text(original_roles["ROLLBACK.sh"].decode().replace("set -eu\n", "set -eu\n" + mode, 1))
++rollback.chmod(0o755)
++command(["sh", "-n", rollback], "UNIVERSAL_ROLLBACK_SYNTAX", ROOT)
++with tempfile.TemporaryDirectory(prefix=".universal-role-", dir=OUT) as directory:
++    copy = Path(directory)
++    for name, data in baseline.items():
++        target = copy / name
++        target.parent.mkdir(parents=True, exist_ok=True)
++        target.write_bytes(data)
++    args = ["python3", "scripts/package-universal.py", "--esbuild", ESBUILD]
++    for entry in index:
++        name = Path(entry["path"]).name
++        cwd = copy / "external-maintained-plugins" / name
++        reports.append(dict(repository=entry["path"], BASELINE=command(args, "BASELINE_UNIVERSAL_" + name, cwd, 2)))
++    command(["patch", "-p1", "--batch", "-i", revision_patch], "APPLY_UNIVERSAL_PATCH", copy)
++    assert all((copy / name).read_bytes() == data for name, data in modified.items())
++    for report in reports:
++        cwd = copy / "external-maintained-plugins" / Path(report["repository"]).name
++        report["MODIFIED"] = command(args, "MODIFIED_UNIVERSAL_" + cwd.name, cwd)
++        report["package"] = json.loads((cwd / "dist/universal-package.json").read_text())
++    command([rollback, "--universal-plugins-previous", copy], "ROLLBACK_UNIVERSAL_BYTES", ROOT)
++    assert all((copy / name).read_bytes() == data for name, data in baseline.items())
++    assert all(not (copy / name).exists() for name in set(modified) - set(baseline))
++    for report in reports:
++        cwd = copy / "external-maintained-plugins" / Path(report["repository"]).name
++        report["ROLLBACK"] = command(args, "ROLLBACK_UNIVERSAL_" + cwd.name, cwd, 2)
++    command(["patch", "-p1", "--batch", "-i", revision_patch], "REAPPLY_UNIVERSAL_PATCH", copy)
++    assert all((copy / name).read_bytes() == data for name, data in modified.items())
++    for report in reports:
++        cwd = copy / "external-maintained-plugins" / Path(report["repository"]).name
++        report["REAPPLIED"] = command(args, "REAPPLIED_UNIVERSAL_" + cwd.name, cwd)
++        assert json.loads((cwd / "dist/universal-package.json").read_text())["sha256"] == report["package"]["sha256"]
++payload.update(modified)
++(OUT / "MODIFIED_FILE.tar.gz").write_bytes(tarbytes(payload))
++(OUT / "DIFF_FILE.patch").write_bytes(original_roles["DIFF_FILE.patch"] + patch.getvalue().encode())
++report = dict(target=str(ROOT), independentRepositories=reports, restoredHashesEqualBaseline=True,
++              baselineSHA256={name: sha(data) for name, data in baseline.items()},
++              modifiedSHA256={name: sha(data) for name, data in modified.items()},
++              scope="public source/package transaction only; offline actual VM tests recorded separately")
++(OUT / "plugin-four-in-one-transaction.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++for name in roles:
++    path = OUT / name
++    data = path.read_bytes()
++    print(json.dumps(dict(role=name, path=str(path), bytes=len(data), sha256=sha(data))))

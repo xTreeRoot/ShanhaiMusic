@@ -1,0 +1,53 @@
+{
+  "version": "0.1.10",
+  "scope": "Codex IAB; exact frozen arm64 executable; synthetic-only existing DATA; no real account/production requests",
+  "packageSHA256": "3bc05cab7bbd4ce63d6fa8ca4b5df5ceb7f7dfffd6321b07ec73003902eed215",
+  "audio": {
+    "duration": 11.999999,
+    "readyState": 4,
+    "currentTime": 6.567816,
+    "paused": false,
+    "error": null
+  },
+  "video": {
+    "duration": 11.999999,
+    "width": 320,
+    "height": 180,
+    "readyState": 4,
+    "currentTime": 6.5575,
+    "paused": false,
+    "error": null
+  },
+  "seek": {
+    "keyboardHomeThenRight": true,
+    "subsequentAudioTime": 6.509374,
+    "subsequentVideoTime": 6.5757,
+    "bothReadyState": 4
+  },
+  "qualityReload": {
+    "selected": "high",
+    "actualFixtureResolution": [
+      320,
+      180
+    ],
+    "bothDecodedAndPlaying": true,
+    "differentPlatformVariantsNotProven": true
+  },
+  "console": [],
+  "final": {
+    "audioPaused": true,
+    "videoPaused": true,
+    "position": 0,
+    "readyState": 4
+  },
+  "errorsRetained": [
+    "pause locator had no match because clip ended/controls became play; subsequent actual DOM/media state verified paused"
+  ],
+  "notProven": [
+    "new real Bilibili video buffering",
+    "Bilibili standard selection resolution",
+    "actual platform HTML login",
+    "VIP/DRM entitlement",
+    "all mobile native UI/engine behavior"
+  ]
+}
