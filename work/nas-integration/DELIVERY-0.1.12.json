@@ -1,0 +1,130 @@
+{
+  "version": "0.1.12",
+  "status": "frozen tested candidate; exact arm64 CENC IAB + actual Intel independent same-package CENC accepted; overall parity unfinished; no production deploy",
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.12-darwin-arm64.tar.gz",
+      "sha256": "17e56ee511000bdd8b9a1b41f239efe2864c5c9ec51f9c3d7f69e6d4efa58a46",
+      "bytes": 163114281,
+      "arch": "arm64",
+      "version": "0.1.12",
+      "manifestFiles": 572,
+      "sourceInputsVerified": 114,
+      "sourceCommit": "bfa419976a43e9405f73fa4eb0c19401593cadb5"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.12-darwin-amd64.tar.gz",
+      "sha256": "2f4f0b685bbaf07edde3043627f7fa86ba5229ddbfeb48bc4c74c6af22d56261",
+      "bytes": 177374312,
+      "arch": "amd64",
+      "version": "0.1.12",
+      "manifestFiles": 578,
+      "sourceInputsVerified": 114,
+      "sourceCommit": "bfa419976a43e9405f73fa4eb0c19401593cadb5"
+    }
+  ],
+  "sourceCommit": "bfa419976a43e9405f73fa4eb0c19401593cadb5",
+  "verification": [
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:plugins"
+      ],
+      "env": {},
+      "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-0.log",
+      "exitStatus": 0,
+      "seconds": 3.248,
+      "sha256": "3ec26150502245f64cb4ebda9f5860b5c3af96998a126c4bce7f846d7e7d605d"
+    },
+    {
+      "command": [
+        "go",
+        "tool",
+        "mygo",
+        "vet",
+        "."
+      ],
+      "env": {},
+      "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-1.log",
+      "exitStatus": 0,
+      "seconds": 3.562,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "go",
+        "test",
+        "./..."
+      ],
+      "env": {
+        "CGO_ENABLED": "0"
+      },
+      "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-2.log",
+      "exitStatus": 0,
+      "seconds": 6.915,
+      "sha256": "211d3c2de467955a3a28d5c9303365eb21f972b754c1df6cad41c3418a706655"
+    },
+    {
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-ldflags=-linkmode=external",
+        "./internal/cenc",
+        "./internal/plugin",
+        "./internal/nas",
+        "./internal/network"
+      ],
+      "env": {
+        "CGO_ENABLED": "1",
+        "SHANHAI_TEST_FFMPEG": "/opt/homebrew/bin/ffmpeg"
+      },
+      "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.12-3.log",
+      "exitStatus": 0,
+      "seconds": 9.525,
+      "sha256": "e1628ad3a5216382bf8ee715e0c93f7e7fcc4b5b31f7905972033af9b3fc94a5"
+    }
+  ],
+  "browser": "/Users/xugenyin/file/MB/work/nas-integration/cenc-0.1.12-frozen-browser.json",
+  "transaction": "/Users/xugenyin/file/MB/work/nas-integration/cenc-0.1.12-transaction.json",
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 1482971,
+      "sha256": "c95ab3b0832510b0e9377851310a71aede5880e1de0a49613396540d0efa2430"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 2401445,
+      "sha256": "f55bedee7228117dadede4775ed130cb06a87237c10870d33eec6220dc6c5af2"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 784084,
+      "sha256": "4ada0c0d8d48b83f6e214752122f2cc48b6189cd230907a70301c42e8fc2e52c"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 1488991,
+      "sha256": "10a137308ff33b1ccb37b8a711019df4067f83d8885ff480fd831a666f2455ee"
+    }
+  ],
+  "limitations": [
+    "Only nonfragmented authorized AES-CTR AAC up to16MiB; not EME/Widevine/DRM rights acquisition.",
+    "Synthetic authored public fixture is not a real paid platform entitlement test.",
+    "Real HTML platform login and four-native-device full feature parity remain unproven.",
+    "No production deployment; live real-account NAS DATA must not be cleaned."
+  ],
+  "disk": {
+    "newFrozenPackageBytes": 340488593,
+    "packageStagingDirectoriesRemoved": true,
+    "probeTestServerStopped": true,
+    "newBytesExplicitlyCleaned": 0,
+    "freeBytesNow": 2740084736,
+    "retained": "Two new native0.1.12 packages plus cited previous rollback packages; original live real-account DATA; fixed synthetic fixture DATA retained for later verification.",
+    "packageStageLogicalBytesRemoved": 806726895
+  },
+  "intelPeer": "/Users/xugenyin/file/MB/work/nas-integration/cenc-0.1.12-intel-peer.json",
+  "htmlRuntime": "/Users/xugenyin/file/MB/work/nas-integration/html-0.1.12-frozen-runtime.json"
+}

@@ -1,9 +1,9 @@
 {
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
-  "version": "0.1.11-frozen",
-  "LAST_CONFIRMED_RESULT": "0.1.10 two actual native packages built/manifest+111source hashes verified. Actual arm64 Codex IAB authored DASH audio/video ready4 at6.568/6.558s, seek/quality reload decoded. Exact video lifecycle baseline2loads->modified1->rollback2->reapply1; HTML false->true->false->true.8 actual universal packages NAS JS/isolation/restart count5 and16mobile bootstrap pairs count5 passed; source role reconstruction/rollback/reapply passed. FullGo/plugins/vet/race passed. Production and real account DATA untouched this turn. Actual Intel original18796 upgraded0.1.10 with4-stage state/storage hashes unchanged before UI,23asset checks. Codex IAB sameBili1212s video actual480/1080 ready4playing+seek passed; first restore attempt no-supported-source retained.8 independent source repos locally committed, not pushed/released. Initial restore race reproduced offline2source requests; fixed join same job1request, retained17sposition, stale newer selection/rejection retry count5 passed. Same4 roles baseline2->modified1->rollback2->reapply1 with byte hashes restored. FullGo/plugins/vet/allrace0.1.11 passed. Frozen011arm64/amd64 complete exact111source hashes. OriginalIntel18796 upgraded011 with four-stage state/storage hashes equal and23static passed. ActualCodexIAB newlaunch+immediateplay restored56.967s->64.483ready4, AV1080p78.487/78.363ready4playing thenpaused console[]. Own synthetic delay1500ms actualJS resolveCount2(initial+restore), no thirdrequest.",
-  "NEXT_EXECUTABLE_ACTION": "Remaining implementation gaps: generic authorized CENC audio handling for capable sources, desktop HTML login parity where actual host lacks support, and mobile native-device same-package acceptance. Preserve frozen011/live real-account DATA; no production or user prompts. Initial restore fix already passed actual IAB; do not repeat completed upgrades.",
+  "version": "0.1.12-frozen",
+  "LAST_CONFIRMED_RESULT": "0.1.10 two actual native packages built/manifest+111source hashes verified. Actual arm64 Codex IAB authored DASH audio/video ready4 at6.568/6.558s, seek/quality reload decoded. Exact video lifecycle baseline2loads->modified1->rollback2->reapply1; HTML false->true->false->true.8 actual universal packages NAS JS/isolation/restart count5 and16mobile bootstrap pairs count5 passed; source role reconstruction/rollback/reapply passed. FullGo/plugins/vet/race passed. Production and real account DATA untouched this turn. Actual Intel original18796 upgraded0.1.10 with4-stage state/storage hashes unchanged before UI,23asset checks. Codex IAB sameBili1212s video actual480/1080 ready4playing+seek passed; first restore attempt no-supported-source retained.8 independent source repos locally committed, not pushed/released. Initial restore race reproduced offline2source requests; fixed join same job1request, retained17sposition, stale newer selection/rejection retry count5 passed. Same4 roles baseline2->modified1->rollback2->reapply1 with byte hashes restored. FullGo/plugins/vet/allrace0.1.11 passed. Frozen011arm64/amd64 complete exact111source hashes. OriginalIntel18796 upgraded011 with four-stage state/storage hashes equal and23static passed. ActualCodexIAB newlaunch+immediateplay restored56.967s->64.483ready4, AV1080p78.487/78.363ready4playing thenpaused console[]. Own synthetic delay1500ms actualJS resolveCount2(initial+restore), no thirdrequest. Generic authorized nonfragmented AAC CENC implemented and frozen012.2packages114inputs exact bfa4199. Actualarm64 package publicHTTPS authored encryptedAAC appUI decode ended0.15ready4console[]. ActualIntel samepackage HTTPS+JS+GETHEADRange isolation revocation and14336B referencePCM exact; realaccountstorage/state hashes preserved. FullGo/plugins/vet/race and35277fuzz passed. Same4roles false->true->rollbackfalse->reapplytrue and binarypatch/hash restoration. Samefrozenarm64 HTML runtime executes ownedHTML->syntheticCookie->promise; JPEG/profilecleanup proven, not actualplatformlogin. Sourcepushednas, no production. Read-only actual desktop main97dfab5 songItems compared: NAS moreTrack lacks title/title+artists/link clipboard actions, unconditionally exposes comments/artist/album without Can guards and lacks show navigation. Findings desktop-menu-next-gap.json; no next-source edits yet.",
+  "NEXT_EXECUTABLE_ACTION": "Implement equivalent generic copy actions, capability-gated navigation and podcast link in moreTrack with behavior tests+actual synthetic IAB. Preserve frozen012, real accounts and same four roles. Do not add captions or instructional text.",
   "INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",
@@ -23,7 +23,12 @@
     "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.10-intel-browser.json",
     "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.11-packages.json",
     "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.11-intel-browser.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.11-local-browser.json"
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.11-local-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.12.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/cenc-0.1.12-frozen-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/cenc-0.1.12-intel-peer.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/html-0.1.12-frozen-runtime.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/desktop-menu-next-gap.json"
   ],
   "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
   "ROLE_PATHS": {
@@ -32,5 +37,5 @@
     "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
     "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
   },
-  "sourceCommit": "12fdd2f008500165fce043262450c0be0272a23a"
+  "sourceCommit": "bfa419976a43e9405f73fa4eb0c19401593cadb5"
 }

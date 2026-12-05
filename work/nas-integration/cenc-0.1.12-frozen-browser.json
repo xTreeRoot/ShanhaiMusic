@@ -1,0 +1,20 @@
+{
+  "version": "0.1.12",
+  "packageSHA256": "17e56ee511000bdd8b9a1b41f239efe2864c5c9ec51f9c3d7f69e6d4efa58a46",
+  "scope": "Exact frozen arm64 executable; actual app UI click -> real public GitHub HTTPS authored CENC fixture -> production permission/transport/decoder -> browser AAC; no test transport injection",
+  "initialPending": {
+    "ready": 0,
+    "error": null
+  },
+  "final": {
+    "duration": 0.15,
+    "ended": true,
+    "error": null,
+    "mediaPath": "/apps/shanhai/media/92605499def742ee815dec67cfaedc671edab8ff50bfafc7cc9aea309916c7a9",
+    "paused": true,
+    "ready": 4,
+    "time": 0.15
+  },
+  "console": [],
+  "productionTouched": false
+}

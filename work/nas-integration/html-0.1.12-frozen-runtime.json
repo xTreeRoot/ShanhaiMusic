@@ -1,0 +1,138 @@
+{
+  "version": "0.1.12",
+  "samePackageSHA256": "17e56ee511000bdd8b9a1b41f239efe2864c5c9ec51f9c3d7f69e6d4efa58a46",
+  "scope": "actual frozen arm64 binary + its verified Chrome runtime; plugin-supplied HTML executed and produced only synthetic cookie; no website account login",
+  "htmlWasActuallyExecuted": true,
+  "accountPromiseCompleted": true,
+  "browserScreenshotJPEG": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/private/html-signin-owned.jpeg",
+    "bytes": 8038,
+    "sha256": "dd43118d6c12135db203a3771a005f47bb1001b98d4ceca8808f87d0e4a180a5"
+  },
+  "inheritedPipeOnly": true,
+  "temporaryProfileDeleted": true,
+  "realCredentialsUsed": false,
+  "productionTouched": false,
+  "records": [
+    {
+      "route": "bootstrap",
+      "http": 200,
+      "bytes": 4567
+    },
+    {
+      "route": "plugins/upload",
+      "http": 200,
+      "bytes": 680
+    },
+    {
+      "route": "plugins",
+      "http": 200,
+      "bytes": 129
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 93
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 105
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin-page",
+      "http": 200,
+      "bytes": 8038
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 397
+    },
+    {
+      "route": "source",
+      "http": 200,
+      "bytes": 39
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "referenceCommit": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "reference": "main:internal/app/ui_songmenu.go",
+  "target": "/Users/xugenyin/file/MB/internal/nas/web/views.mjs",
+  "scope": "generic desktop song menu parity; no platform adapters or production writes",
+  "findings": [
+    {
+      "desktop": "Copy Title / Copy Title and Artists / Copy Link",
+      "nas": "moreTrack has no corresponding copy controls"
+    },
+    {
+      "desktop": "comments/artists/album/podcast actions gated by actual lib.can and fields",
+      "nas": "moreTrack always shows comments, and shows artist/album from IDs without source Can guard; show/podcast navigation absent"
+    }
+  ],
+  "nextAction": "Implement equivalent generic copy actions, capability-gated navigation and podcast link in moreTrack with behavior tests+actual synthetic IAB. Preserve frozen012, real accounts and same four roles. Do not add captions or instructional text."
+}

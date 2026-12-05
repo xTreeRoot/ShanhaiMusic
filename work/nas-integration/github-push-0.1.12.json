@@ -1,0 +1,7 @@
+{
+  "owner": "xTreeRoot",
+  "tlsVerification": "system curl CA; no insecure flag",
+  "exitStatus": 0,
+  "branch": "nas",
+  "sourceCommit": "bfa419976a43e9405f73fa4eb0c19401593cadb5"
+}

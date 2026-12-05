@@ -14658,3 +14658,277 @@ PUBLIC_FIXTURE_NETWORK_ATTEMPTS
 
 BUILD_SCOPE
 This nas branch has no mygo.json nor desktop runtime SDK output. Desktop application packaging was not claimed; shared source was covered by full Go, plugin tests and MyGo vet. Native NAS packages are built through scripts/build-nas.sh, reusing only verified runtime bytes from 0.1.11. No additional SDK download was attempted at 2.9GiB free.
+
+FROZEN_0.1.12_OBSERVATION cenc-0.1.12-frozen-local.json
+{
+  "scope": "own synthetic data only, frozen arm64 0.1.12 package executable",
+  "oldPID": 56173,
+  "pid": 61790,
+  "binaryPath": "/Users/xugenyin/file/MB/work/nas-integration/private/shanhai-ui-0.1.8-frozen",
+  "previousBinarySHA256": "ddd6c37a215e5f092fd5a417f4aa2d654f832d63d60eba8e6c783b00f3b14189",
+  "binarySHA256": "789024434036d5c38664fe18502906abbc8668d63255500cd3174ec801319840",
+  "packageSHA256": "17e56ee511000bdd8b9a1b41f239efe2864c5c9ec51f9c3d7f69e6d4efa58a46",
+  "health": {
+    "id": "shanhai",
+    "status": "ok",
+    "version": "0.1.12"
+  },
+  "preAppRequestStateStorageHashesPreserved": true,
+  "authoredPluginInstalled": true,
+  "publicFixtureSHA256": "a958232f082cf3e6b13d298ec82b16874deb5e4c03a72eb3ac5cdd0143bc13ad",
+  "productionTouched": false
+}
+
+FROZEN_0.1.12_OBSERVATION cenc-0.1.12-frozen-browser.json
+{
+  "version": "0.1.12",
+  "packageSHA256": "17e56ee511000bdd8b9a1b41f239efe2864c5c9ec51f9c3d7f69e6d4efa58a46",
+  "scope": "Exact frozen arm64 executable; actual app UI click -> real public GitHub HTTPS authored CENC fixture -> production permission/transport/decoder -> browser AAC; no test transport injection",
+  "initialPending": {
+    "ready": 0,
+    "error": null
+  },
+  "final": {
+    "duration": 0.15,
+    "ended": true,
+    "error": null,
+    "mediaPath": "/apps/shanhai/media/92605499def742ee815dec67cfaedc671edab8ff50bfafc7cc9aea309916c7a9",
+    "paused": true,
+    "ready": 4,
+    "time": 0.15
+  },
+  "console": [],
+  "productionTouched": false
+}
+
+FROZEN_0.1.12_OBSERVATION cenc-0.1.12-intel-peer.json
+{
+  "sameIntelPackageSHA256": "2f4f0b685bbaf07edde3043627f7fa86ba5229ddbfeb48bc4c74c6af22d56261",
+  "nativeRuntimeOnIntel": true,
+  "prepareHTTP": 200,
+  "GET": {
+    "label": "prepared clear AAC fullGET",
+    "HTTP": 200,
+    "bytes": 2657,
+    "sha256": "1c7a679d2f75122393ec03c68131f8e7dd628d391c51ee2db7f531c2365f190e",
+    "contentType": "audio/mp4",
+    "contentRange": null,
+    "contentLength": "2657"
+  },
+  "Range": {
+    "label": "prepared AAC Range32-95",
+    "HTTP": 206,
+    "bytes": 64,
+    "sha256": "724184e0188ccbf64f7eba97e9cd81f6d416504c7a103b4715eef42ae5415b5b",
+    "contentType": "audio/mp4",
+    "contentRange": "bytes 32-95/2657",
+    "contentLength": "64"
+  },
+  "HEADHTTP": 200,
+  "HEADHas2657ContentLength": true,
+  "crossSyntheticSubject404": true,
+  "disableRevokesHTTP": 403,
+  "actualNASClearAACDecodedToReferencePCM": true,
+  "PCMbytes": 14336,
+  "PCMsha256": "8cd02262383faafa4f704fd6fb832a328af663d65257564d3ccc5dfd9193b31d",
+  "realStorageStateHashesPreserved": true,
+  "productionUnchanged": true,
+  "scope": "independent peer on actual Intel NAS; no actual Intel CENC IAB or paid content tested",
+  "evidence": [
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.12-upgrade/FINAL.json",
+      "sha256": "48be02cf2b1f410081d4849dfb6a21df19c9c56e16255294d319730371c5f3bc"
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.12-upgrade/CENC-SYNTHETIC.json",
+      "sha256": "75e6a36cc006fe5068341782d1c24607da9269abcf7168fb86312e479c0a4bd1"
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.12-upgrade/AFTER-SYNTHETIC.json",
+      "sha256": "3eaa61e3dbd0129f576fd3c2022c28ca9f259da10b7112f1e7444ed5a8c302f6"
+    }
+  ]
+}
+
+FROZEN_0.1.12_OBSERVATION html-0.1.12-frozen-runtime.json
+{
+  "version": "0.1.12",
+  "samePackageSHA256": "17e56ee511000bdd8b9a1b41f239efe2864c5c9ec51f9c3d7f69e6d4efa58a46",
+  "scope": "actual frozen arm64 binary + its verified Chrome runtime; plugin-supplied HTML executed and produced only synthetic cookie; no website account login",
+  "htmlWasActuallyExecuted": true,
+  "accountPromiseCompleted": true,
+  "browserScreenshotJPEG": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/private/html-signin-owned.jpeg",
+    "bytes": 8038,
+    "sha256": "dd43118d6c12135db203a3771a005f47bb1001b98d4ceca8808f87d0e4a180a5"
+  },
+  "inheritedPipeOnly": true,
+  "temporaryProfileDeleted": true,
+  "realCredentialsUsed": false,
+  "productionTouched": false,
+  "records": [
+    {
+      "route": "bootstrap",
+      "http": 200,
+      "bytes": 4567
+    },
+    {
+      "route": "plugins/upload",
+      "http": 200,
+      "bytes": 680
+    },
+    {
+      "route": "plugins",
+      "http": 200,
+      "bytes": 129
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 93
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 105
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin-page",
+      "http": 200,
+      "bytes": 8038
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 331
+    },
+    {
+      "route": "signin",
+      "http": 200,
+      "bytes": 397
+    },
+    {
+      "route": "source",
+      "http": 200,
+      "bytes": 39
+    }
+  ]
+}
+
+HTML_FIXTURE_FIRST_ERROR
+Command: python3 /Users/xugenyin/file/MB/work/nas-integration/private/html-frozen-probe.py
+exitStatus: 1
+Traceback (most recent call last):
+  File "/Users/xugenyin/file/MB/work/nas-integration/private/html-frozen-probe.py", line 38, in <module>
+    assert result.get('status')=='complete',result.get('error','HTML sign-in did not complete')
+AssertionError: cookie.includes is not a function
+
+Correction: host.webSignIn resolves an object with .cookie per plugins/README and existing plugin contract; fixed only owned synthetic fixture JS, not application package. Successful corrected run exitStatus=0. JPEG reopened and visible HTML运行验证 confirmed.
+
+PUBLIC_AUTHORED_MEDIA_SOURCE
+{
+  "url": "https://api.github.com/repos/xTreeRoot/ShanhaiMusic/contents/ios/Tests/MBFoundationTests/Fixtures/cenc-aac.m4a?ref=ios",
+  "accept": "application/vnd.github.raw+json",
+  "exitStatus": 0,
+  "stdoutBytes": 2657,
+  "stderr": "",
+  "sha256": "a958232f082cf3e6b13d298ec82b16874deb5e4c03a72eb3ac5cdd0143bc13ad",
+  "equalsAuthoredFixture": true,
+  "rawHostAttempts": {
+    "command": [
+      "/usr/bin/curl",
+      "https://raw.githubusercontent.com/xTreeRoot/ShanhaiMusic/ios/ios/Tests/MBFoundationTests/Fixtures/cenc-aac.m4a"
+    ],
+    "exitStatus": 35,
+    "stdoutBytes": 0,
+    "stderr": "curl: (35) Recv failure: Connection reset by peer\n",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equalsAuthoredFixture": false,
+    "previousAttempt": {
+      "url": "https://raw.githubusercontent.com/xTreeRoot/ShanhaiMusic/ios/ios/Tests/MBFoundationTests/Fixtures/cenc-aac.m4a",
+      "exitStatus": 35,
+      "stdoutBytes": 0,
+      "stderr": "curl: (35) Recv failure: Connection reset by peer\n",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "equalsAuthoredFixture": false
+    }
+  }
+}
+
+PACKAGED_UI_IDENTITY
+All 23 embedded Web source inputs exactly equal frozen0.1.11. No new subtitle/banner/instruction UI was added by0.1.12.

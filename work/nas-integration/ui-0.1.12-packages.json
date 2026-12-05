@@ -1,0 +1,22 @@
+[
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.12-darwin-arm64.tar.gz",
+    "sha256": "17e56ee511000bdd8b9a1b41f239efe2864c5c9ec51f9c3d7f69e6d4efa58a46",
+    "bytes": 163114281,
+    "arch": "arm64",
+    "version": "0.1.12",
+    "manifestFiles": 572,
+    "sourceInputsVerified": 114,
+    "sourceCommit": "bfa419976a43e9405f73fa4eb0c19401593cadb5"
+  },
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.12-darwin-amd64.tar.gz",
+    "sha256": "2f4f0b685bbaf07edde3043627f7fa86ba5229ddbfeb48bc4c74c6af22d56261",
+    "bytes": 177374312,
+    "arch": "amd64",
+    "version": "0.1.12",
+    "manifestFiles": 578,
+    "sourceInputsVerified": 114,
+    "sourceCommit": "bfa419976a43e9405f73fa4eb0c19401593cadb5"
+  }
+]

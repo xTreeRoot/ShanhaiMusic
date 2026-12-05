@@ -4,7 +4,8 @@
 - 插件只有在实际绑定处理器后看到 `host.capabilities.cencAudio=true`；普通桌面宿主保持 false，不能静默把密文交给播放器。
 - HTTPS 逐跳网络权限、跨域授权头剔除、认证 GET/HEAD/Range、用户/来源/实例隔离、退出/停用/卸载/升级/备份恢复撤销；后台内存缓存最多 8 项，准备最多 2 并发。数据不写 DATA/备份，UI 不拿密钥或原地址。
 - 实际 TLS + 安装器 + JS 回归、count5 race、35,277 次 fuzz、FFmpeg 解码自有 440Hz AAC 通过。Codex IAB 从真实山海页面点击播放，同一自有加密媒体解码到 0.15s 结尾，ready4/error=null/console=[]。不等于真实平台会员权益已验。
-- 当前新候选尚待冻结及 Intel 同包验收，不能覆盖 0.1.11，生产不部署。
+- 两架构0.1.12已冻结，114个源码输入对齐bfa4199，不能覆盖0.1.11。冻结arm64 IAB真实公网HTTPS取自有加密样本并播放到结尾；真实Intel同包独立subject CENC准备/GET/HEAD/Range/跨用户/停用撤销通过，产出AAC解码为14336B PCM与参考逐字同。真实账号storage/state前后hash一致，生产不部署。
+- 同冻结arm64包另补HTML运行契约复验：页面JS实际执行并生成固定合成Cookie、登录promise完成、900×700JPEG可见、临时profile删除；不是实际网站账号登录。首次测试fixture误用返回对象为字符串已留错并修正，不修改应用。
 
 ---
 # 0.1.11恢复竞态修复增量

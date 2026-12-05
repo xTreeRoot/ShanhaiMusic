@@ -1,0 +1,47 @@
+{
+  "sameIntelPackageSHA256": "2f4f0b685bbaf07edde3043627f7fa86ba5229ddbfeb48bc4c74c6af22d56261",
+  "nativeRuntimeOnIntel": true,
+  "prepareHTTP": 200,
+  "GET": {
+    "label": "prepared clear AAC fullGET",
+    "HTTP": 200,
+    "bytes": 2657,
+    "sha256": "1c7a679d2f75122393ec03c68131f8e7dd628d391c51ee2db7f531c2365f190e",
+    "contentType": "audio/mp4",
+    "contentRange": null,
+    "contentLength": "2657"
+  },
+  "Range": {
+    "label": "prepared AAC Range32-95",
+    "HTTP": 206,
+    "bytes": 64,
+    "sha256": "724184e0188ccbf64f7eba97e9cd81f6d416504c7a103b4715eef42ae5415b5b",
+    "contentType": "audio/mp4",
+    "contentRange": "bytes 32-95/2657",
+    "contentLength": "64"
+  },
+  "HEADHTTP": 200,
+  "HEADHas2657ContentLength": true,
+  "crossSyntheticSubject404": true,
+  "disableRevokesHTTP": 403,
+  "actualNASClearAACDecodedToReferencePCM": true,
+  "PCMbytes": 14336,
+  "PCMsha256": "8cd02262383faafa4f704fd6fb832a328af663d65257564d3ccc5dfd9193b31d",
+  "realStorageStateHashesPreserved": true,
+  "productionUnchanged": true,
+  "scope": "independent peer on actual Intel NAS; no actual Intel CENC IAB or paid content tested",
+  "evidence": [
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.12-upgrade/FINAL.json",
+      "sha256": "48be02cf2b1f410081d4849dfb6a21df19c9c56e16255294d319730371c5f3bc"
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.12-upgrade/CENC-SYNTHETIC.json",
+      "sha256": "75e6a36cc006fe5068341782d1c24607da9269abcf7168fb86312e479c0a4bd1"
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.12-upgrade/AFTER-SYNTHETIC.json",
+      "sha256": "3eaa61e3dbd0129f576fd3c2022c28ca9f259da10b7112f1e7444ed5a8c302f6"
+    }
+  ]
+}

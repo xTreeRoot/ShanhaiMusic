@@ -1,3 +1,13 @@
+# 当前：0.1.12 同冻结包 CENC 双架构验收完成，生产不变
+
+- 新增通用授权CENC非分片AAC：纯Go AES-CTR、8/16 IV/clear subsample、16MiB、2准备并发/8内存结果；权限/HTTPS逐跳/跨域头隔离/退出迟到请求撤销。没有平台适配器或密钥推导。
+- 完整Go/插件/MyGo vet/race通过；count5、新parser fuzz35,277次与FFmpeg真解码通过。原四角色 `CENC_POLICY=false → true → rollback false → reapply true`，二进制fixture原生Git patch精确重建，副本原SHA恢复。
+- 冻结arm64同包实际UI点击→真实公共HTTPS自有加密AAC→生产Transport/decoder→浏览器0.15秒完整ended/ready4/console[]；真实Intel同包独立合成subject prepare/HEAD/GET/Range/隔离/停用撤销及独立PCM逐字比对通过。没有实际平台会员权益/EME/Widevine证明。
+- 同冻结arm64的HTML原生runtime另复验真实HTML执行/合成Cookie/promise/900×700JPEG/临时profile删除；没有真人网页登录/凭据迁移。
+- 两包114输入与 bfa419976a43e9405f73fa4eb0c19401593cadb5 commit逐SHA相同；xTreeRoot已普通推送nas。真实Intel原18796已012，previous011保留，真实账号storage/state哈希没变，cleanupAllowed=false。
+- 入口：DELIVERY-0.1.12.json；cenc-0.1.12-frozen-browser.json；cenc-0.1.12-intel-peer.json；html-0.1.12-frozen-runtime.json。生产/系统/代理/角色均未改，8外部插件此前本地提交与四端兼容包保持。
+
+---
 # 当前：0.1.11 已冻结并通过同包Intel复验，生产不变
 
 - 0.1.10已在真实Intel原实例验收：B站同一1212秒视频标准852×480、高1920×1080，音视频ready4连续播放，高画质键盘拖动后恢复；首次队列恢复失败单独保留。

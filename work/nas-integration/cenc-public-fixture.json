@@ -1,19 +1,28 @@
 {
-  "command": [
-    "/usr/bin/curl",
-    "https://raw.githubusercontent.com/xTreeRoot/ShanhaiMusic/ios/ios/Tests/MBFoundationTests/Fixtures/cenc-aac.m4a"
-  ],
-  "exitStatus": 35,
-  "stdoutBytes": 0,
-  "stderr": "curl: (35) Recv failure: Connection reset by peer\n",
-  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "equalsAuthoredFixture": false,
-  "previousAttempt": {
-    "url": "https://raw.githubusercontent.com/xTreeRoot/ShanhaiMusic/ios/ios/Tests/MBFoundationTests/Fixtures/cenc-aac.m4a",
+  "url": "https://api.github.com/repos/xTreeRoot/ShanhaiMusic/contents/ios/Tests/MBFoundationTests/Fixtures/cenc-aac.m4a?ref=ios",
+  "accept": "application/vnd.github.raw+json",
+  "exitStatus": 0,
+  "stdoutBytes": 2657,
+  "stderr": "",
+  "sha256": "a958232f082cf3e6b13d298ec82b16874deb5e4c03a72eb3ac5cdd0143bc13ad",
+  "equalsAuthoredFixture": true,
+  "rawHostAttempts": {
+    "command": [
+      "/usr/bin/curl",
+      "https://raw.githubusercontent.com/xTreeRoot/ShanhaiMusic/ios/ios/Tests/MBFoundationTests/Fixtures/cenc-aac.m4a"
+    ],
     "exitStatus": 35,
     "stdoutBytes": 0,
     "stderr": "curl: (35) Recv failure: Connection reset by peer\n",
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "equalsAuthoredFixture": false
+    "equalsAuthoredFixture": false,
+    "previousAttempt": {
+      "url": "https://raw.githubusercontent.com/xTreeRoot/ShanhaiMusic/ios/ios/Tests/MBFoundationTests/Fixtures/cenc-aac.m4a",
+      "exitStatus": 35,
+      "stdoutBytes": 0,
+      "stderr": "curl: (35) Recv failure: Connection reset by peer\n",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "equalsAuthoredFixture": false
+    }
   }
 }
