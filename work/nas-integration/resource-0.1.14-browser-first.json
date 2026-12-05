@@ -1,0 +1,18 @@
+{
+  "scope": "first source014 opaque iframe, authored offline resource contract only; not a real BT transfer",
+  "observed": [
+    "folder create 浏览器验收目录, rename 已改名目录, delete with keep-files confirmation, undo restored same folder",
+    "task state paused -> downloading -> paused via real JS source action",
+    "selected file favorite action issued; real authored WAV decoded1s ready4/ended",
+    "resource history shows0:01/0:01 after actual playing",
+    "390px outer,374px inner scrollWidth374 no overflow",
+    "console=[]"
+  ],
+  "followupCorrections": [
+    "download and resource-name flex buttons need justify-content:flex-start",
+    "folder create should navigate to folders as desktop",
+    "poll refresh must retain input/action focus; semantic task identity for pause/resume"
+  ],
+  "notFrozen": true,
+  "realDATAOrProductionAccessed": false
+}

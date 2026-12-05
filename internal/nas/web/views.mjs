@@ -17,6 +17,7 @@ import {
   copyText,
 } from "./api.mjs";
 import { editDiscovery } from "./discovery.mjs";
+import { resourceView } from "./resources.mjs";
 import { createTrackPageFeed } from "./catalog-pages.mjs";
 import { createBrowseCollection, createBrowseTrackPageFeed, browseTracks } from "./browse-pages.mjs";
 export const createViews = (ctx, target, epoch) => {
@@ -616,100 +617,12 @@ export const createViews = (ctx, target, epoch) => {
     };
     events.addEventListener("time", listener);
   };
-  const resources = async (route) => {
-    const data = await call("resourceLibrary", {
-      resource: route.resource || { action: "snapshot" },
-    });
-    heading(
-      "资源库",
-      "资源搜索与元数据来自独立插件；未打包原生 BT/VLC 引擎的能力不会冒充可用。",
-    );
-    const actions = el("div", "actions");
-    actions.append(
-      button("搜索资源", async () => {
-        const query = await ask("资源关键词");
-        if (query)
-          navigate({
-            view: "resource",
-            resource: { action: "search", query, offset: 0 },
-          });
-      }),
-      button("刷新下载", () =>
-        navigate({ view: "resource", resource: { action: "downloads" } }),
-      ),
-    );
-    target.append(actions);
-    if (data.playable)
-      target.append(
-        button("播放当前文件", () =>
-          ctx.player.play(data.queue?.length ? data.queue : [data.playable]),
-        ),
-      );
-    if (data.searchResult)
-      trackList(data.searchResult.tracks, section("搜索结果"));
-    trackList(data.favorites, section("资源收藏"));
-    for (const folder of data.folders || [])
-      trackList(folder.resources, section(folder.name));
-    for (const entry of data.downloads || []) {
-      const box = section(entry.resource.name);
-      box.append(
-        el(
-          "p",
-          "subtitle",
-          `${entry.state.state} · ${Math.round(entry.state.progress * 100)}% ${entry.state.error || ""}`,
-        ),
-      );
-      for (const file of entry.state.files || []) {
-        box.append(
-          button(`${file.name} · ${file.mediaType || ""}`, () =>
-            navigate({
-              view: "resource",
-              resource: {
-                action: "playFile",
-                resourceId: entry.resource.id,
-                fileIndex: file.index,
-              },
-            }),
-          ),
-        );
-      }
-    }
-    if (data.undoAvailable)
-      target.append(
-        button("撤销上一次资源修改", () =>
-          navigate({ view: "resource", resource: { action: "undo" } }),
-        ),
-      );
-  };
   const render = async (route) => {
     activeSource = route.source || ctx.source;
     if (route.view === "library") return library();
     if (route.view === "now") return now();
-    if (route.view === "resource") return resources(route);
+    if (route.view === "resource" || route.view === "resource-detail") return resourceView(ctx,target,epoch,route);
     if (route.method === "fusion") return fusionView(route);
-    if (route.view === "resource-detail") {
-      heading(route.track.name, route.track.resourceUrl || "");
-      const data = await call("resourceAction", {
-        id: route.track.id,
-        action: "inspect",
-      });
-      for (const file of data.files || []) {
-        target.append(
-          button(file.name, () =>
-            navigate({
-              view: "resource",
-              source: activeSource,
-              resource: {
-                action: "playFile",
-                resourceId: route.track.id,
-                fileIndex: file.index,
-              },
-            }),
-          ),
-        );
-      }
-      return;
-    }
     const method =
       route.method ||
       {

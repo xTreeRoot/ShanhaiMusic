@@ -1,0 +1,33 @@
+{
+  "scope": "current un-frozen014 source; actual opaque Codex IAB and actual JS/storage contract provider; transfer statuses are authored contract states, NOT real BT download proof",
+  "browserSource": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-browser-source.json",
+  "firstPassEvidence": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-browser-first.json",
+  "finalObserved": [
+    "new folder save navigates directly to Folders, name persists in actual host.storage",
+    "resource search0 -> opaque777 ->2unique results, next button removed",
+    "paused -> downloading -> paused -> remove with keep-files confirmation; after remove empty download list",
+    "autorefresh keeps filter focused/value自有/caret2; pause/resume keeps focus on same semantic task control; remove returns focus to selected Downloads tab",
+    "390px outer/374px inner scrollWidth374, no overflow",
+    "console=[]; JPEG screenshot inspected; task name left aligned"
+  ],
+  "actualPostUIStorage": {
+    "folders": [
+      "原文件夹",
+      "最终验收目录"
+    ],
+    "lastTransfer": "remove",
+    "removed": true
+  },
+  "authoredDownloadedFileKeptAfterTaskRemove": {
+    "path": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe600657515/001/users/c488dea6d7457a92adbc17256a7116abff5e7a0a2872394b716d49ac38a77a49/plugin-data/resource-owned/torrent/downloads/owned.wav",
+    "bytes": 16044,
+    "sha256": "4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25"
+  },
+  "sameFourRoleBehavior": "RESOURCE_FOLDER_EDITOR=false ->true ->rollbackfalse ->reapplytrue",
+  "realDATA18796OrProductionAccessed": false,
+  "notProven": [
+    "No new actual Intel native BT network test in014",
+    "No fresh frozen014 package yet",
+    "Non-audio/video desktop OS open-file replacement and all resource provider combinations not yet verified"
+  ]
+}

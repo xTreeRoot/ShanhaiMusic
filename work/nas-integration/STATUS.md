@@ -1,3 +1,14 @@
+# 0.1.14资源库对齐桌面（源码已验证，下一步冻结安装包）
+
+- 复用main97dfab5的资源库和现有ResourceLibraryRequest/resourceAction：发现/文件夹/收藏/下载/历史分栏；目录增删改、资源/所选文件归档和收藏、搜索筛选+非连续游标续页、逐任务暂停/继续/移除/全部暂停、历史移除/清空/撤销和按文件实际队列索引续播。只操作插件独立DATA，不新增平台接口或原生信息源。
+- ResourceState和嵌套Downloads返回available，不再把绝对path/savePath/原始fileURL返回网页；插件原值不变，已有资源路径边界不放宽。播放器保存/换曲/离页按现有recordPlayback协议串行记录资源位置；失败相同快照可重试。普通歌曲无额外资源RPC。
+- 真实Go ZIP安装器/JS/storage/重启/隔离及路径脱敏count5；真实player初始7.25秒/记录11.5秒/失败12.5秒重试/离开资源捕获count5。27验证组全过，21前端行为各5轮，完整Go/插件/MyGo vet/race、8真实独立ZIP再次离线安装/执行/重启5轮通过。
+- 实际Codex opaque IAB自有契约插件：新建/改名/删除/撤销；所选文件收藏；真实自有WAV1秒解码ready4并出现在资源播放历史；最终源码新建后转文件夹、777游标续成2项去重、任务paused→downloading→paused→remove后文件仍在。23次实际downloads读取期间筛选自有/光标2仍聚焦；任务按钮切状态保持焦点，移除后回下载tab；390px外层/374px内层无溢出，console=[]。
+- 第一轮标题居中/刷新丢焦点、测试编辑器旧ask假设、受路径沙箱正确拒绝的夹具错误均保留；改夹具和真实UI，不放松安全/测试。任务状态为契约自有模拟，不冒充实际BT网络下载；源文件/JSON证明范围分开。
+- 原四角色同输入RESOURCE_FOLDER_EDITOR=false→true→rollbackfalse→reapplytrue，原hash恢复、累计binarypatch重建。固定013/012包、8插件源码/ZIP、真人18796均不动；3自有临时根/端口已清理。非音视频文件浏览器预览/下载等原生替代及少数全局验收缺口仍保留。
+
+---
+
 # 0.1.13双架构冻结交付（未生产部署，非全部功能完成）
 
 - 源码fbfaef5已普通推nas并核远端；两包均121项传递编译/嵌入输入逐SHA与提交/工作区一致，所有payload和manifest复验。复用012原生payload，arm64为567项、Intel573项，未下载新runtime。

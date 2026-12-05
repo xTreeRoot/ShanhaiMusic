@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shanhai",
   "name": "山海",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "basePath": "/apps/shanhai/",
   "runtime": {
     "platform": "darwin",

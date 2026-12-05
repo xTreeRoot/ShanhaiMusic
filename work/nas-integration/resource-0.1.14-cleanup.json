@@ -1,0 +1,16 @@
+{
+  "ownedTempRootsRemoved": [
+    "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe226694781/001",
+    "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe2156329717/001",
+    "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe600657515/001"
+  ],
+  "listenersClosed": [
+    53709,
+    54058,
+    56318
+  ],
+  "finalLogicalBytesRemoved": 37556,
+  "secondLogicalBytesRemoved": 39008,
+  "noRealDATAOrProductionAccess": true,
+  "freeBytesNow": 2649849856
+}

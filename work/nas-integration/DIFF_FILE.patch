@@ -13820,7 +13820,7 @@ index 0000000..48ea178
 +	}
 +}
 diff --git a/internal/nas/media.go b/internal/nas/media.go
-index 62f28ab..6c4368e 100644
+index 62f28ab..8959d89 100644
 --- a/internal/nas/media.go
 +++ b/internal/nas/media.go
 @@ -1,10 +1,13 @@
@@ -14227,7 +14227,29 @@ index 62f28ab..6c4368e 100644
  	lines := strings.Split(body, "\n")
  	for i, line := range lines {
  		line = strings.TrimSpace(line)
-@@ -441,11 +659,17 @@ func (s *Server) openMedia(u *user, g mediaGrant) (*os.File, error) {
+@@ -379,6 +597,21 @@ func (s *Server) present(u *user, value any, source string) any {
+ 	if json.Unmarshal(b, &out) != nil {
+ 		return nil
+ 	}
++	// Resource metadata needs readiness, not host filesystem paths or raw file URLs.
++	switch value.(type) {
++	case *music.ResourceState:
++		hideResourceLocations(out)
++	case *music.ResourceLibrary:
++		if library, ok := out.(map[string]any); ok {
++			if entries, ok := library["downloads"].([]any); ok {
++				for _, entry := range entries {
++					if item, ok := entry.(map[string]any); ok {
++						hideResourceLocations(item["state"])
++					}
++				}
++			}
++		}
++	}
+ 	var walk func(any, string)
+ 	walk = func(v any, src string) {
+ 		switch x := v.(type) {
+@@ -441,11 +674,17 @@ func (s *Server) openMedia(u *user, g mediaGrant) (*os.File, error) {
  	if err != nil || parsed.Scheme != "file" {
  		return nil, errors.New("invalid local media")
  	}
@@ -14246,6 +14268,29 @@ index 62f28ab..6c4368e 100644
  	}
  	for _, root := range roots {
  		relative, err := filepath.Rel(root, parsed.Path)
+@@ -469,3 +708,22 @@ func (s *Server) openMedia(u *user, g mediaGrant) (*os.File, error) {
+ 	}
+ 	return nil, errors.New("media file outside authorized roots")
+ }
++
++// The source retains its private paths; only the presentation copy is redacted.
++func hideResourceLocations(value any) {
++	state, ok := value.(map[string]any)
++	if !ok {
++		return
++	}
++	delete(state, "savePath")
++	files, _ := state["files"].([]any)
++	for _, value := range files {
++		if file, ok := value.(map[string]any); ok {
++			path, _ := file["path"].(string)
++			address, _ := file["url"].(string)
++			file["available"] = path != "" || address != ""
++			delete(file, "path")
++			delete(file, "url")
++		}
++	}
++}
 diff --git a/internal/nas/network.go b/internal/nas/network.go
 new file mode 100644
 index 0000000..afe60f4
@@ -15135,10 +15180,10 @@ index 2eeeed0..403ba0c 100644
  }
 diff --git a/internal/nas/queue_browser_test.go b/internal/nas/queue_browser_test.go
 new file mode 100644
-index 0000000..4708a3f
+index 0000000..389c786
 --- /dev/null
 +++ b/internal/nas/queue_browser_test.go
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,199 @@
 +package nas
 +
 +import (
@@ -15161,6 +15206,10 @@ index 0000000..4708a3f
 +// parent counter observes completed playback responses without exposing grants.
 +func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 +	directory := os.Getenv("SHANHAI_QUEUE_BROWSER_PROBE")
++	resourceMode := os.Getenv("SHANHAI_RESOURCE_BROWSER_PROBE") != ""
++	if resourceMode {
++		directory = os.Getenv("SHANHAI_RESOURCE_BROWSER_PROBE")
++	}
 +	if directory == "" {
 +		t.Skip("explicit owned probe directory required")
 +	}
@@ -15168,7 +15217,10 @@ index 0000000..4708a3f
 +		t.Fatal(err)
 +	}
 +	s := testServer(t, "")
-+	script := `const tracks=[{id:'a',name:'清晨',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'b',name:'海岸线',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'c',name:'夜航',duration:24000}];
++	if resourceMode {
++		installResourceFixture(t, s, "queue-browser")
++	} else {
++		script := `const tracks=[{id:'a',name:'清晨',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'b',name:'海岸线',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'c',name:'夜航',duration:24000}];
 + export function home(){return {sections:[]}};
 + export function stations(){return[{id:'station-owned',name:'自有电台'}]};
 + export function stationNext({id}){const call=(host.storage.get('radioCalls')||0)+1;host.storage.set('radioCalls',call);host.storage.set('radioStation',id);const item=n=>({id:'radio-'+n,name:'电台'+n,duration:24000});if(call===1)return[1,2,3].map(item);if(call===2)return[3,4].map(item);if(call===3)return[4,5].map(item);return[5,6].map(item)};
@@ -15179,29 +15231,31 @@ index 0000000..4708a3f
 + export async function stream({id}){if(id==='c')await new Promise(resolve=>setTimeout(resolve,1600));return{url:'file://'+host.dir+'/owned.wav',type:'wav'}};
 + export function lyrics({id}){return{lines:[{start:0,text:'歌词-'+id}]}};
 + export function artist(){return{artist:{id:'author',name:'自有测试'},tracks}};`
-+	raw := wavBytes()
-+	wave := append(append([]byte(nil), raw[:44]...), bytes.Repeat(raw[44:], 24)...)
-+	binary.LittleEndian.PutUint32(wave[4:], uint32(len(wave)-8))
-+	binary.LittleEndian.PutUint32(wave[40:], uint32(len(wave)-44))
-+	var buffer bytes.Buffer
-+	z := zip.NewWriter(&buffer)
-+	for name, data := range map[string][]byte{"plugin.json": []byte(`{"id":"queue-owned","name":"分页验收","version":"1.0.0","navigation":[{"page":"browse-root","title":"目录验收"}],"permissions":{"network":[]}}`), "index.js": []byte(script), "owned.wav": wave} {
-+		f, err := z.Create(name)
-+		if err != nil {
++		raw := wavBytes()
++		wave := append(append([]byte(nil), raw[:44]...), bytes.Repeat(raw[44:], 24)...)
++		binary.LittleEndian.PutUint32(wave[4:], uint32(len(wave)-8))
++		binary.LittleEndian.PutUint32(wave[40:], uint32(len(wave)-44))
++		var buffer bytes.Buffer
++		z := zip.NewWriter(&buffer)
++		for name, data := range map[string][]byte{"plugin.json": []byte(`{"id":"queue-owned","name":"分页验收","version":"1.0.0","navigation":[{"page":"browse-root","title":"目录验收"}],"permissions":{"network":[]}}`), "index.js": []byte(script), "owned.wav": wave} {
++			f, err := z.Create(name)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if _, err = f.Write(data); err != nil {
++				t.Fatal(err)
++			}
++		}
++		if err := z.Close(); err != nil {
 +			t.Fatal(err)
 +		}
-+		if _, err = f.Write(data); err != nil {
-+			t.Fatal(err)
-+		}
++		pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
++		unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
 +	}
-+	if err := z.Close(); err != nil {
-+		t.Fatal(err)
-+	}
-+	pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
-+	unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
 +	var completed, pages atomic.Int32
 +	var writesMu sync.Mutex
 +	writes := []map[string]any{}
++	resourceCalls := []map[string]any{}
 +	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 +		if r.URL.Path == "/probe/status" {
 +			u, _ := s.user("queue-browser")
@@ -15245,6 +15299,11 @@ index 0000000..4708a3f
 +			var input sourceCall
 +			_ = json.Unmarshal(body, &input)
 +			catalogRead = input.Method == "search" || input.Method == "browse"
++			if resourceMode {
++				writesMu.Lock()
++				resourceCalls = append(resourceCalls, map[string]any{"method": input.Method, "action": input.Resource.Action, "id": input.ID, "resourceID": input.Resource.ResourceID, "position": input.Resource.Position})
++				writesMu.Unlock()
++			}
 +		}
 +		if r.URL.Path == "/apps/shanhai/api/state" && r.Method == "POST" {
 +			body, _ := io.ReadAll(r.Body)
@@ -15312,7 +15371,7 @@ index 0000000..4708a3f
 +				writesMu.Lock()
 +				recorded := append([]map[string]any(nil), writes...)
 +				writesMu.Unlock()
-+				result, _ := json.MarshalIndent(map[string]any{"stateWrites": recorded, "completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
++				result, _ := json.MarshalIndent(map[string]any{"resourceCalls": resourceCalls, "stateWrites": recorded, "completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
 +				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
 +					t.Fatal(err)
 +				}
@@ -15459,6 +15518,139 @@ index 0000000..6bcfbba
 +		t.Fatal("backup improperly migrated radio source context", restored)
 +	}
 +	t.Log("portable backup retains loaded radio tracks/index/position only; another subject cannot inherit the source/account feed context")
++}
+diff --git a/internal/nas/resources_test.go b/internal/nas/resources_test.go
+new file mode 100644
+index 0000000..0a68c2e
+--- /dev/null
++++ b/internal/nas/resources_test.go
+@@ -0,0 +1,127 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"encoding/json"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++)
++
++// Authored contract-only resource provider. It never starts a transfer engine or
++// contacts a remote platform; the real JS bridge/storage/media serving are used.
++const resourceFixtureScript = `
++const track={id:'owned-resource',name:'自有资源',resourceUrl:'https://example.test/authored.wav',resourceType:'music'};
++const file={index:1,name:'自有.wav',size:176444,mediaType:'music',path:'__RESOURCE_OWNED_PATH__'};
++function snapshot(){return host.storage.get('library')||{favorites:[track],folders:[{id:'folder-owned',name:'原文件夹',resources:[track]}],searchHistory:[{id:'search-owned',query:'自有',label:'自有'}],playbackHistory:[],supportsFileSelection:true,undoAvailable:false};}
++function state(){return {id:track.id,name:track.name,state:host.storage.get('transfer')||'paused',progress:.25,size:176444,downloaded:44111,downloadRate:1000,savePath:host.dir,files:[file]};}
++export function home(){return{sections:[{title:'资源',tracks:[track]}]}};
++export function stream(){return{url:'file://'+host.dir+'/owned.wav',type:'wav'}};
++export function resourceAction({id,action}){if(id!==track.id)throw Error('wrong resource');let value=state();if(['start','resume'].includes(action))host.storage.set('transfer','downloading');if(action==='pause')host.storage.set('transfer','paused');if(action==='remove')host.storage.set('removed',true);host.storage.set('lastTransfer',action);return state()};
++export function like({id,on}){const value=snapshot();value.favorites=on?[track]:[];host.storage.set('library',value)};
++export function resourceLibrary(input={}){
++ const value=snapshot(),action=input.action||'snapshot';let extra={};host.storage.set('lastRequest',input);
++ if(action==='createFolder'){value.folders.push({id:'folder-'+value.folders.length,name:input.name,resources:input.resourceId?[track]:[]});}
++ if(action==='renameFolder')value.folders.find(f=>f.id===input.id).name=input.name;
++ if(action==='removeFolder'){host.storage.set('undoFolders',value.folders);value.folders=value.folders.filter(f=>f.id!==input.id);value.undoAvailable=true;}
++ if(action==='undo'){value.folders=host.storage.get('undoFolders')||value.folders;value.undoAvailable=false;}
++ if(action==='addToFolder')value.folders.find(f=>f.id===input.id).resources.push({...track,id:input.fileIndices?'owned-file-'+input.fileIndices[0]:track.id});
++ if(action==='removeFromFolder')value.folders.find(f=>f.id===input.id).resources=value.folders.find(f=>f.id===input.id).resources.filter(t=>t.id!==input.resourceId);
++ if(action==='favoriteFiles')value.favorites.push({...track,id:'owned-file-'+input.fileIndices[0]});
++ if(action==='clearSearchHistory')value.searchHistory=[];
++ if(action==='removeSearchHistory')value.searchHistory=value.searchHistory.filter(e=>e.id!==input.id);
++ if(action==='clearPlaybackHistory')value.playbackHistory=[];
++ if(action==='removePlaybackHistory')value.playbackHistory=value.playbackHistory.filter(e=>e.id!==input.id);
++ if(action==='recordPlayback')value.playbackHistory=[{id:input.id,resourceId:track.id,fileIndex:1,track:input.track,position:input.position,duration:input.duration}];
++ if(action==='playFile'){const playable={...track,id:'owned-file-1',resourceParentId:track.id,resourceFileIndex:1,duration:24000};extra={playable,queue:[{...playable,id:'owned-file-0'},playable]};}
++ if(action==='search')extra.searchResult={tracks:input.offset?[track,{...track,id:'second-resource',name:'第二资源'}]:[track],more:!input.offset,nextOffset:777,total:2};
++ if(action==='downloads')extra.downloads=host.storage.get('removed')?[]:[{resource:track,state:state()}];
++ host.storage.set('library',value);return {...value,...extra};
++};`
++
++func installResourceFixture(t *testing.T, s *Server, subject string) {
++	t.Helper()
++	u, err := s.user(subject)
++	if err != nil {
++		t.Fatal(err)
++	}
++	ownedPath := filepath.Join(u.dir, "plugin-data", "resource-owned", "torrent", "downloads", "owned.wav")
++	if err = os.MkdirAll(filepath.Dir(ownedPath), 0700); err != nil {
++		t.Fatal(err)
++	}
++	if err = os.WriteFile(ownedPath, wavBytes(), 0600); err != nil {
++		t.Fatal(err)
++	}
++	quoted, _ := json.Marshal(ownedPath)
++	script := strings.ReplaceAll(resourceFixtureScript, "'__RESOURCE_OWNED_PATH__'", string(quoted))
++	var b bytes.Buffer
++	z := zip.NewWriter(&b)
++	for name, data := range map[string][]byte{
++		"plugin.json": []byte(`{"id":"resource-owned","name":"资源验收","version":"1.0.0","permissions":{"network":[]}}`),
++		"index.js":    []byte(script), "owned.wav": wavBytes(),
++	} {
++		f, err := z.Create(name)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if _, err = f.Write(data); err != nil {
++			t.Fatal(err)
++		}
++	}
++	if err := z.Close(); err != nil {
++		t.Fatal(err)
++	}
++	pending := unpack[map[string]any](t, upload(t, s, subject, "api/plugins/upload", "resource-owned.zip", b.Bytes()))
++	unpack[map[string]any](t, request(t, s, subject, "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
++}
++func resourceRPC(t *testing.T, s *Server, subject string, input map[string]any) map[string]any {
++	t.Helper()
++	return unpack[map[string]any](t, rpc(t, s, subject, map[string]any{"source": "resource-owned", "method": "resourceLibrary", "resource": input}))
++}
++func TestResourceActualJSStorageRestartAndPrivateLocations(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	installResourceFixture(t, s, "alice")
++	resourceRPC(t, s, "alice", map[string]any{"action": "createFolder", "name": "自有新目录"})
++	result := resourceRPC(t, s, "alice", map[string]any{"action": "renameFolder", "id": "folder-1", "name": "改名目录"})
++	if len(result["folders"].([]any)) != 2 {
++		t.Fatal(result)
++	}
++	resourceRPC(t, s, "alice", map[string]any{"action": "favoriteFiles", "resourceId": "owned-resource", "fileIndices": []int{1}})
++	playback := map[string]any{"id": "owned-file-1", "source": "resource-owned", "name": "自有资源", "resourceParentId": "owned-resource", "resourceFileIndex": 1}
++	resourceRPC(t, s, "alice", map[string]any{"action": "recordPlayback", "id": "owned-file-1", "track": playback, "position": 7250, "duration": 24000})
++	out := rpc(t, s, "alice", map[string]any{"source": "resource-owned", "method": "resourceAction", "id": "owned-resource", "action": "inspect"})
++	state := unpack[map[string]any](t, out)
++	file := state["files"].([]any)[0].(map[string]any)
++	if file["available"] != true || file["path"] != nil || file["url"] != nil || state["savePath"] != nil {
++		t.Fatal("private location exposed", out.Body.String())
++	}
++	downloads := resourceRPC(t, s, "alice", map[string]any{"action": "downloads"})
++	raw, _ := json.Marshal(downloads)
++	if bytes.Contains(raw, []byte(dir)) || strings.Contains(string(raw), `"savePath"`) || strings.Contains(string(raw), `"path"`) {
++		t.Fatal("nested transfer private path exposed")
++	}
++	u, _ := s.user("alice")
++	storage := filepath.Join(u.dir, "plugin-data", "resource-owned", "storage.json")
++	before, err := os.ReadFile(storage)
++	if err != nil {
++		t.Fatal(err)
++	}
++	s.Close()
++	s = testServer(t, dir)
++	after, err := os.ReadFile(storage)
++	if err != nil || !bytes.Equal(before, after) {
++		t.Fatal("restart changed unopened plugin storage")
++	}
++	result = resourceRPC(t, s, "alice", map[string]any{"action": "snapshot"})
++	entry := result["playbackHistory"].([]any)[0].(map[string]any)
++	if entry["position"] != float64(7250) || entry["duration"] != float64(24000) {
++		t.Fatal(entry)
++	}
++	if rpc(t, s, "bob", map[string]any{"source": "resource-owned", "method": "resourceLibrary", "resource": map[string]any{"action": "snapshot"}}).Code != 404 {
++		t.Fatal("another subject reached resource library")
++	}
++	t.Log("actual ZIP/JS create/rename/selected-file favorite/record7250; process object restart storage byte-identical; private path/URL removed while readiness retained; other subject404")
 +}
 diff --git a/internal/nas/runtimebundle.go b/internal/nas/runtimebundle.go
 new file mode 100644
@@ -15630,7 +15822,7 @@ index 0000000..147b6bb
 +	}
 +}
 diff --git a/internal/nas/server.go b/internal/nas/server.go
-index b48b264..e3cc6ae 100644
+index b48b264..6b7813b 100644
 --- a/internal/nas/server.go
 +++ b/internal/nas/server.go
 @@ -2,6 +2,7 @@
@@ -15646,7 +15838,7 @@ index b48b264..e3cc6ae 100644
  )
  
 -const Version = "0.1.6"
-+const Version = "0.1.13"
++const Version = "0.1.14"
  
  // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
  const SourceCompatibility = "0.1.30"
@@ -18350,10 +18542,10 @@ index 0000000..ef57469
 +  };
 +};
 diff --git a/internal/nas/web/player.mjs b/internal/nas/web/player.mjs
-index 229d55d..f210c19 100644
+index 229d55d..12fe51e 100644
 --- a/internal/nas/web/player.mjs
 +++ b/internal/nas/web/player.mjs
-@@ -12,32 +12,90 @@ import {
+@@ -12,32 +12,100 @@ import {
    image,
    navigate,
  } from "./api.mjs";
@@ -18404,8 +18596,18 @@ index 229d55d..f210c19 100644
 +    send: stateApi, publish: next => { ctx.state = next; },
 +    retireCatalog: page => { const active = feed?.snapshot?.(); if (active?.context === page.context && active.source === page.source) { cancelFeed(); renderQueue(); } },
 +  });
-+  const save = () => writer.save();
-+  const flushSession = () => { void writer.flush().catch(error => { if (document.visibilityState !== "hidden") toast(error.message); }); };
++  let resourceHistoryChain=Promise.resolve(), resourceHistoryLast='', resourceHistoryDisposed=false;
++  // Plugin resource history uses the same generic recordPlayback contract as desktop.
++  // Capture the outgoing track before replacing the queue; serialize all snapshots.
++  const recordResourcePlayback=()=>{
++    const track=current();if(resourceHistoryDisposed||!track?.resourceParentId||!ctx.boot.sources.find(s=>s.info.id===track.source)?.can.includes('resourceLibrary'))return;
++    const position=Math.round(Math.max(0,pendingPosition!==null?pendingPosition:isRemote()?Number(remoteState?.position||0)/1000:Number.isFinite(audio.currentTime)?audio.currentTime:0)*1000);
++    const duration=Number.isFinite(audio.duration)?Math.round(audio.duration*1000):Math.max(0,track.duration||0);
++    const resource={action:'recordPlayback',id:track.id,track:{...track},position,duration},key=JSON.stringify([track.source,track.id,position,duration]);if(key===resourceHistoryLast)return;resourceHistoryLast=key;
++    resourceHistoryChain=resourceHistoryChain.catch(()=>{}).then(()=>resourceHistoryDisposed?undefined:sourceApi(track.source,'resourceLibrary',{resource})).catch(error=>{if(resourceHistoryLast===key)resourceHistoryLast='';if(!resourceHistoryDisposed)toast(error.message);});
++  };
++  const save = () => {recordResourcePlayback();return writer.save();};
++  const flushSession = () => { recordResourcePlayback(); void writer.flush().catch(error => { if (document.visibilityState !== "hidden") toast(error.message); }); };
 +  const hidden = () => { if (document.visibilityState === "hidden") flushSession(); };
 +  document.addEventListener?.("visibilitychange", hidden);
 +  globalThis.addEventListener?.("pagehide", flushSession);
@@ -18454,7 +18656,7 @@ index 229d55d..f210c19 100644
    };
    const renderQueue = () => {
      document.querySelector("#queue-count").textContent = String(
-@@ -45,45 +103,73 @@ export const createPlayer = (ctx) => {
+@@ -45,45 +113,73 @@ export const createPlayer = (ctx) => {
      );
      const list = document.querySelector("#queue-list");
      list.replaceChildren();
@@ -18550,7 +18752,7 @@ index 229d55d..f210c19 100644
      const cover = document.querySelector("#now-cover");
      cover.replaceChildren();
      if (track?.album?.imageUrl) cover.append(image(track.album.imageUrl));
-@@ -94,8 +180,8 @@ export const createPlayer = (ctx) => {
+@@ -94,8 +190,8 @@ export const createPlayer = (ctx) => {
    const remote = createRemoteController(sourceApi, (source, state) => {
      if (!isRemote() || current()?.source !== source) return;
      remoteState = state;
@@ -18561,7 +18763,7 @@ index 229d55d..f210c19 100644
      if (state.trackId && matched < 0) { document.querySelector("#track-name").textContent="远程设备正在播放其他内容"; document.querySelector("#track-artist").textContent=state.device || state.trackId; }
      const playing = Boolean(state.playing);
      const control = document.querySelector("#play-pause");
-@@ -111,19 +197,31 @@ export const createPlayer = (ctx) => {
+@@ -111,19 +207,32 @@ export const createPlayer = (ctx) => {
    const stopVideo = () => {
      videoGeneration++;
      videoMode = false;
@@ -18580,6 +18782,7 @@ index 229d55d..f210c19 100644
 +    return job.promise;
 +  };
 +  const loadIndex = async (index, position = 0, autoplay = true, onFailure) => {
++    recordResourcePlayback();
      if (index < 0 || index >= ctx.queue.length) return;
      const epoch = ++generation;
 +    waitingPage = null;
@@ -18596,7 +18799,7 @@ index 229d55d..f210c19 100644
      audio.load();
      if (track.unavailable) {
        toast(track.unavailableReason || "该内容不可播放");
-@@ -132,6 +230,7 @@ export const createPlayer = (ctx) => {
+@@ -132,6 +241,7 @@ export const createPlayer = (ctx) => {
      const info = ctx.boot.sources.find((item) => item.info.id === track.source);
      if (info?.info.playback === "remote") {
        await remote.play(track.source, ctx.queue, index, position, autoplay);
@@ -18604,7 +18807,7 @@ index 229d55d..f210c19 100644
        await save();
        return;
      }
-@@ -141,67 +240,121 @@ export const createPlayer = (ctx) => {
+@@ -141,67 +251,122 @@ export const createPlayer = (ctx) => {
      const media = await requestApi("play", {
        source: track.source,
        id: track.id,
@@ -18656,18 +18859,20 @@ index 229d55d..f210c19 100644
 +    if (epoch === generation && ctx.queue.length - order.position(ctx.index) <= 2 && !pageError) void loadPage();
    };
 -  const play = (tracks, index = 0) => {
-+  const play = (tracks, index = 0, pages, radio = null) => {
++  const play = (tracks, index = 0, pages, radio = null, position = 0) => {
 +    if (!Array.isArray(tracks) || !tracks.length) return Promise.resolve();
++    recordResourcePlayback();
 +    const nextFeed = pages ? pages() : null;
 +    cancelFeed();
      ctx.queue = [...tracks].slice(0, 2000);
+-    return playIndex(index);
 +    ctx.radio = radio;
 +    index = Math.max(0, Math.min(ctx.queue.length - 1, Math.trunc(index) || 0));
 +    order.reset(ctx.queue.length, index, shuffled && !radio);
 +    feed = radio ? createRadioFeed(radio, ctx.queue, sourceApi) : nextFeed;
 +    events.dispatchEvent(new Event("radio"));
-     return playIndex(index);
-   };
++    return playIndex(index, Number.isFinite(position) ? Math.max(0,position) : 0);
++  };
 +  const endRadio = async () => {
 +    if (!ctx.radio) return;
 +    const keep = order.entries().slice(0, order.position(ctx.index) + 1), oldIndex = ctx.index;
@@ -18693,7 +18898,7 @@ index 229d55d..f210c19 100644
 +      return play(page.tracks, 0, undefined, radio);
 +    }).catch(error => { if (radioStart === job && generation === job.generation) throw error; }).finally(() => { if (radioStart === job) radioStart = null; });
 +    return job.promise;
-+  };
+   };
    const enqueue = async (track) => {
      if (ctx.queue.length >= 2000) throw new Error("队列上限 2000");
      ctx.queue.push(track);
@@ -18758,7 +18963,7 @@ index 229d55d..f210c19 100644
      const info = ctx.boot.sources.find(
        (item) => item.info.id === current().source,
      );
-@@ -210,7 +363,7 @@ export const createPlayer = (ctx) => {
+@@ -210,7 +375,7 @@ export const createPlayer = (ctx) => {
        await save();
        return;
      }
@@ -18767,7 +18972,7 @@ index 229d55d..f210c19 100644
      if (audio.paused) await audio.play();
      else audio.pause();
    };
-@@ -218,6 +371,7 @@ export const createPlayer = (ctx) => {
+@@ -218,6 +383,7 @@ export const createPlayer = (ctx) => {
      if (!Number.isFinite(seconds)) return;
      if (isRemote()) return remote.seek(seconds).then(save);
      if (!audio.src) return;
@@ -18775,7 +18980,7 @@ index 229d55d..f210c19 100644
      audio.currentTime = Math.max(0, seconds);
      if (videoMode) video.currentTime = audio.currentTime;
      void save().catch((error) => toast(error.message));
-@@ -234,13 +388,12 @@ export const createPlayer = (ctx) => {
+@@ -234,13 +400,12 @@ export const createPlayer = (ctx) => {
      const media = await requestApi("play", {
        source: track.source,
        id: track.id,
@@ -18791,7 +18996,7 @@ index 229d55d..f210c19 100644
      video.addEventListener(
        "loadedmetadata",
        () => {
-@@ -252,9 +405,16 @@ export const createPlayer = (ctx) => {
+@@ -252,9 +417,16 @@ export const createPlayer = (ctx) => {
        },
        { once: true },
      );
@@ -18809,7 +19014,7 @@ index 229d55d..f210c19 100644
      document.querySelector("#play-pause").textContent = "Ⅱ";
      document.querySelector("#play-pause").setAttribute("aria-label", "暂停");
      if (videoMode) void video.play().catch((error) => toast(error.message));
-@@ -282,7 +442,8 @@ export const createPlayer = (ctx) => {
+@@ -282,7 +454,8 @@ export const createPlayer = (ctx) => {
      }
    });
    audio.addEventListener("pause", () => {
@@ -18819,7 +19024,7 @@ index 229d55d..f210c19 100644
      document.querySelector("#play-pause").textContent = "▶";
      document.querySelector("#play-pause").setAttribute("aria-label", "播放");
      video.pause();
-@@ -290,22 +451,13 @@ export const createPlayer = (ctx) => {
+@@ -290,22 +463,13 @@ export const createPlayer = (ctx) => {
      void save().catch((error) => toast(error.message));
    });
    audio.addEventListener("ended", () => {
@@ -18845,7 +19050,7 @@ index 229d55d..f210c19 100644
      const duration = audio.duration || 0;
      seek.value = String(duration ? (audio.currentTime / duration) * 1000 : 0);
      document.querySelector("#elapsed").textContent = formatTime(
-@@ -315,6 +467,7 @@ export const createPlayer = (ctx) => {
+@@ -315,6 +479,7 @@ export const createPlayer = (ctx) => {
      if (
        videoMode &&
        video.readyState >= 2 &&
@@ -18853,7 +19058,7 @@ index 229d55d..f210c19 100644
        Math.abs(video.currentTime - audio.currentTime) > 0.5
      )
        video.currentTime = audio.currentTime;
-@@ -339,11 +492,17 @@ export const createPlayer = (ctx) => {
+@@ -339,11 +504,17 @@ export const createPlayer = (ctx) => {
        settings: { volume: volume.value },
      });
    });
@@ -18876,7 +19081,7 @@ index 229d55d..f210c19 100644
    });
    document
      .querySelector("#play-pause")
-@@ -371,6 +530,10 @@ export const createPlayer = (ctx) => {
+@@ -371,6 +542,10 @@ export const createPlayer = (ctx) => {
      .addEventListener("click", () =>
        document.querySelector("#queue-panel").classList.toggle("hidden"),
      );
@@ -18887,7 +19092,7 @@ index 229d55d..f210c19 100644
    document
      .querySelector("#queue-close")
      .addEventListener("click", () =>
-@@ -406,16 +569,67 @@ export const createPlayer = (ctx) => {
+@@ -406,16 +581,67 @@ export const createPlayer = (ctx) => {
        }
      }
    }
@@ -18953,7 +19158,7 @@ index 229d55d..f210c19 100644
      toggleVideo,
      save,
 -    dispose: () => remote.dispose(),
-+    dispose: () => {writer.dispose();document.removeEventListener?.("visibilitychange",hidden);globalThis.removeEventListener?.("pagehide",flushSession);cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
++    dispose: () => {resourceHistoryDisposed=true;writer.dispose();document.removeEventListener?.("visibilitychange",hidden);globalThis.removeEventListener?.("pagehide",flushSession);cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
      restore: () => {
        if (current())
          return playIndex(ctx.index, ctx.state.position || 0, false);
@@ -19338,6 +19543,136 @@ index 0000000..ab43c40
 +  read.snapshot = () => ({...radio}); read.radio = true;
 +  return read;
 +};
+diff --git a/internal/nas/web/resources.mjs b/internal/nas/web/resources.mjs
+new file mode 100644
+index 0000000..5e47dd5
+--- /dev/null
++++ b/internal/nas/web/resources.mjs
+@@ -0,0 +1,124 @@
++/** 复用桌面资源库协议；目录、文件选择和下载任务只操作当前插件的独立资料。 */
++import {sourceApi,el,button,navigate,confirmAction,showModal,copyText,formatTime} from './api.mjs';
++const tabs=[['discover','发现'],['folders','文件夹'],['favorites','收藏'],['downloads','下载'],['history','播放历史']];
++const active=state=>['metadata','restoring','checking','downloading'].includes(state?.state);
++const statuses={metadata:'读取元数据',restoring:'恢复中',checking:'校验中',downloading:'下载中',paused:'已暂停',complete:'已完成',error:'失败',removed:'已移除'};
++const size=n=>{if(!Number.isFinite(n)||n<0)return'—';const units=['B','KiB','MiB','GiB'];let i=0;while(n>=1024&&i<3){n/=1024;i++;}return n.toFixed(i?1:0)+' '+units[i];};
++export const resourceView=async(ctx,target,epoch,route)=>{
++ const source=route.source||ctx.source,info=ctx.boot.sources.find(s=>s.info.id===source),can=name=>info?.enabled!==false&&info?.can.includes(name),current=()=>ctx.epoch===epoch;
++ let data={},detail,revision=0,busy=false,poll,filter='',selected=new Set(),focusIntent=null,error='',searchRequest=route.resource?.action==='search'?{...route.resource}:null,nextSearchOffset=0;
++ const tab=route.resourceTab|| (route.resource?.action==='downloads'?'downloads':'discover');
++ const go=(resourceTab,extra={})=>navigate({view:'resource',source,resourceTab,...extra});
++ const call=(method,args)=>sourceApi(source,method,args);
++ const matches=t=>(t.name||'').toLocaleLowerCase().includes(filter.toLocaleLowerCase());
++ const control=(label,fn,aria=label)=>{const n=button(label,fn);n.setAttribute('aria-label',aria);n.disabled=busy;return n;};
++ const title=(parent,text)=>parent.append(el('h2','',text));
++ const empty=parent=>parent.append(el('div','empty','暂无内容'));
++ const rows=(parent,items,render)=>{const filtered=(items||[]).filter(matches);if(!filtered.length)empty(parent);else for(const item of filtered)render(item);};
++ const merge=next=>{data={...data,...next};};
++ const stopPoll=()=>{if(poll!==undefined)clearTimeout(poll);poll=undefined;};
++ const library=async(input,append=false)=>{
++  if(busy||!current())return;busy=true;stopPoll();const version=++revision;error='';draw();
++  try {const next=await call('resourceLibrary',{resource:input});if(!current()||version!==revision)return;
++   if(next.searchResult){const offset=Number(input.offset||0),count=next.searchResult.tracks?.length||0;nextSearchOffset=next.searchResult.nextOffset>offset?next.searchResult.nextOffset:offset+count;}
++   if(append&&next.searchResult){const known=new Set((data.searchResult?.tracks||[]).map(t=>t.id));next.searchResult.tracks=[...(data.searchResult?.tracks||[]),...(next.searchResult.tracks||[]).filter(t=>!known.has(t.id)&&known.add(t.id))];}
++   merge(next);return next;
++  } catch(err){if(current()&&version===revision)error=err.message;throw err;}
++  finally {if(current()&&version===revision){busy=false;draw();schedule();}}
++ };
++ const transfer=async(track,action)=>{
++  if(busy||!current())return; if(action==='remove'&&!await confirmAction('移除下载任务并保留已下载文件？'))return;if(!current())return;
++  busy=true;stopPoll();const version=++revision;error='';draw();
++  try {const state=await call('resourceAction',{id:track.resourceParentId||track.id,action});if(!current()||version!==revision)return;
++   if(action==='remove'){data.downloads=(data.downloads||[]).filter(e=>e.resource.id!==track.id);if(detail?.track.id===track.id)detail=null;}
++   else {if(detail?.track.id===track.id)detail.state=state;data.downloads=(data.downloads||[]).map(e=>e.resource.id===track.id?{...e,state}:e);}
++  } catch(err){if(current())error=err.message;throw err;}finally{if(current()&&version===revision){busy=false;draw();schedule();}}
++ };
++ const schedule=()=>{
++  stopPoll();if(!current()||busy||error||!(tab==='downloads'&&(data.downloads||[]).some(e=>active(e.state))||detail&&active(detail.state)))return;
++  poll=setTimeout(async()=>{poll=undefined;if(!current())return;try{if(detail)await transfer(detail.track,'status');else await library({action:'downloads'});}catch{ /* 实际错误留在当前视图，等待用户显式重试。 */ }},1500);
++ };
++ const play=async(resourceId,fileIndex,position=0)=>{
++  const result=await library({action:'playFile',resourceId,...(fileIndex===undefined?{}:{fileIndex})});if(!current()||!result?.playable)return;
++  const queue=(result.queue?.length?result.queue:[result.playable]).map(t=>({...t,source:t.source||source})),index=queue.findIndex(t=>t.id===result.playable.id);
++  return ctx.player.play(queue,Math.max(0,index),undefined,null,Math.max(0,position)/1000);
++ };
++ const editor=(track,indices,folder)=>{
++  if(!current())return;const form=el('form','resource-editor');title(form,folder?'重命名文件夹':'新建文件夹');
++  const name=el('input');name.value=folder?.name||'';name.required=true;name.maxLength=120;name.setAttribute('aria-label','文件夹名称');form.append(name);
++  const url=el('input');if(!folder&&!track){url.type='text';url.setAttribute('aria-label','磁力或 HTTPS 媒体链接');url.placeholder='磁力或 HTTPS 媒体链接';form.append(url);}
++  const save=control('保存',async()=>{const label=name.value.trim();if(!label)return;const result=await library(folder?{action:'renameFolder',id:folder.id,name:label}:{action:'createFolder',name:label,...(track?{resourceId:track.id}:url.value.trim()?{url:url.value.trim()}:{}),...(indices===undefined?{}:{fileIndices:indices})});if(current()&&result&&document.querySelector('#modal-content').firstChild===form){document.querySelector('#modal').close();if(!folder)go('folders');}});
++  form.append(save);form.addEventListener('submit',event=>{event.preventDefault();save.click();});showModal(form);
++ };
++ const addFolder=(track,indices)=>{
++  if(!current())return;const content=el('div','resource-folder-picker');for(const folder of data.folders||[])content.append(control(folder.name,async()=>{const result=await library({action:'addToFolder',id:folder.id,resourceId:track.id,...(indices===undefined?{}:{fileIndices:indices})});if(current()&&result&&document.querySelector('#modal-content').firstChild===content)document.querySelector('#modal').close();}));content.append(control('新建文件夹',()=>editor(track,indices)));showModal(content);
++ };
++ const favorite=async(track,on)=>{if(busy||!current())return;busy=true;const version=++revision;draw();try{await call('like',{id:track.id,on});if(current()&&version===revision)merge(await call('resourceLibrary',{resource:{action:'snapshot'}}));}catch(err){if(current())error=err.message;throw err;}finally{if(current()&&version===revision){busy=false;draw();}}};
++ const open=track=>navigate({view:'resource-detail',source,track:{...track,source}});
++ const item=(parent,track,remove)=>{
++  const row=el('div','resource-row'),main=control(track.name||track.id,()=>track.resourceParentId?play(track.id):open(track),'查看资源 '+track.name);main.className='resource-name';row.append(main);
++  const actions=el('div','resource-actions');if(can('like'))actions.append(control((data.favorites||[]).some(t=>t.id===track.id)?'取消收藏':'收藏',()=>favorite(track,!(data.favorites||[]).some(t=>t.id===track.id)),'切换资源收藏 '+track.name));actions.append(control('存入文件夹',()=>addFolder(track),'存入文件夹 '+track.name));if(remove)actions.append(control('移出',remove,'移出文件夹 '+track.name));row.append(actions);parent.append(row);
++ };
++ const progress=(parent,state)=>{
++  const preparing=['metadata','restoring','checking'].includes(state.state);const bar=el('progress');bar.max=1;if(state.state==='checking')bar.value=state.checkProgress||0;else if(!preparing)bar.value=Math.max(0,Math.min(1,state.progress||0));bar.setAttribute('aria-label','下载进度');parent.append(bar);
++  parent.append(el('span','resource-status',statuses[state.state]||state.state||'等待中'));if(!preparing)parent.append(el('span','resource-status',`${Math.round((state.progress||0)*100)}% · ${size(state.downloaded)} / ${size(state.size)} · ${size(state.downloadRate)}/s`));if(state.message)parent.append(el('div','resource-status',state.message));if(state.error)parent.append(el('div','error',state.error));
++ };
++ const transferControls=(parent,track,state)=>{
++  if(!can('resourceAction'))return;
++  if(state?.state!=='complete'){const action=detail&&state?.state==='metadata'?'start':active(state)?'pause':state?.state==='paused'?'resume':'start';const label={pause:'暂停下载',resume:'继续下载',start:'开始下载'}[action];const toggle=control(label,()=>transfer(track,action),label+' '+track.name);toggle.setAttribute('data-resource-key','transfer:'+track.id);parent.append(toggle);}
++  parent.append(control('刷新',()=>transfer(track,'status'),'刷新下载 '+track.name),control('移除任务',()=>transfer(track,'remove'),'移除下载任务 '+track.name));
++ };
++ const files=(parent,track,state,selectable=false)=>{
++  for(const file of state.files||[]){const row=el('div','resource-file');if(selectable){const pick=el('input');pick.type='checkbox';pick.checked=selected.has(file.index);pick.setAttribute('aria-label','选择文件 '+file.name);pick.addEventListener('change',()=>{if(pick.checked)selected.add(file.index);else selected.delete(file.index);draw();});row.append(pick);}
++   row.append(el('span','resource-name',file.name),el('span','resource-status',size(file.size)));const ready=Boolean(file.available||file.path||file.url||file.streamable),av=['music','video'].includes(file.mediaType);if(av&&ready&&can('resourceLibrary'))row.append(control('播放',()=>play(track.resourceParentId||track.id,file.index),'播放文件 '+file.name));else if(!ready&&can('resourceAction'))row.append(control('下载',()=>transfer(track,'start'),'下载文件 '+file.name));parent.append(row);
++  }if(!state.files?.length)empty(parent);
++ };
++ const drawDetail=()=>{
++  const track=detail.track;target.append(el('h1','page-title',track.name));const actions=el('div','resource-actions');
++  if(can('resourceLibrary')){actions.append(control('存为文件夹',()=>editor(track)),control('存入文件夹',()=>addFolder(track)));if(can('like'))actions.append(control((data.favorites||[]).some(t=>t.id===track.id)?'取消收藏':'收藏',()=>favorite(track,!(data.favorites||[]).some(t=>t.id===track.id))));}
++  if(track.resourceUrl)actions.append(control('复制链接',()=>copyText(track.resourceUrl)));target.append(actions);if(!detail.state)return;
++  if(can('resourceLibrary')&&data.supportsFileSelection&&!track.resourceParentId){const selectedFiles=[...selected].sort((a,b)=>a-b);const choices=el('div','resource-actions');for(const[label,fn]of [['收藏所选文件',()=>library({action:'favoriteFiles',resourceId:track.id,fileIndices:selectedFiles})],['所选文件存为文件夹',()=>editor(track,selectedFiles)],['所选文件加入文件夹',()=>addFolder(track,selectedFiles)]]){const b=control(label,fn);b.disabled=busy||!selectedFiles.length;choices.append(b);}target.append(choices);}
++  files(target,track,detail.state,can('resourceLibrary')&&data.supportsFileSelection&&!track.resourceParentId);progress(target,detail.state);const controls=el('div','resource-actions');transferControls(controls,track,detail.state);target.append(controls);
++ };
++ const rememberFocus=()=>{const node=document.activeElement;if(node&&target.contains?.(node))focusIntent={key:node.getAttribute('data-resource-key'),aria:node.getAttribute('aria-label'),tag:node.tagName,text:node.textContent,start:node.selectionStart,end:node.selectionEnd};};
++ const restoreFocus=()=>{const active=document.activeElement;if(!focusIntent||active&&active!==document.body&&!target.contains?.(active))return;const controls=[...target.querySelectorAll('button,input,select')];const node=controls.find(n=>focusIntent.key?n.getAttribute('data-resource-key')===focusIntent.key:n.tagName===focusIntent.tag&&(focusIntent.aria?n.getAttribute('aria-label')===focusIntent.aria:n.textContent===focusIntent.text))||(!busy?controls.find(n=>n.getAttribute('aria-selected')==='true'):null);if(node&&!node.disabled){node.focus({preventScroll:true});if(typeof focusIntent.start==='number')node.setSelectionRange?.(focusIntent.start,focusIntent.end);focusIntent=null;}};
++ const draw=()=>{
++  if(!current())return;rememberFocus();target.replaceChildren();if(error)target.append(el('div','error',error));if(detail){drawDetail();restoreFocus();return;}
++  const nav=el('div','resource-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','资源库');for(const[key,label]of tabs){const b=control(label,()=>go(key));b.setAttribute('role','tab');b.setAttribute('aria-selected',String(tab===key));nav.append(b);}nav.append(control('新建文件夹',()=>editor()));if(data.undoAvailable)nav.append(control('撤销',()=>library({action:'undo'})));target.append(nav);
++  const tools=el('form','resource-toolbar'),query=el('input');query.setAttribute('aria-label',tab==='discover'?'搜索资源':'筛选资源');query.placeholder=tab==='discover'?'搜索资源':'筛选资源';query.value=tab==='discover'?searchRequest?.query||'':filter;tools.append(query);
++  if(tab==='discover'){
++   const selectors={};for(const[key,label,options]of [['mediaType','资源类型',[['all','全部'],['music','音乐'],['video','视频'],['mixed','混合'],['other','其他']]],['sort','资源排序',[['seeders','做种数'],['size','大小'],['name','名称']]],['source','资源索引',[['all','全部来源'],...(data.searchResult?.resourceSources||[]).map(s=>[s.name,s.name])]]]){const select=el('select');select.setAttribute('aria-label',label);for(const[value,text]of options){const n=el('option','',text);n.value=value;select.append(n);}select.value=searchRequest?.[key]||options[0][0];selectors[key]=select;tools.append(select);}
++   const seeded=el('input');seeded.type='checkbox';seeded.checked=searchRequest?.hideNoSeeders===true;seeded.setAttribute('aria-label','隐藏零做种');const wrap=el('label','','隐藏零做种');wrap.prepend?.(seeded);if(!wrap.prepend)wrap.append(seeded);tools.append(wrap);const search=()=>{const term=query.value.trim();if(term)go('discover',{resource:{action:'search',query:term,offset:0,...Object.fromEntries(Object.entries(selectors).map(([k,n])=>[k,n.value])),hideNoSeeders:seeded.checked}});};tools.append(control('搜索',search));tools.addEventListener('submit',event=>{event.preventDefault();search();});
++  }else{query.addEventListener('input',()=>{filter=query.value;drawBody();});tools.addEventListener('submit',event=>event.preventDefault());tools.append(control('刷新',()=>library({action:tab==='downloads'?'downloads':'snapshot'})));}
++  target.append(tools);body=el('div','resource-body');target.append(body);drawBody();restoreFocus();
++ };
++ let body;
++ const drawBody=()=>{
++  if(!body||!current())return;body.replaceChildren();
++  if(tab==='folders'){
++   const folder=(data.folders||[]).find(f=>f.id===route.folderID);if(folder){const head=el('div','resource-actions');head.append(control('全部文件夹',()=>go('folders')),el('h2','',folder.name),control('重命名',()=>editor(null,undefined,folder),'重命名文件夹'),control('删除',async()=>{if(await confirmAction('删除文件夹并保留下载文件？'))await library({action:'removeFolder',id:folder.id});},'删除文件夹'));body.append(head);rows(body,folder.resources,t=>item(body,t,()=>library({action:'removeFromFolder',id:folder.id,resourceId:t.id})));}
++   else rows(body,data.folders,f=>{const tile=control(f.name,()=>go('folders',{folderID:f.id}));tile.className='resource-folder';body.append(tile);});
++  }else if(tab==='favorites')rows(body,data.favorites,t=>item(body,t));
++  else if(tab==='downloads'){
++   const entries=(data.downloads||[]).filter(e=>matches(e.resource));if(entries.some(e=>active(e.state)))body.append(control('全部暂停',async()=>{for(const e of entries){if(!current())return;if(active(e.state))await transfer(e.resource,'pause');}}));if(!entries.length)empty(body);
++   for(const entry of entries){const box=el('section','resource-download');box.append(control(entry.resource.name,()=>open(entry.resource)));progress(box,entry.state);const actions=el('div','resource-actions');transferControls(actions,entry.resource,entry.state);box.append(actions);body.append(box);}
++  }else if(tab==='history'){
++   if(data.playbackHistory?.length)body.append(control('清空播放历史',async()=>{if(await confirmAction('清空资源播放历史？'))await library({action:'clearPlaybackHistory'});}));
++   rows(body,(data.playbackHistory||[]).map(e=>({...e,name:e.track?.name||e.id})),entry=>{const row=el('div','resource-row');row.append(control(entry.name,()=>play(entry.resourceId,entry.fileIndex,entry.position),'继续播放 '+entry.name),el('span','resource-status',`${formatTime(entry.position/1000)} / ${formatTime(entry.duration/1000)}`),control('移除',()=>library({action:'removePlaybackHistory',id:entry.id}),'移除播放记录 '+entry.name));body.append(row);});
++  }else if(data.searchResult){
++   for(const warning of data.searchResult.warnings||[])body.append(el('div','error',warning));rows(body,data.searchResult.tracks,t=>item(body,t));const result=data.searchResult,offset=Number(searchRequest?.offset||0),next=nextSearchOffset;
++   if(result.more&&Number.isSafeInteger(next)&&next>offset&&next<=10000000)body.append(control('更多',async()=>{const request={...searchRequest,offset:next};const result=await library(request,true);if(current()&&result){searchRequest=request;draw();}},'读取后续资源'));
++  }else{
++   if(data.searchHistory?.length){const history=el('div','resource-actions');for(const e of data.searchHistory)history.append(control(e.label||e.query,()=>go('discover',{resource:{action:'search',query:e.query,offset:0}})),control('移除',()=>library({action:'removeSearchHistory',id:e.id}),'移除搜索记录 '+(e.label||e.query)));history.append(control('清空搜索历史',async()=>{if(await confirmAction('清空资源搜索历史？'))await library({action:'clearSearchHistory'});}));body.append(history);}
++   if(data.playbackHistory?.length){title(body,'继续播放');const e=data.playbackHistory[0];body.append(control(e.track?.name||e.id,()=>play(e.resourceId,e.fileIndex,e.position)));}
++   title(body,'我的文件夹');for(const f of (data.folders||[]).slice(0,3))body.append(control(f.name,()=>go('folders',{folderID:f.id})));title(body,'最近收藏');for(const t of (data.favorites||[]).slice(0,3))item(body,t);
++  }
++ };
++ if(route.view==='resource-detail'){
++  detail={track:route.track};if(can('resourceLibrary'))data=await call('resourceLibrary',{resource:{action:'snapshot'}});if(!current())return;
++  if(!can('resourceAction')){draw();return;}
++  detail.state=await call('resourceAction',{id:route.track.resourceParentId||route.track.id,action:'inspect'});if(!current())return;draw();schedule();return;
++ }
++ data=await call('resourceLibrary',{resource:searchRequest||{action:tab==='downloads'?'downloads':'snapshot'}});if(data.searchResult){const offset=Number(searchRequest?.offset||0);nextSearchOffset=data.searchResult.nextOffset>offset?data.searchResult.nextOffset:offset+(data.searchResult.tracks?.length||0);}
++ if(current()){draw();schedule();}
++};
 diff --git a/internal/nas/web/session.mjs b/internal/nas/web/session.mjs
 new file mode 100644
 index 0000000..b0912a9
@@ -19393,10 +19728,10 @@ index 0000000..b0912a9
 +  };
 +};
 diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
-index 5214226..97c40cf 100644
+index 5214226..3e472e4 100644
 --- a/internal/nas/web/style.css
 +++ b/internal/nas/web/style.css
-@@ -1,895 +1,278 @@
+@@ -1,895 +1,302 @@
 +/* 与桌面 paletteFor 共用中性底色、珊瑚红强调色和 232px 侧栏。 */
  :root {
 -  font-family:
@@ -20566,6 +20901,30 @@ index 5214226..97c40cf 100644
 +
 +/* User-gesture clipboard fallback for opaque sandbox frames. */
 +.clipboard-copy { position: fixed; left: -9999px; top: 0; opacity: 0; }
++
++/* Resource hub follows desktop tabs and compact file/task rows. */
++.resource-tabs { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-bottom:1px solid var(--line); margin-bottom:18px; padding-bottom:10px; }
++.resource-tabs [role="tab"] { border:0; background:transparent; border-radius:0; padding:8px 4px; border-bottom:2px solid transparent; }
++.resource-tabs [aria-selected="true"] { border-bottom-color:var(--accent); color:var(--accent); }
++.resource-toolbar,.resource-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px; }
++.resource-toolbar input:not([type="checkbox"]) { flex:1 1 200px; }
++.resource-toolbar label { display:flex; align-items:center; gap:6px; }
++.resource-row,.resource-file { display:flex; flex-wrap:wrap; align-items:center; gap:10px; border-bottom:1px solid var(--line); padding:12px 0; }
++.resource-name { flex:1 1 180px; min-width:0; text-align:left; overflow-wrap:anywhere; }
++button.resource-name { background:transparent; border:0; padding-left:0; }
++.resource-row .resource-actions { margin:0; }
++.resource-folder { margin:0 12px 12px 0; min-width:160px; padding:20px; text-align:left; }
++.resource-status { font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
++.resource-download { border-bottom:1px solid var(--line); padding:14px 0; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
++.resource-download>button:first-child { flex:1 1 100%; text-align:left; background:transparent; border:0; padding-left:0; }
++.resource-download .resource-actions { margin:0; }
++.resource-body progress, .resource-body~progress { accent-color:var(--accent); max-width:100%; }
++.resource-editor { display:flex; flex-direction:column; gap:12px; min-width:0; }
++.resource-folder-picker { display:flex; flex-direction:column; gap:8px; }
++@media(max-width:600px) { .resource-tabs{gap:5px;} .resource-tabs button{font-size:12px;} .resource-row .resource-actions{width:100%;} .resource-download .resource-actions{width:100%;} }
++
++.resource-row button.resource-name,.resource-download>button:first-child { justify-content:flex-start; }
++.resource-body .error { color:var(--accent); font-size:13px; }
 diff --git a/internal/nas/web/suggestions.mjs b/internal/nas/web/suggestions.mjs
 new file mode 100644
 index 0000000..1863a6f
@@ -20693,16 +21052,17 @@ index 0000000..5123bda
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 +THE SOFTWARE.
 diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
-index 64a59cb..4fbd97b 100644
+index 64a59cb..54524a9 100644
 --- a/internal/nas/web/views.mjs
 +++ b/internal/nas/web/views.mjs
-@@ -14,28 +14,25 @@ import {
+@@ -14,28 +14,26 @@ import {
    showModal,
    ask,
    confirmAction,
 +  copyText,
  } from "./api.mjs";
  import { editDiscovery } from "./discovery.mjs";
++import { resourceView } from "./resources.mjs";
 +import { createTrackPageFeed } from "./catalog-pages.mjs";
 +import { createBrowseCollection, createBrowseTrackPageFeed, browseTracks } from "./browse-pages.mjs";
  export const createViews = (ctx, target, epoch) => {
@@ -20734,7 +21094,7 @@ index 64a59cb..4fbd97b 100644
      return wrap;
    };
    const empty = (message) => target.append(el("div", "empty", message));
-@@ -43,7 +40,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -43,7 +41,7 @@ export const createViews = (ctx, target, epoch) => {
    const portable = (track) => ({
      source: track.source,
      id: track.id,
@@ -20743,7 +21103,7 @@ index 64a59cb..4fbd97b 100644
      title: track.name,
      artist: artists(track),
      kind: track.resourceType === "video" ? "video" : "audio",
-@@ -52,7 +49,6 @@ export const createViews = (ctx, target, epoch) => {
+@@ -52,7 +50,6 @@ export const createViews = (ctx, target, epoch) => {
    const addFusion = async (track) => {
      ctx.state = await requestApi("state");
      const content = el("div");
@@ -20751,7 +21111,7 @@ index 64a59cb..4fbd97b 100644
      for (const list of ctx.state.fusion.playlists) {
        content.append(
          button(list.title, async () => {
-@@ -89,46 +85,37 @@ export const createViews = (ctx, target, epoch) => {
+@@ -89,46 +86,37 @@ export const createViews = (ctx, target, epoch) => {
    };
    const moreTrack = async (track) => {
      const content = el("div");
@@ -20823,7 +21183,7 @@ index 64a59cb..4fbd97b 100644
            for (const list of lists.filter(
              (item) => item.mine || item.addable,
            )) {
-@@ -188,7 +175,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -188,7 +176,7 @@ export const createViews = (ctx, target, epoch) => {
          () =>
            track.resourceUrl
              ? navigate({ view: "resource-detail", source: track.source, track })
@@ -20832,7 +21192,7 @@ index 64a59cb..4fbd97b 100644
          "track-main",
        );
        main.setAttribute("aria-label", `播放 ${track.name}`);
-@@ -215,6 +202,25 @@ export const createViews = (ctx, target, epoch) => {
+@@ -215,6 +203,25 @@ export const createViews = (ctx, target, epoch) => {
          button("⋯", () => moreTrack(track)),
        );
        actions.lastChild.setAttribute("aria-label", `更多 ${track.name}`);
@@ -20858,7 +21218,7 @@ index 64a59cb..4fbd97b 100644
        if (options.remove)
          actions.append(button("移除", () => options.remove(track, index)));
        row.append(
-@@ -235,9 +241,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -235,9 +242,7 @@ export const createViews = (ctx, target, epoch) => {
          "",
          async () => {
            if (method === "stationNext") {
@@ -20869,7 +21229,7 @@ index 64a59cb..4fbd97b 100644
            } else
              navigate({
                method,
-@@ -251,18 +255,14 @@ export const createViews = (ctx, target, epoch) => {
+@@ -251,18 +256,14 @@ export const createViews = (ctx, target, epoch) => {
        );
        const cover = el("div", "cover", method === "artist" ? "◉" : "♫");
        if (item.imageUrl) cover.replaceChildren(image(item.imageUrl));
@@ -20892,7 +21252,7 @@ index 64a59cb..4fbd97b 100644
      cards(result.albums, "album");
      cards(result.artists, "artist");
      cards(result.playlists, "playlist");
-@@ -274,7 +274,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -274,7 +275,7 @@ export const createViews = (ctx, target, epoch) => {
      if (!data.more) return;
      const next = data.nextOffset || (route.offset || 0) + count;
      if (next <= (route.offset || 0)) {
@@ -20901,7 +21261,7 @@ index 64a59cb..4fbd97b 100644
        return;
      }
      target.append(button("下一页", () => navigate({ ...route, offset: next })));
-@@ -283,10 +283,11 @@ export const createViews = (ctx, target, epoch) => {
+@@ -283,10 +284,11 @@ export const createViews = (ctx, target, epoch) => {
          button("返回第一页", () => navigate({ ...route, offset: 0 })),
        );
    };
@@ -20915,7 +21275,7 @@ index 64a59cb..4fbd97b 100644
          part.morePage
            ? button("更多 →", () =>
                navigate({
-@@ -300,9 +301,10 @@ export const createViews = (ctx, target, epoch) => {
+@@ -300,9 +302,10 @@ export const createViews = (ctx, target, epoch) => {
                  navigate({ method: part.moreBuiltin, source: activeSource }),
                )
              : null,
@@ -20928,7 +21288,7 @@ index 64a59cb..4fbd97b 100644
        cards(part.albums, "album", wrap);
        cards(part.artists, "artist", wrap);
        cards(part.playlists, "playlist", wrap);
-@@ -310,35 +312,91 @@ export const createViews = (ctx, target, epoch) => {
+@@ -310,35 +313,91 @@ export const createViews = (ctx, target, epoch) => {
        cards(part.stations, "stationNext", wrap);
        cards(part.links, "browse", wrap);
        if (part.empty && !part.tracks?.length && !part.playlists?.length)
@@ -21044,7 +21404,7 @@ index 64a59cb..4fbd97b 100644
      const input = el("input", "hidden");
      input.id = "media-file";
      input.type = "file";
-@@ -353,11 +411,14 @@ export const createViews = (ctx, target, epoch) => {
+@@ -353,11 +412,14 @@ export const createViews = (ctx, target, epoch) => {
      });
      actions.append(input);
      target.append(actions);
@@ -21064,7 +21424,7 @@ index 64a59cb..4fbd97b 100644
      cards(
        ctx.state.fusion.playlists.map((item) => ({
          id: item.id,
-@@ -367,6 +428,16 @@ export const createViews = (ctx, target, epoch) => {
+@@ -367,6 +429,16 @@ export const createViews = (ctx, target, epoch) => {
        "fusion",
        grid,
      );
@@ -21081,7 +21441,7 @@ index 64a59cb..4fbd97b 100644
      trackList(ctx.state.favorites, section("资料库收藏"));
      trackList(ctx.state.history, section("最近播放"));
    };
-@@ -391,6 +462,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -391,6 +463,7 @@ export const createViews = (ctx, target, epoch) => {
      );
      const tracks = list.tracks.map((item) => ({
        source: item.source,
@@ -21089,7 +21449,7 @@ index 64a59cb..4fbd97b 100644
        id: item.id,
        name: item.title,
        artists: [{ name: item.artist }],
-@@ -398,6 +470,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -398,6 +471,9 @@ export const createViews = (ctx, target, epoch) => {
        duration: item.duration,
        resourceType: item.kind,
      }));
@@ -21099,7 +21459,7 @@ index 64a59cb..4fbd97b 100644
      trackList(tracks, target, {
        remove: async (track) => {
          ctx.state = await stateApi({
-@@ -459,13 +534,35 @@ export const createViews = (ctx, target, epoch) => {
+@@ -459,13 +535,35 @@ export const createViews = (ctx, target, epoch) => {
      const track = ctx.player.current();
      if (!track) {
        heading("正在播放");
@@ -21138,7 +21498,7 @@ index 64a59cb..4fbd97b 100644
        button("评论", () =>
          navigate({
            method: "comments",
-@@ -479,12 +576,18 @@ export const createViews = (ctx, target, epoch) => {
+@@ -479,12 +577,18 @@ export const createViews = (ctx, target, epoch) => {
      );
      if (can("video", track.source))
        actions.append(button("打开视频", () => ctx.player.toggleVideo()));
@@ -21160,7 +21520,7 @@ index 64a59cb..4fbd97b 100644
      const lines = data.lines || [];
      const lyrics = el("div", "lyrics");
      if (!lines.length)
-@@ -497,7 +600,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -497,7 +601,7 @@ export const createViews = (ctx, target, epoch) => {
        lyrics.append(row);
        return row;
      });
@@ -21169,7 +21529,109 @@ index 64a59cb..4fbd97b 100644
      const listener = (event) => {
        if (ctx.epoch !== epoch) {
          events.removeEventListener("time", listener);
-@@ -620,18 +723,20 @@ export const createViews = (ctx, target, epoch) => {
+@@ -513,100 +617,12 @@ export const createViews = (ctx, target, epoch) => {
+     };
+     events.addEventListener("time", listener);
+   };
+-  const resources = async (route) => {
+-    const data = await call("resourceLibrary", {
+-      resource: route.resource || { action: "snapshot" },
+-    });
+-    heading(
+-      "资源库",
+-      "资源搜索与元数据来自独立插件；未打包原生 BT/VLC 引擎的能力不会冒充可用。",
+-    );
+-    const actions = el("div", "actions");
+-    actions.append(
+-      button("搜索资源", async () => {
+-        const query = await ask("资源关键词");
+-        if (query)
+-          navigate({
+-            view: "resource",
+-            resource: { action: "search", query, offset: 0 },
+-          });
+-      }),
+-      button("刷新下载", () =>
+-        navigate({ view: "resource", resource: { action: "downloads" } }),
+-      ),
+-    );
+-    target.append(actions);
+-    if (data.playable)
+-      target.append(
+-        button("播放当前文件", () =>
+-          ctx.player.play(data.queue?.length ? data.queue : [data.playable]),
+-        ),
+-      );
+-    if (data.searchResult)
+-      trackList(data.searchResult.tracks, section("搜索结果"));
+-    trackList(data.favorites, section("资源收藏"));
+-    for (const folder of data.folders || [])
+-      trackList(folder.resources, section(folder.name));
+-    for (const entry of data.downloads || []) {
+-      const box = section(entry.resource.name);
+-      box.append(
+-        el(
+-          "p",
+-          "subtitle",
+-          `${entry.state.state} · ${Math.round(entry.state.progress * 100)}% ${entry.state.error || ""}`,
+-        ),
+-      );
+-      for (const file of entry.state.files || []) {
+-        box.append(
+-          button(`${file.name} · ${file.mediaType || ""}`, () =>
+-            navigate({
+-              view: "resource",
+-              resource: {
+-                action: "playFile",
+-                resourceId: entry.resource.id,
+-                fileIndex: file.index,
+-              },
+-            }),
+-          ),
+-        );
+-      }
+-    }
+-    if (data.undoAvailable)
+-      target.append(
+-        button("撤销上一次资源修改", () =>
+-          navigate({ view: "resource", resource: { action: "undo" } }),
+-        ),
+-      );
+-  };
+   const render = async (route) => {
+     activeSource = route.source || ctx.source;
+     if (route.view === "library") return library();
+     if (route.view === "now") return now();
+-    if (route.view === "resource") return resources(route);
++    if (route.view === "resource" || route.view === "resource-detail") return resourceView(ctx,target,epoch,route);
+     if (route.method === "fusion") return fusionView(route);
+-    if (route.view === "resource-detail") {
+-      heading(route.track.name, route.track.resourceUrl || "");
+-      const data = await call("resourceAction", {
+-        id: route.track.id,
+-        action: "inspect",
+-      });
+-      for (const file of data.files || []) {
+-        target.append(
+-          button(file.name, () =>
+-            navigate({
+-              view: "resource",
+-              source: activeSource,
+-              resource: {
+-                action: "playFile",
+-                resourceId: route.track.id,
+-                fileIndex: file.index,
+-              },
+-            }),
+-          ),
+-        );
+-      }
+-      return;
+-    }
+     const method =
+       route.method ||
+       {
+@@ -620,18 +636,20 @@ export const createViews = (ctx, target, epoch) => {
      if (!method) throw new Error("未知页面");
      if (!can(method)) {
        heading(info()?.info.name || "信息源");
@@ -21191,7 +21653,7 @@ index 64a59cb..4fbd97b 100644
      });
      if (method === "comments") return comments(route, data);
      if (method === "home" || method === "browse") {
-@@ -641,18 +746,19 @@ export const createViews = (ctx, target, epoch) => {
+@@ -641,18 +659,19 @@ export const createViews = (ctx, target, epoch) => {
        );
        if (method === "home" && info()?.discovery?.sections?.length) {
          target.append(button("首页栏目",()=>editDiscovery(info())));
@@ -21215,7 +21677,7 @@ index 64a59cb..4fbd97b 100644
              () => navigate({ view: "library" }),
              "primary",
            ),
-@@ -692,6 +798,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -692,6 +711,9 @@ export const createViews = (ctx, target, epoch) => {
            "primary",
          ),
        );
@@ -21225,7 +21687,7 @@ index 64a59cb..4fbd97b 100644
      if (method === "playlist" && data.mine) {
        const actions = el("div", "actions");
        if (can("renamePlaylist"))
-@@ -754,16 +863,23 @@ export const createViews = (ctx, target, epoch) => {
+@@ -754,16 +776,23 @@ export const createViews = (ctx, target, epoch) => {
        if (!data.length) empty("这里还没有内容");
        return;
      }
@@ -21253,7 +21715,7 @@ index 64a59cb..4fbd97b 100644
                remove: async (track, index) => {
                  await call("removeFromPlaylist", {
                    id: route.id,
-@@ -772,9 +888,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -772,9 +801,9 @@ export const createViews = (ctx, target, epoch) => {
                  refresh();
                },
              }
@@ -21265,7 +21727,7 @@ index 64a59cb..4fbd97b 100644
      const count = [
        "tracks",
        "albums",
-@@ -786,5 +902,5 @@ export const createViews = (ctx, target, epoch) => {
+@@ -786,5 +815,5 @@ export const createViews = (ctx, target, epoch) => {
      pagination(data, route, count);
      if (!count) empty("这页没有内容");
    };
@@ -22394,7 +22856,7 @@ index 4ac57f0..b98c57e 100644
 +
 +当前0.1.13源码候选的复制路径已通过单测与真实iframe事件/选择诊断，但Codex剪贴板读回仍保留旧校准值，最终系统剪贴板提交未证明；不得把它写成端到端通过。右键、Shift+F10、作者/专辑/播客路由和未声明能力隐藏已在Codex内实际验证。
 diff --git a/nas/app.json b/nas/app.json
-index c828553..683dddf 100644
+index c828553..a123798 100644
 --- a/nas/app.json
 +++ b/nas/app.json
 @@ -2,7 +2,7 @@
@@ -22402,7 +22864,7 @@ index c828553..683dddf 100644
    "id": "shanhai",
    "name": "山海",
 -  "version": "0.1.6",
-+  "version": "0.1.13",
++  "version": "0.1.14",
    "basePath": "/apps/shanhai/",
    "runtime": {
      "platform": "darwin",
@@ -22758,7 +23220,7 @@ index 0000000..951f8e7
 +console.log('PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored');
 diff --git a/scripts/test-nas-now.mjs b/scripts/test-nas-now.mjs
 new file mode 100644
-index 0000000..019065a
+index 0000000..5e94a4b
 --- /dev/null
 +++ b/scripts/test-nas-now.mjs
 @@ -0,0 +1,41 @@
@@ -22779,7 +23241,7 @@ index 0000000..019065a
 +const api={requestApi:async()=>{},sourceApi:async()=>{lyricCalls++;if(lyricResult instanceof Error)throw lyricResult;return lyricResult;},stateApi:async input=>{saved.push(input);return {settings:input.settings};},events,navigate:route=>navigated.push(route),el:(...args)=>new Node(...args),button:(title,fn)=>{const n=new Node('button','',title);n.handlers.click=fn;return n;},toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node('img'),showModal(){},copyText:async()=>{},ask:async()=>'',confirmAction:async()=>false};
 +const context=vm.createContext({console,CustomEvent:class extends Event{constructor(name,init){super(name);this.detail=init.detail;}},document:{querySelector:()=>null}});
 +const source=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/views.mjs'),'utf8'),{context});
-+await source.link(spec=>{const exports=spec==='./api.mjs'?api:spec==='./catalog-pages.mjs'?{createTrackPageFeed:()=>null}:spec==='./browse-pages.mjs'?{createBrowseCollection(){},createBrowseTrackPageFeed(){},browseTracks(){}}:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[key,value]of Object.entries(exports))this.setExport(key,value);},{context});});await source.evaluate();
++await source.link(spec=>{const exports=spec==='./api.mjs'?api:spec==='./catalog-pages.mjs'?{createTrackPageFeed:()=>null}:spec==='./resources.mjs'?{resourceView(){}}:spec==='./browse-pages.mjs'?{createBrowseCollection(){},createBrowseTrackPageFeed(){},browseTracks(){}}:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[key,value]of Object.entries(exports))this.setExport(key,value);},{context});});await source.evaluate();
 +const make=async(capabilities,result,radio=null)=>{
 +  lyricResult=result;const target=new Node(),ctx={source:'fixture',epoch:1,boot:{sources:[{info:{id:'fixture'},can:capabilities}]},state:{settings:{}},radio,player:{current:()=>({source:'fixture',id:'owned',name:'Owned'}),endRadio:()=>{ctx.radio=null;},toggleVideo:()=>toggled++,seekTo:value=>seek=value}};
 +  await source.namespace.createViews(ctx,target,1).render({view:'now'});return {target,ctx,nodes:flatten(target)};
@@ -23157,6 +23619,71 @@ index 0000000..783b0e2
 +  console.log('PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload');
 + }
 +}finally{player.dispose();}
+diff --git a/scripts/test-nas-resources.mjs b/scripts/test-nas-resources.mjs
+new file mode 100644
+index 0000000..713a629
+--- /dev/null
++++ b/scripts/test-nas-resources.mjs
+@@ -0,0 +1,59 @@
++/** 真实资源页面的输入/写操作/分页/任务状态回归；不访问真人平台或启动BT网络。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import vm from 'node:vm';
++import {fileURLToPath} from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++class Node {
++ constructor(tag='',className='',text=''){Object.assign(this,{tag,className,textContent:text,children:[],handlers:{},value:'',checked:false,disabled:false,style:{}});this.classList={add(){},remove(){},toggle(){}};}
++ append(...nodes){this.children.push(...nodes);}replaceChildren(...nodes){if(this.contains?.(context.document.activeElement))context.document.activeElement=context.document.body;this.children=nodes;}setAttribute(k,v){this[k]=v;}getAttribute(k){return this[k]??null;}addEventListener(k,f){(this.handlers[k]||=[]).push(f);}removeEventListener(){}get firstChild(){return this.children[0];}get lastChild(){return this.children.at(-1);}contains(n){return flat(this).includes(n);}get tagName(){return this.tag.toUpperCase();}focus(){context.document.activeElement=this;}get isConnected(){return true;}querySelectorAll(){return flat(this).filter(n=>['button','input','select'].includes(n.tag));}
++ async fire(k,event={}){if(this.disabled&&k==='click')return;for(const f of this.handlers[k]||[])await f({preventDefault(){},target:this,...event});}
++}
++const flat=n=>[n,...n.children.flatMap(flat)];
++const copy=x=>JSON.parse(JSON.stringify(x));
++const track={source:'owned',id:'res-a',name:'自有资源',resourceUrl:'https://example.test/authored.wav',resourceType:'music'};
++let model,calls=[],routes=[],played=[],modal,answers=[],allowed=true,replyOverride,timers=[],copied=[];
++const fresh=()=>({favorites:[track],folders:[{id:'folder-a',name:'原文件夹',resources:[track]}],searchHistory:[{id:'q1',query:'旧检索',label:'旧检索'}],playbackHistory:[{id:'file:res-a:1',resourceId:'res-a',fileIndex:1,track:{...track,id:'file:res-a:1',resourceParentId:'res-a'},position:7000,duration:24000}],undoAvailable:false,supportsFileSelection:true,downloads:[{resource:track,state:{id:'res-a',name:'自有资源',state:'downloading',progress:.25,downloaded:25,size:100,downloadRate:20,files:[{index:1,name:'自有.wav',size:100,mediaType:'music',path:'/owned/file.wav'}]}}]});
++const request=async(source,method,args={})=>{
++ calls.push({source,method,args:copy(args)});if(replyOverride)return replyOverride(source,method,args);
++ if(method==='resourceAction'){const entry=model.downloads.find(x=>x.resource.id===args.id);if(args.action==='remove'){model.downloads=[];return {...entry.state,state:'removed'};}entry.state={...entry.state,state:({pause:'paused',resume:'downloading',start:'downloading'})[args.action]||entry.state.state};return copy(entry.state);}
++ if(method==='like'){model.favorites=args.on?[...model.favorites,track]:model.favorites.filter(x=>x.id!==args.id);return {ok:true};}
++ const input=args.resource||{},action=input.action||'snapshot';let extra={};
++ if(action==='createFolder')model.folders.push({id:'created',name:input.name,resources:input.resourceId?[track]:[]});
++ if(action==='renameFolder')model.folders.find(x=>x.id===input.id).name=input.name;
++ if(action==='removeFolder'){model.folders=model.folders.filter(x=>x.id!==input.id);model.undoAvailable=true;}
++ if(action==='addToFolder')model.folders.find(x=>x.id===input.id).resources.push({...track,id:input.fileIndices?'file:res-a:'+input.fileIndices[0]:track.id});
++ if(action==='removeFromFolder')model.folders.find(x=>x.id===input.id).resources=model.folders.find(x=>x.id===input.id).resources.filter(x=>x.id!==input.resourceId);
++ if(action==='removeSearchHistory')model.searchHistory=model.searchHistory.filter(x=>x.id!==input.id);
++ if(action==='clearSearchHistory')model.searchHistory=[];
++ if(action==='removePlaybackHistory')model.playbackHistory=model.playbackHistory.filter(x=>x.id!==input.id);
++ if(action==='clearPlaybackHistory')model.playbackHistory=[];
++ if(action==='favoriteFiles')model.favorites.push({...track,id:'file:res-a:'+input.fileIndices[0]});
++ if(action==='undo'){model.folders=fresh().folders;model.undoAvailable=false;}
++ if(action==='search')extra.searchResult={tracks:input.offset?[track,{...track,id:'res-b',name:'第二资源'}]:[track],more:!input.offset,nextOffset:777,total:2,resourceSources:[{name:'Owned index',state:'ok',count:2}]};
++ if(action==='playFile')extra={playable:{...track,id:'file:res-a:1'},queue:[{...track,id:'file:res-a:0'},{...track,id:'file:res-a:1'}]};
++ return {...copy(model),...extra};
++};
++const api={sourceApi:request,requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate:r=>routes.push(r),el:(...a)=>new Node(...a),button:(label,fn,c='')=>{const n=new Node('button',c,label);n.addEventListener('click',fn);return n;},toast(){},artists:()=>'',formatTime:s=>String(s),image:()=>new Node('img'),showModal:n=>modal=n,ask:async()=>answers.shift()??null,confirmAction:async()=>allowed,copyText:async x=>copied.push(x)};
++const context=vm.createContext({console,TextEncoder,Event,document:{querySelector:s=>s==='#modal-content'?{firstChild:modal}:{close(){modal=null;}},activeElement:null,body:{}},setTimeout:fn=>{timers.push(fn);return timers.length;},clearTimeout(){}}),modules=new Map();
++async function load(name){if(modules.has(name))return modules.get(name);const m=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web',name),'utf8'),{context});modules.set(name,m);await m.link(spec=>spec==='./api.mjs'?new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}):spec==='./discovery.mjs'?new vm.SyntheticModule(['editDiscovery'],function(){this.setExport('editDiscovery',()=>{});},{context}):load(spec.slice(2)));return m;}
++const mod=await load('views.mjs');await mod.evaluate();
++const make=async(route={view:'resource',source:'owned'})=>{model=fresh();calls=[];routes=[];played=[];timers=[];modal=null;replyOverride=null;answers=[];allowed=true;const target=new Node(),ctx={source:'owned',epoch:1,route,boot:{sources:[{info:{id:'owned',name:'Owned'},can:['resourceLibrary','resourceAction','like'],enabled:true}]},state:{favorites:[]},player:{play:(...a)=>played.push(a)}};await mod.namespace.createViews(ctx,target,1).render(route);return{target,ctx};};
++const find=(target,label)=>{const n=flat(target).find(n=>n['aria-label']===label||n.tag==='button'&&n.textContent===label);assert.ok(n,'missing control: '+label);return n;};
++let {target,ctx}=await make();
++if(process.argv.includes('--probe'))console.log('RESOURCE_FOLDER_EDITOR='+flat(target).some(n=>n.tag==='button'&&n.textContent==='新建文件夹'));
++else {
++ await find(target,'文件夹').fire('click');assert.equal(routes.at(-1).resourceTab,'folders');
++ await find(target,'新建文件夹').fire('click');find(modal,'文件夹名称').value='新目录';await find(modal,'保存').fire('click');assert.ok(model.folders.some(x=>x.name==='新目录'));assert.equal(routes.at(-1).resourceTab,'folders');assert.equal(calls.at(-1).args.resource.action,'createFolder');
++ ({target,ctx}=await make({view:'resource',source:'owned',resourceTab:'folders',folderID:'folder-a'}));await find(target,'重命名文件夹').fire('click');find(modal,'文件夹名称').value='重命名';await find(modal,'保存').fire('click');assert.equal(model.folders[0].name,'重命名');
++ await find(target,'移出文件夹 自有资源').fire('click');assert.equal(model.folders[0].resources.length,0);
++ allowed=false;await find(target,'删除文件夹').fire('click');assert.equal(model.folders.length,1);allowed=true;await find(target,'删除文件夹').fire('click');assert.equal(model.folders.length,0);await find(target,'撤销').fire('click');assert.equal(model.folders.length,1);
++ ({target,ctx}=await make({view:'resource',source:'owned',resourceTab:'downloads'}));const focused=find(target,'筛选资源');focused.focus();await find(target,'暂停下载 自有资源').fire('click');assert.equal(context.document.activeElement?.['aria-label'],'筛选资源','task refresh retains filter input focus');assert.equal(model.downloads[0].state.state,'paused');const resume=find(target,'继续下载 自有资源');resume.focus();await resume.fire('click');assert.equal(context.document.activeElement?.['aria-label'],'暂停下载 自有资源','state-changing control retains stable task identity');assert.equal(model.downloads[0].state.state,'downloading');await find(target,'移除下载任务 自有资源').fire('click');assert.equal(model.downloads.length,0);assert.equal(calls.filter(x=>x.method==='resourceAction').map(x=>x.args.action).join(','),'pause,resume,remove');
++ ({target,ctx}=await make({view:'resource',source:'owned',resourceTab:'history'}));await find(target,'继续播放 自有资源').fire('click');assert.equal(played.length,1);assert.equal(played[0][1],1,'selected file must map to its actual queue index');assert.equal(played[0][2],undefined);assert.equal(played[0][3],null);assert.equal(played[0][4],7,'resource history resume uses milliseconds converted to seconds');await find(target,'移除播放记录 自有资源').fire('click');assert.equal(model.playbackHistory.length,0);
++ ({target,ctx}=await make({view:'resource',source:'owned',resourceTab:'discover',resource:{action:'search',query:'owned',offset:0}}));await find(target,'读取后续资源').fire('click');assert.equal(calls.at(-1).args.resource.offset,777);assert.equal(flat(target).filter(n=>n['aria-label']==='查看资源 自有资源').length,1,'dedup search page identities');assert.ok(find(target,'查看资源 第二资源'));
++ ({target,ctx}=await make({view:'resource-detail',source:'owned',track}));const pick=find(target,'选择文件 自有.wav');pick.checked=true;await pick.fire('change');await find(target,'收藏所选文件').fire('click');assert.equal(calls.at(-1).args.resource.fileIndices[0],1);
++ await find(target,'所选文件存为文件夹').fire('click');find(modal,'文件夹名称').value='所选目录';await find(modal,'保存').fire('click');assert.equal(calls.at(-1).args.resource.action,'createFolder');assert.equal(calls.at(-1).args.resource.fileIndices[0],1);
++ ({target,ctx}=await make());let finish;replyOverride=()=>new Promise(resolve=>finish=resolve);await find(target,'新建文件夹').fire('click');find(modal,'文件夹名称').value='迟到目录';const pending=find(modal,'保存').fire('click');await Promise.resolve();await Promise.resolve();ctx.epoch=2;const count=flat(target).length;finish({...fresh(),folders:[{id:'late',name:'迟到目录',resources:[]}]});await pending;assert.equal(flat(target).length,count,'retired page must not publish late mutation snapshot');
++ console.log('PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected');
++}
 diff --git a/scripts/test-nas-resume-pages.mjs b/scripts/test-nas-resume-pages.mjs
 new file mode 100644
 index 0000000..b72d6be
@@ -23223,10 +23750,10 @@ index 0000000..b72d6be
 +}finally{player.dispose();}
 diff --git a/scripts/test-nas-session-flush.mjs b/scripts/test-nas-session-flush.mjs
 new file mode 100644
-index 0000000..4ae845f
+index 0000000..28c6c19
 --- /dev/null
 +++ b/scripts/test-nas-session-flush.mjs
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,33 @@
 +/** 真实播放器隐藏/卸载时保存进度、请求顺序与keepalive边界；不使用真实账号。 */
 +import assert from 'node:assert/strict';
 +import fs from 'node:fs/promises';
@@ -23243,8 +23770,8 @@ index 0000000..4ae845f
 +const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
 +const dom=new Map(),$=key=>{if(!dom.has(key))dom.set(key,new Node());return dom.get(key);};
 +const flat=node=>[node,...node.children.flatMap(flat)];
-+let state={settings:{},queue:[],index:-1,position:0},deferred,saveGate,requests=[],saved=[],notices=[],sourceReply,rejectCursorSave=false;
-+const api={requestApi:async(route,input)=>{requests.push({route,input});if(deferred){const result=deferred;deferred=undefined;return result;}return{url:'./media/owned-'+input.id};},sourceApi:async(source,method,args)=>{requests.push({source,method,args});if(sourceReply&&method==='search')return sourceReply(source,method,args);return {tracks:[track("resumed")],more:false};},stateApi:async input=>{saved.push(input);if(rejectCursorSave&&input.continuation){rejectCursorSave=false;const e=Error('source revision retired');e.details={code:'catalog_context_changed'};throw e;}if(saveGate){const gate=saveGate;saveGate=null;await gate;}if(input.operation==='session')state={...state,queue:input.queue,index:input.index,position:input.position,order:input.order,continuation:input.continuation,settings:{...state.settings,...input.settings}};state=structuredClone(state);return structuredClone(state);},events:new EventTarget(),el:()=>new Node(),button:(label,fn)=>{const n=new Node();n.textContent=label;n.addEventListener('click',fn);return n;},toast:text=>notices.push(text),artists:t=>t.artists?.map(a=>a.name).join(', ')||'',formatTime:s=>String(s),image:()=>new Node(),navigate(){}};
++let state={settings:{},queue:[],index:-1,position:0},deferred,saveGate,requests=[],saved=[],notices=[],sourceReply,rejectCursorSave=false,resourceReject=false;
++const api={requestApi:async(route,input)=>{requests.push({route,input});if(deferred){const result=deferred;deferred=undefined;return result;}return{url:'./media/owned-'+input.id};},sourceApi:async(source,method,args)=>{requests.push({source,method,args});if(method==='resourceLibrary'&&resourceReject){resourceReject=false;throw Error('owned history write failed');}if(sourceReply&&method==='search')return sourceReply(source,method,args);return {tracks:[track("resumed")],more:false};},stateApi:async input=>{saved.push(input);if(rejectCursorSave&&input.continuation){rejectCursorSave=false;const e=Error('source revision retired');e.details={code:'catalog_context_changed'};throw e;}if(saveGate){const gate=saveGate;saveGate=null;await gate;}if(input.operation==='session')state={...state,queue:input.queue,index:input.index,position:input.position,order:input.order,continuation:input.continuation,settings:{...state.settings,...input.settings}};state=structuredClone(state);return structuredClone(state);},events:new EventTarget(),el:()=>new Node(),button:(label,fn)=>{const n=new Node();n.textContent=label;n.addEventListener('click',fn);return n;},toast:text=>notices.push(text),artists:t=>t.artists?.map(a=>a.name).join(', ')||'',formatTime:s=>String(s),image:()=>new Node(),navigate(){}};
 +const documentEvents=new EventTarget(),windowEvents=new EventTarget();
 +const context=vm.createContext({console,TextEncoder,URL,Date,Math,Number,Promise,Event,setTimeout,clearTimeout,CustomEvent:class extends Event{constructor(k,o){super(k);this.detail=o.detail;}},document:{addEventListener:documentEvents.addEventListener.bind(documentEvents),removeEventListener:documentEvents.removeEventListener.bind(documentEvents),visibilityState:'visible',querySelector:$,baseURI:'https://fixture.test/apps/shanhai/',activeElement:null},addEventListener:windowEvents.addEventListener.bind(windowEvents),removeEventListener:windowEvents.removeEventListener.bind(windowEvents),navigator:{mediaSession:{setActionHandler(){}}},MediaMetadata:class{}});
 +const modules=new Map();
@@ -23253,10 +23780,12 @@ index 0000000..4ae845f
 +const track=id=>({id,source:'owned',name:id,duration:24000});let player=mod.namespace.createPlayer(ctx);
 +const remove=(at)=>{const row=$('#queue-list').children[at];return flat(row).find(n=>n.textContent==='×'||String(n['aria-label']||'').startsWith('移除队列'))?.fire('click');};
 +try{
-+ await player.play([track('steady')]);await $('#audio').fire('loadedmetadata');await player.seekTo(7);await player.save();$('#audio').currentTime=13;
++ if(process.argv.includes('--resource-history')){ctx.boot.sources[0].can.push('resourceLibrary');const item={...track('file-one'),resourceParentId:'parent',resourceFileIndex:1};await player.play([item],0,undefined,null,7.25);await $('#audio').fire('loadedmetadata');assert.equal($('#audio').currentTime,7.25);$('#audio').currentTime=11.5;await player.save();await wait();await wait();let records=requests.filter(r=>r.method==='resourceLibrary');assert.ok(records.some(r=>r.args.resource.position===11500));$('#audio').currentTime=12.5;resourceReject=true;await player.save();await wait();await wait();const failedCount=requests.filter(r=>r.method==='resourceLibrary').length;await player.save();await wait();await wait();assert.equal(requests.filter(r=>r.method==='resourceLibrary').length,failedCount+1,'identical failed snapshot can be retried');await player.play([track('ordinary')]);await wait();records=requests.filter(r=>r.method==='resourceLibrary');assert.ok(records.every(r=>r.args.resource.track.id==='file-one'));assert.equal(records.at(-1).args.resource.position,12500);console.log('PASS actual createPlayer resource initial7.25s, record11.5s in milliseconds, retry identical failed12.5s snapshot; outgoing resource captured before ordinary queue replacement');}
++ else{await player.play([track('steady')]);await $('#audio').fire('loadedmetadata');await player.seekTo(7);await player.save();$('#audio').currentTime=13;
 + context.document.visibilityState='hidden';documentEvents.dispatchEvent(new Event('visibilitychange'));windowEvents.dispatchEvent(new Event('pagehide'));await wait();await wait();
 + if(process.argv.includes('--probe'))console.log('HIDDEN_SAVED_POSITION='+state.position);
 + else{assert.equal(state.position,13);console.log('PASS hidden player checkpoint');}
++ }
 +}finally{player.dispose();}
 diff --git a/scripts/test-nas-session-writer.mjs b/scripts/test-nas-session-writer.mjs
 new file mode 100644
@@ -23332,7 +23861,7 @@ index 0000000..2e16db7
 +console.log('PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query');
 diff --git a/scripts/test-nas-song-menu.mjs b/scripts/test-nas-song-menu.mjs
 new file mode 100644
-index 0000000..6d499a9
+index 0000000..3c6f31a
 --- /dev/null
 +++ b/scripts/test-nas-song-menu.mjs
 @@ -0,0 +1,55 @@
@@ -23357,7 +23886,7 @@ index 0000000..6d499a9
 +const api={requestApi:async()=>({fusion:{playlists:[]}}),sourceApi:async(source,method,args)=>{calls.push({source,method,args});return {tracks:rows};},stateApi:async()=>({}),events:new EventTarget(),navigate:route=>routes.push(route),el:(...args)=>new Node(...args),button:(label,fn)=>{const n=new Node('button','',label);n.addEventListener('click',fn);return n;},toast(){},artists:t=>(t.artists||[]).map(a=>a.name).join(' / ')||'未知作者',formatTime:()=>'',image:()=>new Node('img'),showModal:node=>modal=node,ask:async()=>null,confirmAction:async()=>false,copyText:async text=>{if(copyDeferred)await copyDeferred.promise;if(copyError)throw copyError;copied.push(text);}};
 +const context=vm.createContext({console,document:{querySelector:selector=>selector==='#modal-content'?{firstChild:modal}:{close(){closed++;}}}});
 +const source=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/views.mjs'),'utf8'),{context});
-+await source.link(spec=>{const exports=spec==='./api.mjs'?api:spec==='./catalog-pages.mjs'?{createTrackPageFeed:()=>null}:spec==='./browse-pages.mjs'?{createBrowseCollection(){},createBrowseTrackPageFeed(){},browseTracks(){}}:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[k,v]of Object.entries(exports))this.setExport(k,v);},{context});});await source.evaluate();
++await source.link(spec=>{const exports=spec==='./api.mjs'?api:spec==='./catalog-pages.mjs'?{createTrackPageFeed:()=>null}:spec==='./resources.mjs'?{resourceView(){}}:spec==='./browse-pages.mjs'?{createBrowseCollection(){},createBrowseTrackPageFeed(){},browseTracks(){}}:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[k,v]of Object.entries(exports))this.setExport(k,v);},{context});});await source.evaluate();
 +const make=async(capabilities=[],track=owned)=>{
 + rows=[track];modal=undefined;copyError=undefined;const target=new Node();
 + const ctx={source:'mix',boot:{sources:[{info:{id:'mix',name:'聚合'},can:['search']},{info:{id:'details',name:'实际来源'},can:capabilities}]},state:{favorites:[]},player:{play(){played++;},enqueue(){}}};
@@ -23466,10 +23995,10 @@ index 0000000..9c2815b
 +const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
 new file mode 100644
-index 0000000..24a3a89
+index 0000000..fbdcc71
 --- /dev/null
 +++ b/scripts/verify-nas-cenc.py
-@@ -0,0 +1,314 @@
+@@ -0,0 +1,327 @@
 +#!/usr/bin/env python3
 +"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio or --session; native binary patches.
 +
@@ -23501,6 +24030,7 @@ index 0000000..24a3a89
 +          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
 +          "scripts/verify-nas-cenc.py"]
 +INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
++RESOURCES = "--resources" in sys.argv
 +SESSION = "--session" in sys.argv
 +RADIO = "--radio" in sys.argv
 +BROWSE = "--browse-pages" in sys.argv
@@ -23561,9 +24091,14 @@ index 0000000..24a3a89
 +              "internal/nas/web/session.mjs", "internal/nas/web/player.mjs", "internal/nas/web/api.mjs", "internal/nas/web/catalog-pages.mjs", "internal/nas/web/radio.mjs", "internal/nas/web/browse-pages.mjs",
 +              "internal/nas/web/play-order.mjs", "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs",
 +              "scripts/test-nas-session-flush.mjs", "scripts/test-nas-session-writer.mjs", "scripts/verify-nas-cenc.py"]
-+BEFORE = "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-+AFTER = "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-+PATCH_NAME = "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if RESOURCES:
++    BASE = "cd532bed609cf3630c873c740cea740898fd929f"
++    REV = OUT / "revisions/resources-0.1.14"
++    INPUTS = [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/nas/web").rglob("*")) if p.is_file()]
++    INPUTS += ["internal/nas/media.go", "internal/nas/server.go", "internal/nas/resources_test.go", "internal/nas/queue_browser_test.go", "nas/app.json", "scripts/test-nas-resources.mjs", "scripts/test-nas-session-flush.mjs", "scripts/test-nas-now.mjs", "scripts/test-nas-song-menu.mjs", "scripts/verify-nas-cenc.py"]
++BEFORE = "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 +sha = lambda b: hashlib.sha256(b).hexdigest()
 +
 +
@@ -23588,7 +24123,9 @@ index 0000000..24a3a89
 +
 +
 +def command(args, label, cwd=ROOT, env=None):
-+    if SESSION:
++    if RESOURCES:
++        label = label.replace("CENC", "RESOURCES")
++    elif SESSION:
 +        label = label.replace("CENC", "SESSION")
 +    elif RADIO:
 +        label = label.replace("CENC", "RADIO")
@@ -23696,7 +24233,9 @@ index 0000000..24a3a89
 + exit 0
 +fi
 +'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
-+if SESSION:
++if RESOURCES:
++    mode = mode.replace("--cenc-previous", "--resources-previous").replace("pristine 0.1.11", "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
++elif SESSION:
 +    mode = mode.replace("--cenc-previous", "--session-previous").replace("pristine 0.1.11", "pristine 0.1.13 radio baseline").replace("shanhai-cenc-rollback", "shanhai-session-rollback")
 +elif RADIO:
 +    mode = mode.replace("--cenc-previous", "--radio-previous").replace("pristine 0.1.11", "pristine 0.1.13 browse-catalog baseline").replace("shanhai-cenc-rollback", "shanhai-radio-rollback")
@@ -23720,6 +24259,9 @@ index 0000000..24a3a89
 +    write_files(copy, old)
 +    overlay = copy / "overlay.json"
 +    def probe(label):
++        if RESOURCES:
++            return command(["node", ROOT / "scripts/test-nas-resources.mjs", "--probe"], label,
++                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
 +        if SESSION:
 +            return command(["node", ROOT / "scripts/test-nas-session-flush.mjs", "--probe"], label,
 +                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
@@ -23756,7 +24298,7 @@ index 0000000..24a3a89
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +    modified = probe("MODIFIED_CENC")
 +    assert AFTER in modified["stdout"]
-+    command([rollback, "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
 +    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
 +    restored_probe = probe("ROLLBACK_CENC")
 +    assert BEFORE in restored_probe["stdout"]
@@ -23770,8 +24312,8 @@ index 0000000..24a3a89
 +    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in payload.items())
 +    assert all(not (copy / name).exists() for name in set(original) - set(payload))
-+report = dict(target=str(ROOT), branch="nas", changedSymbol="createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-+              scope="actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
 +              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
 +              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
 +              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -23783,7 +24325,7 @@ index 0000000..24a3a89
 +    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
 +    report["roles"].append(entry)
 +    print(json.dumps(entry))
-+(OUT / ("session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 diff --git a/scripts/verify-nas-parity.py b/scripts/verify-nas-parity.py
 new file mode 100644
 index 0000000..538f869

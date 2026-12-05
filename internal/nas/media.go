@@ -597,6 +597,21 @@ func (s *Server) present(u *user, value any, source string) any {
 	if json.Unmarshal(b, &out) != nil {
 		return nil
 	}
+	// Resource metadata needs readiness, not host filesystem paths or raw file URLs.
+	switch value.(type) {
+	case *music.ResourceState:
+		hideResourceLocations(out)
+	case *music.ResourceLibrary:
+		if library, ok := out.(map[string]any); ok {
+			if entries, ok := library["downloads"].([]any); ok {
+				for _, entry := range entries {
+					if item, ok := entry.(map[string]any); ok {
+						hideResourceLocations(item["state"])
+					}
+				}
+			}
+		}
+	}
 	var walk func(any, string)
 	walk = func(v any, src string) {
 		switch x := v.(type) {
@@ -692,4 +707,23 @@ func (s *Server) openMedia(u *user, g mediaGrant) (*os.File, error) {
 		_ = file.Close()
 	}
 	return nil, errors.New("media file outside authorized roots")
+}
+
+// The source retains its private paths; only the presentation copy is redacted.
+func hideResourceLocations(value any) {
+	state, ok := value.(map[string]any)
+	if !ok {
+		return
+	}
+	delete(state, "savePath")
+	files, _ := state["files"].([]any)
+	for _, value := range files {
+		if file, ok := value.(map[string]any); ok {
+			path, _ := file["path"].(string)
+			address, _ := file["url"].(string)
+			file["available"] = path != "" || address != ""
+			delete(file, "path")
+			delete(file, "url")
+		}
+	}
 }

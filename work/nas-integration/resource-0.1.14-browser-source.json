@@ -1,0 +1,29 @@
+{
+  "server": {
+    "dataRoot": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe600657515/001",
+    "pid": 87644,
+    "stopFile": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-0.1.14-browser/stop",
+    "syntheticOnly": true,
+    "url": "http://127.0.0.1:56318/"
+  },
+  "assets": [
+    {
+      "asset": "resources.mjs",
+      "sha256": "aec94155759e38e9e97c215f4e2dc95f0de76539884914334784bff3fd84451a",
+      "status": 200,
+      "mime": "text/javascript; charset=utf-8"
+    },
+    {
+      "asset": "player.mjs",
+      "sha256": "77b51ad9eb1ba2d35300d3154d881d13f294a32392f64dbd4ca79ecb03bee1b8",
+      "status": 200,
+      "mime": "text/javascript; charset=utf-8"
+    },
+    {
+      "asset": "style.css",
+      "sha256": "8aef9d6d42783981789f505069d9cdaf661dfab64b4ba03ce7e33656e9b2917d",
+      "status": 200,
+      "mime": "text/css; charset=utf-8"
+    }
+  ]
+}

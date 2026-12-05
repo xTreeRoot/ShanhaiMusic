@@ -50,8 +50,18 @@ export const createPlayer = (ctx) => {
     send: stateApi, publish: next => { ctx.state = next; },
     retireCatalog: page => { const active = feed?.snapshot?.(); if (active?.context === page.context && active.source === page.source) { cancelFeed(); renderQueue(); } },
   });
-  const save = () => writer.save();
-  const flushSession = () => { void writer.flush().catch(error => { if (document.visibilityState !== "hidden") toast(error.message); }); };
+  let resourceHistoryChain=Promise.resolve(), resourceHistoryLast='', resourceHistoryDisposed=false;
+  // Plugin resource history uses the same generic recordPlayback contract as desktop.
+  // Capture the outgoing track before replacing the queue; serialize all snapshots.
+  const recordResourcePlayback=()=>{
+    const track=current();if(resourceHistoryDisposed||!track?.resourceParentId||!ctx.boot.sources.find(s=>s.info.id===track.source)?.can.includes('resourceLibrary'))return;
+    const position=Math.round(Math.max(0,pendingPosition!==null?pendingPosition:isRemote()?Number(remoteState?.position||0)/1000:Number.isFinite(audio.currentTime)?audio.currentTime:0)*1000);
+    const duration=Number.isFinite(audio.duration)?Math.round(audio.duration*1000):Math.max(0,track.duration||0);
+    const resource={action:'recordPlayback',id:track.id,track:{...track},position,duration},key=JSON.stringify([track.source,track.id,position,duration]);if(key===resourceHistoryLast)return;resourceHistoryLast=key;
+    resourceHistoryChain=resourceHistoryChain.catch(()=>{}).then(()=>resourceHistoryDisposed?undefined:sourceApi(track.source,'resourceLibrary',{resource})).catch(error=>{if(resourceHistoryLast===key)resourceHistoryLast='';if(!resourceHistoryDisposed)toast(error.message);});
+  };
+  const save = () => {recordResourcePlayback();return writer.save();};
+  const flushSession = () => { recordResourcePlayback(); void writer.flush().catch(error => { if (document.visibilityState !== "hidden") toast(error.message); }); };
   const hidden = () => { if (document.visibilityState === "hidden") flushSession(); };
   document.addEventListener?.("visibilitychange", hidden);
   globalThis.addEventListener?.("pagehide", flushSession);
@@ -210,6 +220,7 @@ video.pause();
     return job.promise;
   };
   const loadIndex = async (index, position = 0, autoplay = true, onFailure) => {
+    recordResourcePlayback();
     if (index < 0 || index >= ctx.queue.length) return;
     const epoch = ++generation;
     waitingPage = null;
@@ -273,8 +284,9 @@ video.pause();
     await save();
     if (epoch === generation && ctx.queue.length - order.position(ctx.index) <= 2 && !pageError) void loadPage();
   };
-  const play = (tracks, index = 0, pages, radio = null) => {
+  const play = (tracks, index = 0, pages, radio = null, position = 0) => {
     if (!Array.isArray(tracks) || !tracks.length) return Promise.resolve();
+    recordResourcePlayback();
     const nextFeed = pages ? pages() : null;
     cancelFeed();
     ctx.queue = [...tracks].slice(0, 2000);
@@ -283,7 +295,7 @@ video.pause();
     order.reset(ctx.queue.length, index, shuffled && !radio);
     feed = radio ? createRadioFeed(radio, ctx.queue, sourceApi) : nextFeed;
     events.dispatchEvent(new Event("radio"));
-    return playIndex(index);
+    return playIndex(index, Number.isFinite(position) ? Math.max(0,position) : 0);
   };
   const endRadio = async () => {
     if (!ctx.radio) return;
@@ -629,7 +641,7 @@ video.pause();
     seekTo,
     toggleVideo,
     save,
-    dispose: () => {writer.dispose();document.removeEventListener?.("visibilitychange",hidden);globalThis.removeEventListener?.("pagehide",flushSession);cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
+    dispose: () => {resourceHistoryDisposed=true;writer.dispose();document.removeEventListener?.("visibilitychange",hidden);globalThis.removeEventListener?.("pagehide",flushSession);cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
     restore: () => {
       if (current())
         return playIndex(ctx.index, ctx.state.position || 0, false);

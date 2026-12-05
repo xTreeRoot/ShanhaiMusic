@@ -1,0 +1,47 @@
+{
+  "version": "0.1.14-source",
+  "status": "current resource hub source verified; native package build next, no production deployment",
+  "baselineCommit": "cd532bed609cf3630c873c740cea740898fd929f",
+  "reference": "main97dfab5 resource hub/folders/downloads/library contracts",
+  "changedSymbols": [
+    "resourceView",
+    "createPlayer.play initial position and recordResourcePlayback",
+    "present resource metadata hideResourceLocations"
+  ],
+  "validation": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-final-validation.json",
+  "browser": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-browser.json",
+  "transaction": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-transaction.json",
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 1544575,
+      "sha256": "9eeb0df52ac535ba0bdc046068930e346b341ff347ac8ab0053a4840501bc95f"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 2683130,
+      "sha256": "f2b8c6683ff388269b26609bc01e2807df200f90c78e61db6769c5c572545220"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1261307,
+      "sha256": "160c0fca549012954cbd152c5d137556736ed8bfdc88ef96e2ea4b0b7b1b1361"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 1908671,
+      "sha256": "ce599dd3f26b087ffe6dfa373938ec17bd3fbcf94f25523fb32927ff1b5849dd"
+    }
+  ],
+  "remaining": [
+    "Actual source014 native packages not yet frozen",
+    "Non-A/V downloaded file browser preview/download replacement absent",
+    "System clipboard final native readback, realHTML platform login/VIP/EME/four-native-device comprehensive proof still missing"
+  ],
+  "disk": {
+    "freeBytesNow": 2549911552,
+    "nativePackageBuildBudgetBytes": 943718400,
+    "nativeRuntimeWillReuse": "frozen013 matching architecture; no download; sequential staging only",
+    "cleanupEvidence": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-cleanup.json"
+  }
+}

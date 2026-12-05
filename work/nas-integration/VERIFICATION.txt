@@ -24333,3 +24333,1316 @@ Build commands: GOPROXY=off SHANHAI_NAS_RUNTIME_PACKAGE=<matching012package> sh 
 Retained diagnostic: freeze-013-local.py exit1 at report DTO lookup sources.id after actual upgrade/health/hash/static assertions. Corrected to sources.info.id and original process restart preserving saved synthetic hashes. Old source fixture login token rejected; typeText appended value; corrected actual private token + fill. No token logged.
 Screenshot encoding: CUA screenshot payload is JPEG despite initial .png suffix; corrected .jpg byte-identical copies +INDEX. Legacy original path retained for peer references, no false PNG decode assertion.
 No new source changes after frozen inputs. Same4roles baseline7->modified13->rollback7->reapplied13 and original hash restoration/binarypatch exact already executed. No live account rollback.
+
+RESOURCES_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=false\n",
+  "stderr": "(node:87036) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_RESOURCES
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/resources-0.1.14/resources.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-cf_pkjjx",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=true\n",
+  "stderr": "(node:87038) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_RESOURCES_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--resources-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-cf_pkjjx"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine frozen 0.1.13 source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=false\n",
+  "stderr": "(node:87169) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_RESOURCES
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/resources-0.1.14/resources.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-cf_pkjjx",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=true\n",
+  "stderr": "(node:87171) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_RESOURCES_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-1qzgwdzu",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:20997: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:21004: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+RESOURCES_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=false\n",
+  "stderr": "(node:88217) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_RESOURCES
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/resources-0.1.14/resources.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-whhz_svo",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=true\n",
+  "stderr": "(node:88221) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_RESOURCES_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--resources-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-whhz_svo"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine frozen 0.1.13 source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=false\n",
+  "stderr": "(node:88360) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_RESOURCES
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/resources-0.1.14/resources.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-whhz_svo",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=true\n",
+  "stderr": "(node:88362) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_RESOURCES_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-k5_kixvl",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:21002: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:21009: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+RESOURCES_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=false\n",
+  "stderr": "(node:89228) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_RESOURCES
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/resources-0.1.14/resources.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-pqmo_ip3",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=true\n",
+  "stderr": "(node:89230) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_RESOURCES_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--resources-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-pqmo_ip3"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine frozen 0.1.13 source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=false\n",
+  "stderr": "(node:89361) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_RESOURCES
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/resources-0.1.14/resources.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-pqmo_ip3",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_RESOURCES
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resources.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "RESOURCE_FOLDER_EDITOR=true\n",
+  "stderr": "(node:89363) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_RESOURCES_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-4vwdtiey",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:21002: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:21009: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+=== Resource hub0.1.14 final behavior, actual browser and limits ===
+
+/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-browser-first.json
+{
+  "scope": "first source014 opaque iframe, authored offline resource contract only; not a real BT transfer",
+  "observed": [
+    "folder create 浏览器验收目录, rename 已改名目录, delete with keep-files confirmation, undo restored same folder",
+    "task state paused -> downloading -> paused via real JS source action",
+    "selected file favorite action issued; real authored WAV decoded1s ready4/ended",
+    "resource history shows0:01/0:01 after actual playing",
+    "390px outer,374px inner scrollWidth374 no overflow",
+    "console=[]"
+  ],
+  "followupCorrections": [
+    "download and resource-name flex buttons need justify-content:flex-start",
+    "folder create should navigate to folders as desktop",
+    "poll refresh must retain input/action focus; semantic task identity for pause/resume"
+  ],
+  "notFrozen": true,
+  "realDATAOrProductionAccessed": false
+}
+
+/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-browser-source.json
+{
+  "server": {
+    "dataRoot": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe600657515/001",
+    "pid": 87644,
+    "stopFile": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-0.1.14-browser/stop",
+    "syntheticOnly": true,
+    "url": "http://127.0.0.1:56318/"
+  },
+  "assets": [
+    {
+      "asset": "resources.mjs",
+      "sha256": "aec94155759e38e9e97c215f4e2dc95f0de76539884914334784bff3fd84451a",
+      "status": 200,
+      "mime": "text/javascript; charset=utf-8"
+    },
+    {
+      "asset": "player.mjs",
+      "sha256": "77b51ad9eb1ba2d35300d3154d881d13f294a32392f64dbd4ca79ecb03bee1b8",
+      "status": 200,
+      "mime": "text/javascript; charset=utf-8"
+    },
+    {
+      "asset": "style.css",
+      "sha256": "8aef9d6d42783981789f505069d9cdaf661dfab64b4ba03ce7e33656e9b2917d",
+      "status": 200,
+      "mime": "text/css; charset=utf-8"
+    }
+  ]
+}
+
+/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-browser.json
+{
+  "scope": "current un-frozen014 source; actual opaque Codex IAB and actual JS/storage contract provider; transfer statuses are authored contract states, NOT real BT download proof",
+  "browserSource": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-browser-source.json",
+  "firstPassEvidence": "/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-browser-first.json",
+  "finalObserved": [
+    "new folder save navigates directly to Folders, name persists in actual host.storage",
+    "resource search0 -> opaque777 ->2unique results, next button removed",
+    "paused -> downloading -> paused -> remove with keep-files confirmation; after remove empty download list",
+    "autorefresh keeps filter focused/value自有/caret2; pause/resume keeps focus on same semantic task control; remove returns focus to selected Downloads tab",
+    "390px outer/374px inner scrollWidth374, no overflow",
+    "console=[]; JPEG screenshot inspected; task name left aligned"
+  ],
+  "actualPostUIStorage": {
+    "folders": [
+      "原文件夹",
+      "最终验收目录"
+    ],
+    "lastTransfer": "remove",
+    "removed": true
+  },
+  "authoredDownloadedFileKeptAfterTaskRemove": {
+    "path": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe600657515/001/users/c488dea6d7457a92adbc17256a7116abff5e7a0a2872394b716d49ac38a77a49/plugin-data/resource-owned/torrent/downloads/owned.wav",
+    "bytes": 16044,
+    "sha256": "4a19c90e881f24bfc13009c19d5ec23043f2fe0a84512bb4eed2c380d05f6f25"
+  },
+  "sameFourRoleBehavior": "RESOURCE_FOLDER_EDITOR=false ->true ->rollbackfalse ->reapplytrue",
+  "realDATA18796OrProductionAccessed": false,
+  "notProven": [
+    "No new actual Intel native BT network test in014",
+    "No fresh frozen014 package yet",
+    "Non-audio/video desktop OS open-file replacement and all resource provider combinations not yet verified"
+  ]
+}
+
+/Users/xugenyin/file/MB/work/nas-integration/private/resource-0.1.14-browser/after.json
+{
+  "actualBrowseTokens": null,
+  "actualRadioCalls": null,
+  "actualRadioStation": null,
+  "actualSourceOffsets": null,
+  "completedPlaybackRequests": 0,
+  "resourceCalls": [
+    {
+      "action": "",
+      "id": "",
+      "method": "playlists",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "",
+      "id": "",
+      "method": "home",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "",
+      "id": "",
+      "method": "home",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "snapshot",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "createFolder",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "snapshot",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "snapshot",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "search",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "search",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "",
+      "id": "owned-resource",
+      "method": "resourceAction",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "downloads",
+      "id": "",
+      "method": "resourceLibrary",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "",
+      "id": "owned-resource",
+      "method": "resourceAction",
+      "position": null,
+      "resourceID": ""
+    },
+    {
+      "action": "",
+      "id": "owned-resource",
+      "method": "resourceAction",
+      "position": null,
+      "resourceID": ""
+    }
+  ],
+  "savedContinuation": null,
+  "savedIndex": -1,
+  "savedOrder": null,
+  "savedPosition": 0,
+  "savedQueueIDs": [],
+  "savedRepeat": "off",
+  "savedShuffle": "false",
+  "sourcePageRequests": 0,
+  "stateWrites": [
+    {
+      "operation": "session",
+      "position": 0,
+      "sequence": 1,
+      "status": 200
+    },
+    {
+      "operation": "session",
+      "position": 0,
+      "sequence": 2,
+      "status": 200
+    }
+  ],
+  "temporaryDataBytesBeforeCleanup": 37556
+}
+/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-cleanup.json
+{
+  "ownedTempRootsRemoved": [
+    "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe226694781/001",
+    "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe2156329717/001",
+    "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe600657515/001"
+  ],
+  "listenersClosed": [
+    53709,
+    54058,
+    56318
+  ],
+  "finalLogicalBytesRemoved": 37556,
+  "secondLogicalBytesRemoved": 39008,
+  "noRealDATAOrProductionAccess": true,
+  "freeBytesNow": 2649849856
+}
+
+/Users/xugenyin/file/MB/work/nas-integration/resource-0.1.14-final-validation.json
+[
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-resources.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-0.log",
+    "seconds": 0.216,
+    "sha256": "ab6f81cdc8c295b3109d969ae93722a52131cda610121e6630a9e7ad6000193d"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-session-flush.mjs",
+      "--resource-history"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-1.log",
+    "seconds": 0.25,
+    "sha256": "3d2875642ba078db056fc38d3c28a354145a2928e806ae76c9e851213d9f700a"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-session-writer.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-2.log",
+    "seconds": 0.389,
+    "sha256": "3e100f8d69f0969a5cab3463872092005ceaea7fb1f5f43abdefc9d8ee3ccf96"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-session-flush.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-3.log",
+    "seconds": 0.215,
+    "sha256": "c0221ef3efd35bacd25d41a0b291b46c10c9b551e45f9ad2981fb0c951b3cd70"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-radio.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-4.log",
+    "seconds": 0.332,
+    "sha256": "5542d752769a6a6208bf954193e46a2ea5f90ca46ecdcdd6ef3443d85096d2b3"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-5.log",
+    "seconds": 0.182,
+    "sha256": "3cbf2878c5b6fe053e92f0af7956dece759739a9cbabf5f8ca36f7ce02865e84"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-queue.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-6.log",
+    "seconds": 0.257,
+    "sha256": "ea4ae3eca51b425c693976dcae8efb1b9960bb4d419b2347cd77bfaddd077a5a"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-views.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-7.log",
+    "seconds": 0.202,
+    "sha256": "a6888b931eaa9ef117f06337e66fcfa764bc3cdeb27d19941a6446799161bd7d"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-8.log",
+    "seconds": 0.308,
+    "sha256": "a3df1c2ea85ae9fad67bfddedb4941f53f6a1390f4828bca437f02e02a85b1f6"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-9.log",
+    "seconds": 0.273,
+    "sha256": "cfbd3a5b19f0f711d575ebcda7bbb648218236afbe9bccf031bfb34820efea6a"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-10.log",
+    "seconds": 0.39,
+    "sha256": "c4bf50858deb69c9b162e85bcf2097f7fbc7a0c4461aece137764e50a5c832a2"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-11.log",
+    "seconds": 0.179,
+    "sha256": "445e44594a64e5b391c1bcaf092eeb7185d19f6f9832b1899c9e4e156b5b4ed0"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-12.log",
+    "seconds": 0.191,
+    "sha256": "f9a956c9533b1c7dada575a5177cfed83435743ea9f9de3bac5a046b2ee6627e"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-13.log",
+    "seconds": 0.297,
+    "sha256": "e74e8ed1599b306077d2e0f1951d4d0affa7c3773e1905ea1ce7808d3c16093c"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-14.log",
+    "seconds": 0.188,
+    "sha256": "50daddd6bf7055074bc47c0db6316d6c22014edcc41fc14cadbccebee7890b35"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-15.log",
+    "seconds": 0.188,
+    "sha256": "d3966c6a62b1378985736b98fece805a8a6a4b497fa2d3771f36fddb44299e34"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-16.log",
+    "seconds": 0.176,
+    "sha256": "b86f123b175a3c354c20b78a886e735ab09148a2844c248e989a72f825396096"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-17.log",
+    "seconds": 0.175,
+    "sha256": "83e9d0c6d66532db20a55fab384b0d74cd8b7360ee3f05e346e5849738528ae0"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-18.log",
+    "seconds": 0.232,
+    "sha256": "9a9d416866c22e7d4ebcfc34ffcaede700d5c63062feb9224d44d0a4514f7e12"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-19.log",
+    "seconds": 0.181,
+    "sha256": "814943d5244481b3c492f5a8c0d7417dc65ee8fbd4fff9451edb27b06ccb6f9e"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-20.log",
+    "seconds": 0.185,
+    "sha256": "8eaf87e7cd414e57cb21a38287284c1a267334d8b92de845c573d34f15a3d685"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./internal/nas",
+      "-run",
+      "^(TestResource|TestSession|TestRadio|TestBrowse|TestCatalog)",
+      "-count=5",
+      "-v"
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-21.log",
+    "seconds": 10.771,
+    "sha256": "c67251304a7f1b959b4c8b1df67a3142d0141bed4184b2788fec85d9766a9a3b"
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-22.log",
+    "seconds": 0.432,
+    "sha256": "895afec483130d3a53899aef770d5af4395547b0e73dae464cc483a056388a25"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-23.log",
+    "seconds": 8.793,
+    "sha256": "5f5a49ea6d9669a2fa9896a8c46dc7c1c91f4e1353b0f5d187f2b5a94472555d"
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "env": {},
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-24.log",
+    "seconds": 1.708,
+    "sha256": "d3573f03811d21dd97f6599b709f2f4e743d6937e64c4d545c4ab26aa55a457d"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-ldflags=-linkmode=external",
+      "./internal/nas",
+      "./internal/plugin",
+      "./internal/network"
+    ],
+    "env": {
+      "CGO_ENABLED": "1"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-25.log",
+    "seconds": 13.915,
+    "sha256": "0affa218547799bdfb7a2fc657a26d73bf2b92f091463ffc52069ccdab9b30ae"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./internal/nas",
+      "-run",
+      "^TestMaintainedUniversalPluginPackages$",
+      "-count=5",
+      "-v"
+    ],
+    "env": {
+      "CGO_ENABLED": "0",
+      "SHANHAI_UNIVERSAL_PACKAGE_INDEX": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-packages.json"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/resource-delivery-final-26.log",
+    "seconds": 4.59,
+    "sha256": "2c094924084d5afe897531546311f825a7bffca1b12e16c3535473bf97588aa4"
+  }
+]
+
+Errors retained: resource-0.1.14-first.log exit1 tested obsolete ask-based editor harness; corrected to actual modal input+Save. resource-go-first.log exit1: fixture file path outside plugin download root correctly stripped; corrected owned fixture to seed exact sandbox download path, not relaxed policy. Initial screenshot title centering/refresh focus corrected; final actualIAB23downloads reads retains filter/caret and dynamic task button focus.
+Actual createPlayer5rounds: initial7.25s + record11.5s(milliseconds) + retry identical failed12.5s + outgoing resource capture. Ordinary songs never invoke resource library recording. No platform/NAS/production DATA requests.
+New transfer UI tests use authored contract states; real BT/VLC execution evidence remains earlier native-specific tests, not rerun by these status transitions. Non-A/V native file preview/download replacement still missing. This014 source is not yet a frozen package.

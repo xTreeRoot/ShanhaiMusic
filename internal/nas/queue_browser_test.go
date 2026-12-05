@@ -20,6 +20,10 @@ import (
 // parent counter observes completed playback responses without exposing grants.
 func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	directory := os.Getenv("SHANHAI_QUEUE_BROWSER_PROBE")
+	resourceMode := os.Getenv("SHANHAI_RESOURCE_BROWSER_PROBE") != ""
+	if resourceMode {
+		directory = os.Getenv("SHANHAI_RESOURCE_BROWSER_PROBE")
+	}
 	if directory == "" {
 		t.Skip("explicit owned probe directory required")
 	}
@@ -27,7 +31,10 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := testServer(t, "")
-	script := `const tracks=[{id:'a',name:'清晨',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'b',name:'海岸线',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'c',name:'夜航',duration:24000}];
+	if resourceMode {
+		installResourceFixture(t, s, "queue-browser")
+	} else {
+		script := `const tracks=[{id:'a',name:'清晨',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'b',name:'海岸线',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'c',name:'夜航',duration:24000}];
  export function home(){return {sections:[]}};
  export function stations(){return[{id:'station-owned',name:'自有电台'}]};
  export function stationNext({id}){const call=(host.storage.get('radioCalls')||0)+1;host.storage.set('radioCalls',call);host.storage.set('radioStation',id);const item=n=>({id:'radio-'+n,name:'电台'+n,duration:24000});if(call===1)return[1,2,3].map(item);if(call===2)return[3,4].map(item);if(call===3)return[4,5].map(item);return[5,6].map(item)};
@@ -38,29 +45,31 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
  export async function stream({id}){if(id==='c')await new Promise(resolve=>setTimeout(resolve,1600));return{url:'file://'+host.dir+'/owned.wav',type:'wav'}};
  export function lyrics({id}){return{lines:[{start:0,text:'歌词-'+id}]}};
  export function artist(){return{artist:{id:'author',name:'自有测试'},tracks}};`
-	raw := wavBytes()
-	wave := append(append([]byte(nil), raw[:44]...), bytes.Repeat(raw[44:], 24)...)
-	binary.LittleEndian.PutUint32(wave[4:], uint32(len(wave)-8))
-	binary.LittleEndian.PutUint32(wave[40:], uint32(len(wave)-44))
-	var buffer bytes.Buffer
-	z := zip.NewWriter(&buffer)
-	for name, data := range map[string][]byte{"plugin.json": []byte(`{"id":"queue-owned","name":"分页验收","version":"1.0.0","navigation":[{"page":"browse-root","title":"目录验收"}],"permissions":{"network":[]}}`), "index.js": []byte(script), "owned.wav": wave} {
-		f, err := z.Create(name)
-		if err != nil {
+		raw := wavBytes()
+		wave := append(append([]byte(nil), raw[:44]...), bytes.Repeat(raw[44:], 24)...)
+		binary.LittleEndian.PutUint32(wave[4:], uint32(len(wave)-8))
+		binary.LittleEndian.PutUint32(wave[40:], uint32(len(wave)-44))
+		var buffer bytes.Buffer
+		z := zip.NewWriter(&buffer)
+		for name, data := range map[string][]byte{"plugin.json": []byte(`{"id":"queue-owned","name":"分页验收","version":"1.0.0","navigation":[{"page":"browse-root","title":"目录验收"}],"permissions":{"network":[]}}`), "index.js": []byte(script), "owned.wav": wave} {
+			f, err := z.Create(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = f.Write(data); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := z.Close(); err != nil {
 			t.Fatal(err)
 		}
-		if _, err = f.Write(data); err != nil {
-			t.Fatal(err)
-		}
+		pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
+		unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
 	}
-	if err := z.Close(); err != nil {
-		t.Fatal(err)
-	}
-	pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
-	unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
 	var completed, pages atomic.Int32
 	var writesMu sync.Mutex
 	writes := []map[string]any{}
+	resourceCalls := []map[string]any{}
 	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/probe/status" {
 			u, _ := s.user("queue-browser")
@@ -104,6 +113,11 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 			var input sourceCall
 			_ = json.Unmarshal(body, &input)
 			catalogRead = input.Method == "search" || input.Method == "browse"
+			if resourceMode {
+				writesMu.Lock()
+				resourceCalls = append(resourceCalls, map[string]any{"method": input.Method, "action": input.Resource.Action, "id": input.ID, "resourceID": input.Resource.ResourceID, "position": input.Resource.Position})
+				writesMu.Unlock()
+			}
 		}
 		if r.URL.Path == "/apps/shanhai/api/state" && r.Method == "POST" {
 			body, _ := io.ReadAll(r.Body)
@@ -171,7 +185,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 				writesMu.Lock()
 				recorded := append([]map[string]any(nil), writes...)
 				writesMu.Unlock()
-				result, _ := json.MarshalIndent(map[string]any{"stateWrites": recorded, "completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
+				result, _ := json.MarshalIndent(map[string]any{"resourceCalls": resourceCalls, "stateWrites": recorded, "completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
 				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
 					t.Fatal(err)
 				}
