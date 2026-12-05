@@ -241,8 +241,7 @@ export const createViews = (ctx, target, epoch) => {
         "",
         async () => {
           if (method === "stationNext") {
-            const tracks = await call(method, { id: item.id });
-            await ctx.player.play(tracks, 0, undefined, { source: activeSource, id: item.id });
+            await ctx.player.startRadio(activeSource, item);
           } else
             navigate({
               method,
@@ -542,6 +541,12 @@ export const createViews = (ctx, target, epoch) => {
     target.classList.add("now-page");
     const stage = el("section", "now-stage"), art = el("div", "now-artwork", "♫"), identity = el("div", "now-identity");
     if (track.album?.imageUrl) art.replaceChildren(image(track.album.imageUrl));
+    if (ctx.radio) {
+      const station = el("div", "radio-chip"), exit = button("×", () => ctx.player.endRadio());
+      exit.setAttribute("aria-label", "退出电台");
+      station.append(button(ctx.radio.label || ctx.radio.id, () => navigate({view: "stations", source: ctx.radio.source})), exit);
+      identity.append(station);
+    }
     identity.append(el("h1", "", track.name), el("span", "now-artist", artists(track)));
     stage.append(art, identity); target.append(stage);
     const qualities = el("div", "actions now-qualities");

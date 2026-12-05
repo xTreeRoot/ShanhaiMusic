@@ -1,6 +1,6 @@
 {
   "version": "0.1.13-source-candidate",
-  "status": "source candidate: song menus, queue/fixed order, offset and Browse-token continuation verified with actual opaque IAB; clipboard final readback unproven; no native013 freeze/deployment",
+  "status": "source candidate: menu/queue/fixed order/offset+Browse pagination and radio resume/exit actual IAB verified; clipboard readback unproven; no frozen013 package/deployment",
   "baselineCommit": "323740ce6e34ca9bb9036a542d24719a5ac8799f",
   "changedSymbols": [
     "createViews.moreTrack",
@@ -18,7 +18,10 @@
     "availableRoute source-independent manager retention",
     "browseContinuation/appendBrowseSections/createBrowseCollection/createBrowseTrackPageFeed",
     "QueueContinuation.Page/Visited + guarded Browse RPC",
-    "createViews.browseDetail pagination + control focus preservation"
+    "createViews.browseDetail pagination + control focus preservation",
+    "createRadioFeed + createPlayer.startRadio/endRadio/waitingPage",
+    "QueueContinuation.stationNext/Label with existing source revision guard",
+    "radio status/exit controls in queue and now + radio state event"
   ],
   "verified": [
     "Actual opaque iframe right-click opens same menu, Shift+F10 opens same menu, podcast/artist/album render correct owned fixture pages.",
@@ -40,37 +43,39 @@
     "Desktop single-section Browse contract reused; Home/multi-section more and MoreBuiltin remain navigation; all7section item kinds merge/dedup; failure/stale replies/cycles bounded by actual module tests count5.",
     "Actual opaque IAB real authored24sWAV: queue20->21 then whole reload22, paused exact0.21184s ready4; newly fetched directory22 played/ready4 at0.212988s then manuallypaused. Six direct Browse RPCs,8actualJS Browse calls including2Home fallback roots, no repeated root cycle.",
     "Actual directory End key triggers IO continuation20->22 and no residual footer; first BODY focus regression fixed, actual focused More directory20 remains then Tab reaches Play directory21; console[].",
-    "Real ZIP/JS Browse next/last, server-restart exact token/state bytes, invalid descriptor400 unchanged file, old account late-page409;16frontend groups count5 + Browse/Catalog Go5 + fullGo/plugins/MyGo vet/race passed. Same4roles restoredBrowseQueue3->4->rollback3->reapply4 with bytehash/nativebinarypatch reconstruction."
+    "Real ZIP/JS Browse next/last, server-restart exact token/state bytes, invalid descriptor400 unchanged file, old account late-page409;16frontend groups count5 + Browse/Catalog Go5 + fullGo/plugins/MyGo vet/race passed. Same4roles restoredBrowseQueue3->4->rollback3->reapply4 with bytehash/nativebinarypatch reconstruction.",
+    "Radio session restores station+opaque revision, sequential order and paused7s with shuffle preference; batch playable filtering/dedup and3attempt bound; same-station resume/shared start/Next/pause/exit/new selection/late account rejection behavior5rounds.",
+    "Actual opaque IAB authored24sWAV: radio3->4->samepausedreload0.198965ready4->5; exit while actual audio advances0.449509->0.795681 same src/playingready4 trims5->3; reload stays3/no futurefeed; console[]. Actual JS3stationcalls only.",
+    "Real JS station batch/metadata exactserverrestart + malformed400 unchangedbytes/crossuser and lateaccount409/backupkeepsloadednotfeed count5.17frontend groups5/fullGo/plugins/vet/race passed. Same4roles restoredRadioQueue3->4->rollback3->reapply4 originalSHA/binarypatch exact."
   ],
   "notProven": [
     "End-to-end system clipboard write/readback; tool/native paste still sees old calibration.",
     "True platform HTML account login, independent VIP/DRM entitlement and all four native-device complete parity.",
     "No fresh desktop/native NAS package built this iteration; low disk and existing frozen012 unchanged.",
     "Rapid page-unload before an HTTP state save completes is not proven lossless; browser checks observed exact completed saves, not unload stress.",
-    "Radio station future-feed restoration across whole-page/application restart still pending.",
     "Browse traversal remains bounded4096UTF8bytes/token/2000visited/128KiB visited data and2000queue entries; no unbounded library virtualization or all-real-platform catalog proof."
   ],
   "lastFrozenAccepted": "0.1.12",
   "roles": [
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
-      "bytes": 1521387,
-      "sha256": "abbe4bf075b5a8737e3ef543c1cd4a6aa4b4615ae3ca16e1c1fa8a88f1ceb184"
+      "bytes": 1527016,
+      "sha256": "5cbeeed40b49b1ffd54d11431d929d1161858982d8a588642e71cb7fcc196a6d"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
-      "bytes": 2577833,
-      "sha256": "53822f88ac73fa846d2223afb70e3e6445e6e519c20118cba9a5fae0fe40dd53"
+      "bytes": 2605674,
+      "sha256": "86779e57c44bcd7ff32c276ddcfc28a01e9ce15479d748a79abf1119df3a0539"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
-      "bytes": 1082774,
-      "sha256": "a54134efb7bef5fb196d14040dc85133d97ea53855d4ce5d399e7ed303a4584f"
+      "bytes": 1173891,
+      "sha256": "dbb37b3781ca70993eb5603ea3a78789ae0a7af2e1c226baa3c321429df6fb0b"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
-      "bytes": 1735862,
-      "sha256": "c3fb362d54814fd1dcd17107491b83e861935adcfb969d5c228158dc083c3ad8"
+      "bytes": 1798351,
+      "sha256": "2cf908a1a633cda204815cb521cac1b16e8740858c556ab150de5aea661eac42"
     }
   ],
   "browserEvidence": "/Users/xugenyin/file/MB/work/nas-integration/song-menu-browser-navigation.json",
@@ -80,11 +85,11 @@
     "newNativePackages": 0,
     "temporaryProbeStopped": true,
     "temporarySyntheticDATAAutoRemoved": true,
-    "freeBytes": 3549806592,
+    "freeBytes": 3417096192,
     "retained": "Same four roles + one source-baseline snapshot, small screenshots/reports/failure logs; frozen012/011 and live real-account root untouched. Managed cleanup preview has no eligible artifacts.",
-    "newNamedEvidenceFilesBytes": 3884527,
+    "newNamedEvidenceFilesBytes": 3824150,
     "cleanupBytes": "See resume-pages-0.1.13-cleanup.json: both exact owned Go temp roots absent and listeners closed; logical file sizes, not physical volume attribution.",
-    "ownTempLogicalBytesRemoved": 779811
+    "ownTempLogicalBytesRemoved": 388214
   },
   "queueEvidence": "/Users/xugenyin/file/MB/work/nas-integration/queue-0.1.13-browser.json",
   "queueTransaction": "/Users/xugenyin/file/MB/work/nas-integration/queue-0.1.13-transaction.json",
@@ -96,5 +101,7 @@
   "resumePagesEvidence": "/Users/xugenyin/file/MB/work/nas-integration/resume-pages-0.1.13-browser.json",
   "resumePagesTransaction": "/Users/xugenyin/file/MB/work/nas-integration/resume-pages-0.1.13-transaction.json",
   "browsePagesEvidence": "/Users/xugenyin/file/MB/work/nas-integration/browse-pages-0.1.13-browser.json",
-  "browsePagesTransaction": "/Users/xugenyin/file/MB/work/nas-integration/browse-pages-0.1.13-transaction.json"
+  "browsePagesTransaction": "/Users/xugenyin/file/MB/work/nas-integration/browse-pages-0.1.13-transaction.json",
+  "radioEvidence": "/Users/xugenyin/file/MB/work/nas-integration/radio-0.1.13-browser.json",
+  "radioTransaction": "/Users/xugenyin/file/MB/work/nas-integration/radio-0.1.13-transaction.json"
 }

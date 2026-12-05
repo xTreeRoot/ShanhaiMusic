@@ -11237,10 +11237,10 @@ index 0000000..c87f015
 +}
 diff --git a/internal/nas/catalog.go b/internal/nas/catalog.go
 new file mode 100644
-index 0000000..bbebab5
+index 0000000..5a802de
 --- /dev/null
 +++ b/internal/nas/catalog.go
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,137 @@
 +package nas
 +
 +import (
@@ -11276,10 +11276,17 @@ index 0000000..bbebab5
 +	Offset  int              `json:"offset"`
 +	Page    string           `json:"page,omitempty"`
 +	Visited []string         `json:"visited,omitempty"`
++	Label   string           `json:"label,omitempty"`
 +}
 +
 +func (page *queueContinuation) valid() bool {
 +	if len(page.Source) == 0 || len(page.Source) > 128 || !validCatalogContext(page.Context) || len(page.ID) > 4096 || len(page.Query) > 8192 || page.Offset < 0 || page.Offset > 10000000 {
++		return false
++	}
++	if page.Method == "stationNext" {
++		return page.ID != "" && len(page.Label) <= 240 && page.Query == "" && page.Kind == "" && page.Offset == 0 && page.Page == "" && len(page.Visited) == 0
++	}
++	if page.Label != "" {
 +		return false
 +	}
 +	if page.Method == "browse" {
@@ -11373,10 +11380,10 @@ index 0000000..bbebab5
 +}
 diff --git a/internal/nas/catalog_test.go b/internal/nas/catalog_test.go
 new file mode 100644
-index 0000000..bf1c819
+index 0000000..d6ff8b6
 --- /dev/null
 +++ b/internal/nas/catalog_test.go
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,237 @@
 +package nas
 +
 +import (
@@ -11401,6 +11408,7 @@ index 0000000..bf1c819
 +	z := zip.NewWriter(&b)
 +	script := `export function home(){return {sections:[]}};export function account(){return {id:host.storage.get('who')||'owner-a',name:String(host.storage.get('reads')||0)}};
 + export async function search({query,offset=0}){host.storage.set('reads',(host.storage.get('reads')||0)+1);if(query==='late'){host.storage.set('started',true);await new Promise(r=>setTimeout(r,250))};return {tracks:[{id:'item-'+offset,name:'Owned '+offset}],more:offset<1400,nextOffset:offset<1400?1400:0}};
++ export function stations(){return[{id:'station',name:'Owned station'}]};export async function stationNext({id}){host.storage.set('stationCalls',(host.storage.get('stationCalls')||0)+1);if(id==='late-station'){host.storage.set('stationStarted',true);await new Promise(r=>setTimeout(r,250))};return[{id:'radio-a',name:'Owned radio A'},{id:'radio-b',name:'Owned radio B'}]};
 + export async function browse({page}){const pages=host.storage.get('pages')||[];pages.push(page);host.storage.set('pages',pages);if(page==='late-token'){host.storage.set('browseStarted',true);await new Promise(r=>setTimeout(r,250))};return {title:'Owned page',sections:[{tracks:[{id:'page-item',name:'Owned item'}],morePage:page==='next-token'?'last-token':''}]}};
 + export function liked({offset=0}){return search({offset})};export function playlist({id,offset=0}){return search({offset})};export function artist({id,offset=0}){return search({offset})};export function show({id,offset=0}){return {episodes:[{id:'episode-'+offset,name:'Owned episode'}],more:false}};
 + export async function signIn(){await new Promise(r=>setTimeout(r,100));host.storage.set('who','owner-b');return account()};export function signOut(){host.storage.set('who','signed-out')};`
@@ -15095,10 +15103,10 @@ index 2eeeed0..403ba0c 100644
  }
 diff --git a/internal/nas/queue_browser_test.go b/internal/nas/queue_browser_test.go
 new file mode 100644
-index 0000000..1362354
+index 0000000..83f4dee
 --- /dev/null
 +++ b/internal/nas/queue_browser_test.go
-@@ -0,0 +1,153 @@
+@@ -0,0 +1,156 @@
 +package nas
 +
 +import (
@@ -15129,6 +15137,9 @@ index 0000000..1362354
 +	s := testServer(t, "")
 +	script := `const tracks=[{id:'a',name:'清晨',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'b',name:'海岸线',artists:[{id:'author',name:'自有测试'}],duration:24000},{id:'c',name:'夜航',duration:24000}];
 + export function home(){return {sections:[]}};
++ export function stations(){return[{id:'station-owned',name:'自有电台'}]};
++ export function stationNext({id}){const call=(host.storage.get('radioCalls')||0)+1;host.storage.set('radioCalls',call);host.storage.set('radioStation',id);const item=n=>({id:'radio-'+n,name:'电台'+n,duration:24000});if(call===1)return[1,2,3].map(item);if(call===2)return[3,4].map(item);if(call===3)return[4,5].map(item);return[5,6].map(item)};
++
 + const directory=Array.from({length:20},(_,i)=>({id:'directory-'+(i+1),name:'目录'+(i+1),duration:24000}));
 + export function browse({page}){const seen=host.storage.get('browsePages')||[];seen.push(page);host.storage.set('browsePages',seen);if(page==='browse-root')return{title:'目录验收',sections:[{tracks:directory,morePage:'browse-next'}]};if(page==='browse-next')return{title:'Later title',sections:[{tracks:[directory[19],{id:'directory-21',name:'目录21',duration:24000}],morePage:'browse-last'}]};if(page==='browse-last')return{sections:[{tracks:[{id:'directory-21',name:'目录21',duration:24000},{id:'directory-22',name:'目录22',duration:24000}],morePage:'browse-root'}]};throw Error('unexpected browse token')};
 + export function search({offset=0,query}){const seen=host.storage.get('offsets')||[];seen.push(offset);host.storage.set('offsets',seen);if(query==='resume'){if(offset===0)return{tracks,more:true,nextOffset:990};if(offset===990)return{tracks:[tracks[2],{id:'d',name:'雨后',duration:24000}],more:true,nextOffset:1400};if(offset===1400)return{tracks:[{id:'d',name:'雨后',duration:24000},{id:'e',name:'山间',duration:24000}],more:false};throw Error('unexpected resume cursor')};if(offset===0)return{tracks:tracks.slice(0,1),more:true,nextOffset:707};if(offset===707)return{tracks,more:false};throw Error('unexpected cursor')};
@@ -15240,7 +15251,7 @@ index 0000000..1362354
 +				offsets, _ := os.ReadFile(filepath.Join(u.dir, "plugin-data", "queue-owned", "storage.json"))
 +				var storage map[string]any
 +				_ = json.Unmarshal(offsets, &storage)
-+				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
++				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
 +				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
 +					t.Fatal(err)
 +				}
@@ -15251,6 +15262,142 @@ index 0000000..1362354
 +			t.Fatal("owned queue browser probe timed out")
 +		}
 +	}
++}
+diff --git a/internal/nas/radio_test.go b/internal/nas/radio_test.go
+new file mode 100644
+index 0000000..6bcfbba
+--- /dev/null
++++ b/internal/nas/radio_test.go
+@@ -0,0 +1,130 @@
++package nas
++
++import (
++	"bytes"
++	"encoding/json"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"reflect"
++	"strings"
++	"testing"
++	"time"
++
++	"mygo-music/internal/music"
++)
++
++func TestRadioFutureFeedActualJSRestartIsolationAndExit(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	installCatalogFixture(t, s, "alice", "1.0.0")
++	state := catalogState(t, s, "alice")
++	radio := queueContinuation{Source: "catalog-owned", Context: state.SourceContexts["catalog-owned"], Method: "stationNext", ID: "station", Label: "Owned station"}
++	batch := unpack[[]music.Track](t, rpc(t, s, "alice", map[string]any{"source": radio.Source, "method": "stationNext", "id": radio.ID, "context": radio.Context}))
++	if len(batch) != 2 || batch[0].Source != radio.Source {
++		t.Fatal(batch)
++	}
++	input := map[string]any{"operation": "session", "queue": batch, "order": []int{0, 1}, "index": 0, "position": 7.5, "settings": map[string]string{"shuffle": "true", "repeat": "off"}, "continuation": radio}
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", input))
++	u, _ := s.user("alice")
++	before, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++	s.Close()
++	s = testServer(t, dir)
++	got := catalogState(t, s, "alice")
++	if !reflect.DeepEqual(got.Continuation, &radio) || got.Position != 7.5 || got.Settings["shuffle"] != "true" || len(got.Queue) != 2 {
++		t.Fatal("radio session lost", got)
++	}
++	after, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++	if !bytes.Equal(before, after) {
++		t.Fatal("restart rewrote radio context")
++	}
++	invalid := []queueContinuation{radio, radio, radio, radio, radio, radio}
++	invalid[0].ID = ""
++	invalid[1].ID = strings.Repeat("x", 4097)
++	invalid[2].Label = strings.Repeat("文", 81)
++	invalid[3].Offset = 1
++	invalid[4].Page = "wrong-variant"
++	invalid[5].Visited = []string{"root"}
++	for _, bad := range invalid {
++		input["continuation"] = bad
++		if res := request(t, s, "alice", "POST", "api/state", input); res.Code != 400 {
++			t.Fatal("invalid radio metadata accepted", res.Code)
++		}
++		after, _ = os.ReadFile(filepath.Join(u.dir, "state.json"))
++		if !bytes.Equal(before, after) {
++			t.Fatal("invalid radio changed state")
++		}
++	}
++	installCatalogFixture(t, s, "bob", "1.0.0")
++	assertCatalogConflict(t, rpc(t, s, "bob", map[string]any{"source": radio.Source, "method": "stationNext", "id": radio.ID, "context": radio.Context}))
++	old := radio
++	unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": radio.Source, "method": "signOut"}))
++	assertCatalogConflict(t, rpc(t, s, "alice", map[string]any{"source": old.Source, "method": "stationNext", "id": old.ID, "context": old.Context}))
++	got = catalogState(t, s, "alice")
++	if got.Continuation != nil || len(got.Queue) != 2 || got.Position != 7.5 {
++		t.Fatal("retiring radio lost loaded queue")
++	}
++	input["continuation"] = nil
++	input["queue"] = batch[:1]
++	input["order"] = []int{0}
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", input))
++	got = catalogState(t, s, "alice")
++	if got.Continuation != nil || len(got.Queue) != 1 {
++		t.Fatal("exited radio persisted future feed")
++	}
++	t.Log("actual JS StationNext and source-bound radio metadata persist exact bytes across server restart; malformed fields400 unchanged state; cross-user/retired409; exit keeps current loaded entry/position")
++}
++func TestRadioLateStationAfterAccountChangeRejected(t *testing.T) {
++	s := testServer(t, "")
++	installCatalogFixture(t, s, "alice", "1.0.0")
++	u, _ := s.user("alice")
++	context := catalogState(t, s, "alice").SourceContexts["catalog-owned"]
++	done := make(chan *httptest.ResponseRecorder, 1)
++	go func() {
++		done <- rpc(t, s, "alice", map[string]any{"source": "catalog-owned", "method": "stationNext", "id": "late-station", "context": context})
++	}()
++	started := false
++	deadline := time.Now().Add(5 * time.Second)
++	for time.Now().Before(deadline) {
++		raw, _ := os.ReadFile(filepath.Join(u.dir, "plugin-data", "catalog-owned", "storage.json"))
++		var value map[string]any
++		_ = json.Unmarshal(raw, &value)
++		if value["stationStarted"] == true {
++			started = true
++			break
++		}
++		time.Sleep(5 * time.Millisecond)
++	}
++	if !started {
++		t.Fatal("actual station JS not entered")
++	}
++	unpack[map[string]any](t, rpc(t, s, "alice", map[string]any{"source": "catalog-owned", "method": "signOut"}))
++	select {
++	case result := <-done:
++		assertCatalogConflict(t, result)
++		if bytes.Contains(result.Body.Bytes(), []byte("radio-a")) {
++			t.Fatal("old radio entry escaped")
++		}
++	case <-time.After(5 * time.Second):
++		t.Fatal("station did not finish")
++	}
++	t.Log("actual delayed StationNext after sign-out returns409 without retired-account entries")
++}
++func TestRadioBackupRestoresLoadedTracksNotFutureFeed(t *testing.T) {
++	s := testServer(t, "")
++	installCatalogFixture(t, s, "alice", "1.0.0")
++	state := catalogState(t, s, "alice")
++	radio := queueContinuation{Source: "catalog-owned", Context: state.SourceContexts["catalog-owned"], Method: "stationNext", ID: "station", Label: "Owned station"}
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "session", "queue": orderFixture(), "order": []int{0, 1, 2, 3}, "index": 1, "position": 3.25, "continuation": radio}))
++	backup := request(t, s, "alice", "GET", "api/backup/export", nil)
++	if backup.Code != 200 {
++		t.Fatal(backup.Code, backup.Body.String())
++	}
++	stage := unpack[map[string]any](t, upload(t, s, "bob", "api/backup/upload", "radio.zip", backup.Body.Bytes()))
++	unpack[map[string]any](t, request(t, s, "bob", "POST", "api/backup", map[string]any{"operation": "restore", "ticket": stage["ticket"], "sha256": stage["sha256"], "confirm": true}))
++	restored := catalogState(t, s, "bob")
++	if restored.Continuation != nil || len(restored.Queue) != 4 || restored.Index != 1 || restored.Position != 3.25 {
++		t.Fatal("backup improperly migrated radio source context", restored)
++	}
++	t.Log("portable backup retains loaded radio tracks/index/position only; another subject cannot inherit the source/account feed context")
 +}
 diff --git a/internal/nas/runtimebundle.go b/internal/nas/runtimebundle.go
 new file mode 100644
@@ -15824,7 +15971,7 @@ index 0000000..b7cd996
 +	}
 +}
 diff --git a/internal/nas/source.go b/internal/nas/source.go
-index f3c60a2..36693a7 100644
+index f3c60a2..fa28e7a 100644
 --- a/internal/nas/source.go
 +++ b/internal/nas/source.go
 @@ -11,6 +11,7 @@ import (
@@ -15835,13 +15982,17 @@ index f3c60a2..36693a7 100644
  	ID       string                       `json:"id,omitempty"`
  	Query    string                       `json:"query,omitempty"`
  	Kind     music.SearchKind             `json:"kind,omitempty"`
-@@ -37,13 +38,39 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -37,13 +38,43 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
  		problem(w, 400, "invalid source request")
  		return
  	}
 +	if req.Context != "" {
 +		switch req.Method {
-+		case "search", "liked", "playlist", "artist", "show", "browse":
++		case "search", "liked", "playlist", "artist", "show", "browse", "stationNext":
++			if req.Method == "stationNext" && (req.ID == "" || len(req.ID) > 4096) {
++				problem(w, 400, "invalid station identity")
++				return
++			}
 +			if req.Method == "browse" && len(req.Page) > 4096 {
 +				problem(w, 400, "catalog page token too long")
 +				return
@@ -15875,7 +16026,7 @@ index f3c60a2..36693a7 100644
  	var out any
  	// Stream URLs and credentials deliberately have no generic RPC route.
  	switch req.Method {
-@@ -128,7 +155,7 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -128,7 +159,7 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
  	case "lyrics":
  		var raw *music.Lyrics
  		raw, err = src.Lyrics(req.ID)
@@ -15884,7 +16035,7 @@ index f3c60a2..36693a7 100644
  			normalized := &music.Lyrics{LRC: raw.LRC, Translation: raw.Translation}
  			for _, line := range lyrics.FromSource(raw) {
  				normalized.Lines = append(normalized.Lines, music.LyricLine{Start: int64(line.At / time.Millisecond), End: int64(line.End / time.Millisecond), Text: line.Text, Translation: line.Translation})
-@@ -139,6 +166,9 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -139,6 +170,9 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
  		out, err = src.Account()
  	case "signOut":
  		err = src.SignOut()
@@ -15894,7 +16045,7 @@ index f3c60a2..36693a7 100644
  	case "setting":
  		out = src.Setting(req.Key)
  	case "setSetting":
-@@ -185,6 +215,10 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -185,6 +219,10 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
  	default:
  		err = music.ErrUnsupported
  	}
@@ -17150,11 +17301,12 @@ index 0000000..1f39894
 +export const restoreBrowseTrackPageFeed = (descriptor, tracks, load) => descriptorValid(descriptor) ? makeFeed(descriptor, tracks, load) : null;
 diff --git a/internal/nas/web/catalog-pages.mjs b/internal/nas/web/catalog-pages.mjs
 new file mode 100644
-index 0000000..6c937fc
+index 0000000..f1e47ba
 --- /dev/null
 +++ b/internal/nas/web/catalog-pages.mjs
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,55 @@
 +/** 通用曲目分页续队列：固定来源/账号代际，保存安全游标，去重及有限跳空页。 */
++import { createRadioFeed } from './radio.mjs';
 +import { restoreBrowseTrackPageFeed } from './browse-pages.mjs';
 +const methods = ['search', 'liked', 'playlist', 'artist', 'show'];
 +const tracksOf = (page, method) => method === 'show' ? page.episodes || [] : page.tracks || [];
@@ -17202,6 +17354,7 @@ index 0000000..6c937fc
 +  return makeFeed({source, method, context, query, offset}, tracksOf(initial, method), load, offset > (params.offset || 0));
 +};
 +export const restoreTrackPageFeed = (page, tracks, load) => {
++  if (page?.method === 'stationNext') return createRadioFeed(page, tracks, load);
 +  if (page?.method === 'browse') return restoreBrowseTrackPageFeed(page, tracks, load);
 +  if (!validDescriptor(page)) return null;
 +  const query = Object.fromEntries(Object.entries(page).filter(([name]) => ['id', 'query', 'kind'].includes(name)));
@@ -17611,7 +17764,7 @@ index 7d7ff41..edc7a25 100644
    </body>
  </html>
 diff --git a/internal/nas/web/main.mjs b/internal/nas/web/main.mjs
-index 51faf57..81f4dcc 100644
+index 51faf57..4a8c73d 100644
 --- a/internal/nas/web/main.mjs
 +++ b/internal/nas/web/main.mjs
 @@ -9,7 +9,10 @@ import {
@@ -17727,7 +17880,7 @@ index 51faf57..81f4dcc 100644
    view.replaceChildren(el("div", "empty", "正在读取…"));
    const next = el("div");
    try {
-@@ -86,40 +145,80 @@ const render = async (route = ctx.route, push = true) => {
+@@ -86,40 +145,83 @@ const render = async (route = ctx.route, push = true) => {
  events.addEventListener("navigate", (event) => {
    void render(event.detail).catch((error) => toast(error.message));
  });
@@ -17736,6 +17889,9 @@ index 51faf57..81f4dcc 100644
 +});
 +events.addEventListener("track", () => {
 +  if (ctx.route.view === "now") void render(ctx.route, false).catch(error => toast(error.message));
++});
++events.addEventListener("radio", () => {
++  if (ctx.player && ctx.route.view === "now") void render(ctx.route, false).catch(error => toast(error.message));
 +});
  events.addEventListener("refresh", () =>
    refresh()
@@ -17921,10 +18077,10 @@ index 0000000..ef57469
 +  };
 +};
 diff --git a/internal/nas/web/player.mjs b/internal/nas/web/player.mjs
-index 229d55d..eaac5f6 100644
+index 229d55d..789d4ad 100644
 --- a/internal/nas/web/player.mjs
 +++ b/internal/nas/web/player.mjs
-@@ -12,32 +12,89 @@ import {
+@@ -12,32 +12,91 @@ import {
    image,
    navigate,
  } from "./api.mjs";
@@ -17932,6 +18088,7 @@ index 229d55d..eaac5f6 100644
  import { createRemoteController } from "./remote.mjs";
 +import { createPlayOrder } from "./play-order.mjs";
 +import { restoreTrackPageFeed } from "./catalog-pages.mjs";
++import { createRadioFeed } from "./radio.mjs";
  export const createPlayer = (ctx) => {
    const audio = document.querySelector("#audio"),
      video = document.querySelector("#video");
@@ -17945,7 +18102,7 @@ index 229d55d..eaac5f6 100644
      lastSave = 0,
      lastRecorded = "",
 -    videoGeneration = 0, remoteState = null;
-+    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, saveRevision = 0, saveChain = Promise.resolve();
++    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, radioStart = null, waitingPage = null, saveRevision = 0, saveChain = Promise.resolve();
    ctx.queue = ctx.state.queue || [];
    ctx.index = ctx.state.index ?? -1;
    volume.value = ctx.state.settings.volume ?? "70";
@@ -17980,7 +18137,7 @@ index 229d55d..eaac5f6 100644
 +    }).then(next => { if (next && revision === saveRevision) ctx.state = next; });
 +    saveChain = work; return work;
 +  };
-+  const cancelFeed = () => { ++pageEpoch; ++orderEpoch; feed = null; pageJob = null; pageError = ""; };
++  const cancelFeed = (notify = true) => { ++pageEpoch; ++orderEpoch; feed = null; pageJob = null; pageError = ""; radioStart = null; waitingPage = null; const wasRadio = ctx.radio; ctx.radio = null; if (notify && wasRadio) events.dispatchEvent(new Event("radio")); };
 +  const contextCurrent = page => {
 +    if (!page) return true;
 +    const source = ctx.boot.sources.find(item => item.info.id === page.source);
@@ -18004,6 +18161,7 @@ index 229d55d..eaac5f6 100644
 +      }
 +      order.append(ctx.queue.length);
 +      if (!page.more || ctx.queue.length >= 2000) feed = null;
++      if (nextPage.radio && !page.tracks?.length) pageError = "电台暂时没有更多内容";
 +      await save(); return true;
 +    }).catch(error => { if (epoch === pageEpoch) { if (error.details?.code === "catalog_context_changed") { cancelFeed(); renderQueue(); void save().catch(error => toast(error.message)); } else pageError = error.message; toast(error.message); } return false; }).finally(() => {
 +      if (pageJob === job) { pageJob = null; renderQueue(); }
@@ -18024,7 +18182,7 @@ index 229d55d..eaac5f6 100644
    };
    const renderQueue = () => {
      document.querySelector("#queue-count").textContent = String(
-@@ -45,45 +102,69 @@ export const createPlayer = (ctx) => {
+@@ -45,45 +104,73 @@ export const createPlayer = (ctx) => {
      );
      const list = document.querySelector("#queue-list");
      list.replaceChildren();
@@ -18098,6 +18256,10 @@ index 229d55d..eaac5f6 100644
      });
 +    const more = document.querySelector("#queue-page");
 +    more?.replaceChildren();
++    if (more && ctx.radio) {
++      more.append(el("span", "radio-label", ctx.radio.label || ctx.radio.id));
++      const exit = button("×", endRadio); exit.setAttribute("aria-label", "退出电台"); more.append(exit);
++    }
 +    if (more && feed) {
 +      const action = button(pageJob ? "…" : pageError ? "重试" : "更多", loadPage);
 +      action.disabled = Boolean(pageJob); action.setAttribute("aria-label", pageError ? "重试读取队列" : "读取后续队列");
@@ -18116,7 +18278,7 @@ index 229d55d..eaac5f6 100644
      const cover = document.querySelector("#now-cover");
      cover.replaceChildren();
      if (track?.album?.imageUrl) cover.append(image(track.album.imageUrl));
-@@ -94,8 +175,8 @@ export const createPlayer = (ctx) => {
+@@ -94,8 +181,8 @@ export const createPlayer = (ctx) => {
    const remote = createRemoteController(sourceApi, (source, state) => {
      if (!isRemote() || current()?.source !== source) return;
      remoteState = state;
@@ -18127,7 +18289,7 @@ index 229d55d..eaac5f6 100644
      if (state.trackId && matched < 0) { document.querySelector("#track-name").textContent="远程设备正在播放其他内容"; document.querySelector("#track-artist").textContent=state.device || state.trackId; }
      const playing = Boolean(state.playing);
      const control = document.querySelector("#play-pause");
-@@ -111,19 +192,30 @@ export const createPlayer = (ctx) => {
+@@ -111,19 +198,31 @@ export const createPlayer = (ctx) => {
    const stopVideo = () => {
      videoGeneration++;
      videoMode = false;
@@ -18148,6 +18310,7 @@ index 229d55d..eaac5f6 100644
 +  const loadIndex = async (index, position = 0, autoplay = true, onFailure) => {
      if (index < 0 || index >= ctx.queue.length) return;
      const epoch = ++generation;
++    waitingPage = null;
 +    pendingPosition = Math.max(0, position);
      stopVideo();
      audio.pause();
@@ -18161,7 +18324,7 @@ index 229d55d..eaac5f6 100644
      audio.load();
      if (track.unavailable) {
        toast(track.unavailableReason || "该内容不可播放");
-@@ -132,6 +224,7 @@ export const createPlayer = (ctx) => {
+@@ -132,6 +231,7 @@ export const createPlayer = (ctx) => {
      const info = ctx.boot.sources.find((item) => item.info.id === track.source);
      if (info?.info.playback === "remote") {
        await remote.play(track.source, ctx.queue, index, position, autoplay);
@@ -18169,7 +18332,7 @@ index 229d55d..eaac5f6 100644
        await save();
        return;
      }
-@@ -141,67 +234,99 @@ export const createPlayer = (ctx) => {
+@@ -141,67 +241,121 @@ export const createPlayer = (ctx) => {
      const media = await requestApi("play", {
        source: track.source,
        id: track.id,
@@ -18229,9 +18392,36 @@ index 229d55d..eaac5f6 100644
 +    ctx.radio = radio;
 +    index = Math.max(0, Math.min(ctx.queue.length - 1, Math.trunc(index) || 0));
 +    order.reset(ctx.queue.length, index, shuffled && !radio);
-+    feed = nextFeed;
++    feed = radio ? createRadioFeed(radio, ctx.queue, sourceApi) : nextFeed;
++    events.dispatchEvent(new Event("radio"));
      return playIndex(index);
    };
++  const endRadio = async () => {
++    if (!ctx.radio) return;
++    const keep = order.entries().slice(0, order.position(ctx.index) + 1), oldIndex = ctx.index;
++    cancelFeed();
++    ctx.queue = keep.map(index => ctx.queue[index]);
++    ctx.index = keep.indexOf(oldIndex);
++    order.reset(ctx.queue.length, ctx.index, false);
++    title(); await save();
++  };
++  const startRadio = (source, station) => {
++    const info = ctx.boot.sources.find(item => item.info.id === source);
++    const radio = {source, context: info?.context, method: "stationNext", id: station.id, label: station.name || station.id};
++    if (!contextCurrent(radio)) return Promise.reject(Error("电台来源已变更"));
++    const firstFeed = createRadioFeed(radio, [], sourceApi);
++    if (!firstFeed) return Promise.reject(Error("电台信息无效"));
++    if (ctx.radio?.source === source && ctx.radio.id === radio.id && ctx.radio.context === radio.context) return audio.paused ? toggle() : Promise.resolve();
++    const key = JSON.stringify(radio);
++    if (radioStart?.key === key) return radioStart.promise;
++    const job = {key, generation}, pending = firstFeed(); radioStart = job;
++    job.promise = pending.then(page => {
++      if (radioStart !== job || generation !== job.generation || !contextCurrent(radio)) return;
++      if (!page.tracks.length) throw Error("电台暂时没有可播放内容");
++      return play(page.tracks, 0, undefined, radio);
++    }).catch(error => { if (radioStart === job && generation === job.generation) throw error; }).finally(() => { if (radioStart === job) radioStart = null; });
++    return job.promise;
++  };
    const enqueue = async (track) => {
      if (ctx.queue.length >= 2000) throw new Error("队列上限 2000");
      ctx.queue.push(track);
@@ -18248,42 +18438,44 @@ index 229d55d..eaac5f6 100644
 -      while (target === ctx.index)
 -        target = Math.floor(Math.random() * ctx.queue.length);
 -      return playIndex(target);
+-    }
+-    const index = ctx.index + delta;
+-    if (index >= 0 && index < ctx.queue.length) return playIndex(index);
+-    if (ctx.radio && delta > 0) {
+-      const tracks = await sourceApi(ctx.radio.source, "stationNext", {
+-        id: ctx.radio.id,
+-      });
+-      if (tracks.length) {
+-        ctx.queue.push(...tracks);
+-        return playIndex(index);
+-      }
 +    const position = order.position(ctx.index) + delta;
 +    const intent = orderEpoch;
 +    let index = order.at(position);
 +    if (index >= 0) return playIndex(index);
 +    if (delta > 0 && feed) {
-+      const epoch = generation, at = ctx.index;
-+      await loadPage();
-+      if (epoch !== generation || at !== ctx.index || intent !== orderEpoch) return;
-+      index = order.at(position);
-+      if (index >= 0) return playIndex(index);
-+      if (pageError) { audio.pause(); return save(); }
++      if (waitingPage) return waitingPage.promise;
++      const job = {epoch: generation, at: ctx.index}; waitingPage = job;
++      audio.pause(); video.pause();
++      job.promise = Promise.resolve(isRemote() ? remote.pause() : undefined).then(loadPage).then(() => {
++        if (waitingPage !== job || job.epoch !== generation || job.at !== ctx.index || intent !== orderEpoch) return;
++        waitingPage = null;
++        const target = order.at(position);
++        if (target >= 0) return playIndex(target);
++        if (ctx.radio || pageError) return save();
++        if (!automatic || repeat === "all") return playIndex(order.at(0));
++        return save();
++      }).finally(() => { if (waitingPage === job) waitingPage = null; });
++      return job.promise;
      }
--    const index = ctx.index + delta;
--    if (index >= 0 && index < ctx.queue.length) return playIndex(index);
-     if (ctx.radio && delta > 0) {
-+      const epoch = generation, radio = ctx.radio;
-       const tracks = await sourceApi(ctx.radio.source, "stationNext", {
-         id: ctx.radio.id,
-       });
-+      if (epoch !== generation || radio !== ctx.radio || intent !== orderEpoch) return;
-       if (tracks.length) {
--        ctx.queue.push(...tracks);
--        return playIndex(index);
-+        ctx.queue.push(...tracks.slice(0, 2000 - ctx.queue.length));
-+        order.append(ctx.queue.length);
-+        index = order.at(position);
-+        if (index >= 0) return playIndex(index);
-       }
-     }
-+    if ((!automatic || repeat === "all") && ctx.queue.length && !ctx.radio) return playIndex(order.at(delta > 0 ? 0 : ctx.queue.length - 1));
++    if ((!automatic && delta < 0 || !ctx.radio && (!automatic || repeat === "all")) && ctx.queue.length) return playIndex(order.at(delta > 0 ? 0 : ctx.queue.length - 1));
      audio.pause();
      if (isRemote()) await remote.pause();
      await save();
    };
    const toggle = async () => {
      if (!current()) return toast("先选一首内容");
++    if (waitingPage) { waitingPage = null; ++orderEpoch; audio.pause(); video.pause(); await save(); return; }
 +    if (loading) {
 +      const job = loading;
 +      if (job.playRequested) return;
@@ -18294,7 +18486,7 @@ index 229d55d..eaac5f6 100644
      const info = ctx.boot.sources.find(
        (item) => item.info.id === current().source,
      );
-@@ -210,7 +335,7 @@ export const createPlayer = (ctx) => {
+@@ -210,7 +364,7 @@ export const createPlayer = (ctx) => {
        await save();
        return;
      }
@@ -18303,7 +18495,7 @@ index 229d55d..eaac5f6 100644
      if (audio.paused) await audio.play();
      else audio.pause();
    };
-@@ -218,6 +343,7 @@ export const createPlayer = (ctx) => {
+@@ -218,6 +372,7 @@ export const createPlayer = (ctx) => {
      if (!Number.isFinite(seconds)) return;
      if (isRemote()) return remote.seek(seconds).then(save);
      if (!audio.src) return;
@@ -18311,7 +18503,7 @@ index 229d55d..eaac5f6 100644
      audio.currentTime = Math.max(0, seconds);
      if (videoMode) video.currentTime = audio.currentTime;
      void save().catch((error) => toast(error.message));
-@@ -234,13 +360,12 @@ export const createPlayer = (ctx) => {
+@@ -234,13 +389,12 @@ export const createPlayer = (ctx) => {
      const media = await requestApi("play", {
        source: track.source,
        id: track.id,
@@ -18327,7 +18519,7 @@ index 229d55d..eaac5f6 100644
      video.addEventListener(
        "loadedmetadata",
        () => {
-@@ -252,9 +377,16 @@ export const createPlayer = (ctx) => {
+@@ -252,9 +406,16 @@ export const createPlayer = (ctx) => {
        },
        { once: true },
      );
@@ -18345,7 +18537,7 @@ index 229d55d..eaac5f6 100644
      document.querySelector("#play-pause").textContent = "Ⅱ";
      document.querySelector("#play-pause").setAttribute("aria-label", "暂停");
      if (videoMode) void video.play().catch((error) => toast(error.message));
-@@ -282,7 +414,8 @@ export const createPlayer = (ctx) => {
+@@ -282,7 +443,8 @@ export const createPlayer = (ctx) => {
      }
    });
    audio.addEventListener("pause", () => {
@@ -18355,7 +18547,7 @@ index 229d55d..eaac5f6 100644
      document.querySelector("#play-pause").textContent = "▶";
      document.querySelector("#play-pause").setAttribute("aria-label", "播放");
      video.pause();
-@@ -290,22 +423,13 @@ export const createPlayer = (ctx) => {
+@@ -290,22 +452,13 @@ export const createPlayer = (ctx) => {
      void save().catch((error) => toast(error.message));
    });
    audio.addEventListener("ended", () => {
@@ -18364,14 +18556,14 @@ index 229d55d..eaac5f6 100644
        audio.currentTime = 0;
        void audio.play().catch((error) => toast(error.message));
 -    } else void next().catch((error) => toast(error.message));
--  });
++    } else void next(1, true).catch((error) => toast(error.message));
+   });
 -  audio.addEventListener("error", () => {
 -    if (audio.src)
 -      toast(
 -        `浏览器未能解码媒体（${audio.error?.code || "未知"}）。HLS、分离音视频及原生 VLC 格式不保证等价支持。`,
 -      );
-+    } else void next(1, true).catch((error) => toast(error.message));
-   });
+-  });
 -  video.addEventListener("error", () =>
 -    toast("视频解码失败；音频保持独立播放。"),
 -  );
@@ -18381,7 +18573,7 @@ index 229d55d..eaac5f6 100644
      const duration = audio.duration || 0;
      seek.value = String(duration ? (audio.currentTime / duration) * 1000 : 0);
      document.querySelector("#elapsed").textContent = formatTime(
-@@ -315,6 +439,7 @@ export const createPlayer = (ctx) => {
+@@ -315,6 +468,7 @@ export const createPlayer = (ctx) => {
      if (
        videoMode &&
        video.readyState >= 2 &&
@@ -18389,7 +18581,7 @@ index 229d55d..eaac5f6 100644
        Math.abs(video.currentTime - audio.currentTime) > 0.5
      )
        video.currentTime = audio.currentTime;
-@@ -339,11 +464,17 @@ export const createPlayer = (ctx) => {
+@@ -339,11 +493,17 @@ export const createPlayer = (ctx) => {
        settings: { volume: volume.value },
      });
    });
@@ -18412,7 +18604,7 @@ index 229d55d..eaac5f6 100644
    });
    document
      .querySelector("#play-pause")
-@@ -371,6 +502,10 @@ export const createPlayer = (ctx) => {
+@@ -371,6 +531,10 @@ export const createPlayer = (ctx) => {
      .addEventListener("click", () =>
        document.querySelector("#queue-panel").classList.toggle("hidden"),
      );
@@ -18423,7 +18615,7 @@ index 229d55d..eaac5f6 100644
    document
      .querySelector("#queue-close")
      .addEventListener("click", () =>
-@@ -406,16 +541,63 @@ export const createPlayer = (ctx) => {
+@@ -406,16 +570,67 @@ export const createPlayer = (ctx) => {
        }
      }
    }
@@ -18474,9 +18666,13 @@ index 229d55d..eaac5f6 100644
 + video.textTracks?.addEventListener?.("addtrack",refreshCaptions);video.addEventListener("loadedmetadata",refreshCaptions);
 + captionSelect?.addEventListener("change",()=>{const selected=Number(captionSelect.value);for(const [i,track]of Array.from(video.textTracks||[]).entries())track.mode=i===selected?"showing":"disabled";if(selected<0)videoTransport?.selectSubtitle(-1)});
 +  if (contextCurrent(ctx.state.continuation)) feed = restoreTrackPageFeed(ctx.state.continuation, ctx.queue, sourceApi);
++  ctx.radio = feed?.radio ? feed.snapshot() : null;
++  if (ctx.radio) order.reset(ctx.queue.length, ctx.index, false);
 +  paintModes(); title();
    return {
      play,
++    startRadio,
++    endRadio,
      playIndex,
      enqueue,
 +    refreshSources,
@@ -18485,7 +18681,7 @@ index 229d55d..eaac5f6 100644
      toggleVideo,
      save,
 -    dispose: () => remote.dispose(),
-+    dispose: () => {cancelFeed();++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
++    dispose: () => {cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
      restore: () => {
        if (current())
          return playIndex(ctx.index, ctx.state.position || 0, false);
@@ -18836,11 +19032,45 @@ index 1f2614d..76b880a 100644
 -  );
 -  grid.append(limits);
  };
+diff --git a/internal/nas/web/radio.mjs b/internal/nas/web/radio.mjs
+new file mode 100644
+index 0000000..ab43c40
+--- /dev/null
++++ b/internal/nas/web/radio.mjs
+@@ -0,0 +1,28 @@
++/** 复用Source.StationNext的电台流；恢复只带站点和来源代际，不带账号凭据。 */
++const key = track => JSON.stringify([track.source, track.id, track.device || '']);
++const bytes = value => new TextEncoder().encode(value).length;
++export const validRadio = radio => radio && radio.method === 'stationNext' && typeof radio.source === 'string' && radio.source.length > 0 && radio.source.length <= 128 &&
++  typeof radio.context === 'string' && /^[a-f0-9]{64}$/.test(radio.context) && typeof radio.id === 'string' && radio.id.length > 0 && bytes(radio.id) <= 4096 &&
++  (radio.label === undefined || typeof radio.label === 'string' && bytes(radio.label) <= 240) &&
++  (radio.offset === undefined || radio.offset === 0) && (radio.query === undefined || radio.query === '') && (radio.kind === undefined || radio.kind === '') && (radio.page === undefined || radio.page === '') && (radio.visited === undefined || Array.isArray(radio.visited) && radio.visited.length === 0);
++export const createRadioFeed = (input, tracks, load) => {
++  if (!validRadio(input)) return null;
++  const radio = {source: input.source, context: input.context, method: 'stationNext', id: input.id, ...(input.label ? {label: input.label} : {})};
++  const known = new Set(tracks.map(key)); let pending;
++  const read = () => {
++    if (pending) return pending;
++    pending = (async () => {
++      for (let attempt = 0; attempt < 3; attempt++) {
++        const batch = await load(radio.source, 'stationNext', {id: radio.id, context: radio.context});
++        if (!Array.isArray(batch)) throw Error('电台没有返回曲目列表');
++        const fresh = batch.filter(track => track && typeof track.id === 'string' && track.id && !track.unavailable)
++          .map(track => ({...track, source: track.source || radio.source})).filter(track => { const id = key(track); if (known.has(id)) return false; known.add(id); return true; });
++        if (fresh.length) return {tracks: fresh, more: true};
++      }
++      return {tracks: [], more: true};
++    })().finally(() => { pending = null; });
++    return pending;
++  };
++  read.snapshot = () => ({...radio}); read.radio = true;
++  return read;
++};
 diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
-index 5214226..247c8f6 100644
+index 5214226..97c40cf 100644
 --- a/internal/nas/web/style.css
 +++ b/internal/nas/web/style.css
-@@ -1,895 +1,275 @@
+@@ -1,895 +1,278 @@
 +/* 与桌面 paletteFor 共用中性底色、珊瑚红强调色和 232px 侧栏。 */
  :root {
 -  font-family:
@@ -19871,6 +20101,9 @@ index 5214226..247c8f6 100644
 +.volume { display: flex; justify-content: flex-end; gap: 8px; align-items: center; color: var(--muted); }
 +.volume input { width: 88px; }
 +.queue-panel { position: fixed; right: 0; top: 54px; bottom: var(--player); z-index: 25; width: 330px; max-width: 100vw; background: var(--frost); border-left: 1px solid var(--line); box-shadow: var(--shadow); padding: 18px; overflow: auto; backdrop-filter: blur(22px); }
++.radio-chip { display: inline-flex; align-items: center; gap: 2px; margin-bottom: 8px; }
++.radio-chip button { padding: 3px 7px; color: var(--accent); }
++.radio-label { color: var(--accent); margin-right: 8px; }
 +.queue-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 +.queue-heading button { background: none; font-size: 18px; }
 +#queue-list { list-style: none; padding: 0; }
@@ -20134,7 +20367,7 @@ index 0000000..5123bda
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 +THE SOFTWARE.
 diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
-index 64a59cb..6129770 100644
+index 64a59cb..4fbd97b 100644
 --- a/internal/nas/web/views.mjs
 +++ b/internal/nas/web/views.mjs
 @@ -14,28 +14,25 @@ import {
@@ -20299,18 +20532,18 @@ index 64a59cb..6129770 100644
        if (options.remove)
          actions.append(button("移除", () => options.remove(track, index)));
        row.append(
-@@ -235,9 +241,8 @@ export const createViews = (ctx, target, epoch) => {
+@@ -235,9 +241,7 @@ export const createViews = (ctx, target, epoch) => {
          "",
          async () => {
            if (method === "stationNext") {
 -            ctx.radio = { source: activeSource, id: item.id };
-             const tracks = await call(method, { id: item.id });
+-            const tracks = await call(method, { id: item.id });
 -            await ctx.player.play(tracks);
-+            await ctx.player.play(tracks, 0, undefined, { source: activeSource, id: item.id });
++            await ctx.player.startRadio(activeSource, item);
            } else
              navigate({
                method,
-@@ -251,18 +256,14 @@ export const createViews = (ctx, target, epoch) => {
+@@ -251,18 +255,14 @@ export const createViews = (ctx, target, epoch) => {
        );
        const cover = el("div", "cover", method === "artist" ? "◉" : "♫");
        if (item.imageUrl) cover.replaceChildren(image(item.imageUrl));
@@ -20333,7 +20566,7 @@ index 64a59cb..6129770 100644
      cards(result.albums, "album");
      cards(result.artists, "artist");
      cards(result.playlists, "playlist");
-@@ -274,7 +275,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -274,7 +274,7 @@ export const createViews = (ctx, target, epoch) => {
      if (!data.more) return;
      const next = data.nextOffset || (route.offset || 0) + count;
      if (next <= (route.offset || 0)) {
@@ -20342,7 +20575,7 @@ index 64a59cb..6129770 100644
        return;
      }
      target.append(button("下一页", () => navigate({ ...route, offset: next })));
-@@ -283,10 +284,11 @@ export const createViews = (ctx, target, epoch) => {
+@@ -283,10 +283,11 @@ export const createViews = (ctx, target, epoch) => {
          button("返回第一页", () => navigate({ ...route, offset: 0 })),
        );
    };
@@ -20356,7 +20589,7 @@ index 64a59cb..6129770 100644
          part.morePage
            ? button("更多 →", () =>
                navigate({
-@@ -300,9 +302,10 @@ export const createViews = (ctx, target, epoch) => {
+@@ -300,9 +301,10 @@ export const createViews = (ctx, target, epoch) => {
                  navigate({ method: part.moreBuiltin, source: activeSource }),
                )
              : null,
@@ -20369,14 +20602,14 @@ index 64a59cb..6129770 100644
        cards(part.albums, "album", wrap);
        cards(part.artists, "artist", wrap);
        cards(part.playlists, "playlist", wrap);
-@@ -310,35 +313,91 @@ export const createViews = (ctx, target, epoch) => {
+@@ -310,35 +312,91 @@ export const createViews = (ctx, target, epoch) => {
        cards(part.stations, "stationNext", wrap);
        cards(part.links, "browse", wrap);
        if (part.empty && !part.tracks?.length && !part.playlists?.length)
 -        wrap.append(el("p", "subtitle", part.empty));
 +        wrap.append(el("p", "empty-inline", "暂无内容"));
-     }
-   };
++    }
++  };
 +  const browseDetail = (data, route, context) => {
 +    const pageSource = activeSource;
 +    const current = () => ctx.epoch === epoch && (!context || info(pageSource)?.context === context && info(pageSource)?.enabled !== false);
@@ -20439,7 +20672,7 @@ index 64a59cb..6129770 100644
 +          field.append(checkbox, el("span", "", list.name)); group.append(field); choices.push({ checkbox, ref });
 +        }
 +      } catch (error) { group.append(el("p", "inline-error", error.message)); }
-+    }
+     }
 +    const selected = () => choices.filter(item => item.checkbox.checked).map(item => item.ref);
 +    const actions = el("div", "actions");
 +    actions.append(button("关联歌单", async () => {
@@ -20453,7 +20686,7 @@ index 64a59cb..6129770 100644
 +      document.querySelector("#modal").close(); refresh();
 +    }));
 +    content.append(actions); if (openedAt === ctx.epoch) showModal(content);
-+  };
+   };
    const library = async () => {
      ctx.state = await requestApi("state");
 -    heading(
@@ -20485,7 +20718,7 @@ index 64a59cb..6129770 100644
      const input = el("input", "hidden");
      input.id = "media-file";
      input.type = "file";
-@@ -353,11 +412,14 @@ export const createViews = (ctx, target, epoch) => {
+@@ -353,11 +411,14 @@ export const createViews = (ctx, target, epoch) => {
      });
      actions.append(input);
      target.append(actions);
@@ -20505,7 +20738,7 @@ index 64a59cb..6129770 100644
      cards(
        ctx.state.fusion.playlists.map((item) => ({
          id: item.id,
-@@ -367,6 +429,16 @@ export const createViews = (ctx, target, epoch) => {
+@@ -367,6 +428,16 @@ export const createViews = (ctx, target, epoch) => {
        "fusion",
        grid,
      );
@@ -20522,7 +20755,7 @@ index 64a59cb..6129770 100644
      trackList(ctx.state.favorites, section("资料库收藏"));
      trackList(ctx.state.history, section("最近播放"));
    };
-@@ -391,6 +463,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -391,6 +462,7 @@ export const createViews = (ctx, target, epoch) => {
      );
      const tracks = list.tracks.map((item) => ({
        source: item.source,
@@ -20530,7 +20763,7 @@ index 64a59cb..6129770 100644
        id: item.id,
        name: item.title,
        artists: [{ name: item.artist }],
-@@ -398,6 +471,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -398,6 +470,9 @@ export const createViews = (ctx, target, epoch) => {
        duration: item.duration,
        resourceType: item.kind,
      }));
@@ -20540,7 +20773,7 @@ index 64a59cb..6129770 100644
      trackList(tracks, target, {
        remove: async (track) => {
          ctx.state = await stateApi({
-@@ -459,13 +535,29 @@ export const createViews = (ctx, target, epoch) => {
+@@ -459,13 +534,35 @@ export const createViews = (ctx, target, epoch) => {
      const track = ctx.player.current();
      if (!track) {
        heading("正在播放");
@@ -20553,6 +20786,12 @@ index 64a59cb..6129770 100644
 +    target.classList.add("now-page");
 +    const stage = el("section", "now-stage"), art = el("div", "now-artwork", "♫"), identity = el("div", "now-identity");
 +    if (track.album?.imageUrl) art.replaceChildren(image(track.album.imageUrl));
++    if (ctx.radio) {
++      const station = el("div", "radio-chip"), exit = button("×", () => ctx.player.endRadio());
++      exit.setAttribute("aria-label", "退出电台");
++      station.append(button(ctx.radio.label || ctx.radio.id, () => navigate({view: "stations", source: ctx.radio.source})), exit);
++      identity.append(station);
++    }
 +    identity.append(el("h1", "", track.name), el("span", "now-artist", artists(track)));
 +    stage.append(art, identity); target.append(stage);
 +    const qualities = el("div", "actions now-qualities");
@@ -20573,7 +20812,7 @@ index 64a59cb..6129770 100644
        button("评论", () =>
          navigate({
            method: "comments",
-@@ -479,12 +571,18 @@ export const createViews = (ctx, target, epoch) => {
+@@ -479,12 +576,18 @@ export const createViews = (ctx, target, epoch) => {
      );
      if (can("video", track.source))
        actions.append(button("打开视频", () => ctx.player.toggleVideo()));
@@ -20595,7 +20834,7 @@ index 64a59cb..6129770 100644
      const lines = data.lines || [];
      const lyrics = el("div", "lyrics");
      if (!lines.length)
-@@ -497,7 +595,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -497,7 +600,7 @@ export const createViews = (ctx, target, epoch) => {
        lyrics.append(row);
        return row;
      });
@@ -20604,7 +20843,7 @@ index 64a59cb..6129770 100644
      const listener = (event) => {
        if (ctx.epoch !== epoch) {
          events.removeEventListener("time", listener);
-@@ -620,18 +718,20 @@ export const createViews = (ctx, target, epoch) => {
+@@ -620,18 +723,20 @@ export const createViews = (ctx, target, epoch) => {
      if (!method) throw new Error("未知页面");
      if (!can(method)) {
        heading(info()?.info.name || "信息源");
@@ -20626,7 +20865,7 @@ index 64a59cb..6129770 100644
      });
      if (method === "comments") return comments(route, data);
      if (method === "home" || method === "browse") {
-@@ -641,18 +741,19 @@ export const createViews = (ctx, target, epoch) => {
+@@ -641,18 +746,19 @@ export const createViews = (ctx, target, epoch) => {
        );
        if (method === "home" && info()?.discovery?.sections?.length) {
          target.append(button("首页栏目",()=>editDiscovery(info())));
@@ -20650,7 +20889,7 @@ index 64a59cb..6129770 100644
              () => navigate({ view: "library" }),
              "primary",
            ),
-@@ -692,6 +793,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -692,6 +798,9 @@ export const createViews = (ctx, target, epoch) => {
            "primary",
          ),
        );
@@ -20660,7 +20899,7 @@ index 64a59cb..6129770 100644
      if (method === "playlist" && data.mine) {
        const actions = el("div", "actions");
        if (can("renamePlaylist"))
-@@ -754,16 +858,23 @@ export const createViews = (ctx, target, epoch) => {
+@@ -754,16 +863,23 @@ export const createViews = (ctx, target, epoch) => {
        if (!data.length) empty("这里还没有内容");
        return;
      }
@@ -20688,7 +20927,7 @@ index 64a59cb..6129770 100644
                remove: async (track, index) => {
                  await call("removeFromPlaylist", {
                    id: route.id,
-@@ -772,9 +883,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -772,9 +888,9 @@ export const createViews = (ctx, target, epoch) => {
                  refresh();
                },
              }
@@ -20700,7 +20939,7 @@ index 64a59cb..6129770 100644
      const count = [
        "tracks",
        "albums",
-@@ -786,5 +897,5 @@ export const createViews = (ctx, target, epoch) => {
+@@ -786,5 +902,5 @@ export const createViews = (ctx, target, epoch) => {
      pagination(data, route, count);
      if (!count) empty("这页没有内容");
    };
@@ -22065,10 +22304,10 @@ index 0000000..13f840e
 +}finally{player.dispose();}
 diff --git a/scripts/test-nas-browse-views.mjs b/scripts/test-nas-browse-views.mjs
 new file mode 100644
-index 0000000..4cef44d
+index 0000000..71a99b8
 --- /dev/null
 +++ b/scripts/test-nas-browse-views.mjs
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,24 @@
 +/** 从真实views操作目录续页、分栏导航和队列工厂；跨页/换来源迟到结果不得改旧视图。 */
 +import assert from 'node:assert/strict';
 +import fs from 'node:fs/promises';
@@ -22076,12 +22315,12 @@ index 0000000..4cef44d
 +const documentModel={querySelector:()=>null,activeElement:null};
 +class Node {constructor(tag='',className='',text=''){Object.assign(this,{tag,className,textContent:text,children:[],handlers:{}});this.classList={add(){},remove(){}};}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this[k]=v;}addEventListener(k,f){this.handlers[k]=f;}getAttribute(k){return this[k]??null;}contains(n){return flat(this).includes(n);}querySelectorAll(){return flat(this).filter(n=>n.tag==='button');}focus(){documentModel.activeElement=this;}get tagName(){return this.tag.toUpperCase();}get firstChild(){return this.children[0];}get lastChild(){return this.children.at(-1);}}
 +const flat=n=>[n,...n.children.flatMap(flat)],track=id=>({id,name:id}),page=(next,ids)=>({title:'Owned detail',sections:[{tracks:ids.map(track),morePage:next}]});
-+const calls=[],played=[],routes=[],api={sourceApi:async(source,method,args)=>{calls.push({source,method,args});return reply(source,method,args);},requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate:r=>routes.push(r),el:(...args)=>new Node(...args),button:(label,click)=>Object.assign(new Node('button','',label),{click}),toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node(),showModal(){},ask(){},confirmAction(){},copyText(){}};
++const calls=[],played=[],routes=[],radioStarts=[],api={sourceApi:async(source,method,args)=>{calls.push({source,method,args});return reply(source,method,args);},requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate:r=>routes.push(r),el:(...args)=>new Node(...args),button:(label,click)=>Object.assign(new Node('button','',label),{click}),toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node(),showModal(){},ask(){},confirmAction(){},copyText(){}};
 +let reply=async(_,__,args)=>args.page==='next'?page('last',['b','c']):page('next',['a','b']);
 +const context=vm.createContext({console,TextEncoder,Event,document:documentModel}),mods=new Map();
 +async function load(name){if(mods.has(name))return mods.get(name);const mod=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/'+name,import.meta.url),'utf8'),{context});mods.set(name,mod);await mod.link(spec=>spec==='./api.mjs'?new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}):spec==='./discovery.mjs'?new vm.SyntheticModule(['editDiscovery'],function(){this.setExport('editDiscovery',()=>{});},{context}):load(spec.slice(2)));return mod;}
 +const mod=await load('views.mjs');await mod.evaluate();
-+const make=async(route={method:'browse',source:'owned',page:'root'})=>{const ctx={source:'owned',epoch:1,boot:{sources:[{info:{id:'owned',name:'Owned'},enabled:true,context:'a'.repeat(64),can:['browse','home','liked']}]},state:{favorites:[]},player:{play:(tracks,index,factory)=>played.push({tracks,index,factory})}},target=new Node();await mod.namespace.createViews(ctx,target,1).render(route);return{ctx,target};};
++const make=async(route={method:'browse',source:'owned',page:'root'})=>{const ctx={source:'owned',epoch:1,boot:{sources:[{info:{id:'owned',name:'Owned'},enabled:true,context:'a'.repeat(64),can:['browse','home','liked','stations','stationNext']}]},state:{favorites:[]},player:{startRadio:(source,station)=>radioStarts.push({source,station}),play:(tracks,index,factory)=>played.push({tracks,index,factory})}},target=new Node();await mod.namespace.createViews(ctx,target,1).render(route);return{ctx,target};};
 +let {ctx,target}=await make();let nodes=flat(target);assert.equal(nodes.some(n=>n.textContent==='更多 →'),false,'single detail continuation is not a separate collection link');assert.equal(nodes.some(n=>n.textContent==='内容'),false,'no invented generic subheading');
 +await nodes.find(n=>n['aria-label']==='播放 b').click();assert.deepEqual(played.at(-1).tracks.map(t=>t.id),['a','b']);assert.equal(played.at(-1).index,1);assert.equal(played.at(-1).factory().snapshot().page,'next');
 +const next=nodes.find(n=>n['aria-label']==='读取后续目录');documentModel.activeElement=nodes.find(n=>n['aria-label']==='播放 b');await next.click();nodes=flat(target);const retained=documentModel.activeElement?.['aria-label']==='播放 b'&&nodes.includes(documentModel.activeElement);if(process.argv.includes('--focus-probe'))console.log('BROWSE_FOCUS_RETAINED='+retained);else assert.equal(retained,true,'appending a page must retain the active row control');await nodes.find(n=>n['aria-label']==='播放 c').click();assert.deepEqual(played.at(-1).tracks.map(t=>t.id),['a','b','c']);assert.equal(played.at(-1).index,2);assert.equal(played.at(-1).factory().snapshot().page,'last');assert.equal(calls.at(-1).args.context,'a'.repeat(64));
@@ -22090,6 +22329,9 @@ index 0000000..4cef44d
 +reply=async()=>({sections:[{title:'A',tracks:[track('a')],morePage:'category-a'},{title:'B',tracks:[track('b')],morePage:'category-b'}]});({ctx,target}=await make());nodes=flat(target);assert.equal(nodes.filter(n=>n.textContent==='更多 →').length,2);assert.equal(nodes.some(n=>n['aria-label']==='读取后续目录'),false);await nodes.filter(n=>n.textContent==='更多 →')[1].click();assert.equal(routes.at(-1).page,'category-b');await nodes.find(n=>n['aria-label']==='播放 b').click();assert.deepEqual(played.at(-1).tracks.map(t=>t.id),['b']);
 +reply=async()=>page('home-more',['home']);({ctx,target}=await make({view:'discover',source:'owned'}));nodes=flat(target);assert.ok(nodes.some(n=>n.textContent==='更多 →'));await nodes.find(n=>n['aria-label']==='播放 home').click();assert.equal(played.at(-1).factory,undefined,'home more is navigation, not a queue feed');
 +console.log('PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation');
++
++reply=async()=>[{id:'station',name:'Owned station'}];({ctx,target}=await make({view:'stations',source:'owned'}).catch(error=>{throw error}));
++await flat(target).find(n=>n.tag==='button'&&n.children.some(c=>c.textContent==='Owned station')).click();assert.equal(radioStarts.at(-1).source,'owned');assert.equal(radioStarts.at(-1).station.id,'station');console.log('PASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext');
 diff --git a/scripts/test-nas-browser.mjs b/scripts/test-nas-browser.mjs
 index 2b5a3a7..86606b5 100644
 --- a/scripts/test-nas-browser.mjs
@@ -22190,10 +22432,10 @@ index 0000000..951f8e7
 +console.log('PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored');
 diff --git a/scripts/test-nas-now.mjs b/scripts/test-nas-now.mjs
 new file mode 100644
-index 0000000..b91c93e
+index 0000000..019065a
 --- /dev/null
 +++ b/scripts/test-nas-now.mjs
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,41 @@
 +/** 回归真实播放页在来源没有字幕时保留媒体操作；不把 DOM 合同测试当媒体解码。 */
 +import assert from 'node:assert/strict';
 +import fs from 'node:fs/promises';
@@ -22212,8 +22454,8 @@ index 0000000..b91c93e
 +const context=vm.createContext({console,CustomEvent:class extends Event{constructor(name,init){super(name);this.detail=init.detail;}},document:{querySelector:()=>null}});
 +const source=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/views.mjs'),'utf8'),{context});
 +await source.link(spec=>{const exports=spec==='./api.mjs'?api:spec==='./catalog-pages.mjs'?{createTrackPageFeed:()=>null}:spec==='./browse-pages.mjs'?{createBrowseCollection(){},createBrowseTrackPageFeed(){},browseTracks(){}}:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[key,value]of Object.entries(exports))this.setExport(key,value);},{context});});await source.evaluate();
-+const make=async(capabilities,result)=>{
-+  lyricResult=result;const target=new Node(),ctx={source:'fixture',epoch:1,boot:{sources:[{info:{id:'fixture'},can:capabilities}]},state:{settings:{}},player:{current:()=>({source:'fixture',id:'owned',name:'Owned'}),toggleVideo:()=>toggled++,seekTo:value=>seek=value}};
++const make=async(capabilities,result,radio=null)=>{
++  lyricResult=result;const target=new Node(),ctx={source:'fixture',epoch:1,boot:{sources:[{info:{id:'fixture'},can:capabilities}]},state:{settings:{}},radio,player:{current:()=>({source:'fixture',id:'owned',name:'Owned'}),endRadio:()=>{ctx.radio=null;},toggleVideo:()=>toggled++,seekTo:value=>seek=value}};
 +  await source.namespace.createViews(ctx,target,1).render({view:'now'});return {target,ctx,nodes:flatten(target)};
 +};
 +let failed=false,first;
@@ -22232,6 +22474,7 @@ index 0000000..b91c93e
 +  const event=new Event('time');event.detail=2;events.dispatchEvent(event);assert.ok(timed.nodes.find(n=>n.textContent==='One').classes.has('current'));
 +  timed.ctx.epoch=2;event.detail=3;events.dispatchEvent(event);assert.ok(!timed.nodes.find(n=>n.textContent==='Two').classes.has('current'),'obsolete page listener must detach');
 +  const commented=await make(['comments'],null);await commented.nodes.find(n=>n.textContent==='评论').handlers.click();assert.equal(navigated.at(-1).method,'comments');assert.equal(navigated.at(-1).source,'fixture');
++  const radioPage=await make([],null,{source:'fixture',id:'station',label:'Night Drive'});await radioPage.nodes.find(n=>n.textContent==='Night Drive').handlers.click();assert.equal(navigated.at(-1).view,'stations');await radioPage.nodes.find(n=>n['aria-label']==='退出电台').handlers.click();assert.equal(radioPage.ctx.radio,null);
 +  console.log('PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal');
 +}
 diff --git a/scripts/test-nas-play-order.mjs b/scripts/test-nas-play-order.mjs
@@ -22524,6 +22767,70 @@ index 0000000..8c84b27
 +  console.log('PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end');
 + }
 +}finally{player.dispose();}
+diff --git a/scripts/test-nas-radio.mjs b/scripts/test-nas-radio.mjs
+new file mode 100644
+index 0000000..783b0e2
+--- /dev/null
++++ b/scripts/test-nas-radio.mjs
+@@ -0,0 +1,58 @@
++/** 真实电台续流恢复、来源代际、共享在途请求和退出截断；仅自有来源。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import vm from 'node:vm';
++import {fileURLToPath} from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++class Node{
++ constructor(){Object.assign(this,{children:[],handlers:{},value:'',src:'',currentTime:0,duration:24,paused:true});this.classList={add(){},remove(){},toggle(){}};}
++ append(...nodes){this.children.push(...nodes);}replaceChildren(...nodes){this.children=nodes;}setAttribute(k,v){this[k]=v;}removeAttribute(k){if(k==='src')this.src='';else delete this[k];}
++ addEventListener(k,fn,options){(this.handlers[k]||=[]).push({fn,once:options?.once});}removeEventListener(k,fn){this.handlers[k]=(this.handlers[k]||[]).filter(n=>n.fn!==fn);}async fire(k,event={}){for(const n of [...this.handlers[k]||[]]){if(n.once)this.removeEventListener(k,n.fn);await n.fn(event);}}
++ pause(){if(!this.paused){this.paused=true;void this.fire('pause');}}load(){this.currentTime=0;}async play(){this.paused=false;await this.fire('playing');}
++}
++const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
++const dom=new Map(),$=key=>{if(!dom.has(key))dom.set(key,new Node());return dom.get(key);};
++const flat=node=>[node,...node.children.flatMap(flat)];
++let state={settings:{},queue:[],index:-1,position:0},deferred,saveGate,requests=[],saved=[],notices=[],sourceReply,rejectCursorSave=false;
++const api={requestApi:async(route,input)=>{requests.push({route,input});if(deferred){const result=deferred;deferred=undefined;return result;}return{url:'./media/owned-'+input.id};},sourceApi:async(source,method,args)=>{requests.push({source,method,args});if(sourceReply&&method==='stationNext')return sourceReply(source,method,args);return [track("resumed")];},stateApi:async input=>{saved.push(input);if(rejectCursorSave&&input.continuation){rejectCursorSave=false;const e=Error('source revision retired');e.details={code:'catalog_context_changed'};throw e;}if(saveGate){const gate=saveGate;saveGate=null;await gate;}if(input.operation==='session')state={...state,queue:input.queue,index:input.index,position:input.position,order:input.order,continuation:input.continuation,settings:{...state.settings,...input.settings}};state=structuredClone(state);return structuredClone(state);},events:new EventTarget(),el:()=>new Node(),button:(label,fn)=>{const n=new Node();n.textContent=label;n.addEventListener('click',fn);return n;},toast:text=>notices.push(text),artists:t=>t.artists?.map(a=>a.name).join(', ')||'',formatTime:s=>String(s),image:()=>new Node(),navigate(){}};
++const context=vm.createContext({console,TextEncoder,URL,Date,Math,Number,Promise,Event,setTimeout,clearTimeout,CustomEvent:class extends Event{constructor(k,o){super(k);this.detail=o.detail;}},document:{querySelector:$,baseURI:'https://fixture.test/apps/shanhai/',activeElement:null},navigator:{mediaSession:{setActionHandler(){}}},MediaMetadata:class{}});
++const modules=new Map();
++async function load(name){if(modules.has(name))return modules.get(name);const mod=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web',name),'utf8'),{context});modules.set(name,mod);await mod.link(spec=>{if(spec==='./api.mjs'){if(!modules.has('api'))modules.set('api',new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}));return modules.get('api');}return load(spec.slice(2));});return mod;}
++const mod=await load('player.mjs');await mod.evaluate();const ctx={state,boot:{sources:[{info:{id:'owned',playback:'stream'},context:'a'.repeat(64),enabled:true,can:['stationNext']}]}};
++const track=id=>({id,source:'owned',name:id,duration:24000});let player=mod.namespace.createPlayer(ctx);
++const remove=(at)=>{const row=$('#queue-list').children[at];return flat(row).find(n=>n.textContent==='×'||String(n['aria-label']||'').startsWith('移除队列'))?.fire('click');};
++try{
++ player.dispose();dom.clear();ctx.state={settings:{shuffle:'true'},queue:['a','b','c'].map(track),order:[0,1,2],index:1,position:7,continuation:{source:'owned',context:'a'.repeat(64),method:'stationNext',id:'station',label:'Owned radio',offset:0}};
++ player=mod.namespace.createPlayer(ctx);await player.restore();await $('#audio').fire('loadedmetadata');await wait();await wait();
++ if(process.argv.includes('--probe'))console.log('RESTORED_RADIO_QUEUE_LENGTH='+ctx.queue.length);
++ else{
++  assert.equal(ctx.queue.length,4);assert.equal($('#audio').currentTime,7);assert.equal($('#audio').paused,true);assert.equal(ctx.radio.id,'station');assert.equal(state.continuation.method,'stationNext');assert.equal(JSON.stringify(state.order),'[0,1,2,3]');assert.equal($('#shuffle')['aria-pressed'],'true');
++  const radio=await load('radio.mjs');await radio.evaluate();const {createRadioFeed}=radio.namespace;
++  const descriptor={source:'owned',context:'a'.repeat(64),method:'stationNext',id:'station',label:'Owned radio'};
++  for(const bad of [{...descriptor,id:''},{...descriptor,id:'x'.repeat(4097)},{...descriptor,context:'bad'},{...descriptor,label:'文'.repeat(81)},{...descriptor,query:'secret'},{...descriptor,page:'not-radio'},{...descriptor,offset:2},{...descriptor,visited:['root']}])assert.equal(createRadioFeed(bad,[],api.sourceApi),null);
++  let batches=0;sourceReply=async()=>{batches++;if(batches===1)return[{...track('unavailable'),unavailable:true}];if(batches===2)return[];return[track('a'),track('fresh'),track('fresh')];};
++  const feed=createRadioFeed(descriptor,[track('a')],api.sourceApi);const batch=await feed();assert.equal(batches,3);assert.equal(batch.tracks.length,1);assert.equal(batch.tracks[0].id,'fresh');
++  const savedBefore=state;player.dispose();dom.clear();ctx.state={settings:{shuffle:'true'},queue:[],index:-1,position:0};player=mod.namespace.createPlayer(ctx);
++  let release,reads=0;sourceReply=()=>{reads++;return new Promise(resolve=>release=resolve);};
++  const first=player.startRadio('owned',{id:'same',name:'Same'}),same=player.startRadio('owned',{id:'same',name:'Same'});assert.equal(first,same);assert.equal(reads,1);
++  release(['a','b','c'].map(track));await first;await same;assert.equal(ctx.queue.length,3);assert.equal(ctx.radio.id,'same');assert.equal(state.continuation.id,'same');await $('#audio').fire('loadedmetadata');await player.seekTo(5);await player.save();$('#audio').pause();const resolved=requests.filter(r=>r.route==='play').length;await player.startRadio('owned',{id:'same',name:'Same'});assert.equal(requests.filter(r=>r.route==='play').length,resolved,'reselecting same station resumes loaded media');assert.equal($('#audio').paused,false);
++  await $('#shuffle').fire('click');await $('#shuffle').fire('click');assert.equal(JSON.stringify(state.order),'[0,1,2]','radio remains sequential despite shuffle preference toggle');
++  sourceReply=async()=>[track('d'),track('b')];await $('#next').fire('click');await wait();await wait();assert.equal(ctx.queue.length,4);assert.equal(player.current().id,'b');
++  await $('#audio').fire('loadedmetadata');await player.seekTo(6);await player.save();const beforeExit=requests.filter(r=>r.route==='play').length;await player.endRadio();assert.equal(ctx.radio,null);assert.equal(ctx.queue.length,2);assert.equal(state.continuation,null);assert.equal(player.current().id,'b');assert.equal($('#audio').currentTime,6);assert.equal(requests.filter(r=>r.route==='play').length,beforeExit);
++  // Pausing while a manual Next waits on the station must cancel its autoplay intent.
++  const waitingRadio={...descriptor,id:'waiting'};sourceReply=()=>new Promise(resolve=>release=resolve);await player.play([track('edge')],0,undefined,waitingRadio);await wait();const beforeWaitReads=requests.filter(r=>r.method==='stationNext').length;
++  const skip1=$('#next').fire('click'),skip2=$('#next').fire('click');await wait();assert.equal(requests.filter(r=>r.method==='stationNext').length,beforeWaitReads);assert.equal($('#audio').paused,true);await $('#play-pause').fire('click');const beforeWaitMedia=requests.filter(r=>r.route==='play').length;release([track('later')]);await skip1;await skip2;await wait();assert.equal(player.current().id,'edge');assert.equal($('#audio').paused,true);assert.equal(requests.filter(r=>r.route==='play').length,beforeWaitMedia);assert.equal(ctx.queue.length,2);
++  // Exit cancels in-flight replies and removes only tracks after the active entry.
++  sourceReply=()=>new Promise(resolve=>release=resolve);await player.play([track('exit-edge')],0,undefined,waitingRadio);await wait();await player.endRadio();release([track('late-exit')]);await wait();assert.equal(ctx.queue.length,1);assert.equal(ctx.radio,null);
++  // Starting a station cannot replace a newer normal list or another chosen station.
++  let finishOld;sourceReply=()=>new Promise(resolve=>finishOld=resolve);const oldStart=player.startRadio('owned',{id:'old'});await player.play([track('normal')]);finishOld([track('obsolete')]);await oldStart;assert.equal(player.current().id,'normal');assert.equal(ctx.radio,null);
++  let failOld;sourceReply=()=>new Promise((_,reject)=>failOld=reject);const staleFailure=player.startRadio('owned',{id:'old-fail'});await player.play([track('newer')]);failOld(Error('old-start-failed'));await staleFailure;assert.equal(player.current().id,'newer');
++  let fails=0;sourceReply=async()=>{fails++;if(fails===1)throw Error('station offline');return[track('recovered')];};await player.play([track('retry')],0,undefined,descriptor);await wait();assert.ok(flat($('#queue-page')).some(n=>n.textContent==='重试'));await flat($('#queue-page')).find(n=>n.textContent==='重试').fire('click');assert.equal(ctx.queue.length,2);assert.equal(ctx.radio.id,'station');
++  let empties=0;sourceReply=async()=>{empties++;return[];};await player.play([track('empty')],0,undefined,descriptor);await wait();await wait();assert.equal(empties,3);assert.ok(flat($('#queue-page')).some(n=>n.textContent==='重试'));assert.equal(state.continuation.id,'station','empty station remains attached for explicit retry');
++  let finishStale;sourceReply=()=>new Promise(resolve=>finishStale=resolve);await player.play([track('account-old')],0,undefined,descriptor);await wait();ctx.boot.sources[0].context='b'.repeat(64);player.refreshSources();finishStale([track('account-late')]);await wait();assert.equal(ctx.queue.length,1);assert.equal(ctx.radio,null);ctx.boot.sources[0].context=descriptor.context;
++  sourceReply=async()=>{const e=Error('catalog retired');e.details={code:'catalog_context_changed'};throw e;};await player.play([track('retired')],0,undefined,descriptor);await wait();await wait();assert.equal(ctx.radio,null);assert.equal(state.continuation,null);
++  ctx.state={...savedBefore,continuation:descriptor};player.dispose();dom.clear();ctx.boot.sources[0].enabled=false;player=mod.namespace.createPlayer(ctx);await player.restore();await wait();assert.equal(ctx.radio,null);assert.equal(state.continuation,null);
++  console.log('PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload');
++ }
++}finally{player.dispose();}
 diff --git a/scripts/test-nas-resume-pages.mjs b/scripts/test-nas-resume-pages.mjs
 new file mode 100644
 index 0000000..b72d6be
@@ -22761,12 +23068,12 @@ index 0000000..9c2815b
 +const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
 new file mode 100644
-index 0000000..17af2ac
+index 0000000..3cf7df4
 --- /dev/null
 +++ b/scripts/verify-nas-cenc.py
-@@ -0,0 +1,284 @@
+@@ -0,0 +1,299 @@
 +#!/usr/bin/env python3
-+"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages or --browse-pages; native binary patches.
++"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages or --radio; native binary patches.
 +
 +Every rollback is executed on a disposable source copy. Installed accounts,
 +production and the live NAS instance are never read or written by this script.
@@ -22796,6 +23103,7 @@ index 0000000..17af2ac
 +          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
 +          "scripts/verify-nas-cenc.py"]
 +INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
++RADIO = "--radio" in sys.argv
 +BROWSE = "--browse-pages" in sys.argv
 +RESUME = "--resume-pages" in sys.argv
 +ORDER = "--play-order" in sys.argv
@@ -22840,9 +23148,16 @@ index 0000000..17af2ac
 +              "internal/nas/web/play-order.mjs", "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs",
 +              "scripts/test-nas-browse-pages.mjs", "scripts/test-nas-browse-queue.mjs", "scripts/test-nas-browse-views.mjs",
 +              "scripts/test-nas-now.mjs", "scripts/test-nas-song-menu.mjs", "scripts/verify-nas-cenc.py"]
-+BEFORE = "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-+AFTER = "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-+PATCH_NAME = "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if RADIO:
++    BASE = "ca5436f78b4bb0adff63dc16f65d8147cd8bd9f4"
++    REV = OUT / "revisions/radio-0.1.13"
++    INPUTS = ["internal/nas/catalog.go", "internal/nas/source.go", "internal/nas/catalog_test.go", "internal/nas/radio_test.go", "internal/nas/queue_browser_test.go",
++              "internal/nas/web/radio.mjs", "internal/nas/web/catalog-pages.mjs", "internal/nas/web/player.mjs", "internal/nas/web/main.mjs", "internal/nas/web/views.mjs", "internal/nas/web/style.css",
++              "internal/nas/web/browse-pages.mjs", "internal/nas/web/play-order.mjs", "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs",
++              "scripts/test-nas-radio.mjs", "scripts/test-nas-browse-views.mjs", "scripts/test-nas-now.mjs", "scripts/verify-nas-cenc.py"]
++BEFORE = "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 +sha = lambda b: hashlib.sha256(b).hexdigest()
 +
 +
@@ -22867,7 +23182,9 @@ index 0000000..17af2ac
 +
 +
 +def command(args, label, cwd=ROOT, env=None):
-+    if BROWSE:
++    if RADIO:
++        label = label.replace("CENC", "RADIO")
++    elif BROWSE:
 +        label = label.replace("CENC", "BROWSE_PAGES")
 +    elif RESUME:
 +        label = label.replace("CENC", "QUEUE_RESUME")
@@ -22971,7 +23288,9 @@ index 0000000..17af2ac
 + exit 0
 +fi
 +'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
-+if BROWSE:
++if RADIO:
++    mode = mode.replace("--cenc-previous", "--radio-previous").replace("pristine 0.1.11", "pristine 0.1.13 browse-catalog baseline").replace("shanhai-cenc-rollback", "shanhai-radio-rollback")
++elif BROWSE:
 +    mode = mode.replace("--cenc-previous", "--browse-pages-previous").replace("pristine 0.1.11", "pristine 0.1.13 offset-catalog baseline").replace("shanhai-cenc-rollback", "shanhai-browse-pages-rollback")
 +elif RESUME:
 +    mode = mode.replace("--cenc-previous", "--resume-pages-previous").replace("pristine 0.1.11", "pristine 0.1.13 fixed-order baseline").replace("shanhai-cenc-rollback", "shanhai-resume-pages-rollback")
@@ -22991,6 +23310,9 @@ index 0000000..17af2ac
 +    write_files(copy, old)
 +    overlay = copy / "overlay.json"
 +    def probe(label):
++        if RADIO:
++            return command(["node", ROOT / "scripts/test-nas-radio.mjs", "--probe"], label,
++                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
 +        if BROWSE:
 +            return command(["node", ROOT / "scripts/test-nas-browse-queue.mjs", "--probe"], label,
 +                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
@@ -23021,7 +23343,7 @@ index 0000000..17af2ac
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +    modified = probe("MODIFIED_CENC")
 +    assert AFTER in modified["stdout"]
-+    command([rollback, "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
 +    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
 +    restored_probe = probe("ROLLBACK_CENC")
 +    assert BEFORE in restored_probe["stdout"]
@@ -23035,8 +23357,8 @@ index 0000000..17af2ac
 +    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in payload.items())
 +    assert all(not (copy / name).exists() for name in set(original) - set(payload))
-+report = dict(target=str(ROOT), branch="nas", changedSymbol="Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-+              scope="actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
 +              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
 +              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
 +              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -23048,7 +23370,7 @@ index 0000000..17af2ac
 +    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
 +    report["roles"].append(entry)
 +    print(json.dumps(entry))
-+(OUT / ("browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 diff --git a/scripts/verify-nas-parity.py b/scripts/verify-nas-parity.py
 new file mode 100644
 index 0000000..538f869

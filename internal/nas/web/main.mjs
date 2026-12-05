@@ -151,6 +151,9 @@ events.addEventListener("track-menu", event => {
 events.addEventListener("track", () => {
   if (ctx.route.view === "now") void render(ctx.route, false).catch(error => toast(error.message));
 });
+events.addEventListener("radio", () => {
+  if (ctx.player && ctx.route.view === "now") void render(ctx.route, false).catch(error => toast(error.message));
+});
 events.addEventListener("refresh", () =>
   refresh()
     .then(() => render(ctx.route, false))

@@ -16,8 +16,8 @@ const api={requestApi:async()=>{},sourceApi:async()=>{lyricCalls++;if(lyricResul
 const context=vm.createContext({console,CustomEvent:class extends Event{constructor(name,init){super(name);this.detail=init.detail;}},document:{querySelector:()=>null}});
 const source=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/views.mjs'),'utf8'),{context});
 await source.link(spec=>{const exports=spec==='./api.mjs'?api:spec==='./catalog-pages.mjs'?{createTrackPageFeed:()=>null}:spec==='./browse-pages.mjs'?{createBrowseCollection(){},createBrowseTrackPageFeed(){},browseTracks(){}}:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[key,value]of Object.entries(exports))this.setExport(key,value);},{context});});await source.evaluate();
-const make=async(capabilities,result)=>{
-  lyricResult=result;const target=new Node(),ctx={source:'fixture',epoch:1,boot:{sources:[{info:{id:'fixture'},can:capabilities}]},state:{settings:{}},player:{current:()=>({source:'fixture',id:'owned',name:'Owned'}),toggleVideo:()=>toggled++,seekTo:value=>seek=value}};
+const make=async(capabilities,result,radio=null)=>{
+  lyricResult=result;const target=new Node(),ctx={source:'fixture',epoch:1,boot:{sources:[{info:{id:'fixture'},can:capabilities}]},state:{settings:{}},radio,player:{current:()=>({source:'fixture',id:'owned',name:'Owned'}),endRadio:()=>{ctx.radio=null;},toggleVideo:()=>toggled++,seekTo:value=>seek=value}};
   await source.namespace.createViews(ctx,target,1).render({view:'now'});return {target,ctx,nodes:flatten(target)};
 };
 let failed=false,first;
@@ -36,5 +36,6 @@ else{
   const event=new Event('time');event.detail=2;events.dispatchEvent(event);assert.ok(timed.nodes.find(n=>n.textContent==='One').classes.has('current'));
   timed.ctx.epoch=2;event.detail=3;events.dispatchEvent(event);assert.ok(!timed.nodes.find(n=>n.textContent==='Two').classes.has('current'),'obsolete page listener must detach');
   const commented=await make(['comments'],null);await commented.nodes.find(n=>n.textContent==='评论').handlers.click();assert.equal(navigated.at(-1).method,'comments');assert.equal(navigated.at(-1).source,'fixture');
+  const radioPage=await make([],null,{source:'fixture',id:'station',label:'Night Drive'});await radioPage.nodes.find(n=>n.textContent==='Night Drive').handlers.click();assert.equal(navigated.at(-1).view,'stations');await radioPage.nodes.find(n=>n['aria-label']==='退出电台').handlers.click();assert.equal(radioPage.ctx.radio,null);
   console.log('PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal');
 }

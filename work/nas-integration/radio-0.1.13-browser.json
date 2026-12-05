@@ -1,0 +1,106 @@
+{
+  "scope": "current source real Go installer/JS + authored24sWAV, actual Codex opaque IAB; not frozen013 native package or external station account",
+  "desktopMain": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "firstRadio": {
+    "name": "电台1",
+    "order": [
+      "电台1",
+      "电台2",
+      "电台3"
+    ],
+    "shuffle": "true",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.206176
+    }
+  },
+  "beforeReload": {
+    "name": "电台2",
+    "queueCount": "4",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.198965
+    }
+  },
+  "afterReload": {
+    "name": "电台2",
+    "queueCount": "4",
+    "order": [
+      "电台1",
+      "电台2",
+      "电台3",
+      "电台4"
+    ],
+    "shuffle": "true",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.198965
+    },
+    "radioLabel": "自有电台"
+  },
+  "afterContinuation": {
+    "name": "电台3",
+    "order": [
+      "电台1",
+      "电台2",
+      "电台3",
+      "电台4",
+      "电台5"
+    ],
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 0.1981
+    },
+    "station": "自有电台×"
+  },
+  "afterExit": {
+    "name": "电台3",
+    "queueCount": "3",
+    "order": [
+      "电台1",
+      "电台2",
+      "电台3"
+    ],
+    "exitButtons": 0,
+    "stationChips": 0,
+    "sameMedia": true,
+    "beforeTime": 0.449509,
+    "afterTime": 0.795681,
+    "paused": false,
+    "ready": 4
+  },
+  "afterExitReload": {
+    "name": "电台3",
+    "count": "3",
+    "radioControls": 0,
+    "futureControls": 0,
+    "paused": true
+  },
+  "console": [],
+  "productionTouched": false,
+  "realAccountDATAWrites": 0,
+  "notes": [
+    "shuffle preference remained true; actual radio visible/play order sequential",
+    "Reload kept same station and exact paused0.198965s/ready4; near-end Next prefetched actual next station batch, removed duplicate prior id",
+    "Exit while audio was playing kept identical src, time advanced0.449509->0.795681, pausedfalse/ready4; five queued entries trimmed to active third entry",
+    "Post-exit whole reload keeps three loaded tracks but no future station controls.",
+    "No platform-specific API, credentials, production or real18796 account DATA used."
+  ],
+  "actualJSStationCalls": 3,
+  "actualJSStationID": "station-owned",
+  "finalStoredQueue": [
+    "radio-1",
+    "radio-2",
+    "radio-3"
+  ],
+  "finalStoredContinuation": null,
+  "finalStoredShuffle": "true"
+}

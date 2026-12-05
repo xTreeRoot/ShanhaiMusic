@@ -40,7 +40,11 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 	}
 	if req.Context != "" {
 		switch req.Method {
-		case "search", "liked", "playlist", "artist", "show", "browse":
+		case "search", "liked", "playlist", "artist", "show", "browse", "stationNext":
+			if req.Method == "stationNext" && (req.ID == "" || len(req.ID) > 4096) {
+				problem(w, 400, "invalid station identity")
+				return
+			}
 			if req.Method == "browse" && len(req.Page) > 4096 {
 				problem(w, 400, "catalog page token too long")
 				return

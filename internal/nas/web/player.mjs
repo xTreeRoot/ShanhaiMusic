@@ -16,6 +16,7 @@ import { mountMedia } from "./media-engine.mjs";
 import { createRemoteController } from "./remote.mjs";
 import { createPlayOrder } from "./play-order.mjs";
 import { restoreTrackPageFeed } from "./catalog-pages.mjs";
+import { createRadioFeed } from "./radio.mjs";
 export const createPlayer = (ctx) => {
   const audio = document.querySelector("#audio"),
     video = document.querySelector("#video");
@@ -27,7 +28,7 @@ export const createPlayer = (ctx) => {
     videoMode = false,
     lastSave = 0,
     lastRecorded = "",
-    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, saveRevision = 0, saveChain = Promise.resolve();
+    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, radioStart = null, waitingPage = null, saveRevision = 0, saveChain = Promise.resolve();
   ctx.queue = ctx.state.queue || [];
   ctx.index = ctx.state.index ?? -1;
   volume.value = ctx.state.settings.volume ?? "70";
@@ -55,7 +56,7 @@ export const createPlayer = (ctx) => {
     }).then(next => { if (next && revision === saveRevision) ctx.state = next; });
     saveChain = work; return work;
   };
-  const cancelFeed = () => { ++pageEpoch; ++orderEpoch; feed = null; pageJob = null; pageError = ""; };
+  const cancelFeed = (notify = true) => { ++pageEpoch; ++orderEpoch; feed = null; pageJob = null; pageError = ""; radioStart = null; waitingPage = null; const wasRadio = ctx.radio; ctx.radio = null; if (notify && wasRadio) events.dispatchEvent(new Event("radio")); };
   const contextCurrent = page => {
     if (!page) return true;
     const source = ctx.boot.sources.find(item => item.info.id === page.source);
@@ -79,6 +80,7 @@ export const createPlayer = (ctx) => {
       }
       order.append(ctx.queue.length);
       if (!page.more || ctx.queue.length >= 2000) feed = null;
+      if (nextPage.radio && !page.tracks?.length) pageError = "电台暂时没有更多内容";
       await save(); return true;
     }).catch(error => { if (epoch === pageEpoch) { if (error.details?.code === "catalog_context_changed") { cancelFeed(); renderQueue(); void save().catch(error => toast(error.message)); } else pageError = error.message; toast(error.message); } return false; }).finally(() => {
       if (pageJob === job) { pageJob = null; renderQueue(); }
@@ -152,6 +154,10 @@ export const createPlayer = (ctx) => {
     });
     const more = document.querySelector("#queue-page");
     more?.replaceChildren();
+    if (more && ctx.radio) {
+      more.append(el("span", "radio-label", ctx.radio.label || ctx.radio.id));
+      const exit = button("×", endRadio); exit.setAttribute("aria-label", "退出电台"); more.append(exit);
+    }
     if (more && feed) {
       const action = button(pageJob ? "…" : pageError ? "重试" : "更多", loadPage);
       action.disabled = Boolean(pageJob); action.setAttribute("aria-label", pageError ? "重试读取队列" : "读取后续队列");
@@ -207,6 +213,7 @@ video.pause();
   const loadIndex = async (index, position = 0, autoplay = true, onFailure) => {
     if (index < 0 || index >= ctx.queue.length) return;
     const epoch = ++generation;
+    waitingPage = null;
     pendingPosition = Math.max(0, position);
     stopVideo();
     audio.pause();
@@ -275,8 +282,35 @@ video.pause();
     ctx.radio = radio;
     index = Math.max(0, Math.min(ctx.queue.length - 1, Math.trunc(index) || 0));
     order.reset(ctx.queue.length, index, shuffled && !radio);
-    feed = nextFeed;
+    feed = radio ? createRadioFeed(radio, ctx.queue, sourceApi) : nextFeed;
+    events.dispatchEvent(new Event("radio"));
     return playIndex(index);
+  };
+  const endRadio = async () => {
+    if (!ctx.radio) return;
+    const keep = order.entries().slice(0, order.position(ctx.index) + 1), oldIndex = ctx.index;
+    cancelFeed();
+    ctx.queue = keep.map(index => ctx.queue[index]);
+    ctx.index = keep.indexOf(oldIndex);
+    order.reset(ctx.queue.length, ctx.index, false);
+    title(); await save();
+  };
+  const startRadio = (source, station) => {
+    const info = ctx.boot.sources.find(item => item.info.id === source);
+    const radio = {source, context: info?.context, method: "stationNext", id: station.id, label: station.name || station.id};
+    if (!contextCurrent(radio)) return Promise.reject(Error("电台来源已变更"));
+    const firstFeed = createRadioFeed(radio, [], sourceApi);
+    if (!firstFeed) return Promise.reject(Error("电台信息无效"));
+    if (ctx.radio?.source === source && ctx.radio.id === radio.id && ctx.radio.context === radio.context) return audio.paused ? toggle() : Promise.resolve();
+    const key = JSON.stringify(radio);
+    if (radioStart?.key === key) return radioStart.promise;
+    const job = {key, generation}, pending = firstFeed(); radioStart = job;
+    job.promise = pending.then(page => {
+      if (radioStart !== job || generation !== job.generation || !contextCurrent(radio)) return;
+      if (!page.tracks.length) throw Error("电台暂时没有可播放内容");
+      return play(page.tracks, 0, undefined, radio);
+    }).catch(error => { if (radioStart === job && generation === job.generation) throw error; }).finally(() => { if (radioStart === job) radioStart = null; });
+    return job.promise;
   };
   const enqueue = async (track) => {
     if (ctx.queue.length >= 2000) throw new Error("队列上限 2000");
@@ -293,33 +327,28 @@ video.pause();
     let index = order.at(position);
     if (index >= 0) return playIndex(index);
     if (delta > 0 && feed) {
-      const epoch = generation, at = ctx.index;
-      await loadPage();
-      if (epoch !== generation || at !== ctx.index || intent !== orderEpoch) return;
-      index = order.at(position);
-      if (index >= 0) return playIndex(index);
-      if (pageError) { audio.pause(); return save(); }
+      if (waitingPage) return waitingPage.promise;
+      const job = {epoch: generation, at: ctx.index}; waitingPage = job;
+      audio.pause(); video.pause();
+      job.promise = Promise.resolve(isRemote() ? remote.pause() : undefined).then(loadPage).then(() => {
+        if (waitingPage !== job || job.epoch !== generation || job.at !== ctx.index || intent !== orderEpoch) return;
+        waitingPage = null;
+        const target = order.at(position);
+        if (target >= 0) return playIndex(target);
+        if (ctx.radio || pageError) return save();
+        if (!automatic || repeat === "all") return playIndex(order.at(0));
+        return save();
+      }).finally(() => { if (waitingPage === job) waitingPage = null; });
+      return job.promise;
     }
-    if (ctx.radio && delta > 0) {
-      const epoch = generation, radio = ctx.radio;
-      const tracks = await sourceApi(ctx.radio.source, "stationNext", {
-        id: ctx.radio.id,
-      });
-      if (epoch !== generation || radio !== ctx.radio || intent !== orderEpoch) return;
-      if (tracks.length) {
-        ctx.queue.push(...tracks.slice(0, 2000 - ctx.queue.length));
-        order.append(ctx.queue.length);
-        index = order.at(position);
-        if (index >= 0) return playIndex(index);
-      }
-    }
-    if ((!automatic || repeat === "all") && ctx.queue.length && !ctx.radio) return playIndex(order.at(delta > 0 ? 0 : ctx.queue.length - 1));
+    if ((!automatic && delta < 0 || !ctx.radio && (!automatic || repeat === "all")) && ctx.queue.length) return playIndex(order.at(delta > 0 ? 0 : ctx.queue.length - 1));
     audio.pause();
     if (isRemote()) await remote.pause();
     await save();
   };
   const toggle = async () => {
     if (!current()) return toast("先选一首内容");
+    if (waitingPage) { waitingPage = null; ++orderEpoch; audio.pause(); video.pause(); await save(); return; }
     if (loading) {
       const job = loading;
       if (job.playRequested) return;
@@ -587,9 +616,13 @@ video.pause();
  video.textTracks?.addEventListener?.("addtrack",refreshCaptions);video.addEventListener("loadedmetadata",refreshCaptions);
  captionSelect?.addEventListener("change",()=>{const selected=Number(captionSelect.value);for(const [i,track]of Array.from(video.textTracks||[]).entries())track.mode=i===selected?"showing":"disabled";if(selected<0)videoTransport?.selectSubtitle(-1)});
   if (contextCurrent(ctx.state.continuation)) feed = restoreTrackPageFeed(ctx.state.continuation, ctx.queue, sourceApi);
+  ctx.radio = feed?.radio ? feed.snapshot() : null;
+  if (ctx.radio) order.reset(ctx.queue.length, ctx.index, false);
   paintModes(); title();
   return {
     play,
+    startRadio,
+    endRadio,
     playIndex,
     enqueue,
     refreshSources,
@@ -597,7 +630,7 @@ video.pause();
     seekTo,
     toggleVideo,
     save,
-    dispose: () => {cancelFeed();++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
+    dispose: () => {cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
     restore: () => {
       if (current())
         return playIndex(ctx.index, ctx.state.position || 0, false);

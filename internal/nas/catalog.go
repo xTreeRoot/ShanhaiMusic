@@ -33,10 +33,17 @@ type queueContinuation struct {
 	Offset  int              `json:"offset"`
 	Page    string           `json:"page,omitempty"`
 	Visited []string         `json:"visited,omitempty"`
+	Label   string           `json:"label,omitempty"`
 }
 
 func (page *queueContinuation) valid() bool {
 	if len(page.Source) == 0 || len(page.Source) > 128 || !validCatalogContext(page.Context) || len(page.ID) > 4096 || len(page.Query) > 8192 || page.Offset < 0 || page.Offset > 10000000 {
+		return false
+	}
+	if page.Method == "stationNext" {
+		return page.ID != "" && len(page.Label) <= 240 && page.Query == "" && page.Kind == "" && page.Offset == 0 && page.Page == "" && len(page.Visited) == 0
+	}
+	if page.Label != "" {
 		return false
 	}
 	if page.Method == "browse" {

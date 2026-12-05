@@ -1,4 +1,5 @@
 /** 通用曲目分页续队列：固定来源/账号代际，保存安全游标，去重及有限跳空页。 */
+import { createRadioFeed } from './radio.mjs';
 import { restoreBrowseTrackPageFeed } from './browse-pages.mjs';
 const methods = ['search', 'liked', 'playlist', 'artist', 'show'];
 const tracksOf = (page, method) => method === 'show' ? page.episodes || [] : page.tracks || [];
@@ -46,6 +47,7 @@ export const createTrackPageFeed = ({source, method, context, params, initial, l
   return makeFeed({source, method, context, query, offset}, tracksOf(initial, method), load, offset > (params.offset || 0));
 };
 export const restoreTrackPageFeed = (page, tracks, load) => {
+  if (page?.method === 'stationNext') return createRadioFeed(page, tracks, load);
   if (page?.method === 'browse') return restoreBrowseTrackPageFeed(page, tracks, load);
   if (!validDescriptor(page)) return null;
   const query = Object.fromEntries(Object.entries(page).filter(([name]) => ['id', 'query', 'kind'].includes(name)));

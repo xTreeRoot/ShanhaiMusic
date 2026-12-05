@@ -1,3 +1,15 @@
+# 0.1.13电台恢复与不中断退出（源码候选，未封包）
+
+- 复用Source.StationNext和main实际PlayRadio/AttachRadio/EndRadio语义：保存来源/站点/显示名/opaque账号代际；电台顺序不乱抽，但保留用户随机偏好供下一普通队列使用。恢复原曲和暂停位置，不重新起播首批。
+- 临近队尾预取并去重，最多3批过滤不可播/空内容，失败与暂时无内容显式重试。重复点击同电台共享启动、已在播则不重取流；Next等待共享请求，等待时暂停可取消迟到自动播放。换列表/换源/退出/账号失效后旧响应作废。
+- 退出电台保留当前音频与进度，只截去未来预取队列；队列与正在播放页均有实际站名/退出控件，不添副标题或教程。portable备份仅移交已加载曲目，不迁移另一用户的电台account context。
+- 实际Codex opaque IAB + Go安装器/JS/24秒自有WAV：3首→4首→刷新同站同曲0.198965秒paused/ready4→续到5首。播放中退出时src完全相同，时间0.449509→0.795681/pausedfalse/ready4，队列5→3；再刷新仍3首且无电台续流。实际StationNext共3次；console=[]。
+- 17组前端各5轮，真实JS电台/服务重启/隔离/400拒绝原字节/迟到409/备份count5，完整Go/插件/MyGo vet/race全部过。原四角色同输入restoredRadioQueue3→4→rollback3→reapply4，原hash/binarypatch精确恢复。
+- 仍未封013两架构包；极速页面卸载未完成保存、系统剪贴板最终读回、真人HTML登录/VIP和四端真机全验仍未证。不触真实账号DATA/18796、生产或NAS环境；自有临时DATA388214字节已清理且端口关闭。
+- 入口radio-0.1.13-{browser,final-validation,transaction,cleanup}.json；最新已冻结同包仍012，不用源码测试冒充新安装包交付。
+
+---
+
 # 0.1.13目录令牌续页与滚动交互（源码候选，未封包）
 
 - 按main97dfab5真实browseContinuation：仅单栏目且有内容的详情使用未访问MorePage续页；首页/多栏目更多仍导航，MoreBuiltin绝不冒充下一页。7种栏目内容按桌面身份规则合并去重，空/重复页和令牌循环结束，不添“内容”等假标题。
