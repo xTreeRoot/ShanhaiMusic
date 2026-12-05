@@ -1,0 +1,46 @@
+{
+  "referenceRenderer": {
+    "command": "bundledPython import fitz",
+    "exitStatus": 1,
+    "error": "ModuleNotFoundError",
+    "correction": "Used bundled pdftoppm and independent pypdf;2pages rendered/read. Premature view_image before its exec handle completed also failed; waited same handle, then opened actual PNG."
+  },
+  "controllerTest": {
+    "error": "release is not a function",
+    "outerShellExitStatus": 0,
+    "standaloneExitNotCaptured": true,
+    "cause": "SyntheticModule captured original function export; changed test factory instead of changing runtime behavior"
+  },
+  "modalLifetime": {
+    "exitStatus": 1,
+    "actual": [],
+    "expected": [
+      "first"
+    ],
+    "correction": "Actual shared showModal now releases old content even when a previous close event is queued; existing assertions unchanged,5rounds passed."
+  },
+  "nativePatch": [
+    {
+      "exitStatus": 1,
+      "error": "UnicodeDecodeError: PDF binary marker was classified as text by git without NUL"
+    },
+    {
+      "exitStatus": 1,
+      "error": "First attributes rule used old/new-relative paths but no-index lookup discovered parent Git path prefix"
+    }
+  ],
+  "nativePatchCorrection": "Exact payload bytes unchanged; isolated basename binary-attributes configuration produces native Git binary blocks. Full cumulative reconstruction/rollback/reapply passed.",
+  "layout": {
+    "firstOuterClient": 555,
+    "firstOuterScroll": 1400,
+    "firstCloseVisible": false,
+    "finalOuterClient": 555,
+    "finalOuterScroll": 555,
+    "finalCloseVisible": true
+  },
+  "toolDOMDiagnostic": "document.baseURI not exposed by read-only DOM shim, TypeError retained. Stopped that expression and used only visible element fields; no private binding or bypass.",
+  "retainedWarnings": [
+    "official main-thread fake-worker fallback",
+    "intentionally broken PDF indexing"
+  ]
+}

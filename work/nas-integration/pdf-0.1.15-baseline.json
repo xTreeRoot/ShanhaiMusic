@@ -1,0 +1,13 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "fd0c0cb23e69432fd377342faba31daf71121ea7",
+  "sha256": {
+    "internal/nas/resource_file.go": "71164622413e5d836e64782373e2b049b48eb97910d82d33f54286029fbbacf9",
+    "internal/nas/web/resource-file.mjs": "1ecbf1334c2664af9f08ab4330d0dd0655677c1f6a5165536e9e8ae980692f6f",
+    "internal/nas/web/style.css": "28f6d11c2be77a7f8bfa716d2567dd356cf1d55590bb4106805b53dfc953a6fe",
+    "internal/nas/server.go": "d6f13891c1c458f490a569a7bc4f499b993321a4e7446aa2a793d7fea300a961",
+    "nas/app.json": "3a58c5c62ed69f1a3aea20666195a37ab2ecc340933180141707d3a572b116f1"
+  },
+  "budgetDependencyBytes": 41943040
+}

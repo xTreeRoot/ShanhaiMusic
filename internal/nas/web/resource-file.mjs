@@ -8,15 +8,15 @@ export const openResourceFile = async (ctx,epoch,source,id,index) => {
  const panel=el('section','resource-file-dialog'),actions=el('div','resource-actions'),content=el('div','resource-preview');
  panel.append(el('h2','',file.name),actions,content);
  const save=el('a','button','保存文件');save.href=file.url;save.download=file.name;save.referrerPolicy='no-referrer';actions.append(save);
- let ended=false,objectURL,controller;
+ let ended=false,objectURL,controller,pdf;
  const current=()=>!ended&&ctx.epoch===epoch;
  const preview=async()=>{
   if(!current()||controller)return;
-  controller=new AbortController();view.disabled=true;content.replaceChildren();
+  controller=new AbortController();view.disabled=true;pdf?.destroy();pdf=undefined;content.replaceChildren();
   try {
    const response=await fetch(new URL(file.url,document.baseURI),{credentials:'same-origin',signal:controller.signal});
    if(!response.ok)throw Error('读取文件失败（'+response.status+'）');
-   const limit=file.preview==='text'?1<<20:16<<20;
+   const limit=file.preview==='pdf'?32<<20:file.preview==='text'?1<<20:16<<20;
    if(file.size>limit)throw Error('文件超过预览大小限制');
    const chunks=[];let count=0;const reader=response.body.getReader();
    try{while(true){const {value,done}=await reader.read();if(done)break;count+=value.byteLength;if(count>limit)throw Error('文件超过预览大小限制');chunks.push(value);}}
@@ -24,17 +24,18 @@ export const openResourceFile = async (ctx,epoch,source,id,index) => {
    if(!current())return;
    const blob=new Blob(chunks,{type:response.headers.get('content-type')||'application/octet-stream'});
    if(objectURL){URL.revokeObjectURL(objectURL);objectURL=undefined;}
-   if(file.preview==='text'){const text=await blob.text();if(!current())return;content.append(el('pre','',text));objectURL=URL.createObjectURL(blob);save.href=objectURL;}
+   if(file.preview==='pdf'){const {createPDFReader}=await import('./pdf-reader.mjs');const bytes=new Uint8Array(await blob.arrayBuffer());if(!current())return;pdf=createPDFReader(content,bytes,current);await pdf.ready;}
+   else if(file.preview==='text'){const text=await blob.text();if(!current())return;content.append(el('pre','',text));objectURL=URL.createObjectURL(blob);save.href=objectURL;}
    else {
     if(!['image/png','image/jpeg','image/gif','image/webp'].includes(blob.type))throw Error('不支持预览此文件类型');
     objectURL=URL.createObjectURL(blob);save.href=objectURL;const image=el('img');image.alt=file.name;image.src=objectURL;
     image.addEventListener('error',()=>{if(current())content.replaceChildren(el('div','error','图片无法解码'));});content.append(image);
    }
-  }catch(error){if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}
+  }catch(error){pdf?.destroy();pdf=undefined;if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}
   finally{controller=undefined;if(current())view.disabled=false;}
  };
  const view=button('预览',preview);
- if(['text','image'].includes(file.preview))actions.append(view);
+ if(['text','image','pdf'].includes(file.preview))actions.append(view);
  showModal(panel);
- onModalEnd(()=>{ended=true;controller?.abort();if(objectURL)URL.revokeObjectURL(objectURL);});
+ onModalEnd(()=>{ended=true;controller?.abort();pdf?.destroy();if(objectURL)URL.revokeObjectURL(objectURL);});
 };

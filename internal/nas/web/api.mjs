@@ -28,7 +28,8 @@ export const toast = (text) => {
 };
 export const showModal = (content) => {
   const dialog = document.querySelector("#modal");
-  if (dialog.open) dialog.dispatchEvent(new Event("replace"));
+  // 关闭事件可能尚在队列里；替换内容前始终释放上一份任务。
+  dialog.dispatchEvent(new Event("replace"));
   document.querySelector("#modal-content").replaceChildren(content);
   if (!dialog.open) dialog.showModal();
 };

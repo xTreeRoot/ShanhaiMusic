@@ -78,6 +78,10 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	writes := []map[string]any{}
 	resourceCalls := []map[string]any{}
 	mediaRequests := []map[string]any{}
+	launchPath := "/apps/shanhai/"
+	if resourceFileMode {
+		launchPath += "_session/owned-file-fixture/"
+	}
 	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/probe/status" {
 			u, _ := s.user("queue-browser")
@@ -95,7 +99,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		}
 		if r.URL.Path == "/" {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = io.WriteString(w, `<!doctype html><title>山海队列验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/apps/shanhai/" style="width:100%;height:90vh;border:0"></iframe><output id="completed" data-count="0"></output><output id="source-pages" data-count="0"></output><a href="/probe/after">离开验收页</a><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const o=document.querySelector('#completed');o.dataset.count=String(s.completed);o.textContent=String(s.completed);const p=document.querySelector('#source-pages');p.dataset.count=String(s.pages);p.textContent=String(s.pages)}),100)</script>`)
+			_, _ = io.WriteString(w, strings.Replace(`<!doctype html><title>山海队列验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/apps/shanhai/" style="width:100%;height:90vh;border:0"></iframe><output id="completed" data-count="0"></output><output id="source-pages" data-count="0"></output><a href="/probe/after">离开验收页</a><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const o=document.querySelector('#completed');o.dataset.count=String(s.completed);o.textContent=String(s.completed);const p=document.querySelector('#source-pages');p.dataset.count=String(s.pages);p.textContent=String(s.pages)}),100)</script>`, `src="/apps/shanhai/"`, `src="`+launchPath+`"`, 1))
 			return
 		}
 		origin := r.Header.Get("Origin")
@@ -116,6 +120,9 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		r.Header.Del("Sec-Fetch-Site")
 		r.Header.Set("X-NAS-App-Token", testToken)
 		r.Header.Set("X-NAS-User", "queue-browser")
+		if resourceFileMode && strings.HasPrefix(r.URL.Path, launchPath) {
+			r.URL.Path = "/apps/shanhai/" + strings.TrimPrefix(r.URL.Path, launchPath)
+		}
 		catalogRead := false
 		var inputState *stateEdit
 		if r.URL.Path == "/apps/shanhai/api/source" {
@@ -143,7 +150,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 				w.Header().Add(name, value)
 			}
 		}
-		prefix := "http://" + r.Host + "/apps/shanhai/"
+		prefix := "http://" + r.Host + launchPath
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data: blob:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host)
 		w.WriteHeader(recorder.Code)
 		written, copyError := io.Copy(w, recorder.Body)

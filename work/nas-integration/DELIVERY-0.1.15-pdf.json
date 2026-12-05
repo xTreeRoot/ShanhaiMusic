@@ -1,0 +1,242 @@
+{
+  "version": "0.1.15-source-candidate",
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "fd0c0cb23e69432fd377342faba31daf71121ea7",
+  "previousGoalTurnClassification": "progress: actual selected-source persistence/history was implemented/tested/pushed",
+  "changedFields": "resourceFileFormat .pdf -> bounded createPDFReader; actual modal replacement lifecycle cleanup; byte-preserving binary patch generation",
+  "sourceSHA256": {
+    "internal/nas/resource_file.go": "bebe77c37d050082a30a7c1662c73d8b950b6354437b7c799bd9cc320483ef78",
+    "internal/nas/resource_file_test.go": "70ef152fbbdbd6bfcb7e21ca91cc1a8ee204af87fb764df24257eb1ba6795730",
+    "internal/nas/queue_browser_test.go": "4bf222e060abf35718dfdbb5c2f9eb6bae6423a108d1cb0df31f92246543a7c4",
+    "internal/nas/web/pdf-reader.mjs": "29955bd0f7c3f1e3cf6b0e7ce13b4c5b022ce10ceb36f809eba1e2fc09f5725c",
+    "internal/nas/web/resource-file.mjs": "95969c8dd3434efdcc84e892f548194e11a3a0457218209b4e2e6472c45cea19",
+    "internal/nas/web/api.mjs": "eeb3bffa0125b1c5e217843b0f0df562de25d0cf1ae81e55d11b2830af706db7",
+    "internal/nas/web/style.css": "f146fcaff9be76a7e85b194cd6bea4edc1836489d7dd8c381de5c2bfbf2054db",
+    "scripts/test-nas-pdf-reader.mjs": "158d3059432fcb298e3144a1925131f2382dbd085440c6c57502e9bed0c88170",
+    "scripts/test-nas-modal-lifetime.mjs": "92f78b8463e11353f40c84530e730669ddab8bc5cc513e4b81bad3315ce02ae5",
+    "scripts/verify-nas-cenc.py": "07f2bb0c1c6f3f597b2c737422a8f2e209b90f666e98dec58f7697c2c90e4fc6",
+    "nas/README.md": "71d7c1fd42b4e4ce96e9f626707265322c5ab0cf78d58365e5c17f5a494cc470"
+  },
+  "vendor": {
+    "path": "/Users/xugenyin/file/MB/internal/nas/web/vendor/pdfjs/PROVENANCE.json",
+    "sha256": "3ecb03aeb7ea4416d6560c5872b89fcf909f0cc4fa7662572d03d7725cc8bde2",
+    "version": "6.5.438",
+    "files": 196,
+    "bytes": 4331195,
+    "upstreamSRIValidated": true,
+    "allBytesUnmodifiedAndEmbeddedMIMEAuthenticatedVerified": true
+  },
+  "tests": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-validation.json",
+  "groups": 31,
+  "evidence": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-browser.json",
+      "bytes": 3269,
+      "sha256": "bc195cbe292ee05696b20dc48f6ed0cac4791193e4625c7d03a4d6d4a87055e6"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-browser-first.json",
+      "bytes": 1762,
+      "sha256": "5ef6eae06917fd3f58b0c9dc16033f688ad77f92726227586d512fdbc3f8da1e"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-validation.json",
+      "bytes": 14318,
+      "sha256": "970fcc43f6121f5331b6b837c938c3c1b18d7d67f200347e7aa73bbd6f7f34c9"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-cleanup.json",
+      "bytes": 1700,
+      "sha256": "d90ccfb7b72ce48cc0ab8d7b861423c1c56f83c0a784b6c9f945420bd817eb27"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-errors.json",
+      "bytes": 1878,
+      "sha256": "37232bb8aed934a7a9a2511654a0049e59f957f100b38e3b4968ec11b04b81c4"
+    }
+  ],
+  "browser": {
+    "version": "0.1.15-source",
+    "scope": "actual official PDFjs6.5.438 renderer through Go auth+authored ZIP/JS resource source in Codex opaque iframe; not a frozen native015 package or actual production host",
+    "firstEngineChecks": {
+      "normalPages": [
+        "Coastline",
+        "Mountain"
+      ],
+      "zoom150Canvas": [
+        630,
+        891
+      ],
+      "AES256WrongRejected": true,
+      "AES256CorrectOwnPasswordReads": true,
+      "scriptedPDFJsDialog": false,
+      "scriptedPDFLinkElements": 0,
+      "brokenPDFError": "Invalid PDF structure."
+    },
+    "finalLayout": {
+      "desktopDialogClient": 555,
+      "desktopDialogScroll": 555,
+      "closeVisible": true,
+      "desktopCanvas": [
+        895,
+        1266
+      ],
+      "narrowOuterWidth": 390,
+      "narrowFrameWidth": 374,
+      "narrowFrameScrollWidth": 374,
+      "narrowDialogClient": 652,
+      "narrowDialogScroll": 652,
+      "narrowCanvas": [
+        285,
+        404
+      ],
+      "narrowCloseVisible": true,
+      "closedCanvasCount": 0,
+      "keyboardLeftEventuallyDataPage": 1
+    },
+    "scopedRun": {
+      "launchSuffix": "_session/owned-file-fixture/",
+      "actualPage": 1,
+      "actualCanvas": [
+        895,
+        1266
+      ],
+      "actualText": "Coastline Authored page 1 of 2 Offline content. No external requests or scripting. 0123456789 - PDF reading and zoom verification",
+      "sourceCoreWorkerWarningURLWithinLaunchPrefix": true,
+      "backend": {
+        "completed": 0,
+        "mediaRequests": [
+          {
+            "attachment": true,
+            "bytesWritten": 2386,
+            "contentType": "application/pdf",
+            "copySucceeded": true,
+            "method": "GET",
+            "status": 200
+          }
+        ],
+        "pages": 0,
+        "position": 0,
+        "source": "resource-files"
+      }
+    },
+    "errors": [],
+    "expectedWarnings": [
+      "Official Setting up fake worker. (intentional supported main-thread path in opaque sandbox)",
+      "Indexing all PDF objects only when intentionally broken fixture parsed, first run"
+    ],
+    "diagnosticError": "Read-only DOM shim did not expose document.baseURI; diagnostic expression TypeError retained, then used only visible DOM fields. No private binding or policy bypass.",
+    "noPDFRightsBypass": true,
+    "noSystemNASProductionOrRealAccountAccess": true,
+    "screenshots": [
+      {
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-screenshots/desktop-final.jpg",
+        "bytes": 34684,
+        "sha256": "61cb2a75d295322687bfa33bb13a7894ab915e65f65e39f19f65dd912227ab12",
+        "actualEncoding": "JPEG"
+      },
+      {
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-screenshots/mobile-app-final.jpg",
+        "bytes": 19289,
+        "sha256": "e9b79f9e53ada86627ca028483eefe1b5df27472cefc104cceb6e9de5d52aa69",
+        "actualEncoding": "JPEG"
+      },
+      {
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-screenshots/mobile-final.jpg",
+        "bytes": 21853,
+        "sha256": "72bcd5bd8e7bc658731f3ca25200637ca460cc199380ddab3ba59386d161f1d1",
+        "actualEncoding": "JPEG"
+      },
+      {
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-screenshots/page1.jpg",
+        "bytes": 34947,
+        "sha256": "7d11fa456f0f1e173b6fb0a2d482d8150012b5e3718effcdb859a6bf69d3176d",
+        "actualEncoding": "JPEG"
+      }
+    ]
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3697460,
+      "sha256": "26939d32502ed775c6d3dcfbb79635e457e02c7b639a91ef89e51698532b242a"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7217470,
+      "sha256": "f4a61a48d3e0fa822df6253b0acf21805128778f115d5722a32a370d648b763f"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1349189,
+      "sha256": "2f2be3bbfeb1e562206af07a347031163bb8a18117f14234584d392600327aa3"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2089280,
+      "sha256": "1c67a971f6953a1307753ca0894366fe975810d2d6a8d10e0e6863e74599af8a"
+    }
+  ],
+  "verifiedThreeStates": {
+    "BASELINE": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "PDF_READER=false\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    "MODIFIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "PDF_READER=true\n",
+      "stderr": "(node:6897) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "ROLLBACK": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "PDF_READER=false\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    "REAPPLIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "PDF_READER=true\n",
+      "stderr": "(node:9230) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    }
+  },
+  "disk": {
+    "newWebDependencyBytes": 4331195,
+    "newNativePackagesBytes": 0,
+    "ownedProbeLogicalBytesRemoved": 3189368,
+    "ownedIntermediateBytesRemoved": 10242952,
+    "freeBytesNow": 1445359616,
+    "retained": "vendor/core/worker/fonts/licenses, own fixtures+reference renders, failure logs and screenshots; originalfourroles,014/013/012,8pluginbundle, fixedsyntheticDATA and real18796DATA untouched"
+  },
+  "notProvenOrPending": [
+    "015 not frozen or deployed; real native NAS014/realaccounts/root/forward/production untouched this turn.",
+    "IAB final attachment save remains unproven; PDF rendering is separate evidence, not a substitute.",
+    "EPUB and HEIC browser alternatives still absent.",
+    "This is a bounded read-only PDF alternative: no XFA/annotation editing/active-link tools or full native PDF performance/all image encoding parity claim; large images above16Mpixel not rendered.",
+    "Actual platform HTMLlogin completion, independent VIP/EME/Widevine rights, final system clipboard native readback and full physical four-device parity remain."
+  ]
+}

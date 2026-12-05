@@ -27651,3 +27651,376 @@ FULL_SOURCE_SELECTION_PATCH_RECONSTRUCTION
   "downloadScope": "Actual DOM click sent GET and delivered62B200attachment; text-preview blob save still8000ms event timeout. Final native save not proven; no security boundary weakened.",
   "browserScope": "Actual opaque Go/ZIP/JS source preference whole reload and Back return; empty queue0 and no media requests, console[] for this fresh source-selection tab. Old stopped54567 parent fetch errors retained in separate blob diagnostic."
 }
+
+PDF_READER_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_PDF_READER
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PDF_READER=false\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+APPLY_PDF_READER
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-l_ymsnao",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:7353: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:7358: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25624: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25630: trailing whitespace.\n 2. Intellectual Property Rights. The Software and each of its components, including the source code, documentation, appearance, structure and organization are owned by Red Hat and others and are protected under copyright and other laws. Title to the Software and any component, or to any copy, modification, or merged portion shall remain with the aforementioned, subject to the applicable license. The \"LIBERATION\" trademark is a trademark of Red Hat, Inc. in the U.S. and other countries. This agreement does not permit Client to distribute modified versions of the Software using Red Hat's trademarks. If Client makes a redistribution of a modified version of the Software, then Client must modify the files names to remove any reference to the Red Hat trademarks and must not use the Red Hat trademarks in any way to reference or promote the modified Software. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25632: trailing whitespace.\n 3. Limited Warranty. To the maximum extent permitted under applicable law, the Software is provided and licensed \"as is\" without warranty of any kind, expressed or implied, including the implied warranties of merchantability, non-infringement or fitness for a particular purpose. Red Hat does not warrant that the functions contained in the Software will meet Client's requirements or that the operation of the Software will be entirely error free or appear precisely as described in the accompanying documentation. \nwarning: squelched 16 whitespace errors\nwarning: 21 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+MODIFIED_PDF_READER
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PDF_READER=true\n",
+  "stderr": "(node:2642) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_PDF_READER_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--pdf-reader-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-l_ymsnao"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.15 selected-source baseline source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_PDF_READER
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PDF_READER=false\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLY_PDF_READER
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-l_ymsnao",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:7353: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:7358: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25624: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25630: trailing whitespace.\n 2. Intellectual Property Rights. The Software and each of its components, including the source code, documentation, appearance, structure and organization are owned by Red Hat and others and are protected under copyright and other laws. Title to the Software and any component, or to any copy, modification, or merged portion shall remain with the aforementioned, subject to the applicable license. The \"LIBERATION\" trademark is a trademark of Red Hat, Inc. in the U.S. and other countries. This agreement does not permit Client to distribute modified versions of the Software using Red Hat's trademarks. If Client makes a redistribution of a modified version of the Software, then Client must modify the files names to remove any reference to the Red Hat trademarks and must not use the Red Hat trademarks in any way to reference or promote the modified Software. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25632: trailing whitespace.\n 3. Limited Warranty. To the maximum extent permitted under applicable law, the Software is provided and licensed \"as is\" without warranty of any kind, expressed or implied, including the implied warranties of merchantability, non-infringement or fitness for a particular purpose. Red Hat does not warrant that the functions contained in the Software will meet Client's requirements or that the operation of the Software will be entirely error free or appear precisely as described in the accompanying documentation. \nwarning: squelched 16 whitespace errors\nwarning: 21 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_PDF_READER
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PDF_READER=true\n",
+  "stderr": "(node:4969) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_PDF_READER_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-dswbm0p5",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:21826: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:21833: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:28830: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:28835: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:47101: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+PDF_READER_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_PDF_READER
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PDF_READER=false\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+APPLY_PDF_READER
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-iw8q506v",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:7400: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:7405: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25671: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25677: trailing whitespace.\n 2. Intellectual Property Rights. The Software and each of its components, including the source code, documentation, appearance, structure and organization are owned by Red Hat and others and are protected under copyright and other laws. Title to the Software and any component, or to any copy, modification, or merged portion shall remain with the aforementioned, subject to the applicable license. The \"LIBERATION\" trademark is a trademark of Red Hat, Inc. in the U.S. and other countries. This agreement does not permit Client to distribute modified versions of the Software using Red Hat's trademarks. If Client makes a redistribution of a modified version of the Software, then Client must modify the files names to remove any reference to the Red Hat trademarks and must not use the Red Hat trademarks in any way to reference or promote the modified Software. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25679: trailing whitespace.\n 3. Limited Warranty. To the maximum extent permitted under applicable law, the Software is provided and licensed \"as is\" without warranty of any kind, expressed or implied, including the implied warranties of merchantability, non-infringement or fitness for a particular purpose. Red Hat does not warrant that the functions contained in the Software will meet Client's requirements or that the operation of the Software will be entirely error free or appear precisely as described in the accompanying documentation. \nwarning: squelched 16 whitespace errors\nwarning: 21 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+MODIFIED_PDF_READER
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PDF_READER=true\n",
+  "stderr": "(node:6897) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_PDF_READER_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--pdf-reader-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-iw8q506v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.15 selected-source baseline source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_PDF_READER
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PDF_READER=false\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLY_PDF_READER
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-iw8q506v",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:7400: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:7405: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25671: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25677: trailing whitespace.\n 2. Intellectual Property Rights. The Software and each of its components, including the source code, documentation, appearance, structure and organization are owned by Red Hat and others and are protected under copyright and other laws. Title to the Software and any component, or to any copy, modification, or merged portion shall remain with the aforementioned, subject to the applicable license. The \"LIBERATION\" trademark is a trademark of Red Hat, Inc. in the U.S. and other countries. This agreement does not permit Client to distribute modified versions of the Software using Red Hat's trademarks. If Client makes a redistribution of a modified version of the Software, then Client must modify the files names to remove any reference to the Red Hat trademarks and must not use the Red Hat trademarks in any way to reference or promote the modified Software. \n/Users/xugenyin/file/MB/work/nas-integration/revisions/pdf-reader-0.1.15/pdf-reader.patch:25679: trailing whitespace.\n 3. Limited Warranty. To the maximum extent permitted under applicable law, the Software is provided and licensed \"as is\" without warranty of any kind, expressed or implied, including the implied warranties of merchantability, non-infringement or fitness for a particular purpose. Red Hat does not warrant that the functions contained in the Software will meet Client's requirements or that the operation of the Software will be entirely error free or appear precisely as described in the accompanying documentation. \nwarning: squelched 16 whitespace errors\nwarning: 21 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_PDF_READER
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-pdf-reader.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PDF_READER=true\n",
+  "stderr": "(node:9230) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_PDF_READER_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-g33ksoni",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:21866: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:21873: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:28870: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:28875: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:47141: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+=== PDF source reader: real engine, scoped opaque path, lifecycle and original failures ===
+{
+  "commands": [
+    {
+      "command": [
+        "go",
+        "test",
+        "./internal/nas",
+        "-run",
+        "^(TestResourceFilePDF|TestResourcePDFVendor)",
+        "-count=5",
+        "-v"
+      ],
+      "env": {
+        "CGO_ENABLED": "0"
+      },
+      "stdout": "=== RUN   TestResourceFilePDFPolicyAttachmentAndRange\n    resource_file_test.go:247: real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed\n--- PASS: TestResourceFilePDFPolicyAttachmentAndRange (0.09s)\n=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization\n    resource_file_test.go:286: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB\n--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)\n=== RUN   TestResourceFilePDFPolicyAttachmentAndRange\n    resource_file_test.go:247: real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed\n--- PASS: TestResourceFilePDFPolicyAttachmentAndRange (0.06s)\n=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization\n    resource_file_test.go:286: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB\n--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)\n=== RUN   TestResourceFilePDFPolicyAttachmentAndRange\n    resource_file_test.go:247: real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed\n--- PASS: TestResourceFilePDFPolicyAttachmentAndRange (0.06s)\n=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization\n    resource_file_test.go:286: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB\n--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)\n=== RUN   TestResourceFilePDFPolicyAttachmentAndRange\n    resource_file_test.go:247: real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed\n--- PASS: TestResourceFilePDFPolicyAttachmentAndRange (0.06s)\n=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization\n    resource_file_test.go:286: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB\n--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)\n=== RUN   TestResourceFilePDFPolicyAttachmentAndRange\n    resource_file_test.go:247: real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed\n--- PASS: TestResourceFilePDFPolicyAttachmentAndRange (0.06s)\n=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization\n    resource_file_test.go:286: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB\n--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)\nPASS\nok  \tmygo-music/internal/nas\t2.057s\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "command": [
+        "node",
+        "scripts/test-nas-pdf-reader.mjs"
+      ],
+      "env": {
+        "NODE_OPTIONS": "--experimental-vm-modules"
+      },
+      "stdout": "PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared\n",
+      "stderr": "(node:9364) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    {
+      "command": [
+        "node",
+        "scripts/test-nas-modal-lifetime.mjs"
+      ],
+      "env": {
+        "NODE_OPTIONS": "--experimental-vm-modules"
+      },
+      "stdout": "PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content\n",
+      "stderr": "(node:9365) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-browser.json",
+      "bytes": 3269,
+      "sha256": "bc195cbe292ee05696b20dc48f6ed0cac4791193e4625c7d03a4d6d4a87055e6"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-browser-first.json",
+      "bytes": 1762,
+      "sha256": "5ef6eae06917fd3f58b0c9dc16033f688ad77f92726227586d512fdbc3f8da1e"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-validation.json",
+      "bytes": 14318,
+      "sha256": "970fcc43f6121f5331b6b837c938c3c1b18d7d67f200347e7aa73bbd6f7f34c9"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-cleanup.json",
+      "bytes": 1700,
+      "sha256": "d90ccfb7b72ce48cc0ab8d7b861423c1c56f83c0a784b6c9f945420bd817eb27"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-errors.json",
+      "bytes": 1878,
+      "sha256": "37232bb8aed934a7a9a2511654a0049e59f957f100b38e3b4968ec11b04b81c4"
+    }
+  ],
+  "errors": {
+    "referenceRenderer": {
+      "command": "bundledPython import fitz",
+      "exitStatus": 1,
+      "error": "ModuleNotFoundError",
+      "correction": "Used bundled pdftoppm and independent pypdf;2pages rendered/read. Premature view_image before its exec handle completed also failed; waited same handle, then opened actual PNG."
+    },
+    "controllerTest": {
+      "error": "release is not a function",
+      "outerShellExitStatus": 0,
+      "standaloneExitNotCaptured": true,
+      "cause": "SyntheticModule captured original function export; changed test factory instead of changing runtime behavior"
+    },
+    "modalLifetime": {
+      "exitStatus": 1,
+      "actual": [],
+      "expected": [
+        "first"
+      ],
+      "correction": "Actual shared showModal now releases old content even when a previous close event is queued; existing assertions unchanged,5rounds passed."
+    },
+    "nativePatch": [
+      {
+        "exitStatus": 1,
+        "error": "UnicodeDecodeError: PDF binary marker was classified as text by git without NUL"
+      },
+      {
+        "exitStatus": 1,
+        "error": "First attributes rule used old/new-relative paths but no-index lookup discovered parent Git path prefix"
+      }
+    ],
+    "nativePatchCorrection": "Exact payload bytes unchanged; isolated basename binary-attributes configuration produces native Git binary blocks. Full cumulative reconstruction/rollback/reapply passed.",
+    "layout": {
+      "firstOuterClient": 555,
+      "firstOuterScroll": 1400,
+      "firstCloseVisible": false,
+      "finalOuterClient": 555,
+      "finalOuterScroll": 555,
+      "finalCloseVisible": true
+    },
+    "toolDOMDiagnostic": "document.baseURI not exposed by read-only DOM shim, TypeError retained. Stopped that expression and used only visible element fields; no private binding or bypass.",
+    "retainedWarnings": [
+      "official main-thread fake-worker fallback",
+      "intentionally broken PDF indexing"
+    ]
+  },
+  "sourceSHA256": {
+    "internal/nas/resource_file.go": "bebe77c37d050082a30a7c1662c73d8b950b6354437b7c799bd9cc320483ef78",
+    "internal/nas/resource_file_test.go": "70ef152fbbdbd6bfcb7e21ca91cc1a8ee204af87fb764df24257eb1ba6795730",
+    "internal/nas/queue_browser_test.go": "4bf222e060abf35718dfdbb5c2f9eb6bae6423a108d1cb0df31f92246543a7c4",
+    "internal/nas/web/pdf-reader.mjs": "29955bd0f7c3f1e3cf6b0e7ce13b4c5b022ce10ceb36f809eba1e2fc09f5725c",
+    "internal/nas/web/resource-file.mjs": "95969c8dd3434efdcc84e892f548194e11a3a0457218209b4e2e6472c45cea19",
+    "internal/nas/web/api.mjs": "eeb3bffa0125b1c5e217843b0f0df562de25d0cf1ae81e55d11b2830af706db7",
+    "internal/nas/web/style.css": "f146fcaff9be76a7e85b194cd6bea4edc1836489d7dd8c381de5c2bfbf2054db",
+    "scripts/test-nas-pdf-reader.mjs": "158d3059432fcb298e3144a1925131f2382dbd085440c6c57502e9bed0c88170",
+    "scripts/test-nas-modal-lifetime.mjs": "92f78b8463e11353f40c84530e730669ddab8bc5cc513e4b81bad3315ce02ae5",
+    "scripts/verify-nas-cenc.py": "07f2bb0c1c6f3f597b2c737422a8f2e209b90f666e98dec58f7697c2c90e4fc6",
+    "nas/README.md": "71d7c1fd42b4e4ce96e9f626707265322c5ab0cf78d58365e5c17f5a494cc470"
+  }
+}

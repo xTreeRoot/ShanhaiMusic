@@ -2,8 +2,8 @@
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
   "version": "0.1.15-source-candidate",
-  "LAST_CONFIRMED_RESULT": "015source: last-source restore now matches desktopmain97dfab5 settings.Source.29groups allpass,actualopaqueGoZIPJS chooseowned->resource->wholeReloadsameowneddefaultHome and local->Backsameowned;no media/queue0console[].ExistingsettingsAPI userisolation/ServerCloseNew5rounds.Previewboundedblob reusedforSave,actual directattachmentGET200delivered62BbutnativeIABdownload events stilltime outforHTTPandblob,finalsaveunproven/notblameduniversalbrowser.Source-only015,no frozen/deploy.Originalfourroles RESTORED_SOURCE local->owned->rollbacklocal->reapplyowned,exacthash/cumulativepatch.3ownprobeDATAremoved/portsclosed,no real18796/production/environment access.014/013/012/8plugins retained.",
-  "NEXT_EXECUTABLE_ACTION": "Implement browser-safe PDF reading as desktop OS OpenPath alternative on existing source/id/index authorized resource-file transport: first inspect reusable official PDF viewer package/API/license and budget <=40MiB dependency files, no native-runtime/SDK downloads. Use own PDF fixtures with real opaque IAB page render/next-page/zoom/cancel and existing bounds/isolation; keep attachment final-save timeout unproven separately. Then EPUB/HEIC alternatives and remaining full desktop parity;015 remains unfrozen until scoped behavior accepted, never overwrite014 or touch NAS environment/production/realaccountDATA.",
+  "LAST_CONFIRMED_RESULT": "015sourcePDF: official6.5.438196files4.331MB verified,31groups pass/25UI5rounds/fullGo/plugins/vet/race/8ZIP5. ActualopaqueIABPDF2pages+150%630x891+AES256wrongreject/correctread+scriptnoalert/links+badPDFerror. Finaldesktop single-scroll555/555closevisible;390outer374innernooverflow652/652closevisible285x404canvas;Left eventually page1/closecanvas0. Actual_session/ownedfixture/ scopedpath core/worker/fonts rendered samePDF. Expectedfakeworkerwarnretained/noerror. PDF_READERfalse->true->rollbackfalse->reapplytrue,exactbytes/nativepatch after2UTF8failuresfixed.3ownprobeDATAremoved/portsclosed/10.24MBintermediatesremoved.No015freeze/nativepackage/real18796/production/environment/account access.Attachmentfinalsaveunproven,EPUB/HEICmissing;fullnativePDFtools/performance/allcodecsnotclaimed.",
+  "NEXT_EXECUTABLE_ACTION": "Implement safe EPUB reading as remaining desktop OS OpenPath alternative, reusing the current authorized resource-file identity/opaque grant, existing Go ZIP/XML capabilities or an inspected maintained parser. First inspect current file authority and relevant EPUB container/package/reading-order contracts. Use strict ZIP entry/count/uncompressed bounds, no filesystem extraction/remote fetch/document scripts/CSS execution; preserve images only through bounded same-user opaque capabilities. Test own EPUB2/3 fixtures, chapter navigation, traversal/zipbomb/encryption rejection/cancel and real opaque IAB. Keep015 unfrozen/014 unchanged, attachment-save timeout separate; no NAS environment/production/realaccount operations or user prompts.",
   "INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",
@@ -77,7 +77,10 @@
     "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.15-source-selection.json",
     "/Users/xugenyin/file/MB/internal/nas/resource_file.go",
     "/Users/xugenyin/file/MB/internal/nas/web/resource-file.mjs",
-    "/Users/xugenyin/file/MB/nas/README.md"
+    "/Users/xugenyin/file/MB/nas/README.md",
+    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.15-pdf.json",
+    "/Users/xugenyin/file/MB/internal/nas/web/pdf-reader.mjs",
+    "/Users/xugenyin/file/MB/internal/nas/web/vendor/pdfjs/PROVENANCE.json"
   ],
   "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
   "ROLE_PATHS": {

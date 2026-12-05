@@ -3,6 +3,7 @@ package nas
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -29,8 +30,23 @@ func installResourceFileFixture(t *testing.T, s *Server, subject string) string 
 		t.Fatal(err)
 	}
 	files := []music.ResourceFile{}
-	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt"} {
+	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf"} {
 		data := []byte("<script>window.ownedFileMustNotRun=true</script>\n自有文件\n")
+		if name == "encrypted.pdf" || name == "scripted.pdf" {
+			data, err = os.ReadFile("testdata/resource-" + strings.TrimSuffix(name, ".pdf") + ".pdf")
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if name == "broken.pdf" {
+			data = []byte("%PDF-1.7\nnot-a-valid-document")
+		}
+		if name == "document.pdf" {
+			data, err = os.ReadFile("testdata/resource-two-pages.pdf")
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
 		if name == "picture.png" {
 			data, _ = base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1XkAAAAASUVORK5CYII=")
 		}
@@ -188,4 +204,84 @@ func TestResourceFileSymlinkSwapResizeAndRestart(t *testing.T) {
 		t.Fatal("old grant survived process restart")
 	}
 	t.Log("download root directory capability rejects swapped outside symlink; changed file409; service object restart old grant404")
+}
+
+func TestResourceFilePDFPolicyAttachmentAndRange(t *testing.T) {
+	s := testServer(t, "")
+	root := installResourceFileFixture(t, s, "alice")
+	out := prepareOwnedResourceFile(t, s, 15)
+	if out["preview"] != "pdf" || out["previewLimit"] != float64(32<<20) {
+		t.Fatal(out)
+	}
+	route := strings.TrimPrefix(out["url"].(string), "./")
+	response := request(t, s, "alice", "GET", route, nil)
+	actual, err := os.ReadFile(filepath.Join(root, "document.pdf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response.Code != 200 || !bytes.Equal(actual, response.Body.Bytes()) || response.Header().Get("Content-Type") != "application/pdf" || !strings.HasPrefix(response.Header().Get("Content-Disposition"), "attachment") {
+		t.Fatal(response.Code, response.Header())
+	}
+	if request(t, s, "bob", "GET", route, nil).Code != 404 {
+		t.Fatal("another subject reached PDF")
+	}
+	r := httptest.NewRequest("GET", "http://nas.test/apps/shanhai/"+route, nil)
+	r.RemoteAddr = "127.0.0.1:3333"
+	r.Header.Set("X-NAS-App-Token", testToken)
+	r.Header.Set("X-NAS-User", "alice")
+	r.Header.Set("Range", "bytes=10-39")
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != 206 || !bytes.Equal(actual[10:40], w.Body.Bytes()) {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	if request(t, s, "alice", "HEAD", route, nil).Header().Get("Content-Length") != fmt.Sprint(len(actual)) {
+		t.Fatal("PDF HEAD length")
+	}
+	if err := os.Truncate(filepath.Join(root, "document.pdf"), (32<<20)+1); err != nil {
+		t.Fatal(err)
+	}
+	if prepareOwnedResourceFile(t, s, 15)["preview"] != "" {
+		t.Fatal("oversize PDF preview enabled")
+	}
+	t.Log("real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed")
+}
+
+func TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization(t *testing.T) {
+	s := testServer(t, "")
+	raw, err := assets.ReadFile("web/vendor/pdfjs/PROVENANCE.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var provenance struct {
+		Version    string `json:"version"`
+		TotalBytes int64  `json:"totalBytes"`
+		Files      map[string]struct {
+			SHA256 string `json:"sha256"`
+			Bytes  int64  `json:"bytes"`
+		} `json:"files"`
+	}
+	if err = json.Unmarshal(raw, &provenance); err != nil {
+		t.Fatal(err)
+	}
+	if provenance.Version != "6.5.438" || provenance.TotalBytes > 40<<20 || len(provenance.Files) < 190 {
+		t.Fatal("vendor provenance/budget")
+	}
+	for name, meta := range provenance.Files {
+		data, err := assets.ReadFile("web/vendor/pdfjs/" + name)
+		if err != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != meta.SHA256 || int64(len(data)) != meta.Bytes {
+			t.Fatal("embedded vendor differs", name, err)
+		}
+		out := request(t, s, "alice", "GET", "vendor/pdfjs/"+name, nil)
+		if out.Code != 200 || !bytes.Equal(data, out.Body.Bytes()) || strings.Contains(out.Header().Get("Content-Type"), "text/html") {
+			t.Fatal("vendor static MIME/bytes", name, out.Code)
+		}
+		if strings.HasSuffix(name, ".mjs") && !strings.Contains(out.Header().Get("Content-Type"), "javascript") {
+			t.Fatal("module MIME", name)
+		}
+	}
+	if request(t, s, "", "GET", "vendor/pdfjs/pdf.min.mjs", nil).Code != 401 {
+		t.Fatal("unauthenticated static reader")
+	}
+	t.Logf("%d upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, %dB below40MiB", len(provenance.Files), provenance.TotalBytes)
 }

@@ -1,0 +1,41 @@
+{
+  "ownedProbes": [
+    {
+      "root": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe1364381292/001",
+      "port": 61345,
+      "closed": true,
+      "rootRemoved": true,
+      "logicalBytesRemoved": 1063127
+    },
+    {
+      "root": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe1819172711/001",
+      "port": 62838,
+      "closed": true,
+      "rootRemoved": true,
+      "logicalBytesRemoved": 1063127
+    },
+    {
+      "root": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe594167770/001",
+      "port": 64617,
+      "closed": true,
+      "rootRemoved": true,
+      "logicalBytesRemoved": 1063114
+    }
+  ],
+  "probeLogicalBytesRemoved": 3189368,
+  "ownedIntermediatesRemoved": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/pdf015/pdfjs-dist.tgz",
+      "bytes": 9144013,
+      "reason": "official package SRI and every vendored payload verified; actual renderer passed; redundant download/unminified inspection copy, not used by any live process or build"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/pdf015/pdf.mjs",
+      "bytes": 1098939,
+      "reason": "official package SRI and every vendored payload verified; actual renderer passed; redundant download/unminified inspection copy, not used by any live process or build"
+    }
+  ],
+  "intermediateBytesRemoved": 10242952,
+  "retained": "vendor/core/worker/fonts/licenses, own fixtures+reference renders, failure logs and screenshots; originalfourroles,014/013/012,8pluginbundle, fixedsyntheticDATA and real18796DATA untouched",
+  "freeBytesNow": 1447690240
+}

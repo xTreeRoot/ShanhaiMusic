@@ -301,3 +301,9 @@ button.resource-name { background:transparent; border:0; padding-left:0; }
 .resource-row button.resource-name,.resource-download>button:first-child { justify-content:flex-start; }
 .resource-body .error { color:var(--accent); font-size:13px; }
  .resource-file-dialog{min-width:0;max-width:100%}.resource-file-dialog h2{overflow-wrap:anywhere}.resource-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto}.resource-preview img{max-width:100%;max-height:65vh;object-fit:contain}.resource-actions a.button{display:inline-flex;align-items:center;text-decoration:none;padding:7px 12px;border:1px solid var(--line);border-radius:6px;color:inherit}
+
+/* PDF阅读保留文件名和必要分页/缩放，纸张只在可滚动区域内展开。 */
+dialog:has(.pdf-reader){width:min(960px,calc(100vw - 32px))}.pdf-reader{min-width:0}.pdf-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.pdf-tools input{width:64px}.pdf-paper{overflow:auto;max-height:62dvh;background:#e5e5e5;overscroll-behavior:contain}.pdf-paper canvas{display:block;background:white;max-width:none}.pdf-status:empty{display:none}.pdf-password{display:flex;gap:8px;flex-wrap:wrap}.pdf-password .error{width:100%}
+
+/* 只让纸张滚动，关闭和分页始终留在弹窗内；隐藏文本不制造外层溢出。 */
+dialog[open]:has(.pdf-reader){height:86dvh;display:flex;flex-direction:column;overflow:hidden}#modal-content:has(.pdf-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.pdf-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.pdf-reader)>h2,.resource-file-dialog:has(.pdf-reader)>.resource-actions{flex-shrink:0}.resource-preview:has(.pdf-reader){flex:1;min-height:0}.pdf-reader{height:100%;display:flex;flex-direction:column}.pdf-tools,.pdf-status{flex-shrink:0}.pdf-paper{position:relative;flex:1;min-height:0;max-height:none}.pdf-paper .visually-hidden{top:0;left:0}

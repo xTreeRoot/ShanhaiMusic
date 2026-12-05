@@ -1,3 +1,14 @@
+# 0.1.15 PDF 阅读替代已实测（源码候选，未封包）
+
+- 原source/id/index和用户/插件/代际/目录权限不变，PDF32MiB以内可在应用读：分页、指定页码、适合宽度/缩放、键盘翻页、只读文本和密码解密。官方PDFjs6.5.438原字节196文件/4,331,195字节，npmSHA512与所有嵌入文件SHA/MIME/auth核验。没有平台内置信息源。
+- 实际Codex opaque Go/ZIP/JS：双页Coastline/Mountain真实画布，150%为630×891；自有AES256错误密码拒绝/正确密码读取，脚本URI文档无弹窗/HTML链接，坏文档明确错误。完整_session/自有fixture/子路径下核心/worker和字体仍成功，未放宽CSP/sandbox。
+- 首版双重滚动/关闭按钮被挤出已实际复现并修正；最终桌面dialog555/scroll555、关闭可见；390外层/374内层无横向溢出，dialog652/scroll652、画布285×404。键盘回第1页、关闭后画布0。官方main-thread fallback警告保留，不伪造console全空；错误日志为空。
+- 31组全过，25前端组各5轮，PDF/资源/会话等Go5轮，全量Go/插件/vet/race/8真实ZIP5轮。关闭事件迟到真实bug有失败复现和修复。PDF非UTF8二进制标记触发的两次原补丁生成失败保留，隔离attributes修正后原字节/累计nativepatch/副本回退真实通过。
+- 同四角色PDF_READER=false→true→rollbackfalse→reapplytrue。3自有probe临时DATA与端口均清，冗余官方tar/非压缩查看副本已清；无新NASruntime/015安装包、无真实18796/生产/账号/环境操作。源码与vendor、截图和边界见DELIVERY-0.1.15-pdf.json。
+- 仍不是原生PDF全工具等价：32MiB/2000页/16M像素限制，main-thread性能与全部编码未证；附件最终落盘仍未证，不能被PDF阅读成功替代。下一步补EPUB，再处理HEIC和其余完整客户端差距。
+
+---
+
 # 0.1.15来源启动恢复与历史起点（源码候选）
 
 - 对照main97dfab5实际settings.Source/app.activate：现有state.settings.source记住所选可用来源，重新打开进入该来源默认页，不再总回本地空库；停用/移除安全回退。没有保存完整详情URL、grant或账号。

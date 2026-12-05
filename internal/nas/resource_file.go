@@ -105,6 +105,8 @@ func resourceFileFormat(path string) (preview string, limit int64, contentType s
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".txt", ".md", ".csv", ".log", ".json", ".yaml", ".yml", ".srt", ".vtt":
 		return "text", 1 << 20, "text/plain; charset=utf-8"
+	case ".pdf":
+		return "pdf", 32 << 20, "application/pdf"
 	case ".png":
 		return "image", 16 << 20, "image/png"
 	case ".jpg", ".jpeg":

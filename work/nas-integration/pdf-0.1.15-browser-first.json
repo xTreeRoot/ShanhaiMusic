@@ -1,0 +1,61 @@
+{
+  "scope": "actual PDFjs6.5.438/core/official worker+fonts in Codex opaque iframe over realGoZIPJS fileauthority",
+  "observed": [
+    "actual page1Coastline 880x1245 canvas, page2Mountain",
+    "zoom150% page2canvas630x891",
+    "AES256 ownPDF wrong password rejected, correct ownpassword reads2pages",
+    "script/URI fixture reads but no JsDialog and no rendered PDF links",
+    "brokenPDF reports Invalid PDF structure"
+  ],
+  "layoutFailure": {
+    "outerDialogClientHeight": 555,
+    "outerScrollHeight": 1400,
+    "closeBottom": 654.203125,
+    "dialogBottom": 602.625,
+    "status": "real double-scroll/hidden close observed; fixing, not final UI acceptance"
+  },
+  "warnings": [
+    "expected official Setting up fake worker for opaque main-thread mode",
+    "Indexing all PDF objects only when intentionally broken fixture parsed"
+  ],
+  "backend": {
+    "completed": 0,
+    "mediaRequests": [
+      {
+        "attachment": true,
+        "bytesWritten": 2386,
+        "contentType": "application/pdf",
+        "copySucceeded": true,
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "attachment": true,
+        "bytesWritten": 3515,
+        "contentType": "application/pdf",
+        "copySucceeded": true,
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "attachment": true,
+        "bytesWritten": 2821,
+        "contentType": "application/pdf",
+        "copySucceeded": true,
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "attachment": true,
+        "bytesWritten": 29,
+        "contentType": "application/pdf",
+        "copySucceeded": true,
+        "method": "GET",
+        "status": 200
+      }
+    ],
+    "pages": 0,
+    "position": 0,
+    "source": "resource-files"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "version": "0.1.15-source",
+  "scope": "actual official PDFjs6.5.438 renderer through Go auth+authored ZIP/JS resource source in Codex opaque iframe; not a frozen native015 package or actual production host",
+  "firstEngineChecks": {
+    "normalPages": [
+      "Coastline",
+      "Mountain"
+    ],
+    "zoom150Canvas": [
+      630,
+      891
+    ],
+    "AES256WrongRejected": true,
+    "AES256CorrectOwnPasswordReads": true,
+    "scriptedPDFJsDialog": false,
+    "scriptedPDFLinkElements": 0,
+    "brokenPDFError": "Invalid PDF structure."
+  },
+  "finalLayout": {
+    "desktopDialogClient": 555,
+    "desktopDialogScroll": 555,
+    "closeVisible": true,
+    "desktopCanvas": [
+      895,
+      1266
+    ],
+    "narrowOuterWidth": 390,
+    "narrowFrameWidth": 374,
+    "narrowFrameScrollWidth": 374,
+    "narrowDialogClient": 652,
+    "narrowDialogScroll": 652,
+    "narrowCanvas": [
+      285,
+      404
+    ],
+    "narrowCloseVisible": true,
+    "closedCanvasCount": 0,
+    "keyboardLeftEventuallyDataPage": 1
+  },
+  "scopedRun": {
+    "launchSuffix": "_session/owned-file-fixture/",
+    "actualPage": 1,
+    "actualCanvas": [
+      895,
+      1266
+    ],
+    "actualText": "Coastline Authored page 1 of 2 Offline content. No external requests or scripting. 0123456789 - PDF reading and zoom verification",
+    "sourceCoreWorkerWarningURLWithinLaunchPrefix": true,
+    "backend": {
+      "completed": 0,
+      "mediaRequests": [
+        {
+          "attachment": true,
+          "bytesWritten": 2386,
+          "contentType": "application/pdf",
+          "copySucceeded": true,
+          "method": "GET",
+          "status": 200
+        }
+      ],
+      "pages": 0,
+      "position": 0,
+      "source": "resource-files"
+    }
+  },
+  "errors": [],
+  "expectedWarnings": [
+    "Official Setting up fake worker. (intentional supported main-thread path in opaque sandbox)",
+    "Indexing all PDF objects only when intentionally broken fixture parsed, first run"
+  ],
+  "diagnosticError": "Read-only DOM shim did not expose document.baseURI; diagnostic expression TypeError retained, then used only visible DOM fields. No private binding or policy bypass.",
+  "noPDFRightsBypass": true,
+  "noSystemNASProductionOrRealAccountAccess": true,
+  "screenshots": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-screenshots/desktop-final.jpg",
+      "bytes": 34684,
+      "sha256": "61cb2a75d295322687bfa33bb13a7894ab915e65f65e39f19f65dd912227ab12",
+      "actualEncoding": "JPEG"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-screenshots/mobile-app-final.jpg",
+      "bytes": 19289,
+      "sha256": "e9b79f9e53ada86627ca028483eefe1b5df27472cefc104cceb6e9de5d52aa69",
+      "actualEncoding": "JPEG"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-screenshots/mobile-final.jpg",
+      "bytes": 21853,
+      "sha256": "72bcd5bd8e7bc658731f3ca25200637ca460cc199380ddab3ba59386d161f1d1",
+      "actualEncoding": "JPEG"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/pdf-0.1.15-screenshots/page1.jpg",
+      "bytes": 34947,
+      "sha256": "7d11fa456f0f1e173b6fb0a2d482d8150012b5e3718effcdb859a6bf69d3176d",
+      "actualEncoding": "JPEG"
+    }
+  ]
+}
