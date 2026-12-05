@@ -1,0 +1,17 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "151de2ea5bd6e194978c1a9456b639862aa0a09a",
+  "sha256": {
+    "cmd/shanhai-nas/main.go": "a463f23ae6ce63be603e799ee357b166ad00a15341a20b5ebfefe36e3e2f4276",
+    "internal/nas/server.go": "d6f13891c1c458f490a569a7bc4f499b993321a4e7446aa2a793d7fea300a961",
+    "internal/nas/resource_file.go": "7e9662823e960d1ca6dac998fafcf484c8e973a1d681ec2517d3521270b8da15",
+    "internal/nas/resource_file_test.go": "cf441f99c554c5fb7b96ca3a09c6937b362b9a654c4ffe21b3b0167437447d02",
+    "internal/nas/web/resource-file.mjs": "c74cb016ecbfa1140b764de8cb575639a0c9bf4ef586d57365c9e11723fb1195",
+    "scripts/test-nas-resource-file.mjs": "730b9e2bcb46ee8639495763c77fc8e801e0471162e77ffda5eb538cbee8b5e3",
+    "scripts/verify-nas-cenc.py": "25a0a67a20e83792c60d561bf09d3381e07ad39f5dcc2d0dee1ccbacb8144c35",
+    "nas/README.md": "684a83b7b134a3b8a8ad4457ee1ad08ab61fa13a67411b6e9bd329b990926e04"
+  },
+  "decoder": "macOS ImageIO public C API through pinned purego0.11.1; no new dependency/runtime download",
+  "desktopSite": "internal/app/ui_resource_detail.go:189-194 ResourcePreviewPath then mygo.Shell.OpenPath"
+}

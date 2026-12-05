@@ -2,8 +2,8 @@
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
   "version": "0.1.15-source-candidate",
-  "LAST_CONFIRMED_RESULT": "015sourceEPUB: EPUB2NCX/3nav+spine/chapter/internal fragment/validated raster/UTF8UTF16/font/last16positions complete.32groups allpass/26frontend5rounds/fullGo/plugins/vet/race/8ZIP5. ActualopaqueIAB320x120PNG/defaultskipnonlinear/selectnote/close chapter2top273 exact/reload chapter0font22top24/scriptnoactiveURLs+noalert/DRM+badZIPerrors. Narrow select collapsed fixed158px,374inner nooverflow/dialog652=scroll652 closevisible;desktop555=555. Old stoppedparentpoll errors retained. Samefourroles EPUB_READERfalse->true->rollbackfalse->reapplytrue exacthash/nativepatch.2ownprobeDATA removed/portsclosed. No015freeze/nativepackages/real18796/account/production/environment access; HEIC and final attachment save still pending.",
-  "NEXT_EXECUTABLE_ACTION": "Complete the next remaining desktop OpenPath alternative for HEIC/HEIF files on the same nas resource-file authority. First inspect desktop/native image behavior, existing bundled decoder/runtime and available maintained decoder contracts/licensing; bind an explicit supported, bounded local decoding route before adding UI. No remote upload, no arbitrary path/process API, no NAS environment/system/proxy/role operations or new native runtime download at current low disk. Use authored fixtures to test orientation/size limits/malformed files/ownership/cancel, then actual opaque IAB. Preserve015 unfrozen/014 unchanged and final attachment-save gap separately; if no safe compatible decode route exists, record exact unsupported boundary and pursue the next executable client gap without pretending success.",
+  "LAST_CONFIRMED_RESULT": "015sourceHEIF: OS ImageIO through existingpurego in sameexe isolated child,32MiB/64Mp source/2560preview/single10s, no path/URL/credential/extraDATA/native downloads. Real selfexec authored320x180, orientation6->180x320,2600x1300->2560x1280 quadrant proof; ZIPJS authorized original bytes/PNG+Range/anon401/user404/bad422/large413/disable403. Live PIDcancel then absent and slot freed5rounds. Exactcurrent opaque IAB centered632/632,390outer374innernooverflow/496=496closevisible/consoleempty. Firstvet unsafe-pointer exit1 preserved; typedCmemcpy fix,32groups allpass/26front5/fullGo/plugins/vet/race/8ZIP5. BothMachOcompile; realarm64CLIworkerPNG independentlydecoded; Intelruntimepending. Samefourroles HEIF_PREVIEWfalse->true->rollbackfalse->reapplytrue exacthash/patch.3ownprobeDATA+2CLIbins removed,015notpackaged,014/real18796/accounts/production untouched.",
+  "NEXT_EXECUTABLE_ACTION": "Finish the remaining original resource-file Save File operation, not another preview substitute. First inspect existing resource-files015 browser/save errors and supported Codex-only browser download APIs, then reproduce a trusted UI click in the existing opaque-frame file fixture. Inspect Codex native UI for a real Save dialog if present; operate only Codex, never other apps. Verify an actual saved authored file at an owned absolute path with exact bytes/hash and both simple grant and _session subpath. Keep permission/Origin/CSP/sandbox and original attachment identity; no clipboard bridge or invented download protocol. Do not count backend200, tool-only HTTP fetch or a preview as end-user save completion. If an embedding limitation is proven, preserve it and distinguish it from product failure, then pursue the next actual client gap without asking the sleeping user. Keep015 unfrozen/014 and realDATA untouched; no environment/production operations.",
   "INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",
@@ -85,7 +85,11 @@
     "/Users/xugenyin/file/MB/internal/nas/epub_markup.go",
     "/Users/xugenyin/file/MB/internal/nas/web/epub-reader.mjs",
     "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.15-epub.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/epub-0.1.15-transaction.json"
+    "/Users/xugenyin/file/MB/work/nas-integration/epub-0.1.15-transaction.json",
+    "/Users/xugenyin/file/MB/internal/nas/image_preview.go",
+    "/Users/xugenyin/file/MB/internal/nas/image_worker_darwin.go",
+    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.15-heif.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/heif-0.1.15-transaction.json"
   ],
   "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
   "ROLE_PATHS": {
@@ -94,5 +98,5 @@
     "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
     "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
   },
-  "sourceCommit": "3ff64795a36b429dadf7abcc203c613116f94b63"
+  "sourceCommit": "151de2ea5bd6e194978c1a9456b639862aa0a09a"
 }

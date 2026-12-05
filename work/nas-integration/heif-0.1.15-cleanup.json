@@ -1,0 +1,43 @@
+{
+  "probes": [
+    {
+      "scope": "first actual UI",
+      "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe3232277821/001",
+      "removed": true,
+      "port": 62212,
+      "portClosed": true,
+      "logicalBytesRemoved": 1081940
+    },
+    {
+      "scope": "pre-pointer-fix probe; not browser exercised",
+      "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe597569210/001",
+      "removed": true,
+      "port": 63188,
+      "portClosed": true,
+      "logicalBytesRemoved": 1081709
+    },
+    {
+      "scope": "current exact source UI",
+      "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe844898988/001",
+      "removed": true,
+      "port": 63662,
+      "portClosed": true,
+      "logicalBytesRemoved": 1081919
+    }
+  ],
+  "removedOwnedProbeBinaries": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64",
+      "bytes": 22574530,
+      "removed": true
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-amd64",
+      "bytes": 23768192,
+      "removed": true
+    }
+  ],
+  "totalLogicalBytesRemoved": 49588290,
+  "freeBytesNow": 716279808,
+  "retained": "three authored HEIC fixtures, generated reference PNG/JPEG, CLI PNG/hash/source digest, command/failure logs, screenshots and same original roles; 014/013 packages and real18796/userDATA untouched"
+}

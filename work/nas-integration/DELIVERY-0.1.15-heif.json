@@ -1,0 +1,244 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baselineCommit": "151de2ea5bd6e194978c1a9456b639862aa0a09a",
+  "state": "0.1.15 source verified; not frozen/deployed",
+  "changedSymbols": "resourceFileFormat.heif + same-executable ImageIO worker + original-download-preserving raster preview",
+  "sourceSHA256": {
+    "cmd/shanhai-nas/main.go": "eb2a2c0211d067f62de75a9fe1ffb007e553af683d727b6894d935ecd669ff7d",
+    "internal/nas/image_preview.go": "d4306148308f498c3b31aea715af49a8e0522ada1805b806137dd24ef8d6e750",
+    "internal/nas/image_worker_darwin.go": "6a7459304c2f9761590663a0564494381c86652b0d27d2825d98536e7d988118",
+    "internal/nas/image_worker_other.go": "9958716f1a52ed6fc32c13e71fcbdbe95015bdd28f971b11ce7106a102bb2c27",
+    "internal/nas/image_preview_test.go": "a0f10b6b8ab5d030100552b65e00cfe3460c07e3546128ac609384464b8c9eb9",
+    "internal/nas/testdata/resource-photo-large.heic": "83b98d3ddc302984738dd08b8b6bec94fd81318dd40b5df701bed209d2a6c118",
+    "internal/nas/testdata/resource-photo.heic": "9d15fd3c71fa2055b77186e28fd5027d7ed93490787e9eda44942b12ca64a83e",
+    "internal/nas/testdata/resource-photo-oriented.heic": "6df00a448596895fc23781f06cf6a549e16efceccddae3f0ba72cefc2e885805"
+  },
+  "validation": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/heif-0.1.15-validation.json",
+    "groups": 32,
+    "frontendGroupsEachFiveRounds": 26,
+    "allPassed": true,
+    "firstFailedVetPreservedAt": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/first-final-28.log"
+  },
+  "native": {
+    "records": [
+      {
+        "command": [
+          "go",
+          "build",
+          "-trimpath",
+          "-ldflags=-s -w",
+          "-o",
+          "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64",
+          "./cmd/shanhai-nas"
+        ],
+        "target": "darwin/arm64",
+        "stdout": "",
+        "stderr": "",
+        "exitStatus": 0,
+        "bytes": 22574530,
+        "sha256": "134710d848335b6063fc0296e52a906dd743e2445c12fbee5bc919c9ead7d0e6",
+        "file": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64: Mach-O 64-bit executable arm64"
+      },
+      {
+        "command": [
+          "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64",
+          "--image-worker"
+        ],
+        "input": "authored HEIC via stdin, no path/URL",
+        "inputSHA256": "6df00a448596895fc23781f06cf6a549e16efceccddae3f0ba72cefc2e885805",
+        "stdout": "binary PNG saved at /Users/xugenyin/file/MB/work/nas-integration/private/heif015/actual-cli-preview.png",
+        "stdoutBytes": 2783,
+        "stdoutSHA256": "c756727e4464aa920fd9a264fd0c7adbfc570902ed071d6b242e52c0bc63757c",
+        "stderr": "",
+        "exitStatus": 0,
+        "actualDecodedSize": [
+          180,
+          320
+        ],
+        "seconds": 0.753
+      },
+      {
+        "command": [
+          "go",
+          "build",
+          "-trimpath",
+          "-ldflags=-s -w",
+          "-o",
+          "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-amd64",
+          "./cmd/shanhai-nas"
+        ],
+        "target": "darwin/amd64",
+        "stdout": "",
+        "stderr": "",
+        "exitStatus": 0,
+        "bytes": 23768192,
+        "sha256": "0946c43c2cfd91fc4814fbc9e4e8faf0e5048efeb78ab855d25ff9c9032b2273",
+        "file": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-amd64: Mach-O 64-bit executable x86_64"
+      }
+    ],
+    "nativeSourceSHA256": {
+      "cmd/shanhai-nas/main.go": "eb2a2c0211d067f62de75a9fe1ffb007e553af683d727b6894d935ecd669ff7d",
+      "internal/nas/image_preview.go": "d4306148308f498c3b31aea715af49a8e0522ada1805b806137dd24ef8d6e750",
+      "internal/nas/image_worker_darwin.go": "6a7459304c2f9761590663a0564494381c86652b0d27d2825d98536e7d988118",
+      "internal/nas/image_worker_other.go": "9958716f1a52ed6fc32c13e71fcbdbe95015bdd28f971b11ce7106a102bb2c27"
+    },
+    "removedOwnedProbeBinaries": [
+      {
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64",
+        "bytes": 22574530,
+        "removed": true
+      },
+      {
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-amd64",
+        "bytes": 23768192,
+        "removed": true
+      }
+    ],
+    "IntelScope": "crosscompiled Mach-O only; no actual Intel OS decoding claim"
+  },
+  "browser": [
+    "/Users/xugenyin/file/MB/work/nas-integration/heif-0.1.15-browser-first.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/heif-0.1.15-browser-final.json"
+  ],
+  "screenshots": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/heif-0.1.15-screenshots/desktop-final.jpg",
+      "sha256": "9308cad78cd62ee0f6a04fa17879309a974736419bf50e5ccab280796fa90637",
+      "bytes": 25837,
+      "encoding": "JPEG"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/heif-0.1.15-screenshots/narrow-final.jpg",
+      "sha256": "e4ef6af2e046dd04dd5b7d19f46a26c3b8228baf73531fef2bde51cee76b8edc",
+      "bytes": 15445,
+      "encoding": "JPEG"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/heif-0.1.15-screenshots/oriented-first.jpg",
+      "sha256": "6575922a494ab96f16add92bf20fe111f6a7395df577b0d950bd584a71810496",
+      "bytes": 25909,
+      "encoding": "JPEG"
+    }
+  ],
+  "transaction": "/Users/xugenyin/file/MB/work/nas-integration/heif-0.1.15-transaction.json",
+  "verifiedThreeStates": {
+    "BASELINE": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-resource-file.mjs",
+        "--heif-probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "HEIF_PREVIEW=false\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    "MODIFIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-resource-file.mjs",
+        "--heif-probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "HEIF_PREVIEW=true\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    "ROLLBACK": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-resource-file.mjs",
+        "--heif-probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "HEIF_PREVIEW=false\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    "REAPPLIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-resource-file.mjs",
+        "--heif-probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "HEIF_PREVIEW=true\n",
+      "stderr": "",
+      "exitStatus": 0
+    }
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3732108,
+      "sha256": "284752e8436fe250831ba2751ac1a336a04daf0acc7778eaa34c70642205f7f5"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7331922,
+      "sha256": "665e446614a674ae19b77a360f89b908bcb6b13ecba8b280b21568dc4cec0fe5"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1640010,
+      "sha256": "988c74fe5c87702d0f28ff5188a7e417db55ef2e5e566d0610f4ea143882c917"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2191352,
+      "sha256": "52b5c658bf890b84b71649b58560e43f2515f8c5322aafc5c3d1074359cf10e8"
+    }
+  ],
+  "cleanup": {
+    "probes": [
+      {
+        "scope": "first actual UI",
+        "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe3232277821/001",
+        "removed": true,
+        "port": 62212,
+        "portClosed": true,
+        "logicalBytesRemoved": 1081940
+      },
+      {
+        "scope": "pre-pointer-fix probe; not browser exercised",
+        "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe597569210/001",
+        "removed": true,
+        "port": 63188,
+        "portClosed": true,
+        "logicalBytesRemoved": 1081709
+      },
+      {
+        "scope": "current exact source UI",
+        "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe844898988/001",
+        "removed": true,
+        "port": 63662,
+        "portClosed": true,
+        "logicalBytesRemoved": 1081919
+      }
+    ],
+    "removedOwnedProbeBinaries": [
+      {
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64",
+        "bytes": 22574530,
+        "removed": true
+      },
+      {
+        "path": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-amd64",
+        "bytes": 23768192,
+        "removed": true
+      }
+    ],
+    "totalLogicalBytesRemoved": 49588290,
+    "freeBytesNow": 716279808,
+    "retained": "three authored HEIC fixtures, generated reference PNG/JPEG, CLI PNG/hash/source digest, command/failure logs, screenshots and same original roles; 014/013 packages and real18796/userDATA untouched"
+  },
+  "scopeLimits": [
+    "Actual arm64 OS ImageIO and browser; Intel crosscompile only, not NAS execution.",
+    "Primary bounded read-only image, not sequence/LivePhoto/depth/HDR editing or original-size editor.",
+    "No Linux system HEIF decoder implementation; keep original attachment there.",
+    "No 015 package freeze/deployment, no real account or production/NAS environment access.",
+    "Actual final browser attachment save remains pending; previews are not a substitute."
+  ]
+}

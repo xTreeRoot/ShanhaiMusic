@@ -30186,3 +30186,2383 @@ EPUB_015_CLEANUP
   "productionAccessed": false,
   "freeBytesNow": 1080406016
 }
+
+HEIF_PREVIEW_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_HEIF_PREVIEW
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resource-file.mjs",
+    "--heif-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "HEIF_PREVIEW=false\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+APPLY_HEIF_PREVIEW
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/heif-preview-0.1.15/heif-preview.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-xdaera1p",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_HEIF_PREVIEW
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resource-file.mjs",
+    "--heif-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "HEIF_PREVIEW=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_HEIF_PREVIEW_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--heif-preview-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-xdaera1p"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.15 EPUB baseline source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_HEIF_PREVIEW
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resource-file.mjs",
+    "--heif-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "HEIF_PREVIEW=false\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLY_HEIF_PREVIEW
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/heif-preview-0.1.15/heif-preview.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-xdaera1p",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_HEIF_PREVIEW
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-resource-file.mjs",
+    "--heif-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "HEIF_PREVIEW=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+FULL_HEIF_PREVIEW_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-4ahcjg0b",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24166: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24173: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31170: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31175: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:49441: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+HEIF_015_FINAL_VALIDATION
+[
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-pdf-reader.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.19,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-0.log",
+    "sha256": "7f3b85b17379c6da422a65abb9ebfc4828cd15fb158e7a26f8f24c0019975019"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-modal-lifetime.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.17,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-1.log",
+    "sha256": "7cde16e0c887e0417697a1ef9f34d4788fe7300dd37e93670ec5e48b1af7f361"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-source-selection.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.2,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-2.log",
+    "sha256": "af740024a3ad0aa6c764a944a1f12f4b8363294b93b27231a40c739d3f7202a1"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-resource-file.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.23,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-3.log",
+    "sha256": "c1688e772495aae6fc71f054cb43877d32b84889908903afd1505206ffcba538"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-resources.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.21,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-4.log",
+    "sha256": "b7448adc9679bc5cddeda7dfc557e4e10a3decf948909597eeee2b19547889ac"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-session-flush.mjs",
+      "--resource-history"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.25,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-5.log",
+    "sha256": "18b7f30d16ab595e71db6c3f4c030e6507984526c28af612a6a59bf4d83f4be9"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-session-writer.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.39,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-6.log",
+    "sha256": "5c91d4c13a5e764ef60bcf2c395c99a14196ccfc4b0867f2d2f49c17e96a33c7"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-session-flush.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.25,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-7.log",
+    "sha256": "9670d27889f268e387c248a675c4c0ee90d23325c34de841aed4800080528f09"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-radio.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.33,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-8.log",
+    "sha256": "62eea699a318b7fce6c3867c0b0eec6196d88318db02576c56bf5859b7478ee7"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.18,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-9.log",
+    "sha256": "eb21a17d6853b848c11545b5d709d1581b7e776184fdeef79afd1d40aa959335"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-queue.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.25,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-10.log",
+    "sha256": "8318bd7fee041a0796fe7cc145f86ebf2970fcce32cda2e9aa330095a997de6a"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-views.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.2,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-11.log",
+    "sha256": "a571e6bff80db5660313b0377209fc9cb3520be000e65f098e814aa5f6787d8a"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.31,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-12.log",
+    "sha256": "48888dda88f3c97d3c918ff3a34c5ab54d7b3de3eae8e386d3f11cfa56805274"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.26,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-13.log",
+    "sha256": "6e5b6548b7f01ee10c409d67150a39e82a112a68353b6cea8f6cf4472be771c1"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.38,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-14.log",
+    "sha256": "83772fc52f3d57cde1e7298ca50cd672ea23e440752982ab7e0b355ae9b0f016"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.18,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-15.log",
+    "sha256": "120dba54396a5991f2fbc10d03d8ad6583db2efd77ce63e444d4cefc26935ef1"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.19,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-16.log",
+    "sha256": "1fbc8dadd50e84586e4940a95a7b357a3f71f011a1dd4a8b29d2c05604a06780"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.29,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-17.log",
+    "sha256": "d4010c5d6e29701f928d698c5d14e4b3bd19a64a8f2afb79812d9fa041636886"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.19,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-18.log",
+    "sha256": "65957a62f7d78ff4a4414f3028a0ffabc8749bb3ee0784ad31c53ee7df21d90d"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.19,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-19.log",
+    "sha256": "031feab9f6fac2bbbf8b0651a313410614342ab921b671221b07cba2b279444c"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.17,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-20.log",
+    "sha256": "08f5cacaaf42834649ab002f6cabbd2e994e62a139625a3c535a23fdb43210f7"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.17,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-21.log",
+    "sha256": "b4a458433a520f7635cdadcd77d99c6a054ff6c54f01772302a60fbcdd74a11a"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.23,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-22.log",
+    "sha256": "f2d59f885a0a0fad21453b87cd02260731a75a79d8eb29d7a099252d544a56d9"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.18,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-23.log",
+    "sha256": "b094ea392877b8c0979e4fbfd39f9948bb197d339b447cbaae6b9f9e90cb55b8"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.19,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-24.log",
+    "sha256": "26c1e2154ecc789335e5ddf5c8bac0d49f01f6f7c7184a214315206c69ce3c57"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./internal/nas",
+      "-run",
+      "^(TestSourceSelection|TestResource|TestSession|TestRadio|TestBrowse|TestCatalog)",
+      "-count=5",
+      "-v"
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 16.83,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-25.log",
+    "sha256": "b846da9cc666e6cca89d61f63617336279ab4063d64c54e1d1cdda7c37930697"
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 1.02,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-26.log",
+    "sha256": "77e5b50e15ec8de447e8a15d2433a34a0f905e462e4ce92c64e3fb8f76de6a2d"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 12.17,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-27.log",
+    "sha256": "af22c8b7e1b052711fbf59555791ad8d74e85cebf08e106e85cb5240f6a8931a"
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "env": {},
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 1.16,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-28.log",
+    "sha256": "4e4ed7bd7fff0d20ff8b6fe9b4365da4cc52df054b121eed63d94988a4f3d825"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-ldflags=-linkmode=external",
+      "./internal/nas",
+      "./internal/plugin",
+      "./internal/network"
+    ],
+    "env": {
+      "CGO_ENABLED": "1"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 25.64,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-29.log",
+    "sha256": "cd436232c2e81ae76460c7431e2059e31c31a9583b6415e7dafd27bf936a1832"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./internal/nas",
+      "-run",
+      "^TestMaintainedUniversalPluginPackages$",
+      "-count=5",
+      "-v"
+    ],
+    "env": {
+      "CGO_ENABLED": "0",
+      "SHANHAI_UNIVERSAL_PACKAGE_INDEX": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-packages.json"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 5.76,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-30.log",
+    "sha256": "39ec1cfb4b1454caf6dbdf1b27328bae9b5ad159fe2830e17132fcbf69c1aa54"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-epub-reader.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "seconds": 0.38,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-31.log",
+    "sha256": "8c93677d15f03fbd512876a886b0388a8aded8373c3705361bb108e6af89ae35"
+  }
+]
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-0.log
+ROUND 1
+PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared
+(node:16356) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 2
+PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared
+(node:16357) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 3
+PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared
+(node:16358) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 4
+PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared
+(node:16360) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 5
+PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared
+(node:16361) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-1.log
+ROUND 1
+PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content
+(node:16362) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 2
+PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content
+(node:16363) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 3
+PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content
+(node:16364) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 4
+PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content
+(node:16365) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 5
+PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content
+(node:16366) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-2.log
+ROUND 1
+(node:16367) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed
+ROUND 2
+(node:16368) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed
+ROUND 3
+(node:16369) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed
+ROUND 4
+(node:16370) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed
+ROUND 5
+(node:16371) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-3.log
+ROUND 1
+PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download
+(node:16372) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 2
+PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download
+(node:16373) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 3
+PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download
+(node:16374) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 4
+PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download
+(node:16375) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 5
+PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download
+(node:16376) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-4.log
+ROUND 1
+(node:16377) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected
+ROUND 2
+(node:16378) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected
+ROUND 3
+(node:16379) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected
+ROUND 4
+(node:16380) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected
+ROUND 5
+(node:16381) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-5.log
+ROUND 1
+(node:16382) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer resource initial7.25s, record11.5s in milliseconds, retry identical failed12.5s snapshot; outgoing resource captured before ordinary queue replacement
+ROUND 2
+(node:16383) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer resource initial7.25s, record11.5s in milliseconds, retry identical failed12.5s snapshot; outgoing resource captured before ordinary queue replacement
+ROUND 3
+(node:16384) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer resource initial7.25s, record11.5s in milliseconds, retry identical failed12.5s snapshot; outgoing resource captured before ordinary queue replacement
+ROUND 4
+(node:16385) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer resource initial7.25s, record11.5s in milliseconds, retry identical failed12.5s snapshot; outgoing resource captured before ordinary queue replacement
+ROUND 5
+(node:16386) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer resource initial7.25s, record11.5s in milliseconds, retry identical failed12.5s snapshot; outgoing resource captured before ordinary queue replacement
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-6.log
+ROUND 1
+PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write
+ROUND 2
+PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write
+ROUND 3
+PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write
+ROUND 4
+PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write
+ROUND 5
+PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-7.log
+ROUND 1
+(node:16392) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS hidden player checkpoint
+ROUND 2
+(node:16393) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS hidden player checkpoint
+ROUND 3
+(node:16394) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS hidden player checkpoint
+ROUND 4
+(node:16395) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS hidden player checkpoint
+ROUND 5
+(node:16396) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS hidden player checkpoint
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-8.log
+ROUND 1
+(node:16397) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload
+ROUND 2
+(node:16398) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload
+ROUND 3
+(node:16399) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload
+ROUND 4
+(node:16400) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload
+ROUND 5
+(node:16401) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-9.log
+ROUND 1
+PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit
+ROUND 2
+PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit
+ROUND 3
+PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit
+ROUND 4
+PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit
+ROUND 5
+PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-10.log
+ROUND 1
+(node:16407) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token
+ROUND 2
+(node:16409) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token
+ROUND 3
+(node:16410) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token
+ROUND 4
+(node:16411) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token
+ROUND 5
+(node:16412) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-11.log
+ROUND 1
+(node:16413) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+PASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext
+ROUND 2
+(node:16414) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+PASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext
+ROUND 3
+(node:16415) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+PASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext
+ROUND 4
+(node:16416) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+PASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext
+ROUND 5
+(node:16417) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation
+PASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-12.log
+ROUND 1
+(node:16418) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+ROUND 2
+(node:16419) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+ROUND 3
+(node:16420) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+ROUND 4
+(node:16421) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+ROUND 5
+(node:16422) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-13.log
+ROUND 1
+(node:16423) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+ROUND 2
+(node:16424) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+ROUND 3
+(node:16425) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+ROUND 4
+(node:16426) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+ROUND 5
+(node:16427) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-14.log
+ROUND 1
+(node:16428) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+ROUND 2
+(node:16429) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+ROUND 3
+(node:16430) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+ROUND 4
+(node:16431) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+ROUND 5
+(node:16432) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-15.log
+ROUND 1
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+ROUND 2
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+ROUND 3
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+ROUND 4
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+ROUND 5
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-16.log
+ROUND 1
+(node:16438) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+ROUND 2
+(node:16441) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+ROUND 3
+(node:16445) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+ROUND 4
+(node:16446) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+ROUND 5
+(node:16447) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-17.log
+ROUND 1
+(node:16448) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+ROUND 2
+(node:16449) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+ROUND 3
+(node:16450) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+ROUND 4
+(node:16451) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+ROUND 5
+(node:16452) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-18.log
+ROUND 1
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:16453) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 2
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:16454) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 3
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:16455) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 4
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:16456) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:16457) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-19.log
+ROUND 1
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:16458) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 2
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:16459) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 3
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:16460) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 4
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:16461) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:16462) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-20.log
+ROUND 1
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:16463) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 2
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:16464) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 3
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:16465) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 4
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:16466) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 5
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:16467) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-21.log
+ROUND 1
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query
+ROUND 2
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query
+ROUND 3
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query
+ROUND 4
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query
+ROUND 5
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+PASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-22.log
+ROUND 1
+(node:16473) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+ROUND 2
+(node:16474) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+ROUND 3
+(node:16475) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+ROUND 4
+(node:16476) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+ROUND 5
+(node:16477) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-23.log
+ROUND 1
+(node:16478) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+ROUND 2
+(node:16479) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+ROUND 3
+(node:16480) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+ROUND 4
+(node:16481) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+ROUND 5
+(node:16482) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-24.log
+ROUND 1
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:16483) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 2
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:16484) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 3
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:16485) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 4
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:16486) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 5
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+(node:16487) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-25.log
+ROUND 1
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.07s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.29s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:123: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.08s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:200: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.27s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:236: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub2.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub3.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-font.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-utf16.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-scripted.epub
+=== NAME  TestResourceEPUB2And3SpineMarkupFontsAndUTF16
+    epub_test.go:96: EPUB2 NCX and EPUB3 nav follow spine, not manifest; root label wins nested anchor; non-linear chapter retained; local PNG/internal fragment preserved; named entities/UTF16 and ignored font obfuscation work without scripts/CSS/remote fetch
+--- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16 (0.01s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub2.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub3.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-font.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-utf16.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-scripted.epub (0.00s)
+=== RUN   TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation
+    epub_test.go:170: real ZIP/JS file grant -> EPUB metadata/chapter/PNG+Range, subject404/anon401, bad suffix404, DRM422, reader position persists in existing settings across server-object restart, old generation revoked403
+--- PASS: TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation (0.09s)
+=== RUN   TestResourceEPUBArchiveBoundsAndUnsafeMarkup
+    epub_test.go:281: archive traversal/duplicate/symlink/unsafe rootfile/entities/declared expansion/entry count/depth rejected; unmatched void end ignored, SVG wrapper yields only safe raster and external links become text
+--- PASS: TestResourceEPUBArchiveBoundsAndUnsafeMarkup (0.02s)
+=== RUN   TestResourceEPUBNavigationScopeAndXMLIntegrity
+    epub_test.go:310: EPUB3 only toc supplies chapter labels, not landmarks/page-list; multiple roots/truncation/entities/depth and escaping/remote member references rejected
+--- PASS: TestResourceEPUBNavigationScopeAndXMLIntegrity (0.00s)
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 320x180; quadrant colors/orientation within20; input621B output2068B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 180x320; quadrant colors/orientation within20; input735B output2783B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 2560x1280; quadrant colors/orientation within20; input5626B output64201B
+--- PASS: TestResourceHEIFNativePrimaryAndOrientation (0.36s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic (0.11s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic (0.09s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic (0.16s)
+=== RUN   TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation
+    image_preview_test.go:139: real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403
+--- PASS: TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation (0.28s)
+=== RUN   TestResourceHEIFCancelRunningWorker
+    image_preview_test.go:191: observed live self-exec PID 16508 then cancel -> process absent and slot released
+--- PASS: TestResourceHEIFCancelRunningWorker (0.03s)
+=== RUN   TestResourceHEIFBoundsCancellationAndCapacity
+    image_preview_test.go:228: source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected
+--- PASS: TestResourceHEIFBoundsCancellationAndCapacity (0.01s)
+=== RUN   TestResourceHEIFTransactionProbe
+HEIF_PREVIEW=true
+--- PASS: TestResourceHEIFTransactionProbe (0.00s)
+=== RUN   TestRadioFutureFeedActualJSRestartIsolationAndExit
+    radio_test.go:75: actual JS StationNext and source-bound radio metadata persist exact bytes across server restart; malformed fields400 unchanged state; cross-user/retired409; exit keeps current loaded entry/position
+--- PASS: TestRadioFutureFeedActualJSRestartIsolationAndExit (0.06s)
+=== RUN   TestRadioLateStationAfterAccountChangeRejected
+    radio_test.go:111: actual delayed StationNext after sign-out returns409 without retired-account entries
+--- PASS: TestRadioLateStationAfterAccountChangeRejected (0.28s)
+=== RUN   TestRadioBackupRestoresLoadedTracksNotFutureFeed
+    radio_test.go:129: portable backup retains loaded radio tracks/index/position only; another subject cannot inherit the source/account feed context
+--- PASS: TestRadioBackupRestoresLoadedTracksNotFutureFeed (0.10s)
+=== RUN   TestResourceFileActualJSAttachmentRangeIsolationAndRevocation
+    resource_file_test.go:190: real ZIP/JS identity->attachment200 HEAD200 Range206 exact; HTML octet attachment; no path/URL input; incomplete/directory denied; other subject404/anon401; disable and generation revoke403
+--- PASS: TestResourceFileActualJSAttachmentRangeIsolationAndRevocation (0.07s)
+=== RUN   TestResourceFileSymlinkSwapResizeAndRestart
+    resource_file_test.go:226: download root directory capability rejects swapped outside symlink; changed file409; service object restart old grant404
+--- PASS: TestResourceFileSymlinkSwapResizeAndRestart (0.05s)
+=== RUN   TestResourceFilePDFPolicyAttachmentAndRange
+    resource_file_test.go:267: real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed
+--- PASS: TestResourceFilePDFPolicyAttachmentAndRange (0.07s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:306: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestResourceActualJSStorageRestartAndPrivateLocations
+    resources_test.go:126: actual ZIP/JS create/rename/selected-file favorite/record7250; process object restart storage byte-identical; private path/URL removed while readiness retained; other subject404
+--- PASS: TestResourceActualJSStorageRestartAndPrivateLocations (0.05s)
+=== RUN   TestSessionCheckpointSequenceAndNewPageFence
+    session_test.go:79: actual state HTTP full1/progress3/latefull2 keeps13s exactbytes; wrong identity409 no sequence mutation; new page claim fences old page; malformed/queue-changing progress rejected
+--- PASS: TestSessionCheckpointSequenceAndNewPageFence (0.03s)
+=== RUN   TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation
+    session_test.go:108: actual2000entry queue compactHTTP205B and17.75s survive server restart; subject boundary409
+--- PASS: TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation (0.12s)
+=== RUN   TestSessionConcurrentSequenceAlwaysKeepsNewest
+    session_test.go:130: 30actual concurrent authenticated HTTP progress requests keep greatestsequence31/position31, independent of arrival order
+--- PASS: TestSessionConcurrentSequenceAlwaysKeepsNewest (0.13s)
+=== RUN   TestSourceSelectionExistingSettingsPersistenceAndUserIsolation
+    source_selection_test.go:37: existing authenticated settings API persists source and theme across Server.Close/New, preserves queue/position/sourceContexts, and isolates another subject
+--- PASS: TestSourceSelectionExistingSettingsPersistenceAndUserIsolation (0.06s)
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.04s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.28s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:123: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.08s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:200: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.27s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:236: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub2.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub3.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-font.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-utf16.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-scripted.epub
+=== NAME  TestResourceEPUB2And3SpineMarkupFontsAndUTF16
+    epub_test.go:96: EPUB2 NCX and EPUB3 nav follow spine, not manifest; root label wins nested anchor; non-linear chapter retained; local PNG/internal fragment preserved; named entities/UTF16 and ignored font obfuscation work without scripts/CSS/remote fetch
+--- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16 (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub2.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub3.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-font.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-utf16.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-scripted.epub (0.00s)
+=== RUN   TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation
+    epub_test.go:170: real ZIP/JS file grant -> EPUB metadata/chapter/PNG+Range, subject404/anon401, bad suffix404, DRM422, reader position persists in existing settings across server-object restart, old generation revoked403
+--- PASS: TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation (0.09s)
+=== RUN   TestResourceEPUBArchiveBoundsAndUnsafeMarkup
+    epub_test.go:281: archive traversal/duplicate/symlink/unsafe rootfile/entities/declared expansion/entry count/depth rejected; unmatched void end ignored, SVG wrapper yields only safe raster and external links become text
+--- PASS: TestResourceEPUBArchiveBoundsAndUnsafeMarkup (0.02s)
+=== RUN   TestResourceEPUBNavigationScopeAndXMLIntegrity
+    epub_test.go:310: EPUB3 only toc supplies chapter labels, not landmarks/page-list; multiple roots/truncation/entities/depth and escaping/remote member references rejected
+--- PASS: TestResourceEPUBNavigationScopeAndXMLIntegrity (0.00s)
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 320x180; quadrant colors/orientation within20; input621B output2068B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 180x320; quadrant colors/orientation within20; input735B output2783B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 2560x1280; quadrant colors/orientation within20; input5626B output64201B
+--- PASS: TestResourceHEIFNativePrimaryAndOrientation (0.37s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic (0.11s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic (0.16s)
+=== RUN   TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation
+    image_preview_test.go:139: real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403
+--- PASS: TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation (0.29s)
+=== RUN   TestResourceHEIFCancelRunningWorker
+    image_preview_test.go:191: observed live self-exec PID 16527 then cancel -> process absent and slot released
+--- PASS: TestResourceHEIFCancelRunningWorker (0.03s)
+=== RUN   TestResourceHEIFBoundsCancellationAndCapacity
+    image_preview_test.go:228: source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected
+--- PASS: TestResourceHEIFBoundsCancellationAndCapacity (0.01s)
+=== RUN   TestResourceHEIFTransactionProbe
+HEIF_PREVIEW=true
+--- PASS: TestResourceHEIFTransactionProbe (0.00s)
+=== RUN   TestRadioFutureFeedActualJSRestartIsolationAndExit
+    radio_test.go:75: actual JS StationNext and source-bound radio metadata persist exact bytes across server restart; malformed fields400 unchanged state; cross-user/retired409; exit keeps current loaded entry/position
+--- PASS: TestRadioFutureFeedActualJSRestartIsolationAndExit (0.06s)
+=== RUN   TestRadioLateStationAfterAccountChangeRejected
+    radio_test.go:111: actual delayed StationNext after sign-out returns409 without retired-account entries
+--- PASS: TestRadioLateStationAfterAccountChangeRejected (0.28s)
+=== RUN   TestRadioBackupRestoresLoadedTracksNotFutureFeed
+    radio_test.go:129: portable backup retains loaded radio tracks/index/position only; another subject cannot inherit the source/account feed context
+--- PASS: TestRadioBackupRestoresLoadedTracksNotFutureFeed (0.10s)
+=== RUN   TestResourceFileActualJSAttachmentRangeIsolationAndRevocation
+    resource_file_test.go:190: real ZIP/JS identity->attachment200 HEAD200 Range206 exact; HTML octet attachment; no path/URL input; incomplete/directory denied; other subject404/anon401; disable and generation revoke403
+--- PASS: TestResourceFileActualJSAttachmentRangeIsolationAndRevocation (0.07s)
+=== RUN   TestResourceFileSymlinkSwapResizeAndRestart
+    resource_file_test.go:226: download root directory capability rejects swapped outside symlink; changed file409; service object restart old grant404
+--- PASS: TestResourceFileSymlinkSwapResizeAndRestart (0.05s)
+=== RUN   TestResourceFilePDFPolicyAttachmentAndRange
+    resource_file_test.go:267: real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed
+--- PASS: TestResourceFilePDFPolicyAttachmentAndRange (0.06s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:306: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestResourceActualJSStorageRestartAndPrivateLocations
+    resources_test.go:126: actual ZIP/JS create/rename/selected-file favorite/record7250; process object restart storage byte-identical; private path/URL removed while readiness retained; other subject404
+--- PASS: TestResourceActualJSStorageRestartAndPrivateLocations (0.05s)
+=== RUN   TestSessionCheckpointSequenceAndNewPageFence
+    session_test.go:79: actual state HTTP full1/progress3/latefull2 keeps13s exactbytes; wrong identity409 no sequence mutation; new page claim fences old page; malformed/queue-changing progress rejected
+--- PASS: TestSessionCheckpointSequenceAndNewPageFence (0.03s)
+=== RUN   TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation
+    session_test.go:108: actual2000entry queue compactHTTP205B and17.75s survive server restart; subject boundary409
+--- PASS: TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation (0.11s)
+=== RUN   TestSessionConcurrentSequenceAlwaysKeepsNewest
+    session_test.go:130: 30actual concurrent authenticated HTTP progress requests keep greatestsequence31/position31, independent of arrival order
+--- PASS: TestSessionConcurrentSequenceAlwaysKeepsNewest (0.12s)
+=== RUN   TestSourceSelectionExistingSettingsPersistenceAndUserIsolation
+    source_selection_test.go:37: existing authenticated settings API persists source and theme across Server.Close/New, preserves queue/position/sourceContexts, and isolates another subject
+--- PASS: TestSourceSelectionExistingSettingsPersistenceAndUserIsolation (0.05s)
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.04s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.29s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:123: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.07s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:200: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.25s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:236: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub2.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub3.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-font.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-utf16.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-scripted.epub
+=== NAME  TestResourceEPUB2And3SpineMarkupFontsAndUTF16
+    epub_test.go:96: EPUB2 NCX and EPUB3 nav follow spine, not manifest; root label wins nested anchor; non-linear chapter retained; local PNG/internal fragment preserved; named entities/UTF16 and ignored font obfuscation work without scripts/CSS/remote fetch
+--- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16 (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub2.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub3.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-font.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-utf16.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-scripted.epub (0.00s)
+=== RUN   TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation
+    epub_test.go:170: real ZIP/JS file grant -> EPUB metadata/chapter/PNG+Range, subject404/anon401, bad suffix404, DRM422, reader position persists in existing settings across server-object restart, old generation revoked403
+--- PASS: TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation (0.09s)
+=== RUN   TestResourceEPUBArchiveBoundsAndUnsafeMarkup
+    epub_test.go:281: archive traversal/duplicate/symlink/unsafe rootfile/entities/declared expansion/entry count/depth rejected; unmatched void end ignored, SVG wrapper yields only safe raster and external links become text
+--- PASS: TestResourceEPUBArchiveBoundsAndUnsafeMarkup (0.01s)
+=== RUN   TestResourceEPUBNavigationScopeAndXMLIntegrity
+    epub_test.go:310: EPUB3 only toc supplies chapter labels, not landmarks/page-list; multiple roots/truncation/entities/depth and escaping/remote member references rejected
+--- PASS: TestResourceEPUBNavigationScopeAndXMLIntegrity (0.00s)
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 320x180; quadrant colors/orientation within20; input621B output2068B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 180x320; quadrant colors/orientation within20; input735B output2783B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 2560x1280; quadrant colors/orientation within20; input5626B output64201B
+--- PASS: TestResourceHEIFNativePrimaryAndOrientation (0.38s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic (0.18s)
+=== RUN   TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation
+    image_preview_test.go:139: real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403
+--- PASS: TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation (0.29s)
+=== RUN   TestResourceHEIFCancelRunningWorker
+    image_preview_test.go:191: observed live self-exec PID 16544 then cancel -> process absent and slot released
+--- PASS: TestResourceHEIFCancelRunningWorker (0.03s)
+=== RUN   TestResourceHEIFBoundsCancellationAndCapacity
+    image_preview_test.go:228: source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected
+--- PASS: TestResourceHEIFBoundsCancellationAndCapacity (0.01s)
+=== RUN   TestResourceHEIFTransactionProbe
+HEIF_PREVIEW=true
+--- PASS: TestResourceHEIFTransactionProbe (0.00s)
+=== RUN   TestRadioFutureFeedActualJSRestartIsolationAndExit
+    radio_test.go:75: actual JS StationNext and source-bound radio metadata persist exact bytes across server restart; malformed fields400 unchanged state; cross-user/retired409; exit keeps current loaded entry/position
+--- PASS: TestRadioFutureFeedActualJSRestartIsolationAndExit (0.06s)
+=== RUN   TestRadioLateStationAfterAccountChangeRejected
+    radio_test.go:111: actual delayed StationNext after sign-out returns409 without retired-account entries
+--- PASS: TestRadioLateStationAfterAccountChangeRejected (0.28s)
+=== RUN   TestRadioBackupRestoresLoadedTracksNotFutureFeed
+    radio_test.go:129: portable backup retains loaded radio tracks/index/position only; another subject cannot inherit the source/account feed context
+--- PASS: TestRadioBackupRestoresLoadedTracksNotFutureFeed (0.10s)
+=== RUN   TestResourceFileActualJSAttachmentRangeIsolationAndRevocation
+    resource_file_test.go:190: real ZIP/JS identity->attachment200 HEAD200 Range206 exact; HTML octet attachment; no path/URL input; incomplete/directory denied; other subject404/anon401; disable and generation revoke403
+--- PASS: TestResourceFileActualJSAttachmentRangeIsolationAndRevocation (0.08s)
+=== RUN   TestResourceFileSymlinkSwapResizeAndRestart
+    resource_file_test.go:226: download root directory capability rejects swapped outside symlink; changed file409; service object restart old grant404
+--- PASS: TestResourceFileSymlinkSwapResizeAndRestart (0.04s)
+=== RUN   TestResourceFilePDFPolicyAttachmentAndRange
+    resource_file_test.go:267: real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed
+--- PASS: TestResourceFilePDFPolicyAttachmentAndRange (0.06s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:306: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestResourceActualJSStorageRestartAndPrivateLocations
+    resources_test.go:126: actual ZIP/JS create/rename/selected-file favorite/record7250; process object restart storage byte-identical; private path/URL removed while readiness retained; other subject404
+--- PASS: TestResourceActualJSStorageRestartAndPrivateLocations (0.05s)
+=== RUN   TestSessionCheckpointSequenceAndNewPageFence
+    session_test.go:79: actual state HTTP full1/progress3/latefull2 keeps13s exactbytes; wrong identity409 no sequence mutation; new page claim fences old page; malformed/queue-changing progress rejected
+--- PASS: TestSessionCheckpointSequenceAndNewPageFence (0.03s)
+=== RUN   TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation
+    session_test.go:108: actual2000entry queue compactHTTP205B and17.75s survive server restart; subject boundary409
+--- PASS: TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation (0.11s)
+=== RUN   TestSessionConcurrentSequenceAlwaysKeepsNewest
+    session_test.go:130: 30actual concurrent authenticated HTTP progress requests keep greatestsequence31/position31, independent of arrival order
+--- PASS: TestSessionConcurrentSequenceAlwaysKeepsNewest (0.13s)
+=== RUN   TestSourceSelectionExistingSettingsPersistenceAndUserIsolation
+    source_selection_test.go:37: existing authenticated settings API persists source and theme across Server.Close/New, preserves queue/position/sourceContexts, and isolates another subject
+--- PASS: TestSourceSelectionExistingSettingsPersistenceAndUserIsolation (0.05s)
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.04s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.28s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:123: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.08s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:200: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.25s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:236: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.29s)
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub2.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub3.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-font.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-utf16.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-scripted.epub
+=== NAME  TestResourceEPUB2And3SpineMarkupFontsAndUTF16
+    epub_test.go:96: EPUB2 NCX and EPUB3 nav follow spine, not manifest; root label wins nested anchor; non-linear chapter retained; local PNG/internal fragment preserved; named entities/UTF16 and ignored font obfuscation work without scripts/CSS/remote fetch
+--- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16 (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub2.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub3.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-font.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-utf16.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-scripted.epub (0.00s)
+=== RUN   TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation
+    epub_test.go:170: real ZIP/JS file grant -> EPUB metadata/chapter/PNG+Range, subject404/anon401, bad suffix404, DRM422, reader position persists in existing settings across server-object restart, old generation revoked403
+--- PASS: TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation (0.09s)
+=== RUN   TestResourceEPUBArchiveBoundsAndUnsafeMarkup
+    epub_test.go:281: archive traversal/duplicate/symlink/unsafe rootfile/entities/declared expansion/entry count/depth rejected; unmatched void end ignored, SVG wrapper yields only safe raster and external links become text
+--- PASS: TestResourceEPUBArchiveBoundsAndUnsafeMarkup (0.01s)
+=== RUN   TestResourceEPUBNavigationScopeAndXMLIntegrity
+    epub_test.go:310: EPUB3 only toc supplies chapter labels, not landmarks/page-list; multiple roots/truncation/entities/depth and escaping/remote member references rejected
+--- PASS: TestResourceEPUBNavigationScopeAndXMLIntegrity (0.00s)
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 320x180; quadrant colors/orientation within20; input621B output2068B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 180x320; quadrant colors/orientation within20; input735B output2783B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 2560x1280; quadrant colors/orientation within20; input5626B output64201B
+--- PASS: TestResourceHEIFNativePrimaryAndOrientation (0.37s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic (0.11s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic (0.17s)
+=== RUN   TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation
+    image_preview_test.go:139: real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403
+--- PASS: TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation (0.29s)
+=== RUN   TestResourceHEIFCancelRunningWorker
+    image_preview_test.go:191: observed live self-exec PID 16559 then cancel -> process absent and slot released
+--- PASS: TestResourceHEIFCancelRunningWorker (0.03s)
+=== RUN   TestResourceHEIFBoundsCancellationAndCapacity
+    image_preview_test.go:228: source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected
+--- PASS: TestResourceHEIFBoundsCancellationAndCapacity (0.01s)
+=== RUN   TestResourceHEIFTransactionProbe
+HEIF_PREVIEW=true
+--- PASS: TestResourceHEIFTransactionProbe (0.00s)
+=== RUN   TestRadioFutureFeedActualJSRestartIsolationAndExit
+    radio_test.go:75: actual JS StationNext and source-bound radio metadata persist exact bytes across server restart; malformed fields400 unchanged state; cross-user/retired409; exit keeps current loaded entry/position
+--- PASS: TestRadioFutureFeedActualJSRestartIsolationAndExit (0.06s)
+=== RUN   TestRadioLateStationAfterAccountChangeRejected
+    radio_test.go:111: actual delayed StationNext after sign-out returns409 without retired-account entries
+--- PASS: TestRadioLateStationAfterAccountChangeRejected (0.28s)
+=== RUN   TestRadioBackupRestoresLoadedTracksNotFutureFeed
+    radio_test.go:129: portable backup retains loaded radio tracks/index/position only; another subject cannot inherit the source/account feed context
+--- PASS: TestRadioBackupRestoresLoadedTracksNotFutureFeed (0.10s)
+=== RUN   TestResourceFileActualJSAttachmentRangeIsolationAndRevocation
+    resource_file_test.go:190: real ZIP/JS identity->attachment200 HEAD200 Range206 exact; HTML octet attachment; no path/URL input; incomplete/directory denied; other subject404/anon401; disable and generation revoke403
+--- PASS: TestResourceFileActualJSAttachmentRangeIsolationAndRevocation (0.07s)
+=== RUN   TestResourceFileSymlinkSwapResizeAndRestart
+    resource_file_test.go:226: download root directory capability rejects swapped outside symlink; changed file409; service object restart old grant404
+--- PASS: TestResourceFileSymlinkSwapResizeAndRestart (0.05s)
+=== RUN   TestResourceFilePDFPolicyAttachmentAndRange
+    resource_file_test.go:267: real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed
+--- PASS: TestResourceFilePDFPolicyAttachmentAndRange (0.06s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:306: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestResourceActualJSStorageRestartAndPrivateLocations
+    resources_test.go:126: actual ZIP/JS create/rename/selected-file favorite/record7250; process object restart storage byte-identical; private path/URL removed while readiness retained; other subject404
+--- PASS: TestResourceActualJSStorageRestartAndPrivateLocations (0.05s)
+=== RUN   TestSessionCheckpointSequenceAndNewPageFence
+    session_test.go:79: actual state HTTP full1/progress3/latefull2 keeps13s exactbytes; wrong identity409 no sequence mutation; new page claim fences old page; malformed/queue-changing progress rejected
+--- PASS: TestSessionCheckpointSequenceAndNewPageFence (0.04s)
+=== RUN   TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation
+    session_test.go:108: actual2000entry queue compactHTTP205B and17.75s survive server restart; subject boundary409
+--- PASS: TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation (0.11s)
+=== RUN   TestSessionConcurrentSequenceAlwaysKeepsNewest
+    session_test.go:130: 30actual concurrent authenticated HTTP progress requests keep greatestsequence31/position31, independent of arrival order
+--- PASS: TestSessionConcurrentSequenceAlwaysKeepsNewest (0.10s)
+=== RUN   TestSourceSelectionExistingSettingsPersistenceAndUserIsolation
+    source_selection_test.go:37: existing authenticated settings API persists source and theme across Server.Close/New, preserves queue/position/sourceContexts, and isolates another subject
+--- PASS: TestSourceSelectionExistingSettingsPersistenceAndUserIsolation (0.05s)
+=== RUN   TestBrowseTokenActualJSRestartAndValidation
+    browse_test.go:73: actual ZIP/JS Browse next-token->last-token; exact token/visited/source context survive server restart; malformed/mixed/cyclic/oversize descriptors400 unchanged bytes; sign-out old token409
+--- PASS: TestBrowseTokenActualJSRestartAndValidation (0.04s)
+=== RUN   TestBrowseLatePageAfterAccountChange
+    browse_test.go:110: actual delayed Browse completes after sign-out:409 JSON/no old item returned
+--- PASS: TestBrowseLatePageAfterAccountChange (0.28s)
+=== RUN   TestCatalogContinuationActualJSRestartValidationAndIsolation
+    catalog_test.go:123: actual ZIP/JS cursor990; server restart preserves exact state bytes; malformed/private descriptors400; cross-user revision409; legacy request clears cursor
+--- PASS: TestCatalogContinuationActualJSRestartValidationAndIsolation (0.08s)
+=== RUN   TestCatalogContinuationLifecycleAndBackupInvalidation
+    catalog_test.go:200: settings/sign-out/disable-enable/upgrade/remove-reinstall/sign-in start+complete/realZIP restore retire exact source context; name does not; loaded queue preserved; stale RPC does not execute JS
+--- PASS: TestCatalogContinuationLifecycleAndBackupInvalidation (0.31s)
+=== RUN   TestCatalogLateJSResponseAfterAccountChangeIsRejected
+    catalog_test.go:236: real JS started page before sign-out; actual delayed reply after account mutation is409, no old tracks exposed
+--- PASS: TestCatalogLateJSResponseAfterAccountChangeIsRejected (0.35s)
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub2.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub3.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-font.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-utf16.epub
+=== RUN   TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-scripted.epub
+=== NAME  TestResourceEPUB2And3SpineMarkupFontsAndUTF16
+    epub_test.go:96: EPUB2 NCX and EPUB3 nav follow spine, not manifest; root label wins nested anchor; non-linear chapter retained; local PNG/internal fragment preserved; named entities/UTF16 and ignored font obfuscation work without scripts/CSS/remote fetch
+--- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16 (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub2.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub3.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-font.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-utf16.epub (0.00s)
+    --- PASS: TestResourceEPUB2And3SpineMarkupFontsAndUTF16/resource-epub-scripted.epub (0.00s)
+=== RUN   TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation
+    epub_test.go:170: real ZIP/JS file grant -> EPUB metadata/chapter/PNG+Range, subject404/anon401, bad suffix404, DRM422, reader position persists in existing settings across server-object restart, old generation revoked403
+--- PASS: TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation (0.22s)
+=== RUN   TestResourceEPUBArchiveBoundsAndUnsafeMarkup
+    epub_test.go:281: archive traversal/duplicate/symlink/unsafe rootfile/entities/declared expansion/entry count/depth rejected; unmatched void end ignored, SVG wrapper yields only safe raster and external links become text
+--- PASS: TestResourceEPUBArchiveBoundsAndUnsafeMarkup (0.02s)
+=== RUN   TestResourceEPUBNavigationScopeAndXMLIntegrity
+    epub_test.go:310: EPUB3 only toc supplies chapter labels, not landmarks/page-list; multiple roots/truncation/entities/depth and escaping/remote member references rejected
+--- PASS: TestResourceEPUBNavigationScopeAndXMLIntegrity (0.00s)
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 320x180; quadrant colors/orientation within20; input621B output2068B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 180x320; quadrant colors/orientation within20; input735B output2783B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 2560x1280; quadrant colors/orientation within20; input5626B output64201B
+--- PASS: TestResourceHEIFNativePrimaryAndOrientation (0.36s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic (0.16s)
+=== RUN   TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation
+    image_preview_test.go:139: real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403
+--- PASS: TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation (0.41s)
+=== RUN   TestResourceHEIFCancelRunningWorker
+    image_preview_test.go:191: observed live self-exec PID 16576 then cancel -> process absent and slot released
+--- PASS: TestResourceHEIFCancelRunningWorker (0.03s)
+=== RUN   TestResourceHEIFBoundsCancellationAndCapacity
+    image_preview_test.go:228: source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected
+--- PASS: TestResourceHEIFBoundsCancellationAndCapacity (0.01s)
+=== RUN   TestResourceHEIFTransactionProbe
+HEIF_PREVIEW=true
+--- PASS: TestResourceHEIFTransactionProbe (0.00s)
+=== RUN   TestRadioFutureFeedActualJSRestartIsolationAndExit
+    radio_test.go:75: actual JS StationNext and source-bound radio metadata persist exact bytes across server restart; malformed fields400 unchanged state; cross-user/retired409; exit keeps current loaded entry/position
+--- PASS: TestRadioFutureFeedActualJSRestartIsolationAndExit (0.09s)
+=== RUN   TestRadioLateStationAfterAccountChangeRejected
+    radio_test.go:111: actual delayed StationNext after sign-out returns409 without retired-account entries
+--- PASS: TestRadioLateStationAfterAccountChangeRejected (0.29s)
+=== RUN   TestRadioBackupRestoresLoadedTracksNotFutureFeed
+    radio_test.go:129: portable backup retains loaded radio tracks/index/position only; another subject cannot inherit the source/account feed context
+--- PASS: TestRadioBackupRestoresLoadedTracksNotFutureFeed (0.27s)
+=== RUN   TestResourceFileActualJSAttachmentRangeIsolationAndRevocation
+    resource_file_test.go:190: real ZIP/JS identity->attachment200 HEAD200 Range206 exact; HTML octet attachment; no path/URL input; incomplete/directory denied; other subject404/anon401; disable and generation revoke403
+--- PASS: TestResourceFileActualJSAttachmentRangeIsolationAndRevocation (0.24s)
+=== RUN   TestResourceFileSymlinkSwapResizeAndRestart
+    resource_file_test.go:226: download root directory capability rejects swapped outside symlink; changed file409; service object restart old grant404
+--- PASS: TestResourceFileSymlinkSwapResizeAndRestart (0.11s)
+=== RUN   TestResourceFilePDFPolicyAttachmentAndRange
+    resource_file_test.go:267: real plugin PDF scoped attachment/MIME/GET/HEAD/Range exact, other subject404, >32MiB preview disabled; no raw path exposed
+--- PASS: TestResourceFilePDFPolicyAttachmentAndRange (0.08s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:306: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestResourceActualJSStorageRestartAndPrivateLocations
+    resources_test.go:126: actual ZIP/JS create/rename/selected-file favorite/record7250; process object restart storage byte-identical; private path/URL removed while readiness retained; other subject404
+--- PASS: TestResourceActualJSStorageRestartAndPrivateLocations (0.20s)
+=== RUN   TestSessionCheckpointSequenceAndNewPageFence
+    session_test.go:79: actual state HTTP full1/progress3/latefull2 keeps13s exactbytes; wrong identity409 no sequence mutation; new page claim fences old page; malformed/queue-changing progress rejected
+--- PASS: TestSessionCheckpointSequenceAndNewPageFence (0.11s)
+=== RUN   TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation
+    session_test.go:108: actual2000entry queue compactHTTP205B and17.75s survive server restart; subject boundary409
+--- PASS: TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation (0.23s)
+=== RUN   TestSessionConcurrentSequenceAlwaysKeepsNewest
+    session_test.go:130: 30actual concurrent authenticated HTTP progress requests keep greatestsequence31/position31, independent of arrival order
+--- PASS: TestSessionConcurrentSequenceAlwaysKeepsNewest (0.34s)
+=== RUN   TestSourceSelectionExistingSettingsPersistenceAndUserIsolation
+    source_selection_test.go:37: existing authenticated settings API persists source and theme across Server.Close/New, preserves queue/position/sourceContexts, and isolates another subject
+--- PASS: TestSourceSelectionExistingSettingsPersistenceAndUserIsolation (0.15s)
+PASS
+ok  	mygo-music/internal/nas	15.993s
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-26.log
+ROUND 1
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-27.log
+ROUND 1
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/cenc	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	0.943s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	6.199s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-28.log
+ROUND 1
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-29.log
+ROUND 1
+ok  	mygo-music/internal/nas	16.586s
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/network	(cached)
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-30.log
+ROUND 1
+=== RUN   TestMaintainedUniversalPluginPackages
+=== RUN   TestMaintainedUniversalPluginPackages/qqmusic
+    universal_plugins_test.go:165: ZIP=ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946 version=0.3.13 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/youtube-music
+    universal_plugins_test.go:165: ZIP=4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a version=0.2.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/soda
+    universal_plugins_test.go:165: ZIP=f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14 version=0.4.8 actual-JS-account/restart=PASS settings-persisted storage-absent=true anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bodian
+    universal_plugins_test.go:165: ZIP=06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9 version=0.3.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/netease
+    universal_plugins_test.go:165: ZIP=3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7 version=0.1.21 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bilibili
+    universal_plugins_test.go:165: ZIP=1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960 version=1.1.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/ximalaya
+    universal_plugins_test.go:165: ZIP=bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628 version=0.1.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bittorrent
+    universal_plugins_test.go:165: ZIP=7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594 version=0.2.6 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+--- PASS: TestMaintainedUniversalPluginPackages (0.79s)
+    --- PASS: TestMaintainedUniversalPluginPackages/qqmusic (0.27s)
+    --- PASS: TestMaintainedUniversalPluginPackages/youtube-music (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/soda (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bodian (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/netease (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bilibili (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/ximalaya (0.11s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bittorrent (0.07s)
+=== RUN   TestMaintainedUniversalPluginPackages
+=== RUN   TestMaintainedUniversalPluginPackages/qqmusic
+    universal_plugins_test.go:165: ZIP=ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946 version=0.3.13 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/youtube-music
+    universal_plugins_test.go:165: ZIP=4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a version=0.2.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/soda
+    universal_plugins_test.go:165: ZIP=f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14 version=0.4.8 actual-JS-account/restart=PASS settings-persisted storage-absent=true anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bodian
+    universal_plugins_test.go:165: ZIP=06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9 version=0.3.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/netease
+    universal_plugins_test.go:165: ZIP=3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7 version=0.1.21 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bilibili
+    universal_plugins_test.go:165: ZIP=1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960 version=1.1.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/ximalaya
+    universal_plugins_test.go:165: ZIP=bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628 version=0.1.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bittorrent
+    universal_plugins_test.go:165: ZIP=7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594 version=0.2.6 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+--- PASS: TestMaintainedUniversalPluginPackages (0.69s)
+    --- PASS: TestMaintainedUniversalPluginPackages/qqmusic (0.14s)
+    --- PASS: TestMaintainedUniversalPluginPackages/youtube-music (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/soda (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bodian (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/netease (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bilibili (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/ximalaya (0.12s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bittorrent (0.06s)
+=== RUN   TestMaintainedUniversalPluginPackages
+=== RUN   TestMaintainedUniversalPluginPackages/qqmusic
+    universal_plugins_test.go:165: ZIP=ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946 version=0.3.13 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/youtube-music
+    universal_plugins_test.go:165: ZIP=4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a version=0.2.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/soda
+    universal_plugins_test.go:165: ZIP=f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14 version=0.4.8 actual-JS-account/restart=PASS settings-persisted storage-absent=true anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bodian
+    universal_plugins_test.go:165: ZIP=06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9 version=0.3.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/netease
+    universal_plugins_test.go:165: ZIP=3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7 version=0.1.21 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bilibili
+    universal_plugins_test.go:165: ZIP=1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960 version=1.1.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/ximalaya
+    universal_plugins_test.go:165: ZIP=bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628 version=0.1.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bittorrent
+    universal_plugins_test.go:165: ZIP=7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594 version=0.2.6 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+--- PASS: TestMaintainedUniversalPluginPackages (0.68s)
+    --- PASS: TestMaintainedUniversalPluginPackages/qqmusic (0.14s)
+    --- PASS: TestMaintainedUniversalPluginPackages/youtube-music (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/soda (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bodian (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/netease (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bilibili (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/ximalaya (0.11s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bittorrent (0.06s)
+=== RUN   TestMaintainedUniversalPluginPackages
+=== RUN   TestMaintainedUniversalPluginPackages/qqmusic
+    universal_plugins_test.go:165: ZIP=ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946 version=0.3.13 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/youtube-music
+    universal_plugins_test.go:165: ZIP=4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a version=0.2.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/soda
+    universal_plugins_test.go:165: ZIP=f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14 version=0.4.8 actual-JS-account/restart=PASS settings-persisted storage-absent=true anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bodian
+    universal_plugins_test.go:165: ZIP=06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9 version=0.3.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/netease
+    universal_plugins_test.go:165: ZIP=3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7 version=0.1.21 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bilibili
+    universal_plugins_test.go:165: ZIP=1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960 version=1.1.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/ximalaya
+    universal_plugins_test.go:165: ZIP=bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628 version=0.1.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bittorrent
+    universal_plugins_test.go:165: ZIP=7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594 version=0.2.6 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+--- PASS: TestMaintainedUniversalPluginPackages (0.70s)
+    --- PASS: TestMaintainedUniversalPluginPackages/qqmusic (0.14s)
+    --- PASS: TestMaintainedUniversalPluginPackages/youtube-music (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/soda (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bodian (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/netease (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bilibili (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/ximalaya (0.12s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bittorrent (0.06s)
+=== RUN   TestMaintainedUniversalPluginPackages
+=== RUN   TestMaintainedUniversalPluginPackages/qqmusic
+    universal_plugins_test.go:165: ZIP=ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946 version=0.3.13 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/youtube-music
+    universal_plugins_test.go:165: ZIP=4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a version=0.2.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/soda
+    universal_plugins_test.go:165: ZIP=f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14 version=0.4.8 actual-JS-account/restart=PASS settings-persisted storage-absent=true anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bodian
+    universal_plugins_test.go:165: ZIP=06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9 version=0.3.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/netease
+    universal_plugins_test.go:165: ZIP=3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7 version=0.1.21 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bilibili
+    universal_plugins_test.go:165: ZIP=1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960 version=1.1.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/ximalaya
+    universal_plugins_test.go:165: ZIP=bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628 version=0.1.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bittorrent
+    universal_plugins_test.go:165: ZIP=7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594 version=0.2.6 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+--- PASS: TestMaintainedUniversalPluginPackages (0.69s)
+    --- PASS: TestMaintainedUniversalPluginPackages/qqmusic (0.15s)
+    --- PASS: TestMaintainedUniversalPluginPackages/youtube-music (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/soda (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bodian (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/netease (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bilibili (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/ximalaya (0.11s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bittorrent (0.06s)
+PASS
+ok  	mygo-music/internal/nas	4.188s
+
+
+CAPTURED_COMBINED_STDOUT_STDERR /Users/xugenyin/file/MB/work/nas-integration/private/heif015/final-31.log
+ROUND 1
+PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL
+(node:16831) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 2
+PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL
+(node:16832) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 3
+PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL
+(node:16833) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 4
+PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL
+(node:16834) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ROUND 5
+PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL
+(node:16835) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+HEIF_015_FIRST_FAILED_VET exit1 preserved
+ROUND 1
+internal/nas/image_worker_darwin.go:73:22: possible misuse of unsafe.Pointer
+internal/nas/image_worker_darwin.go:164:45: possible misuse of unsafe.Pointer
+
+  error: go vet: exit status 1
+
+FIX: native Dlsym/CFData addresses are read with explicitly registered libc memcpy into owned Go memory; no warning suppression or unsafe-pointer bitcast.
+
+HEIF_015_NATIVE_BUILD_AND_CLI
+{
+  "records": [
+    {
+      "command": [
+        "go",
+        "build",
+        "-trimpath",
+        "-ldflags=-s -w",
+        "-o",
+        "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64",
+        "./cmd/shanhai-nas"
+      ],
+      "target": "darwin/arm64",
+      "stdout": "",
+      "stderr": "",
+      "exitStatus": 0,
+      "bytes": 22574530,
+      "sha256": "134710d848335b6063fc0296e52a906dd743e2445c12fbee5bc919c9ead7d0e6",
+      "file": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64: Mach-O 64-bit executable arm64"
+    },
+    {
+      "command": [
+        "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64",
+        "--image-worker"
+      ],
+      "input": "authored HEIC via stdin, no path/URL",
+      "inputSHA256": "6df00a448596895fc23781f06cf6a549e16efceccddae3f0ba72cefc2e885805",
+      "stdout": "binary PNG saved at /Users/xugenyin/file/MB/work/nas-integration/private/heif015/actual-cli-preview.png",
+      "stdoutBytes": 2783,
+      "stdoutSHA256": "c756727e4464aa920fd9a264fd0c7adbfc570902ed071d6b242e52c0bc63757c",
+      "stderr": "",
+      "exitStatus": 0,
+      "actualDecodedSize": [
+        180,
+        320
+      ],
+      "seconds": 0.753
+    },
+    {
+      "command": [
+        "go",
+        "build",
+        "-trimpath",
+        "-ldflags=-s -w",
+        "-o",
+        "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-amd64",
+        "./cmd/shanhai-nas"
+      ],
+      "target": "darwin/amd64",
+      "stdout": "",
+      "stderr": "",
+      "exitStatus": 0,
+      "bytes": 23768192,
+      "sha256": "0946c43c2cfd91fc4814fbc9e4e8faf0e5048efeb78ab855d25ff9c9032b2273",
+      "file": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-amd64: Mach-O 64-bit executable x86_64"
+    }
+  ],
+  "nativeSourceSHA256": {
+    "cmd/shanhai-nas/main.go": "eb2a2c0211d067f62de75a9fe1ffb007e553af683d727b6894d935ecd669ff7d",
+    "internal/nas/image_preview.go": "d4306148308f498c3b31aea715af49a8e0522ada1805b806137dd24ef8d6e750",
+    "internal/nas/image_worker_darwin.go": "6a7459304c2f9761590663a0564494381c86652b0d27d2825d98536e7d988118",
+    "internal/nas/image_worker_other.go": "9958716f1a52ed6fc32c13e71fcbdbe95015bdd28f971b11ce7106a102bb2c27"
+  },
+  "removedOwnedProbeBinaries": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64",
+      "bytes": 22574530,
+      "removed": true
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-amd64",
+      "bytes": 23768192,
+      "removed": true
+    }
+  ],
+  "IntelScope": "crosscompiled Mach-O only; no actual Intel OS decoding claim"
+}
+
+HEIF_015_REAL_NATIVE_TESTS
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 320x180; quadrant colors/orientation within20; input621B output2068B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 180x320; quadrant colors/orientation within20; input735B output2783B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 2560x1280; quadrant colors/orientation within20; input5626B output64201B
+--- PASS: TestResourceHEIFNativePrimaryAndOrientation (0.39s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic (0.12s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic (0.17s)
+=== RUN   TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation
+    image_preview_test.go:139: real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403
+--- PASS: TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation (0.33s)
+=== RUN   TestResourceHEIFCancelRunningWorker
+    image_preview_test.go:191: observed live self-exec PID 15529 then cancel -> process absent and slot released
+--- PASS: TestResourceHEIFCancelRunningWorker (0.03s)
+=== RUN   TestResourceHEIFBoundsCancellationAndCapacity
+    image_preview_test.go:228: source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected
+--- PASS: TestResourceHEIFBoundsCancellationAndCapacity (0.01s)
+=== RUN   TestResourceHEIFTransactionProbe
+HEIF_PREVIEW=true
+--- PASS: TestResourceHEIFTransactionProbe (0.00s)
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 320x180; quadrant colors/orientation within20; input621B output2068B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 180x320; quadrant colors/orientation within20; input735B output2783B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 2560x1280; quadrant colors/orientation within20; input5626B output64201B
+--- PASS: TestResourceHEIFNativePrimaryAndOrientation (0.36s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic (0.09s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic (0.17s)
+=== RUN   TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation
+    image_preview_test.go:139: real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403
+--- PASS: TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation (0.30s)
+=== RUN   TestResourceHEIFCancelRunningWorker
+    image_preview_test.go:191: observed live self-exec PID 15543 then cancel -> process absent and slot released
+--- PASS: TestResourceHEIFCancelRunningWorker (0.03s)
+=== RUN   TestResourceHEIFBoundsCancellationAndCapacity
+    image_preview_test.go:228: source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected
+--- PASS: TestResourceHEIFBoundsCancellationAndCapacity (0.01s)
+=== RUN   TestResourceHEIFTransactionProbe
+HEIF_PREVIEW=true
+--- PASS: TestResourceHEIFTransactionProbe (0.00s)
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 320x180; quadrant colors/orientation within20; input621B output2068B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 180x320; quadrant colors/orientation within20; input735B output2783B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 2560x1280; quadrant colors/orientation within20; input5626B output64201B
+--- PASS: TestResourceHEIFNativePrimaryAndOrientation (0.36s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic (0.09s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic (0.17s)
+=== RUN   TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation
+    image_preview_test.go:139: real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403
+--- PASS: TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation (0.29s)
+=== RUN   TestResourceHEIFCancelRunningWorker
+    image_preview_test.go:191: observed live self-exec PID 15559 then cancel -> process absent and slot released
+--- PASS: TestResourceHEIFCancelRunningWorker (0.03s)
+=== RUN   TestResourceHEIFBoundsCancellationAndCapacity
+    image_preview_test.go:228: source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected
+--- PASS: TestResourceHEIFBoundsCancellationAndCapacity (0.01s)
+=== RUN   TestResourceHEIFTransactionProbe
+HEIF_PREVIEW=true
+--- PASS: TestResourceHEIFTransactionProbe (0.00s)
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 320x180; quadrant colors/orientation within20; input621B output2068B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 180x320; quadrant colors/orientation within20; input735B output2783B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 2560x1280; quadrant colors/orientation within20; input5626B output64201B
+--- PASS: TestResourceHEIFNativePrimaryAndOrientation (0.36s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic (0.09s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic (0.17s)
+=== RUN   TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation
+    image_preview_test.go:139: real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403
+--- PASS: TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation (0.29s)
+=== RUN   TestResourceHEIFCancelRunningWorker
+    image_preview_test.go:191: observed live self-exec PID 15573 then cancel -> process absent and slot released
+--- PASS: TestResourceHEIFCancelRunningWorker (0.03s)
+=== RUN   TestResourceHEIFBoundsCancellationAndCapacity
+    image_preview_test.go:228: source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected
+--- PASS: TestResourceHEIFBoundsCancellationAndCapacity (0.01s)
+=== RUN   TestResourceHEIFTransactionProbe
+HEIF_PREVIEW=true
+--- PASS: TestResourceHEIFTransactionProbe (0.00s)
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 320x180; quadrant colors/orientation within20; input621B output2068B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 180x320; quadrant colors/orientation within20; input735B output2783B
+=== RUN   TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic
+    image_preview_test.go:71: actual self-exec ImageIO primary PNG 2560x1280; quadrant colors/orientation within20; input5626B output64201B
+--- PASS: TestResourceHEIFNativePrimaryAndOrientation (0.37s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-oriented.heic (0.10s)
+    --- PASS: TestResourceHEIFNativePrimaryAndOrientation/resource-photo-large.heic (0.17s)
+=== RUN   TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation
+    image_preview_test.go:139: real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403
+--- PASS: TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation (0.29s)
+=== RUN   TestResourceHEIFCancelRunningWorker
+    image_preview_test.go:191: observed live self-exec PID 15588 then cancel -> process absent and slot released
+--- PASS: TestResourceHEIFCancelRunningWorker (0.03s)
+=== RUN   TestResourceHEIFBoundsCancellationAndCapacity
+    image_preview_test.go:228: source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected
+--- PASS: TestResourceHEIFBoundsCancellationAndCapacity (0.01s)
+=== RUN   TestResourceHEIFTransactionProbe
+HEIF_PREVIEW=true
+--- PASS: TestResourceHEIFTransactionProbe (0.00s)
+PASS
+ok  	mygo-music/internal/nas	5.269s
+
+HEIF_015_CLEANUP
+{
+  "probes": [
+    {
+      "scope": "first actual UI",
+      "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe3232277821/001",
+      "removed": true,
+      "port": 62212,
+      "portClosed": true,
+      "logicalBytesRemoved": 1081940
+    },
+    {
+      "scope": "pre-pointer-fix probe; not browser exercised",
+      "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe597569210/001",
+      "removed": true,
+      "port": 63188,
+      "portClosed": true,
+      "logicalBytesRemoved": 1081709
+    },
+    {
+      "scope": "current exact source UI",
+      "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe844898988/001",
+      "removed": true,
+      "port": 63662,
+      "portClosed": true,
+      "logicalBytesRemoved": 1081919
+    }
+  ],
+  "removedOwnedProbeBinaries": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-arm64",
+      "bytes": 22574530,
+      "removed": true
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/heif015/worker-amd64",
+      "bytes": 23768192,
+      "removed": true
+    }
+  ],
+  "totalLogicalBytesRemoved": 49588290,
+  "freeBytesNow": 716279808,
+  "retained": "three authored HEIC fixtures, generated reference PNG/JPEG, CLI PNG/hash/source digest, command/failure logs, screenshots and same original roles; 014/013 packages and real18796/userDATA untouched"
+}

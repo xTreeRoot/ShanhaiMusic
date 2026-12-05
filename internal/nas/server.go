@@ -57,6 +57,7 @@ type Server struct {
 	preparedMu     sync.Mutex
 	prepared       map[string]preparedAudio
 	cencSlots      chan struct{}
+	imageSlots     chan struct{}
 }
 
 func New(cfg Config) (*Server, error) {
@@ -92,7 +93,7 @@ func New(cfg Config) (*Server, error) {
 	i18n.SetLanguage(i18n.Chinese)
 	plugin.SetAppVersion(SourceCompatibility)
 	jobContext, jobCancel := context.WithCancel(context.Background())
-	return &Server{jobContext: jobContext, jobCancel: jobCancel, transcodeSlots: make(chan struct{}, 2), cencSlots: make(chan struct{}, 2), prepared: map[string]preparedAudio{}, cfg: cfg, users: map[string]*user{}, sessions: map[string]time.Time{}}, nil
+	return &Server{jobContext: jobContext, jobCancel: jobCancel, transcodeSlots: make(chan struct{}, 2), cencSlots: make(chan struct{}, 2), imageSlots: make(chan struct{}, 1), prepared: map[string]preparedAudio{}, cfg: cfg, users: map[string]*user{}, sessions: map[string]time.Time{}}, nil
 }
 
 func (s *Server) Close() {

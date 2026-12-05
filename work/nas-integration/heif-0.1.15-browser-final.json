@@ -1,0 +1,29 @@
+{
+  "desktop": {
+    "complete": true,
+    "dialogClient": 504,
+    "dialogMid": 632,
+    "dialogScroll": 504,
+    "imageMid": 632,
+    "natural": [
+      180,
+      320
+    ],
+    "viewport": [
+      1264,
+      648
+    ]
+  },
+  "narrow": {
+    "closeVisible": true,
+    "dialogClient": 496,
+    "dialogScroll": 496,
+    "image": [
+      180,
+      320
+    ],
+    "scrollWidth": 374,
+    "width": 374
+  },
+  "console": []
+}

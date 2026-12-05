@@ -109,6 +109,11 @@ func resourceFileFormat(path string) (preview string, limit int64, contentType s
 		return "epub", 32 << 20, "application/epub+zip"
 	case ".pdf":
 		return "pdf", 32 << 20, "application/pdf"
+	case ".heic", ".heif":
+		if nativeImageAvailable {
+			return "heif", imageInputLimit, "image/heif"
+		}
+		return "", 0, "image/heif"
 	case ".png":
 		return "image", 16 << 20, "image/png"
 	case ".jpg", ".jpeg":
@@ -178,6 +183,10 @@ func (s *Server) serveResourceFile(w http.ResponseWriter, r *http.Request, u *us
 	}
 	address, _ := url.Parse(g.address)
 	if suffix != "" {
+		if suffix == "image" && (strings.EqualFold(filepath.Ext(address.Path), ".heic") || strings.EqualFold(filepath.Ext(address.Path), ".heif")) {
+			s.serveImagePreview(w, r, f, info)
+			return
+		}
 		if strings.ToLower(filepath.Ext(address.Path)) != ".epub" {
 			problem(w, 404, "file has no reader subresource")
 			return

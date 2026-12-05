@@ -21,6 +21,12 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--image-worker" {
+		if err := nas.RunImageWorker(os.Stdin, os.Stdout); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "--vlc-worker" {
 		if err := nas.RunVLCWorker(os.Stdin); err != nil {
 			log.Print(err)

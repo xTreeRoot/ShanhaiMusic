@@ -1,3 +1,14 @@
+# 0.1.15 HEIC/HEIF 阅读替代已实测（源码候选，未封包）
+
+- 对照桌面ResourcePreviewPath→Shell.OpenPath，复用同一授权文件，macOS ImageIO+已有purego转主图PNG。stdin只收字节，不收路径/URL/账号；当前用户子进程不是OS sandbox，不打开其他桌面应用、不装解码库、不做NAS环境工程。原件下载不被PNG替换。
+- 32MiB输入/64M源像素/最长边16384，应用方向并缩至最长2560/输出32MiB，单服务1项/10秒，取消或服务关闭杀worker。原图与转换结果不另写DATA；Linux无对应系统解码器时保留原件附件，不冒充支持。
+- 自有色块HEIC621B→PNG320×180、orientation6 HEIC735B→180×320，实际2600×1300→2560×1280；四角颜色容差20证明方向非只看尺寸。真实ZIP/JS/授权HTTP原件逐字、PNG/Range206、anon401/subject404/坏包与伪类型422/大图413/停用403；5轮实际观察live子PID→cancel→PID消失/slot释放。
+- 当前源码Codex opaque _session实际解码，desktop图片/对话框中心均632、504/scroll504；390外层/374内层无溢出、496/scroll496且关闭可见，console=[]。先版图片靠左的大块空白保留截图，已修居中，没加副标题或操作说明。
+- 首次MyGo vet抓两处native uintptr→unsafe.Pointer，exit1原日志保留；改为注册C memcpy复制进Go拥有的内存后完整32组通过、26前端各5轮、Go资源5轮、全量Go/插件/vet/race/8实际ZIP5轮。两架构原生主程序编译成功，当前arm64实际CLI worker PNG被独立PIL解码；Intel只有Mach-O编译，不冒充真机执行。
+- 原四角色HEIF_PREVIEW=false→true→rollbackfalse→reapplytrue、源hash和累计patch重建过；3自有probe和两CLI探测二进制已清。015未封包、014/真实账号DATA/18796/生产完全未动。LivePhoto/序列/深度/HDR编辑/原尺寸编辑不宣称等价；附件最终保存仍未证。清单DELIVERY-0.1.15-heif.json。
+
+---
+
 # 0.1.15 EPUB 阅读已实测（源码候选，未封包）
 
 - 沿用授权资源文件能力，补 EPUB2 NCX / EPUB3 nav、spine 阅读顺序、非线性章节、书内跳转、位图、UTF8/16、字号与最近16本书的阅读位置；不内置信息源、不新增插件接口、不写浏览器存储。

@@ -9,10 +9,10 @@ index b04ddcf..b876db9 100644
 +
 +/resources/darwin-amd64/bt-engine/
 diff --git a/cmd/shanhai-nas/main.go b/cmd/shanhai-nas/main.go
-index a9fb381..cde94a2 100644
+index a9fb381..ab223e3 100644
 --- a/cmd/shanhai-nas/main.go
 +++ b/cmd/shanhai-nas/main.go
-@@ -15,14 +15,30 @@ import (
+@@ -15,14 +15,36 @@ import (
  	"time"
  
  	"mygo-music/internal/nas"
@@ -22,6 +22,12 @@ index a9fb381..cde94a2 100644
  )
  
  func main() {
++	if len(os.Args) == 2 && os.Args[1] == "--image-worker" {
++		if err := nas.RunImageWorker(os.Stdin, os.Stdout); err != nil {
++			os.Exit(1)
++		}
++		return
++	}
 +	if len(os.Args) == 2 && os.Args[1] == "--vlc-worker" {
 +		if err := nas.RunVLCWorker(os.Stdin); err != nil {
 +			log.Print(err)
@@ -43,7 +49,7 @@ index a9fb381..cde94a2 100644
  	version := flag.Bool("version", false, "print application version")
  	var roots paths
  	flag.Var(&roots, "media-root", "explicitly shared read-only media root; repeatable; shared with all app users")
-@@ -31,6 +47,30 @@ func main() {
+@@ -31,6 +53,30 @@ func main() {
  		fmt.Println(nas.Version)
  		return
  	}
@@ -74,7 +80,7 @@ index a9fb381..cde94a2 100644
  	host, _, err := net.SplitHostPort(*listen)
  	if err != nil || net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback() {
  		log.Fatal("listen must be a literal loopback IP:port")
-@@ -43,7 +83,36 @@ func main() {
+@@ -43,7 +89,36 @@ func main() {
  	if err != nil {
  		log.Fatal("cannot read private token file")
  	}
@@ -14511,6 +14517,539 @@ index 0000000..c76e52b
 +	account := unpack[music.Account](t, rpc(t, s, "alice", map[string]any{"source": "html-policy-probe", "method": "account"}))
 +	t.Log("HTML_POLICY=" + account.ID)
 +}
+diff --git a/internal/nas/image_preview.go b/internal/nas/image_preview.go
+new file mode 100644
+index 0000000..849605b
+--- /dev/null
++++ b/internal/nas/image_preview.go
+@@ -0,0 +1,83 @@
++package nas
++
++import (
++	"bytes"
++	"context"
++	"errors"
++	"image/png"
++	"io"
++	"net/http"
++	"os"
++	"os/exec"
++	"time"
++)
++
++const imageInputLimit int64 = 32 << 20
++const imageOutputLimit int64 = 32 << 20
++const imagePreviewDimension = 2560
++
++func imageDimensionsAllowed(width, height int64) bool {
++	return width > 0 && height > 0 && width <= 16384 && height <= 16384 && width*height <= 64<<20
++}
++
++type imageOutput struct{ bytes.Buffer }
++
++func (b *imageOutput) Write(p []byte) (int, error) {
++	if int64(b.Len())+int64(len(p)) > imageOutputLimit {
++		return 0, errors.New("image output exceeds limit")
++	}
++	return b.Buffer.Write(p)
++}
++
++func (s *Server) imagePreview(ctx context.Context, input io.Reader) ([]byte, error) {
++	if !nativeImageAvailable {
++		return nil, errors.New("system HEIF decoder unavailable")
++	}
++	select {
++	case s.imageSlots <- struct{}{}:
++		defer func() { <-s.imageSlots }()
++	default:
++		return nil, errors.New("another image preview is active; try again")
++	}
++	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
++	defer cancel()
++	stop := context.AfterFunc(s.jobContext, cancel)
++	defer stop()
++	executable, err := os.Executable()
++	if err != nil {
++		return nil, errors.New("image worker unavailable")
++	}
++	command := exec.CommandContext(ctx, executable, "--image-worker")
++	command.Env = []string{"PATH=/usr/bin:/bin"}
++	command.Stdin = io.LimitReader(input, imageInputLimit+1)
++	output := &imageOutput{}
++	command.Stdout = output
++	// System decoder diagnostics can contain untrusted metadata. Never expose
++	// or persist them; only the fixed error below is returned to the caller.
++	command.Stderr = io.Discard
++	if err := command.Run(); err != nil || ctx.Err() != nil {
++		return nil, errors.New("HEIF preview failed or timed out")
++	}
++	config, err := png.DecodeConfig(bytes.NewReader(output.Bytes()))
++	if err != nil || config.Width < 1 || config.Height < 1 || config.Width > imagePreviewDimension || config.Height > imagePreviewDimension {
++		return nil, errors.New("invalid image worker output")
++	}
++	return output.Bytes(), nil
++}
++
++func (s *Server) serveImagePreview(w http.ResponseWriter, r *http.Request, f *os.File, info os.FileInfo) {
++	if info.Size() <= 0 || info.Size() > imageInputLimit {
++		problem(w, 413, "image input exceeds preview limit")
++		return
++	}
++	data, err := s.imagePreview(r.Context(), io.NewSectionReader(f, 0, info.Size()))
++	if err != nil {
++		problem(w, 422, err.Error())
++		return
++	}
++	w.Header().Set("Content-Type", "image/png")
++	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
++	w.Header().Set("X-Content-Type-Options", "nosniff")
++	w.Header().Set("Cache-Control", "private, no-store")
++	http.ServeContent(w, r, "image-preview.png", info.ModTime(), bytes.NewReader(data))
++}
+diff --git a/internal/nas/image_preview_test.go b/internal/nas/image_preview_test.go
+new file mode 100644
+index 0000000..ec3688b
+--- /dev/null
++++ b/internal/nas/image_preview_test.go
+@@ -0,0 +1,238 @@
++package nas
++
++import (
++	"bytes"
++	"context"
++	"fmt"
++	"image"
++	"image/color"
++	"image/png"
++	"io"
++	"net/http/httptest"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"strconv"
++	"strings"
++	"testing"
++	"time"
++)
++
++// Exercise exactly the production self-exec worker protocol in Go HTTP tests.
++// No substitute encoder or pre-rendered output is injected.
++func TestMain(m *testing.M) {
++	if len(os.Args) == 2 && os.Args[1] == "--image-worker" {
++		if RunImageWorker(os.Stdin, os.Stdout) != nil {
++			os.Exit(1)
++		}
++		os.Exit(0)
++	}
++	os.Exit(m.Run())
++}
++
++func TestResourceHEIFNativePrimaryAndOrientation(t *testing.T) {
++	if !nativeImageAvailable {
++		t.Skip("OS-provided HEIF decoder not available")
++	}
++	for _, tc := range []struct {
++		file string
++		w, h int
++		// Clockwise orientation6: blue/red/yellow/green, not the encoded order.
++		colors []color.RGBA
++	}{
++		{"resource-photo.heic", 320, 180, []color.RGBA{{224, 48, 64, 255}, {64, 176, 80, 255}, {48, 88, 192, 255}, {224, 186, 64, 255}}},
++		{"resource-photo-oriented.heic", 180, 320, []color.RGBA{{48, 88, 192, 255}, {224, 48, 64, 255}, {224, 186, 64, 255}, {64, 176, 80, 255}}},
++		{"resource-photo-large.heic", 2560, 1280, []color.RGBA{{224, 48, 64, 255}, {64, 176, 80, 255}, {48, 88, 192, 255}, {224, 186, 64, 255}}},
++	} {
++		t.Run(tc.file, func(t *testing.T) {
++			raw, e := os.ReadFile("testdata/" + tc.file)
++			if e != nil {
++				t.Fatal(e)
++			}
++			s := testServer(t, "")
++			out, e := s.imagePreview(context.Background(), bytes.NewReader(raw))
++			if e != nil {
++				t.Fatal(e)
++			}
++			picture, e := png.Decode(bytes.NewReader(out))
++			if e != nil || picture.Bounds().Dx() != tc.w || picture.Bounds().Dy() != tc.h {
++				t.Fatal("native dimensions/orientation", picture, e)
++			}
++			for i, point := range []image.Point{{tc.w / 4, tc.h / 4}, {3 * tc.w / 4, tc.h / 4}, {tc.w / 4, 3 * tc.h / 4}, {3 * tc.w / 4, 3 * tc.h / 4}} {
++				got := color.RGBAModel.Convert(picture.At(point.X, point.Y)).(color.RGBA)
++				want := tc.colors[i]
++				for channel, values := range [][]uint8{{got.R, want.R}, {got.G, want.G}, {got.B, want.B}} {
++					delta := int(values[0]) - int(values[1])
++					if delta < -20 || delta > 20 {
++						t.Fatalf("quadrant%d channel%d actual%v expected%v", i, channel, got, want)
++					}
++				}
++			}
++			t.Logf("actual self-exec ImageIO primary PNG %dx%d; quadrant colors/orientation within20; input%dB output%dB", tc.w, tc.h, len(raw), len(out))
++		})
++	}
++}
++
++func TestResourceHEIFHTTPAuthorityAttachmentRangeAndRevocation(t *testing.T) {
++	if !nativeImageAvailable {
++		t.Skip("OS-provided HEIF decoder not available")
++	}
++	s := testServer(t, "")
++	installResourceFileFixture(t, s, "alice")
++	file := prepareOwnedResourceFile(t, s, 23)
++	if file["preview"] != "heif" {
++		t.Fatal(file)
++	}
++	base := strings.TrimPrefix(file["url"].(string), "./")
++	original, _ := os.ReadFile("testdata/resource-photo.heic")
++	attachment := request(t, s, "alice", "GET", base, nil)
++	if attachment.Code != 200 || !bytes.Equal(attachment.Body.Bytes(), original) || !strings.Contains(attachment.Header().Get("Content-Disposition"), "attachment") {
++		t.Fatal("original HEIF attachment changed", attachment.Code)
++	}
++	preview := request(t, s, "alice", "GET", base+"/image", nil)
++	if preview.Code != 200 || preview.Header().Get("Content-Type") != "image/png" || preview.Header().Get("Content-Disposition") != "" {
++		t.Fatal(preview.Code, preview.Body.String())
++	}
++	if _, e := png.Decode(bytes.NewReader(preview.Body.Bytes())); e != nil {
++		t.Fatal(e)
++	}
++	r := httptest.NewRequest("GET", "http://nas.test/apps/shanhai/"+base+"/image", nil)
++	r.RemoteAddr = "127.0.0.1:3333"
++	r.Header.Set("X-NAS-App-Token", testToken)
++	r.Header.Set("X-NAS-User", "alice")
++	r.Header.Set("Range", "bytes=10-29")
++	out := httptest.NewRecorder()
++	s.ServeHTTP(out, r)
++	if out.Code != 206 || !bytes.Equal(out.Body.Bytes(), preview.Body.Bytes()[10:30]) {
++		t.Fatal("converted range", out.Code)
++	}
++	for _, suffix := range []string{"", "/image"} {
++		if request(t, s, "bob", "GET", base+suffix, nil).Code != 404 || request(t, s, "", "GET", base+suffix, nil).Code != 401 {
++			t.Fatal("cross user or anonymous photo access")
++		}
++	}
++	for _, index := range []int{25, 26} {
++		bad := prepareOwnedResourceFile(t, s, index)
++		response := request(t, s, "alice", "GET", strings.TrimPrefix(bad["url"].(string), "./")+"/image", nil)
++		if response.Code != 422 || !strings.Contains(response.Body.String(), "HEIF preview failed") || strings.Contains(response.Body.String(), s.cfg.DataDir) {
++			t.Fatal("bad/disguised image must return a fixed error", response.Code, response.Body.String())
++		}
++	}
++	u, _ := s.user("alice")
++	photo, err := os.OpenFile(filepath.Join(u.dir, "plugin-data/resource-files/torrent/downloads/photo.heic"), os.O_WRONLY, 0600)
++	if err != nil {
++		t.Fatal(err)
++	}
++	err = photo.Truncate(imageInputLimit + 1)
++	photo.Close()
++	if err != nil {
++		t.Fatal(err)
++	}
++	oversized := prepareOwnedResourceFile(t, s, 23)
++	if oversized["preview"] != "" || request(t, s, "alice", "GET", strings.TrimPrefix(oversized["url"].(string), "./")+"/image", nil).Code != 413 {
++		t.Fatal("oversized photo must have no preview or decoder allocation")
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": "resource-files", "enabled": false}))
++	if request(t, s, "alice", "GET", base+"/image", nil).Code != 403 {
++		t.Fatal("disabled source photo still accessible")
++	}
++	t.Log("real ZIP/JS file authority: original bytes preserved, rendered PNG200/Range206, subject404/anon401, malformed or false-type422, disable403")
++}
++
++func TestResourceHEIFCancelRunningWorker(t *testing.T) {
++	if !nativeImageAvailable {
++		t.Skip("OS-provided HEIF decoder not available")
++	}
++	s := testServer(t, "")
++	input, feed := io.Pipe()
++	defer input.Close()
++	defer feed.Close()
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	done := make(chan error, 1)
++	go func() { _, e := s.imagePreview(ctx, input); done <- e }()
++	pid := 0
++	for limit := time.Now().Add(3 * time.Second); time.Now().Before(limit) && pid == 0; {
++		processes, e := exec.Command("/bin/ps", "-axo", "pid=,ppid=,command=").Output()
++		if e != nil {
++			t.Fatal(e)
++		}
++		for _, line := range strings.Split(string(processes), "\n") {
++			fields := strings.Fields(line)
++			if len(fields) >= 4 && fields[1] == strconv.Itoa(os.Getpid()) && fields[len(fields)-1] == "--image-worker" {
++				pid, _ = strconv.Atoi(fields[0])
++			}
++		}
++		if pid == 0 {
++			time.Sleep(10 * time.Millisecond)
++		}
++	}
++	if pid == 0 {
++		cancel()
++		feed.Close()
++		t.Fatal("self-exec worker never became live")
++	}
++	cancel()
++	feed.Close()
++	select {
++	case e := <-done:
++		if e == nil {
++			t.Fatal("canceled worker published a result")
++		}
++	case <-time.After(3 * time.Second):
++		t.Fatal("canceled worker did not exit")
++	}
++	if result := exec.Command("/bin/ps", "-p", strconv.Itoa(pid), "-o", "pid=").Run(); result == nil {
++		t.Fatal("worker survived cancellation", pid)
++	}
++	if len(s.imageSlots) != 0 {
++		t.Fatal("worker slot survived cancellation")
++	}
++	t.Log("observed live self-exec PID", pid, "then cancel -> process absent and slot released")
++}
++
++func TestResourceHEIFBoundsCancellationAndCapacity(t *testing.T) {
++	for _, dimensions := range [][2]int64{{0, 1}, {-1, 1}, {1 << 40, 1 << 40}, {16385, 1}, {16384, 16384}} {
++		if imageDimensionsAllowed(dimensions[0], dimensions[1]) {
++			t.Fatal("unsafe dimensions accepted", dimensions)
++		}
++	}
++	if !imageDimensionsAllowed(8000, 6000) {
++		t.Fatal("normal48Mpixel source must be allowed for bounded downsampling")
++	}
++	b := &imageOutput{}
++	if n, e := b.Write(make([]byte, imageOutputLimit+1)); e == nil || n != 0 || b.Len() != 0 {
++		t.Fatal("oversized output must not enter the buffer")
++	}
++	if !nativeImageAvailable {
++		return
++	}
++	s := testServer(t, "")
++	s.imageSlots <- struct{}{}
++	if _, e := s.imagePreview(context.Background(), bytes.NewReader(nil)); e == nil {
++		t.Fatal("second decoder must not start")
++	}
++	<-s.imageSlots
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	if _, e := s.imagePreview(ctx, bytes.NewReader([]byte("bad"))); e == nil {
++		t.Fatal("canceled decoder published data")
++	}
++	if len(s.imageSlots) != 0 {
++		t.Fatal("decoder slot leaked")
++	}
++	var dst bytes.Buffer
++	if RunImageWorker(io.LimitReader(zeroReader{}, imageInputLimit+1), &dst) == nil || dst.Len() != 0 {
++		t.Fatal("oversized worker input accepted")
++	}
++	t.Log("source dimensions/overflow/output size, one decoder capacity, context cancellation and oversized stdin rejected")
++}
++
++type zeroReader struct{}
++
++func (zeroReader) Read(p []byte) (int, error) { clear(p); return len(p), nil }
++
++func TestResourceHEIFTransactionProbe(t *testing.T) {
++	preview, _, _ := resourceFileFormat("authored.heic")
++	fmt.Println("HEIF_PREVIEW=" + fmt.Sprint(preview == "heif"))
++}
+diff --git a/internal/nas/image_worker_darwin.go b/internal/nas/image_worker_darwin.go
+new file mode 100644
+index 0000000..aeabaeb
+--- /dev/null
++++ b/internal/nas/image_worker_darwin.go
+@@ -0,0 +1,174 @@
++package nas
++
++import (
++	"errors"
++	"io"
++	"runtime"
++	"unsafe"
++
++	"github.com/ebitengine/purego"
++)
++
++const nativeImageAvailable = true
++
++// RunImageWorker accepts only bounded file bytes, not a path/URL or credentials.
++// ImageIO runs in a short-lived child so cancellation/crashes cannot kill the
++// service. Only a rendered primary image crosses back, not EXIF/XMP/auxiliary data.
++func RunImageWorker(input io.Reader, output io.Writer) error {
++	raw, err := io.ReadAll(io.LimitReader(input, imageInputLimit+1))
++	if err != nil || len(raw) == 0 || int64(len(raw)) > imageInputLimit {
++		return errors.New("invalid HEIF input size")
++	}
++	cf, err := purego.Dlopen("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", purego.RTLD_NOW|purego.RTLD_LOCAL)
++	if err != nil {
++		return errors.New("system image decoder unavailable")
++	}
++	defer purego.Dlclose(cf)
++	iio, err := purego.Dlopen("/System/Library/Frameworks/ImageIO.framework/ImageIO", purego.RTLD_NOW|purego.RTLD_LOCAL)
++	if err != nil {
++		return errors.New("system image decoder unavailable")
++	}
++	defer purego.Dlclose(iio)
++	var dataCreate func(uintptr, *byte, int64) uintptr
++	var dataMutable func(uintptr, int64) uintptr
++	var dataLength func(uintptr) int64
++	var dataBytes func(uintptr) uintptr
++	var stringCreate func(uintptr, string, uint32) uintptr
++	var equal func(uintptr, uintptr) bool
++	var release func(uintptr)
++	var dictionaryCreate func(uintptr, *uintptr, *uintptr, int64, uintptr, uintptr) uintptr
++	var dictionaryGet func(uintptr, uintptr) uintptr
++	var numberCreate func(uintptr, int64, *int64) uintptr
++	var numberGet func(uintptr, int64, *int64) bool
++	var sourceCreate func(uintptr, uintptr) uintptr
++	var sourceType func(uintptr) uintptr
++	var primary func(uintptr) uintptr
++	var properties func(uintptr, uintptr, uintptr) uintptr
++	var thumbnail func(uintptr, uintptr, uintptr) uintptr
++	var destinationCreate func(uintptr, uintptr, uintptr, uintptr) uintptr
++	var destinationAdd func(uintptr, uintptr, uintptr)
++	var destinationFinalize func(uintptr) bool
++	var copyMemory func(unsafe.Pointer, uintptr, uintptr) uintptr
++	for _, entry := range []struct {
++		lib  uintptr
++		fn   any
++		name string
++	}{
++		{cf, &dataCreate, "CFDataCreate"}, {cf, &dataMutable, "CFDataCreateMutable"}, {cf, &dataLength, "CFDataGetLength"}, {cf, &dataBytes, "CFDataGetBytePtr"},
++		{cf, &stringCreate, "CFStringCreateWithCString"}, {cf, &equal, "CFEqual"}, {cf, &release, "CFRelease"},
++		{cf, &dictionaryCreate, "CFDictionaryCreate"}, {cf, &dictionaryGet, "CFDictionaryGetValue"}, {cf, &numberCreate, "CFNumberCreate"}, {cf, &numberGet, "CFNumberGetValue"},
++		{iio, &sourceCreate, "CGImageSourceCreateWithData"}, {iio, &sourceType, "CGImageSourceGetType"}, {iio, &primary, "CGImageSourceGetPrimaryImageIndex"}, {iio, &properties, "CGImageSourceCopyPropertiesAtIndex"}, {iio, &thumbnail, "CGImageSourceCreateThumbnailAtIndex"},
++		{iio, &destinationCreate, "CGImageDestinationCreateWithData"}, {iio, &destinationAdd, "CGImageDestinationAddImage"}, {iio, &destinationFinalize, "CGImageDestinationFinalize"},
++		{purego.RTLD_DEFAULT, &copyMemory, "memcpy"},
++	} {
++		address, e := purego.Dlsym(entry.lib, entry.name)
++		if e != nil {
++			return errors.New("system image decoder ABI unavailable")
++		}
++		purego.RegisterFunc(entry.fn, address)
++	}
++	constant := func(lib uintptr, name string) uintptr {
++		address, e := purego.Dlsym(lib, name)
++		if e != nil {
++			return 0
++		}
++		var value uintptr
++		// Dlsym addresses are C memory, not Go pointers. Read through libc's
++		// typed memory-copy ABI rather than manufacturing an unsafe Go pointer.
++		copyMemory(unsafe.Pointer(&value), address, unsafe.Sizeof(value))
++		return value
++	}
++	keys := []uintptr{constant(iio, "kCGImageSourceCreateThumbnailFromImageAlways"), constant(iio, "kCGImageSourceCreateThumbnailWithTransform"), constant(iio, "kCGImageSourceThumbnailMaxPixelSize")}
++	widthKey, heightKey := constant(iio, "kCGImagePropertyPixelWidth"), constant(iio, "kCGImagePropertyPixelHeight")
++	truth := constant(cf, "kCFBooleanTrue")
++	for _, value := range append(keys, widthKey, heightKey, truth) {
++		if value == 0 {
++			return errors.New("system image decoder constants unavailable")
++		}
++	}
++	data := dataCreate(0, &raw[0], int64(len(raw)))
++	runtime.KeepAlive(raw)
++	if data == 0 {
++		return errors.New("cannot open image data")
++	}
++	defer release(data)
++	source := sourceCreate(data, 0)
++	if source == 0 {
++		return errors.New("invalid HEIF image")
++	}
++	defer release(source)
++	accepted := false
++	for _, kind := range []string{"public.heic", "public.heif"} {
++		value := stringCreate(0, kind, 0x08000100)
++		if value != 0 {
++			accepted = accepted || equal(sourceType(source), value)
++			release(value)
++		}
++	}
++	if !accepted {
++		return errors.New("file is not a supported HEIF image")
++	}
++	index := primary(source)
++	props := properties(source, index, 0)
++	if props == 0 {
++		return errors.New("HEIF image metadata unavailable")
++	}
++	defer release(props)
++	var width, height int64
++	w, h := dictionaryGet(props, widthKey), dictionaryGet(props, heightKey)
++	if w == 0 || h == 0 || !numberGet(w, 4, &width) || !numberGet(h, 4, &height) || !imageDimensionsAllowed(width, height) {
++		return errors.New("HEIF image dimensions exceed limit")
++	}
++	maxDimension := int64(imagePreviewDimension)
++	number := numberCreate(0, 4, &maxDimension)
++	if number == 0 {
++		return errors.New("cannot configure image preview")
++	}
++	defer release(number)
++	values := []uintptr{truth, truth, number}
++	// Null callbacks are valid for this synchronous scope: all values remain
++	// owned until after the image/options are released.
++	options := dictionaryCreate(0, &keys[0], &values[0], int64(len(keys)), 0, 0)
++	runtime.KeepAlive(keys)
++	runtime.KeepAlive(values)
++	if options == 0 {
++		return errors.New("cannot configure image preview")
++	}
++	defer release(options)
++	image := thumbnail(source, index, options)
++	if image == 0 {
++		return errors.New("HEIF image decoding failed")
++	}
++	defer release(image)
++	pngType := stringCreate(0, "public.png", 0x08000100)
++	if pngType == 0 {
++		return errors.New("cannot encode image preview")
++	}
++	defer release(pngType)
++	result := dataMutable(0, 0)
++	if result == 0 {
++		return errors.New("cannot encode image preview")
++	}
++	defer release(result)
++	destination := destinationCreate(result, pngType, 1, 0)
++	if destination == 0 {
++		return errors.New("cannot encode image preview")
++	}
++	defer release(destination)
++	destinationAdd(destination, image, 0)
++	if !destinationFinalize(destination) {
++		return errors.New("cannot encode image preview")
++	}
++	length := dataLength(result)
++	if length <= 0 || length > imageOutputLimit {
++		return errors.New("image preview output exceeds limit")
++	}
++	pointer := dataBytes(result)
++	if pointer == 0 {
++		return errors.New("image preview output unavailable")
++	}
++	rendered := make([]byte, int(length))
++	copyMemory(unsafe.Pointer(&rendered[0]), pointer, uintptr(length))
++	_, err = output.Write(rendered)
++	return err
++}
+diff --git a/internal/nas/image_worker_other.go b/internal/nas/image_worker_other.go
+new file mode 100644
+index 0000000..9b15d3f
+--- /dev/null
++++ b/internal/nas/image_worker_other.go
+@@ -0,0 +1,14 @@
++//go:build !darwin
++
++package nas
++
++import (
++	"errors"
++	"io"
++)
++
++const nativeImageAvailable = false
++
++func RunImageWorker(io.Reader, io.Writer) error {
++	return errors.New("system HEIF decoder is not available on this platform")
++}
 diff --git a/internal/nas/login_browser.go b/internal/nas/login_browser.go
 new file mode 100644
 index 0000000..544adf9
@@ -16685,10 +17224,10 @@ index 0000000..6bcfbba
 +}
 diff --git a/internal/nas/resource_file.go b/internal/nas/resource_file.go
 new file mode 100644
-index 0000000..1c6a501
+index 0000000..fffacb5
 --- /dev/null
 +++ b/internal/nas/resource_file.go
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,205 @@
 +package nas
 +
 +import (
@@ -16800,6 +17339,11 @@ index 0000000..1c6a501
 +		return "epub", 32 << 20, "application/epub+zip"
 +	case ".pdf":
 +		return "pdf", 32 << 20, "application/pdf"
++	case ".heic", ".heif":
++		if nativeImageAvailable {
++			return "heif", imageInputLimit, "image/heif"
++		}
++		return "", 0, "image/heif"
 +	case ".png":
 +		return "image", 16 << 20, "image/png"
 +	case ".jpg", ".jpeg":
@@ -16869,6 +17413,10 @@ index 0000000..1c6a501
 +	}
 +	address, _ := url.Parse(g.address)
 +	if suffix != "" {
++		if suffix == "image" && (strings.EqualFold(filepath.Ext(address.Path), ".heic") || strings.EqualFold(filepath.Ext(address.Path), ".heif")) {
++			s.serveImagePreview(w, r, f, info)
++			return
++		}
 +		if strings.ToLower(filepath.Ext(address.Path)) != ".epub" {
 +			problem(w, 404, "file has no reader subresource")
 +			return
@@ -16887,10 +17435,10 @@ index 0000000..1c6a501
 +}
 diff --git a/internal/nas/resource_file_test.go b/internal/nas/resource_file_test.go
 new file mode 100644
-index 0000000..3029045
+index 0000000..c85aeea
 --- /dev/null
 +++ b/internal/nas/resource_file_test.go
-@@ -0,0 +1,294 @@
+@@ -0,0 +1,307 @@
 +package nas
 +
 +import (
@@ -16923,8 +17471,21 @@ index 0000000..3029045
 +		t.Fatal(err)
 +	}
 +	files := []music.ResourceFile{}
-+	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub"} {
++	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub", "photo.heic", "oriented.heif", "broken.heic", "disguised.heic"} {
 +		data := []byte("<script>window.ownedFileMustNotRun=true</script>\n自有文件\n")
++		if name == "photo.heic" || name == "oriented.heif" {
++			fixture := "resource-photo.heic"
++			if name == "oriented.heif" {
++				fixture = "resource-photo-oriented.heic"
++			}
++			data, err = os.ReadFile("testdata/" + fixture)
++			if err != nil {
++				t.Fatal(err)
++			}
++		}
++		if name == "disguised.heic" {
++			data, _ = base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1XkAAAAASUVORK5CYII=")
++		}
 +		if name == "novel.epub" || name == "legacy.epub" || name == "scripted.epub" || name == "encrypted.epub" {
 +			fixture := map[string]string{"novel.epub": "resource-epub3.epub", "legacy.epub": "resource-epub2.epub", "scripted.epub": "resource-epub-scripted.epub", "encrypted.epub": "resource-epub-encrypted.epub"}[name]
 +			data, err = os.ReadFile("testdata/" + fixture)
@@ -17488,7 +18049,7 @@ index 0000000..147b6bb
 +	}
 +}
 diff --git a/internal/nas/server.go b/internal/nas/server.go
-index b48b264..2b8bf3f 100644
+index b48b264..c4a8641 100644
 --- a/internal/nas/server.go
 +++ b/internal/nas/server.go
 @@ -2,6 +2,7 @@
@@ -17508,7 +18069,7 @@ index b48b264..2b8bf3f 100644
  
  // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
  const SourceCompatibility = "0.1.30"
-@@ -34,19 +35,28 @@ const SourceCompatibility = "0.1.30"
+@@ -34,19 +35,29 @@ const SourceCompatibility = "0.1.30"
  var assets embed.FS
  
  type Config struct {
@@ -17544,16 +18105,17 @@ index b48b264..2b8bf3f 100644
 +	preparedMu     sync.Mutex
 +	prepared       map[string]preparedAudio
 +	cencSlots      chan struct{}
++	imageSlots     chan struct{}
  }
  
  func New(cfg Config) (*Server, error) {
-@@ -81,21 +91,45 @@ func New(cfg Config) (*Server, error) {
+@@ -81,21 +92,45 @@ func New(cfg Config) (*Server, error) {
  	}
  	i18n.SetLanguage(i18n.Chinese)
  	plugin.SetAppVersion(SourceCompatibility)
 -	return &Server{cfg: cfg, users: map[string]*user{}, sessions: map[string]time.Time{}}, nil
 +	jobContext, jobCancel := context.WithCancel(context.Background())
-+	return &Server{jobContext: jobContext, jobCancel: jobCancel, transcodeSlots: make(chan struct{}, 2), cencSlots: make(chan struct{}, 2), prepared: map[string]preparedAudio{}, cfg: cfg, users: map[string]*user{}, sessions: map[string]time.Time{}}, nil
++	return &Server{jobContext: jobContext, jobCancel: jobCancel, transcodeSlots: make(chan struct{}, 2), cencSlots: make(chan struct{}, 2), imageSlots: make(chan struct{}, 1), prepared: map[string]preparedAudio{}, cfg: cfg, users: map[string]*user{}, sessions: map[string]time.Time{}}, nil
  }
  
  func (s *Server) Close() {
@@ -17594,7 +18156,7 @@ index b48b264..2b8bf3f 100644
  		for _, p := range u.plugins {
  			p.Close()
  		}
-@@ -222,6 +256,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+@@ -222,6 +257,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
  			problem(w, 500, "user data unavailable; no data was reset")
  			return
  		}
@@ -17605,7 +18167,7 @@ index b48b264..2b8bf3f 100644
  		s.route(w, r, u, rel)
  		return
  	}
-@@ -236,7 +274,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+@@ -236,7 +275,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
  }
  
  func (s *Server) static(w http.ResponseWriter, r *http.Request, name string) {
@@ -18895,6 +19457,98 @@ z6waYDd?~E$H~{{6Fz9nSR~qer(I4Vr`2Vt>cFO)5xZ6Lb|6Bt0y?!tGfBMkT;cjct
 zmcPFM9K<-NwD&QN(0bW#boW7kgKBjjfRQGOeggcLc0K5RP(kgxm(b|ucY5j|!oj|~
 zk5G5`7lePh@Ii!wWWA5jcH|d?ed<04agZbTArff0`aNTs86IZ(v5%Sd9H#xNb((OX
 Gqx(1bq8?cQ
+
+literal 0
+HcmV?d00001
+
+diff --git a/internal/nas/testdata/resource-photo-large.heic b/internal/nas/testdata/resource-photo-large.heic
+new file mode 100644
+index 0000000000000000000000000000000000000000..1bd3d25491e7d2e5ce0b99806b0410fe15eee69b
+GIT binary patch
+literal 5626
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/internal/nas/testdata/resource-photo-oriented.heic b/internal/nas/testdata/resource-photo-oriented.heic
+new file mode 100644
+index 0000000000000000000000000000000000000000..448243b3491911a5ebc2a3a46ebadc29c5b53452
+GIT binary patch
+literal 735
+zcmZQzU{FabsVvAy%}izhg51nBL*LARqTI~HG~Y}QCx|%Xq1@DxM36iXC}yPO6hW8_
+z3<a6VB``LOR!PasO9OIbQi@VRGzc&PF;8hxjsld;SCCnf3uHrNEHWWF7#Ns<BBDS}
+zDu@Bnl~I;#2x7tn89_>1D>A_bOJyQ#;7d*^P6kRcg6(>mSx{5})OIAZAUPjM3n%C2
+z6y+u7Q~*^lF|aiNg?N&4axxiCGdKX*BALYnsX!VC7#)Db79i%#EXpro1~LQ+GAlBH
+zGy^jS2M3TU0J_PUkr`zC29Pj=%?E}*e}DX7VBlt60JL4)fsu#t|9_AIW{?V?8O#he
+z1u6@Ha!O8&V4X-33%EFV<n0vSxlZ*x(9qbRun4G((}nRsV$lhQU=^V8l9>g$u)qiU
+zj;)c2nYFD2D4~;?lMjwH7f`@~f*6RIq=58MARo+Q{05{!hA`%)B*J3qCy>tu2}56B
+z1}z|ugMpDz2;@+p32Z<T0uE|0uAlLuEnZ8>t+D3+?{)G2x7Tm_z3R(vvA^@C6x#lO
+zu<`#_Y5iYM9_`;?(rTA`^v~lSt@rWE=GY$yiLo?yQ9hU)Q9H}jUP$};hUKRVL)!co
+z{qg+p=(elQN?xBO%T^i3?qA2dUF73;lVuL8CY%yt7W7|Nzj8ux{`nVoSQEU(o=yGD
+z8awN^+-!zt>D4!vJ^EnHr`gJW=>Ws3hKO?>cRQ~s-C4$y;`?9q?8HriqMchh7^5nf
+Qyo)9Xg2UW^JCBb801=qG)&Kwi
+
+literal 0
+HcmV?d00001
+
+diff --git a/internal/nas/testdata/resource-photo.heic b/internal/nas/testdata/resource-photo.heic
+new file mode 100644
+index 0000000000000000000000000000000000000000..7519c88c10aa6e090b181c7180460ac654d73376
+GIT binary patch
+literal 621
+zcmZQzU{FabsVvAy%}izhg51nBL*LARqTI~HG~Y}QCx|#>Yi?>uB1j$x6f;tCiXcn|
+zhJwuG5*QmstE6P+r2#oIDMhIu8Uz@Dn5VQTM*+&_E66O#1+pPB%9#)y5S}QIlgb2@
+z%P31W1Tmjx78Df#=_8p1$@xH9I5|J3C@(puf`JJL*&2XCJjppZnGB~H9Dr<*%;JJn
+zAPoeJ4nSfH5OZc0<%1n7P>@-X2^3&p=HTD}QUyRuoEe!x#%}-#GuV7!`1AM24+aKq
+z<^@2fi#ss#F#i7!QosyS!3;t+1u6@Ha!O8&V4X-33%EFV<n0vSxlZ*x(9qbRun4G(
+z(}nRsV$lhQU=^V8l9>g$u+U^=U}S4#VrFe?0ZPba=H!E;!37i&pfCes#+^VK<bKB7
+zltfry9|7_=XfUpy@uDqIP0p>c=Kt??@&C8iZ~DD3<hR)0c~c5)|3BFH|EskAud7P?
+zH<+~A<sSX>xJT=K{IWUr2SQ>j&0UlaCP&oHGPM`dzP@4k>B5jU|3!a1KRmh_Aj|Y|
+z-m0E!=kzYc>69%od~(F(r(r-(*A1b^DF&|H8Y-6!R9%fP-Hmef+4pWyeqksBgZ_ii
+oO>3VtvhI{yvHjoQ1g}<}!(uD~OrZ;S72h}7f<kM$hePE70308uy#N3J
 
 literal 0
 HcmV?d00001
@@ -21991,7 +22645,7 @@ index 0000000..ab43c40
 +};
 diff --git a/internal/nas/web/resource-file.mjs b/internal/nas/web/resource-file.mjs
 new file mode 100644
-index 0000000..98261a7
+index 0000000..01b94c0
 --- /dev/null
 +++ b/internal/nas/web/resource-file.mjs
 @@ -0,0 +1,45 @@
@@ -22015,9 +22669,9 @@ index 0000000..98261a7
 +    const {createEPUBReader}=await import('./epub-reader.mjs');if(!current())return;let positions=[];try{const value=JSON.parse(ctx.state?.settings?.epubPositions||'[]');if(Array.isArray(value))positions=value.slice(0,16);}catch{}
 +    let writes=Promise.resolve();epub=createEPUBReader(content,file.url+'/epub',{current,positions,onPosition:value=>{const entries=[value,...positions.filter(p=>p?.fingerprint!==value.fingerprint)].slice(0,16);positions=entries;const json=JSON.stringify(entries);if(ctx.state?.settings)ctx.state.settings.epubPositions=json;writes=writes.catch(()=>{}).then(()=>stateApi({operation:'settings',settings:{epubPositions:json}},{keepalive:true}));void writes.catch(error=>toast('阅读位置未保存：'+error.message));}});await epub.ready;return;
 +   }
-+   const response=await fetch(new URL(file.url,document.baseURI),{credentials:'same-origin',signal:controller.signal});
++   const response=await fetch(new URL(file.url+(file.preview==='heif'?'/image':''),document.baseURI),{credentials:'same-origin',signal:controller.signal});
 +   if(!response.ok)throw Error('读取文件失败（'+response.status+'）');
-+   const limit=file.preview==='pdf'?32<<20:file.preview==='text'?1<<20:16<<20;
++   const limit=['pdf','heif'].includes(file.preview)?32<<20:file.preview==='text'?1<<20:16<<20;
 +   if(file.size>limit)throw Error('文件超过预览大小限制');
 +   const chunks=[];let count=0;const reader=response.body.getReader();
 +   try{while(true){const {value,done}=await reader.read();if(done)break;count+=value.byteLength;if(count>limit)throw Error('文件超过预览大小限制');chunks.push(value);}}
@@ -22029,14 +22683,14 @@ index 0000000..98261a7
 +   else if(file.preview==='text'){const text=await blob.text();if(!current())return;content.append(el('pre','',text));objectURL=URL.createObjectURL(blob);save.href=objectURL;}
 +   else {
 +    if(!['image/png','image/jpeg','image/gif','image/webp'].includes(blob.type))throw Error('不支持预览此文件类型');
-+    objectURL=URL.createObjectURL(blob);save.href=objectURL;const image=el('img');image.alt=file.name;image.src=objectURL;
++    objectURL=URL.createObjectURL(blob);if(file.preview!=='heif')save.href=objectURL;const image=el('img');image.alt=file.name;image.src=objectURL;
 +    image.addEventListener('error',()=>{if(current())content.replaceChildren(el('div','error','图片无法解码'));});content.append(image);
 +   }
 +  }catch(error){pdf?.destroy();pdf=undefined;epub?.destroy();epub=undefined;if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}
 +  finally{controller=undefined;if(current())view.disabled=false;}
 + };
 + const view=button('预览',preview);
-+ if(['text','image','pdf','epub'].includes(file.preview))actions.append(view);
++ if(['text','image','pdf','epub','heif'].includes(file.preview))actions.append(view);
 + showModal(panel);
 + onModalEnd(()=>{epub?.destroy();ended=true;controller?.abort();pdf?.destroy();if(objectURL)URL.revokeObjectURL(objectURL);});
 +};
@@ -22226,10 +22880,10 @@ index 0000000..b0912a9
 +  };
 +};
 diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
-index 5214226..a5d5f44 100644
+index 5214226..c831adb 100644
 --- a/internal/nas/web/style.css
 +++ b/internal/nas/web/style.css
-@@ -1,895 +1,313 @@
+@@ -1,895 +1,314 @@
 +/* 与桌面 paletteFor 共用中性底色、珊瑚红强调色和 232px 侧栏。 */
  :root {
 -  font-family:
@@ -23434,6 +24088,7 @@ index 5214226..a5d5f44 100644
 +/* EPUB只呈现安全正文；正文单独滚动，导航和关闭保持可见。 */
 +dialog:has(.epub-reader){width:min(960px,calc(100vw - 32px))}dialog[open]:has(.epub-reader){height:86dvh;display:flex;flex-direction:column;overflow:hidden}#modal-content:has(.epub-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.epub-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.epub-reader)>h2,.resource-file-dialog:has(.epub-reader)>.resource-actions{flex-shrink:0}.resource-preview:has(.epub-reader){flex:1;min-height:0}.epub-reader{height:100%;display:flex;flex-direction:column;min-width:0}.epub-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;flex-shrink:0}.epub-tools select{min-width:100px;max-width:100%;flex:1 1 160px}.epub-paper{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;line-height:1.8;overflow-wrap:anywhere}.epub-body{max-width:68ch;margin:0 auto;padding:8px 12px 32px}.epub-body img{display:block;max-width:100%;height:auto;margin:12px auto}.epub-body table{max-width:100%;border-collapse:collapse}.epub-body td,.epub-body th{border:1px solid var(--line);padding:4px}.epub-body pre{white-space:pre-wrap;font-size:inherit}.epub-body h1,.epub-body h2{margin:16px 0;font-size:1.35em}.epub-link{display:inline;padding:0;background:none;color:var(--accent);font-size:inherit;text-align:inherit}.epub-status:empty{display:none}
 +@media(max-width:600px){.epub-tools select{flex-basis:calc(100% - 150px)}}
++.resource-preview>img{display:block;margin-inline:auto}
 diff --git a/internal/nas/web/suggestions.mjs b/internal/nas/web/suggestions.mjs
 new file mode 100644
 index 0000000..1863a6f
@@ -58526,7 +59181,7 @@ index 0000000..05204e3
 +	}
 +}
 diff --git a/nas/README.md b/nas/README.md
-index 4ac57f0..33b2d79 100644
+index 4ac57f0..c04e19f 100644
 --- a/nas/README.md
 +++ b/nas/README.md
 @@ -33,13 +33,13 @@ bin/shanhai-nas --listen 127.0.0.1:18790 --base-path /apps/shanhai/ \
@@ -58545,7 +59200,7 @@ index 4ac57f0..33b2d79 100644
  
  ## 复验入口
  
-@@ -52,3 +52,38 @@ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作
+@@ -52,3 +52,46 @@ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作
  ### 首页栏目
  
  插件中心和来源首页的“首页栏目”复用桌面 `internal/discoveryprefs` 文档/存储与差异编辑机制。独立栏目只读取清单声明，不先执行来源首页；关闭的独立入口不调用、不向浏览器返回封面地址。栏目顺序、显隐保存在用户独立 discovery-preferences，不属于插件代码，升级/重启/移除重装保留。保存明确配置后，插件新加的栏目默认关闭，用户恢复默认或明确开启后才调用。旧插件未声明独立栏目时，来源首页作为一个整体加载，不能承诺拆开其内部请求。
@@ -58560,7 +59215,7 @@ index 4ac57f0..33b2d79 100644
 +
 +网页用 `POST api/resource-file` 提交 `source`、资源 `id`、必填整数 `index`；不接收路径或 URL。后台重新执行现有 `ResourceAction(id, "inspect")` 和 `ResourcePreviewPath`，仅给当前用户、当前插件独立下载根内的完整普通文件签发相对 `./media/<opaque>` 附件入口。每次读取重查来源启用状态、账号/代码代际、目录能力和文件大小；重启不保留授权。
 +
-+附件保留 GET、HEAD、Range，不将文件内容整份读入网页内存。文本可预览最多 1 MiB，PNG/JPEG/GIF/WebP 最多 16 MiB；文本只写入文本节点、位图用可撤销 blob。PDF 最多 32 MiB 使用随包 PDF.js 只读分页画布；EPUB 最多 32 MiB，后台按需生成安全章节结构及校验后的位图，不返回可执行文档。HTML、独立 SVG 等仍只提供附件，不作为应用文档执行。关闭/替换预览时取消读取并释放资源，迟到结果不打开旧页面。
++附件保留 GET、HEAD、Range，不将原始附件整份读入网页内存。文本可预览最多 1 MiB，PNG/JPEG/GIF/WebP 最多 16 MiB；文本只写入文本节点、位图用可撤销 blob。PDF 最多 32 MiB 使用随包 PDF.js 只读分页画布；EPUB 最多 32 MiB，后台按需生成安全章节结构及校验后的位图，不返回可执行文档。macOS HEIC/HEIF 使用系统 ImageIO 转出只读 PNG，原文件下载不替换。HTML、独立 SVG 等仍只提供附件，不作为应用文档执行。关闭/替换预览时取消读取并释放资源，迟到结果不打开旧页面。
 +
 +当前实际 IAB 文本显示、1×1 PNG 解码和 HTML 无预览入口已验证；附件 HTTP 字节/Range/权限测试已过，但 IAB 的附件点击与下载事件均超时，尚未证明浏览器最终保存落盘。此项不算完整验收；0.1.14 冻结包及生产不改。
 +
@@ -58577,13 +59232,21 @@ index 4ac57f0..33b2d79 100644
 +
 +当前提供分页、指定页码、宽度适配/缩放、键盘翻页、可访问文本和错误反馈。上限 32 MiB、2,000 页、单页画布/单图 16M 像素；这是受限浏览器阅读替代，不宣称原生 PDF 工具、注释编辑、全部编码或性能等价。官方主线程回退会产生已记录的 `Setting up fake worker` 警告；没有为消掉它降低隔离。
 +
-+自有双页、AES-256 密码、脚本/URI 和坏文件已通过实际 Codex opaque iframe；正常与完整 `_session/…/` 子路径均渲染成功。窄屏纸张单独滚动、关闭按钮常驻，修前的双重滚动证据保留。31 组回归、196 资产逐 SHA/MIME/auth 检查和原四角色回退通过。015 仍未封包；附件最终保存落盘和 HEIC 替代仍待完成。
++自有双页、AES-256 密码、脚本/URI 和坏文件已通过实际 Codex opaque iframe；正常与完整 `_session/…/` 子路径均渲染成功。窄屏纸张单独滚动、关闭按钮常驻，修前的双重滚动证据保留。31 组回归、196 资产逐 SHA/MIME/auth 检查和原四角色回退通过。015 仍未封包；附件最终保存落盘仍待完成。
 +
 +### EPUB 阅读（0.1.15 源码候选）
 +
 +沿用 `resource-file` 的同用户、同来源、同文件能力，不新增插件接口。支持 EPUB 2 NCX / EPUB 3 nav 目录、OPF spine 阅读顺序、非线性章节选择、书内跳转、PNG/JPEG/GIF/WebP、UTF-8/UTF-16 正文、14–32px 字号及按文件 SHA-256 保存最近 16 本书的章节/比例位置。阅读偏好存入既有私有设置；不把书文、原路径、Cookie 或 grant 保存到偏好。
 +
 +ZIP 最多 4,096 项、128 MiB 声明展开总量、16 MiB 单项，章节/XML 最多 2 MiB，节点/深度另有上限；逐成员校验大小和 CRC，不解压落盘、不读取远程资源、不执行书内 JavaScript/CSS/表单/嵌入文档。图片只返回已验证格式、最多 16M 像素的位图。已知字体混淆仅忽略未使用字体；不解密 DRM。固定版式、SVG 矢量、MathML、多媒体叠加、自定义字体与完整出版物 CSS 暂不等同原生阅读器，不把文字可读冒充版式满血。
++
++### HEIC / HEIF（0.1.15 源码候选）
++
++macOS 使用现有系统 ImageIO，经锁定的 purego 调用公开 C ABI，不下载解码库、不打开其他桌面应用。仅当前授权文件的 `/image` 子资源可触发转换；原路径、URL、账号和请求头不进入 worker，标准输入只收图片字节，标准输出只收渲染后的 PNG。独立子进程仍是当前应用用户权限，不是 OS 沙箱。
++
++输入最多 32 MiB、原图最长边 16,384 / 总计 64M 像素；主图应用方向变换并缩至最长边 2,560，PNG 最多 32 MiB。每个服务仅一项转换、10 秒上限，关闭预览或服务时取消子进程，原图与转换结果均不另存 DATA。原件 GET/HEAD/Range 与文件名不变，转换不替换“保存文件”的附件。
++
++这是主图浏览替代，不宣称 Live Photo、序列、深度图、HDR 编辑或原尺寸无损编辑等价；Linux 构建没有系统 HEIF 解码器时只保留原件附件。arm64 实际 ImageIO 解码、方向/色块/缩放、取消与 HTTP 权限由自有夹具验证；Intel 编译不等于 Intel 真机执行完成。完整浏览器保存落盘仍单列未验收。
 diff --git a/nas/app.json b/nas/app.json
 index c828553..7beea45 100644
 --- a/nas/app.json
@@ -59470,13 +60133,15 @@ index 0000000..783b0e2
 +}finally{player.dispose();}
 diff --git a/scripts/test-nas-resource-file.mjs b/scripts/test-nas-resource-file.mjs
 new file mode 100644
-index 0000000..6457ff3
+index 0000000..12bc66f
 --- /dev/null
 +++ b/scripts/test-nas-resource-file.mjs
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,32 @@
 +/** 通用资源文件附件/有界文本和位图预览的实际前端模块回归；不接触用户数据。 */
 +import assert from 'node:assert/strict';
 +import fs from 'node:fs/promises';
++import path from 'node:path';
++import {fileURLToPath} from 'node:url';
 +import vm from 'node:vm';
 +class Node{
 + constructor(tag='',className='',textContent=''){Object.assign(this,{tag,className,textContent,children:[],listeners:{}});}
@@ -59487,10 +60152,12 @@ index 0000000..6457ff3
 +const api={stateApi:async()=>({}),toast(){},el,button:(label,action)=>{const n=el('button','',label);n.click=action;return n;},showModal:n=>modal=n,onModalEnd:f=>end=f,requestApi:async(route,input)=>{request={route,input};return typeof reply==='function'?await reply():reply;}};
 +class TestURL extends URL{static createObjectURL(b){created.push(b);return'blob:owned';}static revokeObjectURL(u){revoked.push(u);}}
 +const context=vm.createContext({console,URL:TestURL,AbortController,Blob,fetch:(...args)=>{fetchCalls.push(args);return fetcher(...args);},document:{baseURI:'http://localhost/apps/shanhai/_session/scoped/'}});
-+const m=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/resource-file.mjs',import.meta.url),'utf8'),{context});
++const sourceRoot=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++const m=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web/resource-file.mjs'),'utf8'),{context});
 +await m.link(()=>new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}));await m.evaluate();
 +const flat=n=>[n,...n.children.flatMap(flat)],find=text=>flat(modal).find(n=>n.textContent===text),last=()=>flat(modal).at(-1);
 +const reset=()=>{modal=null;reply={url:'./media/local-file',name:'说明.txt',size:20,preview:'text'};fetchCalls=[];fetcher=async()=>new Response('<script>unsafe</script>',{headers:{'Content-Type':'text/plain; charset=utf-8'}});};
++if(process.argv.includes('--heif-probe')){reset();reply.preview='heif';reply.name='authored.heic';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile({epoch:1},1,'owned','resource',23);const available=Boolean(find('预览'));if(available){await find('预览').click();assert.ok(fetchCalls[0][0].pathname.endsWith('/image'));assert.equal(find('保存文件').href,'./media/local-file');assert.equal(last().tag,'img');end();}console.log('HEIF_PREVIEW='+available);process.exit(0);}
 +reset();let ctx={epoch:1};await m.namespace.openResourceFile(ctx,1,'owned','resource',7);assert.equal(request.route,'resource-file');assert.deepEqual(JSON.parse(JSON.stringify(request.input)),{source:'owned',id:'resource',index:7});assert.equal(find('保存文件').href,'./media/local-file');assert.equal(find('保存文件').download,'说明.txt');await find('预览').click();assert.equal(last().tag,'pre');assert.equal(last().textContent,'<script>unsafe</script>');assert.equal(find('保存文件').href,'blob:owned','authorized bounded preview reused as current opaque-origin download');assert.equal(fetchCalls[0][0].href,'http://localhost/apps/shanhai/_session/scoped/media/local-file');end();
 +reset();reply.preview='';await m.namespace.openResourceFile(ctx,1,'owned','resource',8);assert.ok(!find('预览'));assert.ok(find('保存文件'));assert.equal(fetchCalls.length,0,'download uses streaming navigation, no full-file JS buffering');
 +reset();reply.preview='image';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().tag,'img');assert.equal(last().src,'blob:owned');end();assert.deepEqual(revoked,['blob:owned','blob:owned']);
@@ -59500,7 +60167,8 @@ index 0000000..6457ff3
 +for(const url of ['https://evil.test/file','/apps/other/file','./media/id?token=x','./media/../api/state']){reset();reply.url=url;await assert.rejects(m.namespace.openResourceFile(ctx,1,'owned','resource',7));assert.equal(modal,null);}
 +reset();fetcher=async()=>new Response(new Uint8Array((1<<20)+1),{headers:{'Content-Type':'text/plain'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',7);await find('预览').click();assert.equal(last().className,'error');assert.match(last().textContent,/大小限制/);end();
 +reset();fetcher=async()=>new Response('',{status:403});await m.namespace.openResourceFile(ctx,1,'owned','resource',7);await find('预览').click();assert.match(last().textContent,/403/);end();
-+console.log('PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error');
++reset();reply.preview='heif';reply.name='authored.heic';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',23);await find('预览').click();assert.equal(fetchCalls[0][0].href,'http://localhost/apps/shanhai/_session/scoped/media/local-file/image');assert.equal(last().tag,'img');assert.equal(find('保存文件').href,'./media/local-file','converted PNG must not replace original HEIF download');assert.equal(find('保存文件').download,'authored.heic');end();assert.equal(revoked.at(-1),'blob:owned');
++console.log('PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download');
 diff --git a/scripts/test-nas-resources.mjs b/scripts/test-nas-resources.mjs
 new file mode 100644
 index 0000000..51d53bc
@@ -59932,12 +60600,12 @@ index 0000000..9c2815b
 +const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
 new file mode 100644
-index 0000000..4307858
+index 0000000..7a347f7
 --- /dev/null
 +++ b/scripts/verify-nas-cenc.py
-@@ -0,0 +1,363 @@
+@@ -0,0 +1,369 @@
 +#!/usr/bin/env python3
-+"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio, --session, --pdf-reader or --epub-reader; native binary patches.
++"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio, --session, --pdf-reader, --epub-reader or --heif-preview; native binary patches.
 +
 +Every rollback is executed on a disposable source copy. Installed accounts,
 +production and the live NAS instance are never read or written by this script.
@@ -59967,10 +60635,11 @@ index 0000000..4307858
 +          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
 +          "scripts/verify-nas-cenc.py"]
 +INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
++HEIF = "--heif-preview" in sys.argv
 +EPUB = "--epub-reader" in sys.argv
 +PDF = "--pdf-reader" in sys.argv
 +SELECTION = "--source-selection" in sys.argv
-+FILES = "--resource-files" in sys.argv or SELECTION or PDF or EPUB
++FILES = "--resource-files" in sys.argv or SELECTION or PDF or EPUB or HEIF
 +RESOURCES = "--resources" in sys.argv or FILES
 +SESSION = "--session" in sys.argv
 +RADIO = "--radio" in sys.argv
@@ -60055,9 +60724,14 @@ index 0000000..4307858
 +    REV = OUT / "revisions/epub-reader-0.1.15"
 +    INPUTS += ["internal/nas/epub.go", "internal/nas/epub_markup.go", "internal/nas/epub_test.go", "scripts/test-nas-epub-reader.mjs"]
 +    INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/nas/testdata").glob("resource-epub*.epub"))]
-+BEFORE = "EPUB_READER=false" if EPUB else "PDF_READER=false" if PDF else "RESTORED_SOURCE=local" if SELECTION else "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-+AFTER = "EPUB_READER=true" if EPUB else "PDF_READER=true" if PDF else "RESTORED_SOURCE=owned" if SELECTION else "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-+PATCH_NAME = "epub-reader.patch" if EPUB else "pdf-reader.patch" if PDF else "source-selection.patch" if SELECTION else "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if HEIF:
++    BASE = "151de2ea5bd6e194978c1a9456b639862aa0a09a"
++    REV = OUT / "revisions/heif-preview-0.1.15"
++    INPUTS += ["cmd/shanhai-nas/main.go", "internal/nas/server.go", "internal/nas/image_preview.go", "internal/nas/image_worker_darwin.go", "internal/nas/image_worker_other.go", "internal/nas/image_preview_test.go"]
++    INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/nas/testdata").glob("resource-photo*.heic"))]
++BEFORE = "HEIF_PREVIEW=false" if HEIF else "EPUB_READER=false" if EPUB else "PDF_READER=false" if PDF else "RESTORED_SOURCE=local" if SELECTION else "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "HEIF_PREVIEW=true" if HEIF else "EPUB_READER=true" if EPUB else "PDF_READER=true" if PDF else "RESTORED_SOURCE=owned" if SELECTION else "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "heif-preview.patch" if HEIF else "epub-reader.patch" if EPUB else "pdf-reader.patch" if PDF else "source-selection.patch" if SELECTION else "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 +sha = lambda b: hashlib.sha256(b).hexdigest()
 +
 +
@@ -60083,7 +60757,7 @@ index 0000000..4307858
 +
 +def command(args, label, cwd=ROOT, env=None):
 +    if RESOURCES:
-+        label = label.replace("CENC", "EPUB_READER" if EPUB else "PDF_READER" if PDF else "SOURCE_SELECTION" if SELECTION else "RESOURCE_FILES" if FILES else "RESOURCES")
++        label = label.replace("CENC", "HEIF_PREVIEW" if HEIF else "EPUB_READER" if EPUB else "PDF_READER" if PDF else "SOURCE_SELECTION" if SELECTION else "RESOURCE_FILES" if FILES else "RESOURCES")
 +    elif SESSION:
 +        label = label.replace("CENC", "SESSION")
 +    elif RADIO:
@@ -60207,7 +60881,7 @@ index 0000000..4307858
 +fi
 +'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
 +if RESOURCES:
-+    mode = mode.replace("--cenc-previous", "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine 0.1.15 PDF baseline" if EPUB else "pristine 0.1.15 selected-source baseline" if PDF else "pristine 0.1.15 source baseline" if SELECTION else "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
++    mode = mode.replace("--cenc-previous", "--heif-preview-previous" if HEIF else "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine 0.1.15 EPUB baseline" if HEIF else "pristine 0.1.15 PDF baseline" if EPUB else "pristine 0.1.15 selected-source baseline" if PDF else "pristine 0.1.15 source baseline" if SELECTION else "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
 +elif SESSION:
 +    mode = mode.replace("--cenc-previous", "--session-previous").replace("pristine 0.1.11", "pristine 0.1.13 radio baseline").replace("shanhai-cenc-rollback", "shanhai-session-rollback")
 +elif RADIO:
@@ -60233,7 +60907,7 @@ index 0000000..4307858
 +    overlay = copy / "overlay.json"
 +    def probe(label):
 +        if RESOURCES:
-+            return command(["node", ROOT / ("scripts/test-nas-epub-reader.mjs" if EPUB else "scripts/test-nas-pdf-reader.mjs" if PDF else "scripts/test-nas-source-selection.mjs" if SELECTION else "scripts/test-nas-resources.mjs"), "--probe" if EPUB or PDF or SELECTION else "--file-probe" if FILES else "--probe"], label,
++            return command(["node", ROOT / ("scripts/test-nas-resource-file.mjs" if HEIF else "scripts/test-nas-epub-reader.mjs" if EPUB else "scripts/test-nas-pdf-reader.mjs" if PDF else "scripts/test-nas-source-selection.mjs" if SELECTION else "scripts/test-nas-resources.mjs"), "--heif-probe" if HEIF else "--probe" if EPUB or PDF or SELECTION else "--file-probe" if FILES else "--probe"], label,
 +                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
 +        if SESSION:
 +            return command(["node", ROOT / "scripts/test-nas-session-flush.mjs", "--probe"], label,
@@ -60271,7 +60945,7 @@ index 0000000..4307858
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +    modified = probe("MODIFIED_CENC")
 +    assert AFTER in modified["stdout"]
-+    command([rollback, "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--heif-preview-previous" if HEIF else "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
 +    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
 +    restored_probe = probe("ROLLBACK_CENC")
 +    assert BEFORE in restored_probe["stdout"]
@@ -60285,8 +60959,8 @@ index 0000000..4307858
 +    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in payload.items())
 +    assert all(not (copy / name).exists() for name in set(original) - set(payload))
-+report = dict(target=str(ROOT), branch="nas", changedSymbol="resourceFileFormat.epub + serveEPUB bounded archive IR + createEPUBReader chapters/positions" if EPUB else "resourceFileFormat.pdf + createPDFReader safe canvas lifecycle + modal replacement cleanup" if PDF else "initialSource/settings.source + serial createSourceSelection + restored-history origin" if SELECTION else "prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-+              scope="actual EPUB controller reads authored structural chapter IR before=false/after=true; real archive/JS/HTTP/opaque-browser separately verified" if EPUB else "actual PDF controller constructs rendered page before=false/after=true; real decoder and browser separately verified" if PDF else "actual main bootstrap with identical saved owned-source input; selected local before, owned after; no actual platform API" if SELECTION else "actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="resourceFileFormat.heif + same-executable ImageIO worker + original-download-preserving raster preview" if HEIF else "resourceFileFormat.epub + serveEPUB bounded archive IR + createEPUBReader chapters/positions" if EPUB else "resourceFileFormat.pdf + createPDFReader safe canvas lifecycle + modal replacement cleanup" if PDF else "initialSource/settings.source + serial createSourceSelection + restored-history origin" if SELECTION else "prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="actual resource-file controller exposes HEIF converted raster before=false/after=true and preserves original attachment; native decoder/HTTP/opaque UI separately exercised" if HEIF else "actual EPUB controller reads authored structural chapter IR before=false/after=true; real archive/JS/HTTP/opaque-browser separately verified" if EPUB else "actual PDF controller constructs rendered page before=false/after=true; real decoder and browser separately verified" if PDF else "actual main bootstrap with identical saved owned-source input; selected local before, owned after; no actual platform API" if SELECTION else "actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
 +              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
 +              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
 +              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -60298,7 +60972,7 @@ index 0000000..4307858
 +    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
 +    report["roles"].append(entry)
 +    print(json.dumps(entry))
-+(OUT / ("epub-0.1.15-transaction.json" if EPUB else "pdf-0.1.15-transaction.json" if PDF else "source-selection-0.1.15-transaction.json" if SELECTION else "resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("heif-0.1.15-transaction.json" if HEIF else "epub-0.1.15-transaction.json" if EPUB else "pdf-0.1.15-transaction.json" if PDF else "source-selection-0.1.15-transaction.json" if SELECTION else "resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 diff --git a/scripts/verify-nas-parity.py b/scripts/verify-nas-parity.py
 new file mode 100644
 index 0000000..538f869
