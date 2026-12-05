@@ -169,7 +169,7 @@ class Engine {
         }
         return result;
     }
-    std::string add(std::string const &magnet, bool downloading, bool paused, std::optional<std::set<int>> selection = {}) {
+    std::string add(std::string const &magnet, bool downloading, bool paused, std::optional<std::set<int>> selection = {}, bool recovering = false) {
         if (magnet.size() > 65536 || magnet.rfind("magnet:?", 0) != 0)
             throw std::runtime_error("请输入完整的磁力链接");
         lt::error_code ec;
@@ -180,7 +180,7 @@ class Engine {
         auto id = hash_string(expected);
         if (tasks.count(id)) return id;
         auto resume = root / (id + ".resume");
-        if (fs::is_regular_file(resume)) {
+        if (!recovering && fs::is_regular_file(resume)) {
             std::ifstream in(resume, std::ios::binary);
             std::string bytes((std::istreambuf_iterator<char>(in)), {});
             auto restored = lt::read_resume_data(lt::span<char const>(bytes.data(), bytes.size()), ec);
@@ -209,7 +209,8 @@ class Engine {
         p.save_path = destination.string();
         p.flags &= ~lt::torrent_flags::auto_managed;
         p.flags &= ~lt::torrent_flags::paused;
-        if (paused) p.flags |= lt::torrent_flags::paused;
+        if (paused && !recovering) p.flags |= lt::torrent_flags::paused;
+        if (recovering) p.flags |= lt::torrent_flags::stop_when_ready;
         if (!downloading) p.flags |= lt::torrent_flags::default_dont_download;
         else p.flags &= ~lt::torrent_flags::default_dont_download;
         if (selection && !p.ti) p.flags |= lt::torrent_flags::default_dont_download;
@@ -321,7 +322,7 @@ class Engine {
             task.last_progress = status.total_done;
             task.progress_at = now;
         }
-        if (state != "complete" && task.paused) state = "paused";
+        if (state != "complete" && task.paused && !checking) state = "paused";
         else if (state != "complete" && task.downloading && network_blocked) state = "waitingForWiFi";
         else if (state != "complete" && task.downloading && execution_suspended) state = "waitingForApp";
         else if (state == "downloading" && now - task.progress_at >= std::chrono::seconds(30)) {
@@ -404,6 +405,32 @@ public:
             return result;
         }
         std::string id = input.value("id", "");
+        if (action == "recover") {
+            // 恢复只使用经过 info-hash 校验的本地种子；校验结束自动暂停，不重新下载。
+            if (id.size() != 40 && id.size() != 64) throw std::runtime_error("无效的恢复任务");
+            if (id.find_first_not_of("0123456789abcdef") != std::string::npos) throw std::runtime_error("无效的恢复任务");
+            auto magnet = std::string("magnet:?xt=urn:") + (id.size() == 40 ? "btih:" : "btmh:1220") + id;
+            lt::error_code parse_error;
+            auto expected = lt::parse_magnet_uri(magnet, parse_error);
+            auto cached = lt::load_torrent_file((root / (id + ".torrent")).string());
+            if (parse_error || !cached.ti || !matches(expected.info_hashes, cached.ti->info_hashes()) || local_bytes(downloads / id) == 0)
+                throw std::runtime_error("恢复文件与种子不匹配，未开始下载");
+            std::set<int> present;
+            for (auto index : cached.ti->files().file_range()) {
+                auto const &files = cached.ti->files();
+                auto relative = fs::path(files.file_path(index));
+                if (relative.is_absolute()) throw std::runtime_error("恢复文件路径无效");
+                for (auto const &part : relative) if (part == "..") throw std::runtime_error("恢复文件路径无效");
+                if (!files.pad_file_at(index) && !(files.file_flags(index) & lt::file_storage::flag_symlink)
+                    && fs::is_regular_file(fs::symlink_status(downloads / id / relative))) present.insert(int(index));
+            }
+            if (present.empty()) throw std::runtime_error("没有找到可恢复的本地文件");
+            if (tasks.count(id)) { session.remove_torrent(tasks.at(id).handle); tasks.erase(id); }
+            // 不信任旧续传位图；添加时就设置 stop_when_ready，避免校验结束和暂停之间偷偷联网。
+            add(magnet, true, true, present, true);
+            save();
+            return snapshot(id);
+        }
         if (action == "inspect" || action == "start") {
             if (input.contains("magnet")) id = add(input.at("magnet"), action == "start" && !input.contains("index"), false);
         }
@@ -458,9 +485,40 @@ public:
             task.handle.pause(); save(); checkpoint(id, task, true);
         }
         else if (action == "remove") {
-            session.remove_torrent(task.handle);
-            tasks.erase(id); save();
-            return {{"removed", true}};
+            auto magnet = task.magnet;
+            auto selection = task.selection;
+            auto hashes = task.handle.info_hashes();
+            task.paused = true; task.handle.pause(); checkpoint(id, task, true); save();
+            session.remove_torrent(task.handle, lt::session::delete_files);
+            try {
+                bool deleted = false;
+                auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+                while (!deleted && std::chrono::steady_clock::now() < deadline) {
+                    session.wait_for_alert(std::chrono::milliseconds(100));
+                    std::vector<lt::alert *> events; session.pop_alerts(&events);
+                    for (auto event : events) {
+                        if (auto success = lt::alert_cast<lt::torrent_deleted_alert>(event); success && matches(hashes, success->info_hashes))
+                            deleted = true;
+                        if (auto failure = lt::alert_cast<lt::torrent_delete_failed_alert>(event); failure && matches(hashes, failure->info_hashes)) {
+                            // 只有元数据、尚未创建 storage 时，上游用空 error 的 failed alert 确认移除。
+                            if (!failure->error) deleted = true;
+                            else throw std::runtime_error("删除下载文件失败：" + failure->error.message());
+                        }
+                    }
+                }
+                if (!deleted) throw std::runtime_error("删除文件尚未完成，请稍后重试");
+                fs::remove_all(downloads / id);
+                fs::remove(root / (id + ".resume"));
+                fs::remove(root / (id + ".torrent"));
+                tasks.erase(id); save();
+                return {{"removed", true}};
+            } catch (...) {
+                // 删除失败时保留可重试的暂停记录，不能向插件谎报删除成功。
+                tasks.erase(id);
+                add(magnet, true, true, selection);
+                save();
+                throw;
+            }
         } else if (action != "status" && action != "inspect") throw std::runtime_error("不支持的下载操作");
         if (action == "inspect") {
             if (!network_blocked && !execution_suspended && !task.paused && !task.handle.status().has_metadata && std::chrono::steady_clock::now() - task.announced_at >= std::chrono::seconds(15)) {

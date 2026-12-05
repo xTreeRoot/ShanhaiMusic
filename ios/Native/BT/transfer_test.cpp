@@ -78,7 +78,9 @@ int main(int argc, char **argv) {
     assert(list.size() == 1);
     request(engine, {{"action", "pause"}, {"id", id}});
     request(engine, {{"action", "remove"}, {"id", id}});
-    assert(fs::is_regular_file(root / "client/downloads" / id.get<std::string>() / "fixture.bin"));
+    assert(!fs::exists(root / "client/downloads" / id.get<std::string>()));
+    assert(!fs::exists(root / "client" / (id.get<std::string>() + ".resume")));
+    assert(!fs::exists(root / "client" / (id.get<std::string>() + ".torrent")));
     mb_torrent_close(engine);
-    std::cout << "PASS: metadata-only, local P2P download, byte verification, restart, pause and non-destructive removal\n";
+    std::cout << "PASS: metadata-only, local P2P download, byte verification, restart, pause and destructive removal\n";
 }

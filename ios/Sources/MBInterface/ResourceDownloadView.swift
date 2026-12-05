@@ -68,7 +68,7 @@ struct ResourceDownloadView: View {
                 }
                 Button("暂停") { Task { await update("pause") } }.disabled(busy || snapshot?.canPauseTransfer != true)
                 Button("刷新") { Task { await update("status") } }.disabled(busy)
-            }
+            }.buttonStyle(.borderless)
             if canFavorite {
                 Button(favorite ? "取消本地收藏" : "收藏到本地") {
                     Task {

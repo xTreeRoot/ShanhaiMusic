@@ -47,7 +47,7 @@ python3 - "$task_root" "$task_artifacts/MB-iOS-$task_version-$task_build-sources
 import hashlib, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 files = [root/'Package.swift', root/'Package.resolved']
-for folder in ['Sources', 'MBiOS', 'MBiOS.xcodeproj', 'scripts']:
+for folder in ['Sources', 'MBiOS', 'MBiOS.xcodeproj', 'Native/BT', 'scripts']:
     files.extend(p for p in (root/folder).rglob('*') if p.is_file()
                  and not {'xcuserdata', '__pycache__'}.intersection(p.parts)
                  and not p.name.startswith('.') and p.suffix != '.pyc')

@@ -12,6 +12,7 @@ actor TorrentEngine {
     private var networkBlocked: Bool?
     private let activityID = UUID()
     private var transferRevision: UInt64 = 0
+    private var recoveringDownloads = false
     #if os(iOS)
     private var executionRevision: UInt64 = 0
     #endif
@@ -21,7 +22,7 @@ actor TorrentEngine {
     let locations: ResourceDownloadLocation
     init(directory: URL, downloadDirectory: URL? = nil, wifiOnly: Bool = false, titledDownloads: Bool = false) {
         let downloads = downloadDirectory ?? directory.appendingPathComponent("downloads", isDirectory: true)
-        let payload = titledDownloads ? downloads.appendingPathComponent(".transfers", isDirectory: true) : downloads
+        let payload = titledDownloads ? downloads.appendingPathComponent(TorrentStorage.transferFolderName, isDirectory: true) : downloads
         locations = ResourceDownloadLocation(directory: directory, downloads: payload, presentation: titledDownloads ? downloads : nil)
         self.directory = directory; self.downloadDirectory = downloads
         self.payloadDirectory = payload
@@ -57,6 +58,11 @@ actor TorrentEngine {
         if action == "resume", let id = input["id"].string, try await locations.retry(id) {
             return try await locations.decorate(nativeRequest(.object(["action": .string("status"), "id": .string(id)])))
         }
+        if action == "remove", let id = input["id"].string {
+            _ = try nativeRequest(.object(["action": .string("status"), "id": .string(id)]))
+            try await locations.remove(id)
+            await streams?.remove(id)
+        }
         let value = try nativeRequest(input)
         if action == "remove", let id = input["id"].string { await streams?.remove(id) }
         if ["start", "resume"].contains(action) { await allowBackgroundTransfer(value) }
@@ -87,6 +93,8 @@ actor TorrentEngine {
         guard session == nil else { return }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try TorrentStorage.prepare(state: directory, downloads: downloadDirectory)
+        if payloadDirectory != downloadDirectory { try TorrentStorage.prepareVisibleTransfers(state: directory, downloads: downloadDirectory) }
+        let recovered = try TorrentStorage.recoverRequested(state: directory, downloads: downloadDirectory)
         #if os(iOS)
         if networkMonitor == nil {
             let monitor = NWPathMonitor()
@@ -98,6 +106,21 @@ actor TorrentEngine {
         let blocked = wifiOnly && !hasWiFi
         session = try NativeTorrentSession(directory: directory, downloads: payloadDirectory, blocked: blocked)
         networkBlocked = blocked
+        if !recovered.isEmpty {
+            recoveringDownloads = true
+            var results: [PluginJSON] = []
+            for id in recovered {
+                do {
+                    let snapshot = try nativeRequest(.object(["action": .string("recover"), "id": .string(id)]))
+                    try await locations.recover(id)
+                    results.append(snapshot)
+                } catch {
+                    results.append(.object(["id": .string(id), "state": .string("error"), "error": .string(error.localizedDescription)]))
+                }
+            }
+            try Data(PluginJSON.array(results).encoded().utf8).write(to: directory.appendingPathComponent("recovery-tasks.json"), options: .atomic)
+            try FileManager.default.removeItem(at: directory.appendingPathComponent("recover-downloads.json"))
+        }
         try await locations.preserveExisting(try nativeRequest(.object(["action": .string("list")])).array)
     }
 
@@ -167,6 +190,12 @@ actor TorrentEngine {
             #if os(iOS)
             decoratedSnapshots.append(decorated)
             #endif
+        }
+        if recoveringDownloads {
+            if let data = try? Data(PluginJSON.array(snapshots).encoded().utf8) {
+                try? data.write(to: directory.appendingPathComponent("recovery-observed.json"), options: .atomic)
+            }
+            if active.isEmpty { recoveringDownloads = false }
         }
         if active.isEmpty { transferMonitor = nil }
         #if os(iOS)

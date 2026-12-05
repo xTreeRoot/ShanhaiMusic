@@ -270,15 +270,16 @@ final class MBiOSUITests: XCTestCase {
         app.activate()
         let remove = app.buttons["resource-remove-task"].firstMatch
         XCTAssertTrue(remove.waitForExistence(timeout: 5)); remove.tap()
-        XCTAssertTrue(app.staticTexts["已下载文件会保留"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["会永久删除此任务的已下载文件、标题目录和下载记录，无法撤销。"].waitForExistence(timeout: 5))
         app.buttons["取消"].tap()
         XCTAssertTrue(remove.waitForExistence(timeout: 5)); remove.tap()
-        app.buttons["删除任务"].tap()
+        app.buttons["删除下载和文件"].tap()
         XCTAssertTrue(app.staticTexts["暂无下载任务"].waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 3)
         XCTAssertTrue(app.staticTexts["暂无下载任务"].exists)
-        capture("资源库-删除任务保留文件", app: app)
+        capture("资源库-删除下载确认-合成数据", app: app)
         files.activate()
+        // 合成任务不属于原生 BT 会话；独立的系统文件定位素材不能被顺带删除。
         XCTAssertTrue(storedFile.waitForExistence(timeout: 5))
 
     }
@@ -347,6 +348,9 @@ final class MBiOSUITests: XCTestCase {
         selectTab("设置", app: app)
         app.buttons["settings-plugins"].tap()
         XCTAssertTrue(app.buttons["安装"].waitForExistence(timeout: 10)); app.buttons["安装"].tap()
+        selectTab("发现", app: app)
+        let source = app.buttons["source-tab-fixture"]
+        XCTAssertTrue(source.waitForExistence(timeout: 5)); source.press(forDuration: 0.15)
         selectTab("搜索", app: app)
         let field = app.textFields["搜索视频、音乐、UP 主"]
         XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("资源验收\n")
@@ -360,7 +364,9 @@ final class MBiOSUITests: XCTestCase {
         app.buttons["继续下载"].tap()
         XCTAssertTrue(app.staticTexts["正在下载"].waitForExistence(timeout: 5))
         capture("BT资源-文件列表与暂停继续-合成数据", app: app)
-        app.buttons["保存到资料库"].tap()
+        let save = app.buttons["保存到资料库"]
+        for _ in 0..<4 where !save.isHittable { app.swipeUp() }
+        XCTAssertTrue(save.waitForExistence(timeout: 5)); save.tap()
         XCTAssertTrue(app.buttons["已保存到资料库"].waitForExistence(timeout: 5))
     }
 

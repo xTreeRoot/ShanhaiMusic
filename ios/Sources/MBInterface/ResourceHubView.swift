@@ -127,10 +127,10 @@ struct ResourceHubView: View {
         }
         .sheet(isPresented: $folderEditor) { folderForm }
         .sheet(isPresented: $historyEditor) { searchHistorySheet }
-        .alert("删除下载任务？", isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }), presenting: pendingRemoval) { track in
-            Button("删除任务", role: .destructive) { download(track, "remove"); pendingRemoval = nil }
+        .alert("删除下载和文件？", isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }), presenting: pendingRemoval) { track in
+            Button("删除下载和文件", role: .destructive) { download(track, "remove"); pendingRemoval = nil }
             Button("取消", role: .cancel) { pendingRemoval = nil }
-        } message: { _ in Text("已下载文件会保留") }
+        } message: { _ in Text("会永久删除此任务的已下载文件、标题目录和下载记录，无法撤销。") }
     }
     private var navigation: some View {
         HStack(spacing: 4) {

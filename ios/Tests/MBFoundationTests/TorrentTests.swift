@@ -88,7 +88,8 @@ import Testing
     let payload = try #require(state.savePath).appending("/preserved.bin")
     try Data("keep this download".utf8).write(to: URL(fileURLWithPath: payload))
     #expect(try await source.resourceAction(id: hash, action: "remove").state == "removed")
-    #expect(try Data(contentsOf: URL(fileURLWithPath: payload)) == Data("keep this download".utf8))
+    #expect(!FileManager.default.fileExists(atPath: payload))
+    #expect(!FileManager.default.fileExists(atPath: try #require(state.savePath)))
     #expect(try await source.resourceLibrary("downloads").downloads?.isEmpty == true)
     await runtime.retireForDataRestore()
 }
