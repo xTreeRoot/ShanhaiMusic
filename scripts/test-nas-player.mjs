@@ -1,0 +1,42 @@
+/** Exercise the real createPlayer handlers against a contract-only media/Source DOM harness; browser decoding is verified separately. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),sourceRoot=process.env.NAS_SOURCE_ROOT||root;
+class Node {
+ constructor(){this.children=[];this.handlers={};this.value='';this.textContent='';this.src='';this.currentTime=0;this.duration=24;this.paused=true;this.classList={add(){},remove(){},toggle(){}};}
+ append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=nodes;} setAttribute(k,v){this[k]=v;} removeAttribute(k){if(k==='src')this.src='';else delete this[k];}
+ addEventListener(name,fn){(this.handlers[name]||=[]).push(fn);} async fire(name){for(const fn of this.handlers[name]||[])await fn({});}
+ pause(){if(!this.paused){this.paused=true;void this.fire('pause');}} load(){this.currentTime=0;} async play(){this.paused=false;await this.fire('playing');}
+}
+const dom=new Map();const $=name=>{if(!dom.has(name))dom.set(name,new Node());return dom.get(name);};
+const calls=[],messages=[],actions={};let state={settings:{},queue:[],index:-1,position:0},remote={playing:false,trackId:'b',position:2000,duration:90000,volume:70};
+const sourceApi=async(source,method,args)=>{calls.push({source,method,args});if(method==='remotePlay'){remote.playing=true;remote.trackId=args.ids[args.from];remote.position=args.position;}if(method==='remotePause')remote.playing=false;if(method==='remoteResume')remote.playing=true;if(method==='remoteSeek')remote.position=args.position;if(method==='remoteVolume')remote.volume=args.percent;if(method==='remoteState')return {...remote};return {ok:true};};
+const api={sourceApi,requestApi:async(route,input)=>{calls.push({route,input});return {url:'./media/owned-wav'};},stateApi:async(input)=>{state={...state,...(input.operation==='session'?{queue:input.queue,index:input.index,position:input.position}:{settings:{...state.settings,...input.settings}})};return state;},events:{dispatchEvent(){}},el:()=>new Node(),button:(label,action)=>{const n=new Node();n.textContent=label;n.addEventListener('click',action);return n;},toast:s=>messages.push(s),artists:()=>'',formatTime:s=>String(Math.floor(s||0)),image:()=>new Node(),navigate(){}};
+const context=vm.createContext({console,URL,Date,Math,Number,Promise,Event,CustomEvent:class extends Event{constructor(name,init){super(name);this.detail=init?.detail;}},setTimeout,clearTimeout,document:{querySelector:$,baseURI:'https://fixture.test/apps/shanhai/',activeElement:null},navigator:{mediaSession:{setActionHandler(name,fn){actions[name]=fn;}}},MediaMetadata:class{}});
+const modules=new Map();
+async function load(file){if(modules.has(file))return modules.get(file);const text=await fs.readFile(path.join(sourceRoot,'internal/nas/web',file),'utf8');const mod=new vm.SourceTextModule(text,{context});modules.set(file,mod);await mod.link(async(spec)=>{if(spec==='./api.mjs'){if(!modules.has('api')){const a=new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context});modules.set('api',a);}return modules.get('api');}return load(spec.slice(2));});return mod;}
+const mod=await load('player.mjs');await mod.evaluate();
+const ctx={state,boot:{sources:[{info:{id:'remote',playback:'remote'}},{info:{id:'local',playback:'stream'}}]}};
+const queue=[{source:'remote',id:'a',name:'Remote A'},{source:'local',id:'owned',name:'Owned'},{source:'remote',id:'a',name:'Duplicate A'},{source:'remote',id:'b',name:'Remote B'}];
+const player=mod.namespace.createPlayer(ctx);
+try{
+ await player.play(queue,3);
+ const command=calls.find(c=>c.method==='remotePlay');
+ if(process.argv.includes('--probe')){console.log('REMOTE_FROM='+command.args.from);process.exitCode=0;}
+ else {
+  assert.equal(command.args.from,2);assert.equal(JSON.stringify(command.args.ids),'["a","a","b"]');assert.equal($('#play-pause')['aria-label'],'暂停');
+  await $('#play-pause').fire('click');assert.equal(remote.playing,false);assert.equal($('#play-pause')['aria-label'],'播放');
+  await $('#play-pause').fire('click');assert.equal(remote.playing,true);assert.equal($('#play-pause')['aria-label'],'暂停');
+  await player.seekTo(12.5);assert.equal(remote.position,12500);assert.equal(state.position,12.5);
+  $('#volume').value='44';await $('#volume').fire('change');assert.equal(remote.volume,44);
+  await player.play(queue,1);assert.equal(remote.playing,false);assert.ok($('#audio').src.endsWith('/media/owned-wav'));assert.equal($('#audio').paused,false);
+  await player.seekTo(6);assert.equal($('#audio').currentTime,6);
+  const before=calls.filter(c=>c.method==='remotePlay').length;
+  ctx.state={...state,queue,index:3,position:20};player.dispose?.();const restored=mod.namespace.createPlayer(ctx);await restored.restore();assert.equal(calls.filter(c=>c.method==='remotePlay').length,before);restored.dispose?.();
+  console.log('PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay');
+  assert.deepEqual(messages,[]);
+ }
+}finally{player.dispose?.();}

@@ -1,0 +1,11 @@
+{
+  "ownedRoot": "/Users/xugenyin/file/MB/work/nas-integration/.candidate-0.1.3",
+  "removedBytes": 16356893,
+  "stoppedPIDs": [
+    86880,
+    89065
+  ],
+  "port18794Closed": true,
+  "existing18791Untouched": true,
+  "productionChanged": false
+}

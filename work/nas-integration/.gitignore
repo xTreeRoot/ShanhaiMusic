@@ -6,3 +6,6 @@ fixtures/
 *.log
 __pycache__/
 .rollback-check-*/
+
+# Disposable candidate host runtime/credentials, never source.
+.candidate-*/

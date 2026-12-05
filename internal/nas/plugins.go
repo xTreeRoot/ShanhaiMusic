@@ -9,10 +9,47 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 
 	"mygo-music/internal/plugin"
 )
+
+// fetchCommunityPage reuses the desktop-maintained GitHub Stars list; tests replace it.
+var fetchCommunityPage = plugin.Community
+
+// Only expose declared header names/scopes, never literal header values or storage.
+type headerScope struct {
+	Hosts       []string `json:"hosts"`
+	Kinds       []string `json:"kinds"`
+	HeaderNames []string `json:"headerNames"`
+}
+
+func declaredHeaderScopes(rules []plugin.RequestHeaders) []headerScope {
+	out := make([]headerScope, 0, len(rules))
+	for _, rule := range rules {
+		names := make([]string, 0, len(rule.Headers))
+		for name := range rule.Headers {
+			names = append(names, name)
+		}
+		slices.Sort(names)
+		out = append(out, headerScope{Hosts: rule.Hosts, Kinds: rule.Kinds, HeaderNames: names})
+	}
+	return out
+}
+
+func installedHeaderScopes(p *plugin.Plugin) ([]headerScope, error) {
+	b, err := os.ReadFile(filepath.Join(p.Dir(), "plugin.json"))
+	if err != nil {
+		return nil, err
+	}
+	var manifest plugin.Manifest
+	if err := json.Unmarshal(b, &manifest); err != nil {
+		return nil, err
+	}
+	return declaredHeaderScopes(manifest.RequestHeaders), nil
+}
 
 func permissionsHash(p plugin.Permissions) string {
 	b, _ := json.Marshal(p)
@@ -21,7 +58,21 @@ func permissionsHash(p plugin.Permissions) string {
 }
 func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, route string) {
 	if route == "api/plugins/community" && r.Method == "GET" {
-		out, err := plugin.Community(r.URL.Query().Get("query"), 1)
+		page := 1
+		if raw := r.URL.Query().Get("page"); raw != "" {
+			parsed, err := strconv.Atoi(raw)
+			if err != nil || parsed < 1 || parsed > 1000 {
+				problem(w, 400, "page must be between 1 and 1000")
+				return
+			}
+			page = parsed
+		}
+		query := strings.TrimSpace(r.URL.Query().Get("query"))
+		if len(query) > 240 {
+			problem(w, 400, "search query is too long")
+			return
+		}
+		out, err := fetchCommunityPage(query, page)
 		if err != nil {
 			problem(w, 502, "community catalog unavailable")
 			return
@@ -78,6 +129,8 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 	var req struct {
 		Operation         string `json:"operation"`
 		Repo              string `json:"repo,omitempty"`
+		Name              string `json:"name,omitempty"`
+		Target            string `json:"target,omitempty"`
 		Ticket            string `json:"ticket,omitempty"`
 		PermissionsSHA256 string `json:"permissionsSHA256,omitempty"`
 		ID                string `json:"id,omitempty"`
@@ -88,6 +141,15 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 		return
 	}
 	switch req.Operation {
+	case "name", "move":
+		u.mu.Lock()
+		defer u.mu.Unlock()
+		if err := u.editPluginPreference(req.Operation, req.ID, req.Name, req.Target); err != nil {
+			s.sourceError(w, err)
+			return
+		}
+		reply(w, map[string]bool{"ok": true})
+
 	case "fetch":
 		if len(u.pending) >= 4 {
 			problem(w, 409, "confirm pending plugins first")
@@ -116,8 +178,8 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 			problem(w, 404, "pending plugin not found")
 			return
 		}
-		if p.Manifest.ID == "local" || len(p.Manifest.Permissions.Process) > 0 || p.Manifest.Permissions.Torrent {
-			problem(w, 422, "NAS v1 does not grant process or torrent permissions; native engines are not packaged")
+		if p.Manifest.ID == "local" || p.Manifest.Permissions.Torrent {
+			problem(w, 422, "This build has no packaged BT engine; torrent permission cannot be enabled")
 			return
 		}
 		if req.PermissionsSHA256 != permissionsHash(p.Manifest.Permissions) {
@@ -127,7 +189,11 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 		u.mu.Lock()
 		defer u.mu.Unlock()
 		old := u.plugins[p.Manifest.ID]
+		var previous plugin.Permissions
+		previousProcessGranted := false
 		if old != nil {
+			previous = old.Permissions()
+			previousProcessGranted = old.Granted()
 			old.Close()
 		}
 		if err := p.Install(filepath.Join(u.dir, "plugins")); err != nil {
@@ -141,8 +207,42 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 			s.sourceError(w, err)
 			return
 		}
+		// A prior process grant only covers the exact reviewed executable allow-list.
+		// Do not carry it to added/removed programs when replacing the package.
+		if len(loaded.Permissions().Process) > 0 && (!previousProcessGranted || !slices.Equal(previous.Process, loaded.Permissions().Process)) {
+			if err := loaded.Grant(false); err != nil {
+				loaded.Close()
+				s.sourceError(w, err)
+				return
+			}
+		}
 		u.plugins[p.Manifest.ID] = loaded
-		reply(w, map[string]any{"ok": true, "info": loaded.Info()})
+		reply(w, map[string]any{"ok": true, "info": loaded.Info(), "processGranted": loaded.Granted()})
+	case "processPermission":
+		u.mu.Lock()
+		defer u.mu.Unlock()
+		p := u.plugins[req.ID]
+		if p == nil {
+			problem(w, 404, "plugin not found")
+			return
+		}
+		if len(p.Permissions().Process) == 0 {
+			problem(w, 422, "plugin does not declare process permission")
+			return
+		}
+		if req.Enabled && u.source(req.ID) == nil {
+			problem(w, 409, "enable the plugin before changing its program permission")
+			return
+		}
+		if req.PermissionsSHA256 != permissionsHash(p.Permissions()) {
+			problem(w, 409, "plugin permissions changed; review the current manifest")
+			return
+		}
+		if err := p.Grant(req.Enabled); err != nil {
+			s.sourceError(w, err)
+			return
+		}
+		reply(w, map[string]any{"ok": true, "granted": p.Granted()})
 	case "enabled":
 		u.mu.RLock()
 		p := u.plugins[req.ID]
@@ -195,5 +295,7 @@ func (s *Server) pending(w http.ResponseWriter, u *user, p *plugin.Pending) {
 	}
 	ticket := randomID()
 	u.pending[ticket] = p
-	reply(w, map[string]any{"ticket": ticket, "manifest": p.Manifest, "permissionsSHA256": permissionsHash(p.Manifest.Permissions), "supported": len(p.Manifest.Permissions.Process) == 0 && !p.Manifest.Permissions.Torrent, "warning": "Network permissions run on the NAS, not in the browser. Review every host before installation. Process and torrent are unavailable in v1."})
+	manifest := p.Manifest
+	manifest.RequestHeaders = nil // Scopes below suffice for review; never send header values to the browser.
+	reply(w, map[string]any{"ticket": ticket, "manifest": manifest, "permissionsSHA256": permissionsHash(p.Manifest.Permissions), "supported": !p.Manifest.Permissions.Torrent, "processPermissionRequiresOptIn": len(p.Manifest.Permissions.Process) > 0, "requestHeaderScopes": declaredHeaderScopes(p.Manifest.RequestHeaders), "warning": "Plugin JavaScript and network requests run on the device hosting Shanhai. Process programs stay disabled until separately allowed in the installed-plugin settings. Torrent is unavailable because this package has no BT engine."})
 }

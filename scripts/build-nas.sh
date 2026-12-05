@@ -18,7 +18,7 @@ python3 - "$stage" "$platform" "$arch" "$out" <<'PY'
 import hashlib,json,pathlib,sys,tarfile
 stage=pathlib.Path(sys.argv[1]);manifest=json.loads(pathlib.Path('nas/app.json').read_text())
 manifest['runtime'].update(platform=sys.argv[2],arch=sys.argv[3])
-source_files=sorted(p for folder in ['cmd/shanhai-nas','internal/nas','internal/music','internal/plugin','internal/local','internal/fusion','internal/lyrics','internal/network','internal/torrent','internal/i18n','internal/devicebackup'] for p in pathlib.Path(folder).rglob('*') if p.is_file())
+source_files=sorted(p for folder in ['cmd/shanhai-nas','internal/nas','internal/music','internal/plugin','internal/pluginprefs','internal/local','internal/fusion','internal/lyrics','internal/network','internal/torrent','internal/i18n','internal/devicebackup'] for p in pathlib.Path(folder).rglob('*') if p.is_file())
 source_files += [pathlib.Path('go.mod'),pathlib.Path('go.sum'),pathlib.Path('scripts/build-nas.sh')]
 source={'baseCommit':__import__('subprocess').check_output(['git','rev-parse','HEAD'],text=True).strip(),'files':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in source_files},'note':'Exact compile inputs; commit may include pending NAS changes. Verify hashes, not only Git HEAD.'}
 (stage/'SOURCE.json').write_text(json.dumps(source,ensure_ascii=False,indent=2)+'\n')

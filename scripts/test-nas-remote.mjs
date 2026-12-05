@@ -1,0 +1,43 @@
+/** Real remote-controller event behavior with an explicit music.Source contract fixture; no remote device success is implied. */
+import assert from 'node:assert/strict';
+import { createRemoteController } from '../internal/nas/web/remote.mjs';
+import { sourceNavigation } from '../internal/nas/web/navigation.mjs';
+const calls=[],states=[],errors=[],jobs=new Map();let clock=0,playing=false;
+const timers={set(fn){jobs.set(++clock,fn);return clock;},clear(id){jobs.delete(id);}};
+const call=async(source,method,args)=>{
+ calls.push({source,method,args});
+ if(method==='remotePlay'||method==='remoteResume')playing=true;
+ if(method==='remotePause')playing=false;
+ if(method==='remoteState')return {playing,trackId:'b',position:2000,duration:90000,volume:70};
+};
+const controller=createRemoteController(call,(source,state)=>states.push({source,state}),e=>errors.push(e),timers);
+const queue=[{source:'remote',id:'a'},{source:'local',id:'other'},{source:'remote',id:'a'},{source:'remote',id:'b'}];
+await controller.play('remote',queue,3,12.25);
+assert.deepEqual(calls.find(c=>c.method==='remotePlay').args,{ids:['a','a','b'],from:2,position:12250});
+assert.equal(states.at(-1).state.playing,true);
+await controller.toggle();assert.equal(calls.at(-2).method,'remotePause');assert.equal(states.at(-1).state.playing,false);
+await controller.toggle();assert.equal(calls.at(-2).method,'remoteResume');assert.equal(states.at(-1).state.playing,true);
+await controller.seek(42.75);assert.deepEqual(calls.find(c=>c.method==='remoteSeek').args,{position:42750});
+await controller.volume(66);assert.deepEqual(calls.find(c=>c.method==='remoteVolume').args,{percent:66});
+const before=calls.filter(c=>c.method==='remotePlay').length;
+await controller.play('remote',queue,3,50,false);assert.equal(calls.filter(c=>c.method==='remotePlay').length,before);
+console.log('PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback');
+await controller.stop();assert.equal(calls.at(-1).method,'remotePause');assert.equal(jobs.size,0);
+let resolve;const received=[];
+const late=createRemoteController(async(source,method)=>method==='remoteState'?new Promise(r=>resolve=r):undefined,(...v)=>received.push(v),e=>errors.push(e),timers);
+const pending=late.play('remote',[{source:'remote',id:'b'}],0);while(!resolve)await new Promise(r=>setImmediate(r));const stopping=late.stop();resolve({playing:true,trackId:'b'});await pending;await stopping;assert.equal(received.length,0);assert.equal(jobs.size,0);
+console.log('PASS stopping invalidates late remote status; no fake playing state or polling task survives');
+const failed=createRemoteController(async()=>{throw Error('device offline');},()=>assert.fail('failed command emitted success'),()=>{},timers);
+await assert.rejects(()=>failed.play('remote',[{source:'remote',id:'b'}],0),/device offline/);failed.dispose();
+const nav=sourceNavigation({can:['home','liked','browse','savedAlbums'],info:{navigation:[{builtin:'home'},{page:'songs',title:'歌曲'},{builtin:'liked'},{page:'songs',title:'duplicate'}]}});
+assert.equal(nav.filter(n=>n.key==='home').length,1);assert.equal(nav.filter(n=>n.key==='liked').length,1);assert.equal(nav.filter(n=>n.key==='page:songs').length,1);assert.ok(nav.every(n=>n.title));assert.ok(nav.some(n=>n.route.method==='savedAlbums'));assert.ok(!nav.some(n=>n.route.view==='shows'));
+console.log('PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden');
+assert.deepEqual(errors,[]);
+// Browser timer WebIDL rejects being called with the timers object as receiver.
+const {default:vm}=await import('node:vm');const {default:fs}=await import('node:fs/promises');
+const code=await fs.readFile(new URL('../internal/nas/web/remote.mjs',import.meta.url),'utf8');let registered=0,cleared=0;
+const browserTimers=vm.createContext({setTimeout:function(){'use strict';if(this!==undefined)throw Error('Illegal invocation');registered++;return 1;},clearTimeout:function(){'use strict';if(this!==undefined)throw Error('Illegal invocation');cleared++;},Promise,Error,Number,Math});
+const timerModule=new vm.SourceTextModule(code,{context:browserTimers});await timerModule.link(()=>{});await timerModule.evaluate();
+const webController=timerModule.namespace.createRemoteController(async(source,method)=>method==='remoteState'?{playing:true}:undefined,()=>{},()=>{});
+await webController.play('remote',[{source:'remote',id:'one'}],0);webController.dispose();assert.equal(registered,1);assert.equal(cleared,1);
+console.log('PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation');

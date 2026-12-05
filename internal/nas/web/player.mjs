@@ -12,6 +12,7 @@ import {
   image,
   navigate,
 } from "./api.mjs";
+import { createRemoteController } from "./remote.mjs";
 export const createPlayer = (ctx) => {
   const audio = document.querySelector("#audio"),
     video = document.querySelector("#video");
@@ -22,7 +23,7 @@ export const createPlayer = (ctx) => {
     videoMode = false,
     lastSave = 0,
     lastRecorded = "",
-    videoGeneration = 0;
+    videoGeneration = 0, remoteState = null;
   ctx.queue = ctx.state.queue || [];
   ctx.index = ctx.state.index ?? -1;
   volume.value = ctx.state.settings.volume ?? "70";
@@ -34,7 +35,7 @@ export const createPlayer = (ctx) => {
       operation: "session",
       queue: ctx.queue,
       index: ctx.index,
-      position: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+      position: isRemote() ? Math.max(0,Number(remoteState?.position || 0)/1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
     });
     ctx.state = next;
   };
@@ -67,6 +68,7 @@ export const createPlayer = (ctx) => {
             audio.pause();
             audio.removeAttribute("src");
             video.pause();
+            await remote.stop();
           }
           renderQueue();
           await save();
@@ -88,6 +90,24 @@ export const createPlayer = (ctx) => {
     else cover.textContent = "♫";
     renderQueue();
   };
+  const isRemote = () => ctx.boot.sources.find((item) => item.info.id === current()?.source)?.info.playback === "remote";
+  const remote = createRemoteController(sourceApi, (source, state) => {
+    if (!isRemote() || current()?.source !== source) return;
+    remoteState = state;
+    const matched = ctx.queue.findIndex((track) => track.source === source && track.id === state.trackId);
+    if (matched >= 0 && matched !== ctx.index) { ctx.index = matched; title(); }
+    if (state.trackId && matched < 0) { document.querySelector("#track-name").textContent="远程设备正在播放其他内容"; document.querySelector("#track-artist").textContent=state.device || state.trackId; }
+    const playing = Boolean(state.playing);
+    const control = document.querySelector("#play-pause");
+    control.textContent = playing ? "Ⅱ" : "▶"; control.setAttribute("aria-label", playing ? "暂停" : "播放");
+    seek.value = String(state.duration > 0 ? state.position / state.duration * 1000 : 0);
+    document.querySelector("#elapsed").textContent = formatTime(state.position / 1000);
+    document.querySelector("#duration").textContent = formatTime(state.duration / 1000);
+    if (Number.isFinite(state.volume) && document.activeElement !== volume) volume.value=String(state.volume);
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState=playing ? "playing" : "paused";
+    events.dispatchEvent(new CustomEvent("time", {detail:state.position / 1000}));
+    if (Date.now()-lastSave>5000) {lastSave=Date.now();void save().catch((error) => toast(error.message));}
+  }, (error) => toast("远程状态读取失败：" + error.message));
   const stopVideo = () => {
     videoGeneration++;
     videoMode = false;
@@ -111,16 +131,13 @@ export const createPlayer = (ctx) => {
     }
     const info = ctx.boot.sources.find((item) => item.info.id === track.source);
     if (info?.info.playback === "remote") {
-      await sourceApi(track.source, "remotePlay", {
-        ids: ctx.queue
-          .filter((t) => t.source === track.source)
-          .map((t) => t.id),
-        from: 0,
-        position: Math.floor(position * 1000),
-      });
-      toast("已发送到远程播放器；浏览器不伪造播放状态。");
+      await remote.play(track.source, ctx.queue, index, position, autoplay);
+      await save();
       return;
     }
+    await remote.stop();
+    remoteState = null;
+    if (epoch !== generation) return;
     const media = await requestApi("play", {
       source: track.source,
       id: track.id,
@@ -180,6 +197,7 @@ export const createPlayer = (ctx) => {
       }
     }
     audio.pause();
+    if (isRemote()) await remote.pause();
     await save();
   };
   const toggle = async () => {
@@ -188,15 +206,18 @@ export const createPlayer = (ctx) => {
       (item) => item.info.id === current().source,
     );
     if (info?.info.playback === "remote") {
-      await sourceApi(current().source, "remotePause");
-      return toast("已向远程设备发送暂停");
+      await remote.toggle();
+      await save();
+      return;
     }
     if (!audio.src) return playIndex(ctx.index);
     if (audio.paused) await audio.play();
     else audio.pause();
   };
   const seekTo = (seconds) => {
-    if (!Number.isFinite(seconds) || !audio.src) return;
+    if (!Number.isFinite(seconds)) return;
+    if (isRemote()) return remote.seek(seconds).then(save);
+    if (!audio.src) return;
     audio.currentTime = Math.max(0, seconds);
     if (videoMode) video.currentTime = audio.currentTime;
     void save().catch((error) => toast(error.message));
@@ -208,6 +229,7 @@ export const createPlayer = (ctx) => {
     }
     const track = current();
     if (!track) return;
+    if (isRemote()) return toast("此来源由远程设备播放视频");
     const epoch = ++videoGeneration;
     const media = await requestApi("play", {
       source: track.source,
@@ -260,9 +282,11 @@ export const createPlayer = (ctx) => {
     }
   });
   audio.addEventListener("pause", () => {
+    if (isRemote()) return;
     document.querySelector("#play-pause").textContent = "▶";
     document.querySelector("#play-pause").setAttribute("aria-label", "播放");
     video.pause();
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState="paused";
     void save().catch((error) => toast(error.message));
   });
   audio.addEventListener("ended", () => {
@@ -281,6 +305,7 @@ export const createPlayer = (ctx) => {
     toast("视频解码失败；音频保持独立播放。"),
   );
   audio.addEventListener("timeupdate", () => {
+    if (isRemote()) return;
     const duration = audio.duration || 0;
     seek.value = String(duration ? (audio.currentTime / duration) * 1000 : 0);
     document.querySelector("#elapsed").textContent = formatTime(
@@ -302,12 +327,13 @@ export const createPlayer = (ctx) => {
     }
   });
   seek.addEventListener("change", () =>
-    seekTo((Number(seek.value) / 1000) * (audio.duration || 0)),
+    Promise.resolve(seekTo((Number(seek.value) / 1000) * (isRemote() ? Number(remoteState?.duration || 0) / 1000 : audio.duration || 0))).catch((error) => toast(error.message)),
   );
   volume.addEventListener("input", () => {
     audio.volume = Number(volume.value) / 100;
   });
   volume.addEventListener("change", async () => {
+    if (isRemote()) await remote.volume(Number(volume.value));
     ctx.state = await stateApi({
       operation: "settings",
       settings: { volume: volume.value },
@@ -367,14 +393,14 @@ export const createPlayer = (ctx) => {
   });
   if ("mediaSession" in navigator) {
     for (const [action, handler] of Object.entries({
-      play: () => toggle(),
-      pause: () => audio.pause(),
+      play: () => isRemote() ? remote.resume() : audio.play(),
+      pause: () => isRemote() ? remote.pause() : audio.pause(),
       previoustrack: () => next(-1),
       nexttrack: () => next(),
       seekto: (event) => seekTo(event.seekTime),
     })) {
       try {
-        navigator.mediaSession.setActionHandler(action, handler);
+        navigator.mediaSession.setActionHandler(action, (event) => { void Promise.resolve(handler(event)).catch((error) => toast(error.message)); });
       } catch {
         /* 不支持的系统动作留给页面控件。 */
       }
@@ -389,6 +415,7 @@ export const createPlayer = (ctx) => {
     seekTo,
     toggleVideo,
     save,
+    dispose: () => remote.dispose(),
     restore: () => {
       if (current())
         return playIndex(ctx.index, ctx.state.position || 0, false);

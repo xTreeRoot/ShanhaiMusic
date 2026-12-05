@@ -1,0 +1,48 @@
+{
+  "version": "0.1.3",
+  "host": "http://127.0.0.1:18794",
+  "method": "Codex IAB via cua_repl; actual installed native arm64 package; fake local OpenList authentication only; live GitHub catalog, no response mocks",
+  "checks": [
+    {
+      "name": "desktop app center shows actual installed 0.1.3",
+      "passed": true
+    },
+    {
+      "name": "clean profile exposes community/GitHub/ZIP install",
+      "passed": true
+    },
+    {
+      "name": "community returns eight real maintained public repositories",
+      "passed": true,
+      "count": 8
+    },
+    {
+      "name": "bilibili search returns exactly one real repository",
+      "passed": true,
+      "repo": "xTreeRoot/mygo-music-bilibili"
+    },
+    {
+      "name": "unmatched query recovers with owner/repo fallback",
+      "passed": true
+    },
+    {
+      "name": "leave while catalog request pending returns to plugin center",
+      "passed": true
+    },
+    {
+      "name": "actual contract ZIP fixture source present after application process restart",
+      "passed": true
+    },
+    {
+      "name": "installed-plugin card shows version, origin and actual capabilities",
+      "passed": true
+    },
+    {
+      "name": "settings/account view shows retained fixture account and persisted greeting",
+      "passed": true
+    }
+  ],
+  "consoleWarnings": [],
+  "consoleErrors": [],
+  "scope": "No real platform login or public-plugin installation on development Mac. Independent actual ZIP fixture/plugin VM, storage, media Range and process restart tested separately via HTTP and observed in Codex IAB. Public plugin runtime verification is on NAS MacBook temporary DATA only."
+}

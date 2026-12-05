@@ -1,0 +1,21 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "head": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85",
+  "baselineSHA256": {
+    "internal/nas/plugins.go": "deb23d2a646a995421d8ddea9e654f8096202a08304e13cf98dbd62a13a6e6ef",
+    "internal/nas/server.go": "fbdfbcd4ba9beabccda0cde5978f5dc4cd6679d177276bc6c88ad9bc0e390ee2",
+    "internal/nas/state.go": "eb911225160589740f935f0b9cd6a271396507eca438beff80af1c547b921696",
+    "internal/nas/server_test.go": "73e618a7f5f420471c5d32a4c40155a0317f10b2680c053a1f6ff4a8a8e73598",
+    "internal/nas/web/plugins.mjs": "859d073b96973c2f95a46e74a31ea126cd77c08cc9cec62f5a316beeb474eac1",
+    "internal/nas/web/main.mjs": "f89213f030c34b3eda8bcd8de6c36e7241571f6a3460115cc756c3e5c129fe31",
+    "internal/nas/web/views.mjs": "5dec7251c3de95c8479da812f9fad910e3183af456c5cb95dbb5d97636b8725c",
+    "internal/nas/web/api.mjs": "e5ca4fa806fb68a72b4dcf128132aa641fc36fa2766eca1e25b17c0a5a80d3ff",
+    "internal/nas/web/player.mjs": "9b006792c83edb550046a4cdb23f06ef247f707b76353bb89a08dbb729718533",
+    "nas/README.md": "be9b9af0f25d774e8aa0f5969d1e10ac0c92c28a49faa5fe6daf37f135365a9e",
+    "nas/app.json": "00bf68a935ae14029445c5d7d88cc847d4feaee50745354ea8474beb9648ba6c",
+    "scripts/build-nas.sh": "87d19fa076b805f9221beec6111c776fe523df281c4cb3a931a755ef72d93b18"
+  },
+  "productionHost": "MacBook NAS launchd user xugenyin; final previous binary path recorded by owner report",
+  "featureMatrix": "FEATURES.md frozen 0.1.2; remains unchanged"
+}

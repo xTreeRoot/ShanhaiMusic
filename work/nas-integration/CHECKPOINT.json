@@ -1,19 +1,20 @@
 {
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
-  "version": "0.1.2",
-  "LAST_CONFIRMED_RESULT": "0.1.2 first usable vertical slice accepted: final two package SHAs verified, real NAS and real isolated OpenList/browser/lifecycle passed, source commit 21e6852a62a537a28fd72d38562bd6be64c6e5ce pushed to origin/nas",
-  "NEXT_EXECUTABLE_ACTION": "run a targeted PlaybackRemote mixed-source queue regression against createPlayer/playIndex, then complete remote pause/resume UI before considering the later desktop gaps",
+  "version": "0.1.5",
+  "LAST_CONFIRMED_RESULT": "0.1.5 generic plugin/navigation/login/remote batch verified: real same Intel package public plugins, persistence/name/order on NAS MacBook; independent Codex IAB media/remote contract/cancel checks; original production unchanged; source commit/push finishing",
+  "NEXT_EXECUTABLE_ACTION": "Run a targeted desktop discovery-section preferences regression, then reuse internal/discoveryprefs for Web home section visibility/order without introducing environment or source-specific business logic",
   "INPUT_PATHS": [
-    "/Users/xugenyin/file/MB/work/nas-integration/FINAL.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/FINAL-0.1.5.json",
     "/Users/xugenyin/file/MB/work/nas-integration/STATUS.md",
-    "/Users/xugenyin/file/MB/work/nas-integration/CONTRACT.md",
     "/Users/xugenyin/file/MB/work/nas-integration/FEATURES.md",
-    "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
-    "/Users/xugenyin/file/MB/work/nas-integration/PUBLICATION.json",
-    "/Users/xugenyin/file/MB/internal/nas/web/player.mjs"
+    "/Users/xugenyin/file/MB/work/nas-integration/browser-0.1.5.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/cross-repository-0.1.5.json",
+    "/Users/xugenyin/file/MB/internal/discoveryprefs/document.go",
+    "/Users/xugenyin/file/MB/internal/app/discovery_preferences.go",
+    "/Users/xugenyin/file/MB/internal/nas/source.go"
   ],
-  "ACCEPTANCE_EVENT": "current0.1.2 slice delivered; next milestone is an observed correct remote queue start index and pause/resume behavior without changing accepted0.1.2 artifacts",
+  "ACCEPTANCE_EVENT": "Actual declared discovery sections can be disabled/reordered, persist across restart and make no calls or artwork prefetch for disabled sections",
   "ROLE_PATHS": {
     "MODIFIED_FILE.tar.gz": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
     "DIFF_FILE.patch": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",

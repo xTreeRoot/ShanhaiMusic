@@ -1,0 +1,58 @@
+{
+  "version": "0.1.5",
+  "type": "verified development candidate, not a full desktop-equivalent release",
+  "branch": "nas",
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.5-darwin-amd64.tar.gz",
+      "sha256": "77bf07498088bd9d0f9d2b5015fe1628a98b0d73b862b8fd8e0354e388ecdfdb",
+      "bytes": 6795406,
+      "platform": "darwin",
+      "arch": "amd64",
+      "version": "0.1.5",
+      "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.5-darwin-arm64.tar.gz",
+      "sha256": "0ebad0ceb2d2256b1f5b5de35d04718705d0b12e78ba330d7521f7ed0ad105af",
+      "bytes": 6254279,
+      "platform": "darwin",
+      "arch": "arm64",
+      "version": "0.1.5",
+      "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+    }
+  ],
+  "reports": {
+    "browser-0.1.5.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/browser-0.1.5.json",
+      "sha256": "68b7833e4c0e5be8f496664fdbed1098a97efce3a92f1c50035ddab82f881e61"
+    },
+    "host-contract-0.1.5.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/host-contract-0.1.5.json",
+      "sha256": "e7f0f79c45d58b7d23c030122d35b8a15fe5f368a1f4bc8eae347409b8722ef9"
+    },
+    "cross-repository-0.1.5.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/cross-repository-0.1.5.json",
+      "sha256": "268cd75ba4cb834f7c838c456bcde230394e16d0d45322c6c3c5222c665bd3d7"
+    },
+    "cleanup-0.1.5.json": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/cleanup-0.1.5.json",
+      "sha256": "621f410b60e02f15b02ea0d13cd10801fdd24f85f922fbe1adf635984e462d5f"
+    }
+  },
+  "productionDeployed": false,
+  "knownGaps": [
+    "Desktop discovery section preferences not yet wired to Web",
+    "Real source account login and entitled playback not tested",
+    "Real external remote playback devices not tested",
+    "Browser file-picker automation did not capture filechooser; HTTP ZIP and close lifecycle verified",
+    "BT/VLC/native cookie bridge/node sync/device backups/MCP not fully wired"
+  ],
+  "previous0.1.4Rejected": "Browser timer Illegal invocation; 0.1.5 regression and browser playback passed",
+  "roles": {
+    "MODIFIED_FILE.tar.gz": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+    "DIFF_FILE.patch": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+    "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+    "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  }
+}

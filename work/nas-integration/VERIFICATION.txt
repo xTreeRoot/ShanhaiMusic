@@ -1026,3 +1026,2010 @@ STDOUT_END
 STDERR_BEGIN
 STDERR_END
 EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	2.504s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	2.054s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=npm run test:plugins
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=go tool mygo vet .
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	2.205s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	1.295s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin amd64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.3-darwin-amd64.tar.gz",
+  "sha256": "a928494335bbc52fe2f9d67d767909bc36f17d24cee334f37dc2adb3d7a9ebd8",
+  "bytes": 6768816,
+  "platform": "darwin",
+  "arch": "amd64",
+  "version": "0.1.3",
+  "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	1.311s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin amd64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.3-darwin-amd64.tar.gz",
+  "sha256": "ba590bbdcb87b24a5380ca73f8fc7e75ba346ac0e8397be201957de7ced95e2b",
+  "bytes": 6769032,
+  "platform": "darwin",
+  "arch": "amd64",
+  "version": "0.1.3",
+  "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin arm64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.3-darwin-arm64.tar.gz",
+  "sha256": "8973b4ad5a8ca1245caa0c2cf186e333adc29b8288d16dbd7f5c248f8a2ddf8f",
+  "bytes": 6230780,
+  "platform": "darwin",
+  "arch": "arm64",
+  "version": "0.1.3",
+  "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./...
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	0.619s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	1.112s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=npm run test:plugins
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=go tool mygo vet .
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	2.352s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-plugins.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+STDOUT_END
+STDERR_BEGIN
+(node:87156) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vgg6hjk
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vgg6hjk/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vgg6hjk
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vgg6hjk
+STDOUT_BEGIN
+mygo-music/cmd/shanhai-nas
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vgg6hjk
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vgg6hjk
+STDOUT_BEGIN
+ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vgg6hjk
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vgg6hjk/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vgg6hjk
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -c 'for i in 1 2 3 4 5; do /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-plugins.mjs || exit; done'
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+STDOUT_END
+STDERR_BEGIN
+(node:87618) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:87619) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:87623) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:87624) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:87625) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_0.1.2=node /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-5rp05n22
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_0.1.3=node /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-5rp05n22
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_0.1.3_TO_0.1.2=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh --previous /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-5rp05n22
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-5rp05n22
+STDOUT_BEGIN
+ROLLBACK: accepted 0.1.2 source bytes restored; user DATA untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+RESTORED_0.1.2=node /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-5rp05n22
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_0.1.3=node /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-5rp05n22
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-6bq0od5v
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-6bq0od5v/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-6bq0od5v
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-6bq0od5v
+STDOUT_BEGIN
+mygo-music/cmd/shanhai-nas
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-6bq0od5v
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-6bq0od5v
+STDOUT_BEGIN
+ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-6bq0od5v
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-6bq0od5v/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-6bq0od5v
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=git diff --check
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -n work/nas-integration/ROLLBACK.sh
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=node --check internal/nas/web/plugins.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=node --check internal/nas/web/main.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-psog307g
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_0.1.3=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-psog307g
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:88556) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_0.1.3_TO_0.1.2=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh --previous /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-psog307g
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-psog307g
+STDOUT_BEGIN
+ROLLBACK: accepted 0.1.2 source bytes restored; user DATA untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+RESTORED_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-psog307g
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_0.1.3=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-psog307g
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:88685) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-j2m1c87z
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-j2m1c87z/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-j2m1c87z
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-j2m1c87z
+STDOUT_BEGIN
+mygo-music/cmd/shanhai-nas
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-j2m1c87z
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-j2m1c87z
+STDOUT_BEGIN
+ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-j2m1c87z
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-j2m1c87z/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-j2m1c87z
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-plugins.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+STDOUT_END
+STDERR_BEGIN
+(node:88953) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -c 'for i in 1 2 3 4 5; do /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-plugins.mjs || exit; done'
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+STDOUT_END
+STDERR_BEGIN
+(node:89012) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89013) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89014) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89015) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89016) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=git diff --check
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	1.298s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=python3 scripts/test-nas-host.py
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "status": "passed",
+  "host": "http://127.0.0.1:18794",
+  "authentication": "explicit test credential file; do not claim production login",
+  "checks": [
+    {
+      "name": "actual installed app bootstrap",
+      "status": 200,
+      "result": {
+        "id": "shanhai",
+        "version": "0.1.3"
+      }
+    },
+    {
+      "name": "actual ZIP parsed by desktop plugin installer",
+      "status": 200,
+      "result": {
+        "id": "nas-web-fixture",
+        "supported": true
+      }
+    },
+    {
+      "name": "exact permission digest confirmed installation",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "real plugin setting written",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "test-only plugin account sign-in started",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "real JS host.storage account",
+      "result": "fixture account only, not a real platform login"
+    },
+    {
+      "name": "plugin resolves opaque media handle, not file URL",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "actual installed plugin WAV Range exact bytes",
+      "status": 206,
+      "result": "bytes 4096-8191/1058444"
+    },
+    {
+      "name": "real host stops package",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "disabled old scoped grant denied",
+      "status": 401,
+      "result": null
+    },
+    {
+      "name": "real host restarts same package and same data",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "plugin account survives actual process restart",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "plugin setting survives actual process restart",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "app state survives actual process restart",
+      "status": 200,
+      "result": {
+        "favorites": 0,
+        "fusion": 0,
+        "queue": 0,
+        "position": 0
+      }
+    },
+    {
+      "name": "other user cannot access plugin account or code",
+      "status": 404,
+      "result": null
+    },
+    {
+      "name": "host still reports installed package hash",
+      "status": 200,
+      "result": [
+        {
+          "enabled": true,
+          "id": "shanhai",
+          "name": "山海",
+          "previousVersion": "",
+          "running": true,
+          "sha256": "8973b4ad5a8ca1245caa0c2cf186e333adc29b8288d16dbd7f5c248f8a2ddf8f",
+          "version": "0.1.3"
+        }
+      ]
+    }
+  ]
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=git diff --check
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./...
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	(cached)
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	(cached)
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=npm run test:plugins
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=go tool mygo vet .
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+--- FAIL: TestProcessPermissionRequiresExplicitDigestAndReapprovesChangedAllowlist (0.01s)
+    server_test.go:525: unchanged allow-list should retain explicit grant
+--- FAIL: TestProcessPermissionRequiresExplicitDigestAndReapprovesChangedAllowlist (0.01s)
+    server_test.go:525: unchanged allow-list should retain explicit grant
+--- FAIL: TestProcessPermissionRequiresExplicitDigestAndReapprovesChangedAllowlist (0.01s)
+    server_test.go:525: unchanged allow-list should retain explicit grant
+--- FAIL: TestProcessPermissionRequiresExplicitDigestAndReapprovesChangedAllowlist (0.01s)
+    server_test.go:525: unchanged allow-list should retain explicit grant
+--- FAIL: TestProcessPermissionRequiresExplicitDigestAndReapprovesChangedAllowlist (0.01s)
+    server_test.go:525: unchanged allow-list should retain explicit grant
+FAIL
+FAIL	mygo-music/internal/nas	2.217s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+FAIL
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=1
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+--- FAIL: TestProcessPermissionRequiresExplicitDigestAndReapprovesChangedAllowlist (0.02s)
+    server_test.go:525: unchanged allow-list should retain explicit grant
+FAIL
+FAIL	mygo-music/internal/nas	0.923s
+FAIL
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=1
+
+COMMAND=env CGO_ENABLED=0 go test ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	(cached)
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+SCOPE_CORRECTION: Rejected NAS/OpenList role coupling reverted to frozen0.1.3 source. Any earlier0.1.4 role-policy test output is obsolete, not delivered. Latest restored-source Go tests exit0; JS syntax exit0; git diff check exit0. No production changes.
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	2.232s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	(cached)
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-plugins.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+STDOUT_END
+STDERR_BEGIN
+(node:91181) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	1.823s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	0.910s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	3.025s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	3.037s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-plugins.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+STDOUT_END
+STDERR_BEGIN
+(node:92001) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node scripts/test-nas-remote.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	2.995s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -c 'for i in 1 2 3 4 5; do /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-plugins.mjs && /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node scripts/test-nas-remote.mjs || exit; done'
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+STDOUT_END
+STDERR_BEGIN
+(node:92128) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:92130) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:92138) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:92140) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:92142) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	2.119s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=node --check internal/nas/web/player.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=git diff --check
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-player.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+STDOUT_END
+STDERR_BEGIN
+(node:92395) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-w3n3eng9
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-w3n3eng9
+STDOUT_BEGIN
+REMOTE_FROM=0
+STDOUT_END
+STDERR_BEGIN
+(node:92480) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_CURRENT=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-w3n3eng9
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:92481) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-w3n3eng9
+STDOUT_BEGIN
+REMOTE_FROM=2
+STDOUT_END
+STDERR_BEGIN
+(node:92482) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_CURRENT_TO_0.1.2=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh --previous /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-w3n3eng9
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-w3n3eng9
+STDOUT_BEGIN
+ROLLBACK: accepted 0.1.2 source bytes restored; user DATA untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+RESTORED_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-w3n3eng9
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-w3n3eng9
+STDOUT_BEGIN
+REMOTE_FROM=0
+STDOUT_END
+STDERR_BEGIN
+(node:92703) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_CURRENT=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-w3n3eng9
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:92704) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-w3n3eng9
+STDOUT_BEGIN
+REMOTE_FROM=2
+STDOUT_END
+STDERR_BEGIN
+(node:92705) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-khjzxfsz
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-khjzxfsz/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-khjzxfsz
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-khjzxfsz
+STDOUT_BEGIN
+mygo-music/cmd/shanhai-nas
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-khjzxfsz
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-khjzxfsz
+STDOUT_BEGIN
+ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-khjzxfsz
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-khjzxfsz/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-khjzxfsz
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./...
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	0.657s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	1.060s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=npm run test:plugins
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=go tool mygo vet .
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin amd64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.4-darwin-amd64.tar.gz",
+  "sha256": "90c2889170fad0b41ddaf0b74e3942395c47239bd0e99e4f846bf89d44f477c7",
+  "bytes": 6795377,
+  "platform": "darwin",
+  "arch": "amd64",
+  "version": "0.1.4",
+  "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin arm64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.4-darwin-arm64.tar.gz",
+  "sha256": "d2cd3cef8950b0a72236e6dad03fcdeb3c52033a9efa0b0ce9227c3dc1853bf8",
+  "bytes": 6254217,
+  "platform": "darwin",
+  "arch": "arm64",
+  "version": "0.1.4",
+  "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -c 'for i in 1 2 3 4 5; do /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-plugins.mjs && /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-player.mjs && /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node scripts/test-nas-remote.mjs || exit; done'
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+STDOUT_END
+STDERR_BEGIN
+(node:93403) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:93404) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:93406) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:93407) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:93409) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:93410) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:93412) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:93413) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:93415) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:93416) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -c 'for f in internal/nas/web/*.mjs; do node --check "$f" || exit; done'
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=python3 scripts/test-nas-host.py
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "status": "passed",
+  "host": "http://127.0.0.1:18794",
+  "authentication": "explicit test credential file; do not claim production login",
+  "checks": [
+    {
+      "name": "actual installed app bootstrap",
+      "status": 200,
+      "result": {
+        "id": "shanhai",
+        "version": "0.1.4"
+      }
+    },
+    {
+      "name": "actual ZIP parsed by desktop plugin installer",
+      "status": 200,
+      "result": {
+        "id": "nas-web-fixture",
+        "supported": true
+      }
+    },
+    {
+      "name": "exact permission digest confirmed installation",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "real plugin setting written",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "test-only plugin account sign-in started",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "real JS host.storage account",
+      "result": "fixture account only, not a real platform login"
+    },
+    {
+      "name": "plugin resolves opaque media handle, not file URL",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "actual installed plugin WAV Range exact bytes",
+      "status": 206,
+      "result": "bytes 4096-8191/1058444"
+    },
+    {
+      "name": "real host stops package",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "disabled old scoped grant denied",
+      "status": 401,
+      "result": null
+    },
+    {
+      "name": "real host restarts same package and same data",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "plugin account survives actual process restart",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "plugin setting survives actual process restart",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "app state survives actual process restart",
+      "status": 200,
+      "result": {
+        "favorites": 0,
+        "fusion": 0,
+        "queue": 0,
+        "position": 0
+      }
+    },
+    {
+      "name": "other user cannot access plugin account or code",
+      "status": 404,
+      "result": null
+    },
+    {
+      "name": "host still reports installed package hash",
+      "status": 200,
+      "result": [
+        {
+          "enabled": true,
+          "id": "shanhai",
+          "name": "山海",
+          "previousVersion": "",
+          "running": true,
+          "sha256": "d2cd3cef8950b0a72236e6dad03fcdeb3c52033a9efa0b0ce9227c3dc1853bf8",
+          "version": "0.1.4"
+        }
+      ]
+    }
+  ]
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-remote.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+STDOUT_END
+STDERR_BEGIN
+(node:94024) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	3.022s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin amd64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.5-darwin-amd64.tar.gz",
+  "sha256": "77bf07498088bd9d0f9d2b5015fe1628a98b0d73b862b8fd8e0354e388ecdfdb",
+  "bytes": 6795406,
+  "platform": "darwin",
+  "arch": "amd64",
+  "version": "0.1.5",
+  "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin arm64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.5-darwin-arm64.tar.gz",
+  "sha256": "0ebad0ceb2d2256b1f5b5de35d04718705d0b12e78ba330d7521f7ed0ad105af",
+  "bytes": 6254279,
+  "platform": "darwin",
+  "arch": "arm64",
+  "version": "0.1.5",
+  "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -c 'for i in 1 2 3 4 5; do /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-plugins.mjs && /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-player.mjs && /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-remote.mjs || exit; done'
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback
+PASS stopping invalidates late remote status; no fake playing state or polling task survives
+PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden
+PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation
+STDOUT_END
+STDERR_BEGIN
+(node:94238) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94245) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94247) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94248) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94249) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94250) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94251) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94252) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94253) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94254) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94255) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94256) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94257) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94260) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:94262) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	2.550s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+TEST_FIXTURE_CORRECTION: UI remote device test initially used JS fixture params from/id instead of actual plugin.Source start/deviceId; corrected fixture only from read source.go, no application change. Previous fixture result not a remote-index/device-selection success. Repeating actual UI and storage assertions.
+
+COMMAND=python3 scripts/test-nas-host.py
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "status": "passed",
+  "host": "http://127.0.0.1:18794",
+  "authentication": "explicit test credential file; do not claim production login",
+  "checks": [
+    {
+      "name": "actual installed app bootstrap",
+      "status": 200,
+      "result": {
+        "id": "shanhai",
+        "version": "0.1.5"
+      }
+    },
+    {
+      "name": "actual ZIP parsed by desktop plugin installer",
+      "status": 200,
+      "result": {
+        "id": "nas-web-fixture",
+        "supported": true
+      }
+    },
+    {
+      "name": "exact permission digest confirmed installation",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "real plugin setting written",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "test-only plugin account sign-in started",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "real JS host.storage account",
+      "result": "fixture account only, not a real platform login"
+    },
+    {
+      "name": "plugin resolves opaque media handle, not file URL",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "actual installed plugin WAV Range exact bytes",
+      "status": 206,
+      "result": "bytes 4096-8191/1058444"
+    },
+    {
+      "name": "real host stops package",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "disabled old scoped grant denied",
+      "status": 401,
+      "result": null
+    },
+    {
+      "name": "real host restarts same package and same data",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "plugin account survives actual process restart",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "plugin setting survives actual process restart",
+      "status": 200,
+      "result": null
+    },
+    {
+      "name": "app state survives actual process restart",
+      "status": 200,
+      "result": {
+        "favorites": 0,
+        "fusion": 0,
+        "queue": 2,
+        "position": 0
+      }
+    },
+    {
+      "name": "other user cannot access plugin account or code",
+      "status": 404,
+      "result": null
+    },
+    {
+      "name": "host still reports installed package hash",
+      "status": 200,
+      "result": [
+        {
+          "enabled": true,
+          "id": "shanhai",
+          "name": "山海",
+          "previousVersion": "0.1.4",
+          "running": true,
+          "sha256": "0ebad0ceb2d2256b1f5b5de35d04718705d0b12e78ba330d7521f7ed0ad105af",
+          "version": "0.1.5"
+        }
+      ]
+    }
+  ]
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./...
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	1.594s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	1.760s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=npm run test:plugins
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=go tool mygo vet .
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=git diff --check
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+FINAL_BROWSER_AND_CROSS_CHECK: browser-0.1.5.json and cross-repository-0.1.5.json reopened. Intel final package same SHA as host real public-plugin tests; arm64 actual IAB local media readyState4 duration24/currentTime14.399999, remote fixture start1/device-two, login canceled. Filechooser automation timeout is explicitly not a success. Temporary local host/app stopped; 32820577 owned bytes removed; production untouched.
+
+BASELINE_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-4wiebetz
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-4wiebetz
+STDOUT_BEGIN
+REMOTE_FROM=0
+STDOUT_END
+STDERR_BEGIN
+(node:97360) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_CURRENT=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-4wiebetz
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:97361) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-4wiebetz
+STDOUT_BEGIN
+REMOTE_FROM=2
+STDOUT_END
+STDERR_BEGIN
+(node:97362) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_CURRENT_TO_0.1.2=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh --previous /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-4wiebetz
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-4wiebetz
+STDOUT_BEGIN
+ROLLBACK: accepted 0.1.2 source bytes restored; user DATA untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+RESTORED_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-4wiebetz
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-4wiebetz
+STDOUT_BEGIN
+REMOTE_FROM=0
+STDOUT_END
+STDERR_BEGIN
+(node:97591) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_CURRENT=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-4wiebetz
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:97592) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-4wiebetz
+STDOUT_BEGIN
+REMOTE_FROM=2
+STDOUT_END
+STDERR_BEGIN
+(node:97593) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-bcmd17b9
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-bcmd17b9/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-bcmd17b9
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-bcmd17b9
+STDOUT_BEGIN
+mygo-music/cmd/shanhai-nas
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-bcmd17b9
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-bcmd17b9
+STDOUT_BEGIN
+ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-bcmd17b9
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-bcmd17b9/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-bcmd17b9
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=git diff --check
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -n work/nas-integration/ROLLBACK.sh
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0

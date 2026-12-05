@@ -1,0 +1,17 @@
+0.1.2 AUDIT, REPRODUCED FROM SOURCE (do not alter frozen FINAL.json or 0.1.2 package)
+- Desktop source: internal/plugin.Community accepts query + page, uses maintained GitHub Stars list, caches list for one hour and paginates 30 entries. Desktop plugin UI has Installed and Community tabs, search on submit, more pages, repo link, installed marker, install confirmation.
+- NAS 0.1.2 pluginsAPI hardcoded Community(...,1); NAS pluginView fetched only page one, only by button in Installed page, no search/pagination/loading/retry/empty-recovery, obscures setup in initial local-only experience.
+- Actual `plugin.Plugin.Grant(bool)` already stores granted.json, closes plugin on grant revoke, and `host.spawn` enforces Programs.Allows; desktop UI has per-plugin Allow Programs confirmation/warning. NAS 0.1.2 rejects every manifest with Process[]; exact permission digest already gates installation.
+- Plugin directory and data are owned by running NAS launchd app: `/Users/Shared/OpenList/nas-apps-host/state/data/shanhai/users/<SHA256(OpenList user)>/plugins/<id>` + `plugin-data/<id>`. Production state ledger confirms local.openlist.desktop.apps run-as `xugenyin`; no dev Mac path or browser storage is passed as plugin execution target.
+- Current product display source `local` only means no remote source plugin has been installed into that account's NAS DATA. No plugin/account or desktop source secrets have been copied.
+- `internal/music.Source` API adapter already exposes home/browse/search/suggest/playlists/playlist/album/artist/liked/recent/likes/CRUD/save/follow/show/station/comments/lyrics/stream/video/session/settings/remote/resourceLibrary. UI proof is not equivalent to live plugin/backend support.
+- Hard blockers not to misrepresent: `Torrent` explicitly rejected; installed package has no `resources/darwin-amd64/bt-engine/mb-bt-engine` and `internal/torrent.EnginePath` fails if absent. Native WebSignIn has no browser-equivalent cookie bridge; HLS/DASH actual remote playback; native VLC/MCP/encrypted node backup/sync; remote PlaybackRemote UI start-index/pause/resume have no complete E2E proof.
+- Public Community probe ran actual plugin.Community('',1) and hit its 25s HTTP timeout from this development host; process exited 1 with context deadline exceeded. This is not a successful discovery test; candidate UI will expose the failure and manual repo fallback. Real NAS fetch will be checked separately with a safe public plugin, no account sign-in.
+
+0.1.3 FIRST GAP SCOPE
+A) Use existing plugin.Community query/page (max page/query validation) with responsive community page, search/retry/load-more and manual repository fallback; no catalog inference or bundled sources.
+B) Show installed source origin/version/capabilities, requestHeaders scopes (hosts/kinds/header names, not values) and plugin-only host storage/remote runtime semantics.
+C) Allow Process[] packages to install after exact full manifest digest review, but keep granted.json false by default. Add desktop-equivalent explicit per-plugin grant/revoke using plugin.Grant and its program allow-list, visibly warn it executes on NAS MacBook as xugenyin. No execution during regression.
+D) Keep torrent rejection until actual NAS-architecture engine is packaged, sized, licensed, security reviewed, and tested; do not enable declaration alone.
+
+Production NAS or DATA has NOT been changed by this audit. All tests/candidates stay on `nas` branch, are not deployed into the current formal 0.1.2 installation, and keep its existing 0.1.1 rollback candidate.

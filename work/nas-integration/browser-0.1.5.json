@@ -1,0 +1,76 @@
+{
+  "version": "0.1.5",
+  "packageSHA256": "0ebad0ceb2d2256b1f5b5de35d04718705d0b12e78ba330d7521f7ed0ad105af",
+  "method": "Codex IAB via cua_repl only; installed native arm64 package, opaque iframe; auth and remote-source devices are explicit fixtures",
+  "checks": [
+    {
+      "name": "actual installed version 0.1.5 in authenticated opaque iframe",
+      "passed": true
+    },
+    {
+      "name": "local source navigation has no blank or duplicate built-in entries",
+      "passed": true
+    },
+    {
+      "name": "UI alias/order retained across actual package upgrade 0.1.4 to0.1.5",
+      "passed": true
+    },
+    {
+      "name": "remote play/pause/resume/seek/volume actual Source contract fixture",
+      "passed": true,
+      "positionMilliseconds": 54000,
+      "volume": 40,
+      "boundary": "contract fixture, not a real external playback device"
+    },
+    {
+      "name": "remote polling runs without Illegal invocation after arrow timer fix",
+      "passed": true
+    },
+    {
+      "name": "browser remote second-track action reaches plugin.RemotePlay start1",
+      "passed": true,
+      "ids": [
+        "remote-a",
+        "remote-b"
+      ],
+      "start": 1,
+      "observedVia": "actual JS host.storage lastPlay"
+    },
+    {
+      "name": "remote device selection reflects device-two as active",
+      "passed": true,
+      "device": "fixture-two",
+      "boundary": "declared fixture only"
+    },
+    {
+      "name": "actual browser decodes and plays own CC0 WAV",
+      "passed": true,
+      "duration": 24,
+      "readyState": 4,
+      "paused": false,
+      "error": null
+    },
+    {
+      "name": "actual local seek control locates paused audio at14.4seconds",
+      "passed": true,
+      "currentTime": 14.399999,
+      "duration": 24
+    },
+    {
+      "name": "login QR rendered and closing dialog cancels exact backend attempt",
+      "passed": true,
+      "backendStatus": "canceled"
+    }
+  ],
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "notClaimed": [
+    "No real external remote playback device tested",
+    "No production/source account login attempted",
+    "No browser file-picker success claimed: documented filechooser event timed out; HTTP ZIP installs and review-close handler unit tests passed",
+    "Mixed-source and duplicate-ID mapping tested via actual createPlayer handlers and Source contract harness, not external hardware"
+  ],
+  "fixtureCorrection": "First remote fixture incorrectly named JS params from/id; corrected to actual plugin.Source start/deviceId before final start-index/device assertions; no app code changed for this fixture correction",
+  "browserAllDesktopCapabilitiesAccepted": false,
+  "productionChanged": false
+}

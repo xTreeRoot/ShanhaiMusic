@@ -1,0 +1,44 @@
+{
+  "version": "0.1.3",
+  "branch": "nas",
+  "baseCommit": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85",
+  "productionDeployed": false,
+  "status": "candidate frozen; real Intel NAS launched/installed; community GET failed HTTP502, public-repo fallback underway; not accepted for production",
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.3-darwin-amd64.tar.gz",
+      "sha256": "ba590bbdcb87b24a5380ca73f8fc7e75ba346ac0e8397be201957de7ced95e2b",
+      "bytes": 6769032,
+      "platform": "darwin",
+      "arch": "amd64",
+      "version": "0.1.3",
+      "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.3-darwin-arm64.tar.gz",
+      "sha256": "8973b4ad5a8ca1245caa0c2cf186e333adc29b8288d16dbd7f5c248f8a2ddf8f",
+      "bytes": 6230780,
+      "platform": "darwin",
+      "arch": "arm64",
+      "version": "0.1.3",
+      "source": "2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85"
+    }
+  ],
+  "localBrowserReport": "/Users/xugenyin/file/MB/work/nas-integration/browser-0.1.3.json",
+  "localHostReport": "/Users/xugenyin/file/MB/work/nas-integration/host-contract-0.1.3.json",
+  "featureAudit": "/Users/xugenyin/file/MB/work/nas-integration/PLUGIN-AUDIT-0.1.3.md",
+  "knownGaps": [
+    "BT/VLC/native Cookie sign-in",
+    "remote playback controller",
+    "plugin order/names/home-section preferences",
+    "blank builtin source nav labels",
+    "encrypted node sync/device backups/MCP",
+    "real platform login/media entitlements not verified"
+  ],
+  "roles": [
+    "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+    "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ]
+}

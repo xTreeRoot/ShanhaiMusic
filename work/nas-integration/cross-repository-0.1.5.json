@@ -1,0 +1,129 @@
+{
+  "reports": [
+    {
+      "version": "0.1.3",
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.3-plugin-test/FINAL.json",
+      "sha256": "1d0fbd787053640a4c8f533c8cc6b8fa6082b22f27a187fe7ad116f21931b7c3",
+      "packageSHA256": "ba590bbdcb87b24a5380ca73f8fc7e75ba346ac0e8397be201957de7ced95e2b",
+      "packageBytes": 6769032,
+      "checks": {},
+      "scope": "backend native plugin validation",
+      "productionChanged": false,
+      "cleanup": {
+        "NASHostStopped": true,
+        "NASAppStopped": true,
+        "NASRootRemoved": true,
+        "temporaryForwardCancelled": true,
+        "localPort18796Closed": true,
+        "productionBinaryRegistryUserDataByteHashesUnchanged": true,
+        "productionPID": 9411,
+        "productionVersion": "0.1.2"
+      }
+    },
+    {
+      "version": "0.1.4",
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.4-plugin-test/FINAL.json",
+      "sha256": "247f9b2c817b0bd9f292e5da59849e9675f0ea588ba89f7173b04bdb002da036",
+      "packageSHA256": "90c2889170fad0b41ddaf0b74e3942395c47239bd0e99e4f846bf89d44f477c7",
+      "packageBytes": 6795377,
+      "checks": {
+        "sodaHomeSections": 2,
+        "sodaLoginRequirement": "sign in first: 请先登录汽水音乐",
+        "ximalayaHomeShows": 12,
+        "ximalayaSearchShows": 30,
+        "ximalayaShowEpisodes": 5,
+        "initialOrder": [
+          "local",
+          "soda",
+          "ximalaya"
+        ],
+        "renamedOrder": [
+          "local",
+          "ximalaya",
+          "soda"
+        ],
+        "alias": "验收来源",
+        "nameAndOrderPersistedAcrossAppRestart": true,
+        "restartPIDs": {
+          "before": 13589,
+          "after": 13649
+        },
+        "pluginSettingReadAfterRestart": true,
+        "pluginOwnHostStorageReadAfterRestart": true,
+        "pluginSettingsStorageByteHashesUnchanged": true,
+        "emptyNameRestoresOriginal": "喜马拉雅",
+        "disabledHTTP": 404
+      },
+      "scope": "backend native plugin validation",
+      "productionChanged": false,
+      "cleanup": {
+        "cleaned": true,
+        "temporaryRoot": "/tmp/shanhai-014-plugin-20261205.0GTXLT",
+        "hostPID": 13584,
+        "appPID": 13649,
+        "NASHostStopped": true,
+        "NASAppStopped": true,
+        "NASRootRemoved": true,
+        "temporaryForwardCancelled": true,
+        "localPort18796Closed": true,
+        "productionBinaryRegistryUserDataByteHashesUnchanged": true,
+        "productionHostPID": 9411,
+        "productionVersion": "0.1.2"
+      }
+    },
+    {
+      "version": "0.1.5",
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.5-plugin-test/FINAL.json",
+      "sha256": "61faefafc4434d8ed83c0d1c018b25944d936b9921b735578ae571c4ebbe3677",
+      "packageSHA256": "77bf07498088bd9d0f9d2b5015fe1628a98b0d73b862b8fd8e0354e388ecdfdb",
+      "packageBytes": 6795406,
+      "checks": {
+        "sodaHomeSections": 2,
+        "sodaLoginRequirement": "sign in first: 请先登录汽水音乐",
+        "ximalayaHomeShows": 12,
+        "ximalayaSearchShows": 30,
+        "ximalayaShowEpisodes": 5,
+        "initialOrder": [
+          "local",
+          "soda",
+          "ximalaya"
+        ],
+        "renamedOrder": [
+          "local",
+          "ximalaya",
+          "soda"
+        ],
+        "alias": "验收来源",
+        "nameAndOrderPersistedAcrossAppRestart": true,
+        "restartPIDs": {
+          "before": 13839,
+          "after": 13871
+        },
+        "pluginSettingReadAfterRestart": true,
+        "pluginOwnHostStorageReadAfterRestart": true,
+        "pluginSettingsStorageByteHashesUnchanged": true,
+        "emptyNameRestoresOriginal": "喜马拉雅",
+        "disabledHTTP": 404
+      },
+      "scope": "Intel NAS isolated backend only",
+      "productionChanged": false,
+      "cleanup": {
+        "cleaned": true,
+        "temporaryRoot": "/tmp/shanhai-015-plugin-20261205.Zfl1wn",
+        "hostPID": 13835,
+        "appPID": 13871,
+        "NASHostStopped": true,
+        "NASAppStopped": true,
+        "NASRootRemoved": true,
+        "temporaryForwardCancelled": true,
+        "localPort18796Closed": true,
+        "productionBinaryRegistryUserDataByteHashesUnchanged": true,
+        "productionHostPID": 9411,
+        "productionVersion": "0.1.2"
+      }
+    }
+  ],
+  "browserReport": "/Users/xugenyin/file/MB/work/nas-integration/browser-0.1.5.json",
+  "candidate0.1.4Rejected": "browser timer Illegal invocation retained; not delivered",
+  "allProductionChanges": false
+}

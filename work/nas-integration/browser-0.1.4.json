@@ -1,0 +1,18 @@
+{
+  "version": "0.1.4",
+  "packageSHA256": "d2cd3cef8950b0a72236e6dad03fcdeb3c52033a9efa0b0ce9227c3dc1853bf8",
+  "method": "Codex IAB actual opaque iframe, installed real package, auth and remote Source are explicit contract fixtures",
+  "passedChecks": [
+    "no blank or duplicate navigation entries",
+    "plugin alias changed through app dialog",
+    "plugin moved through app controls and source selector order changed",
+    "mixed-source queue selected Remote second and actual Source returned playing=true/trackId remote-b"
+  ],
+  "failure": {
+    "observed": "UI toast Illegal invocation after remotePlay/state returned",
+    "stage": "remote status polling",
+    "candidateRejectedForDelivery": true
+  },
+  "consoleErrors": [],
+  "productionChanged": false
+}

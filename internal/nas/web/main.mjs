@@ -9,9 +9,10 @@ import {
   toast,
   navigate,
 } from "./api.mjs";
+import { sourceNavigation, sourceDefaultRoute } from "./navigation.mjs";
 import { createPlayer } from "./player.mjs";
 import { createViews } from "./views.mjs";
-import { pluginView, settingsView } from "./plugins.mjs";
+import { pluginView, communityView, settingsView } from "./plugins.mjs";
 const ctx = {
   boot: null,
   state: null,
@@ -30,36 +31,9 @@ const sourceInfo = () =>
 const navigation = () => {
   const nav = document.querySelector("#navigation");
   nav.replaceChildren();
-  const items = [
-    ["discover", "发现", "home"],
-    ["library", "资料库"],
-    ["liked", "源内收藏", "liked"],
-    ["playlists", "源内歌单", "playlists"],
-    ["recent", "最近播放", "recent"],
-    ["shows", "播客", "shows"],
-    ["stations", "电台", "stations"],
-    ["resource", "资源库", "resourceLibrary"],
-    ["plugins", "插件中心"],
-    ["settings", "设置"],
-  ];
-  for (const [key, label, cap] of items) {
-    if (cap && !sourceInfo()?.can.includes(cap)) continue;
-    const node = button(
-      label,
-      () => navigate({ view: key }),
-      ctx.route.view === key ? "active" : "",
-    );
-    nav.append(node);
-  }
-  for (const item of sourceInfo()?.info.navigation || []) {
-    if (item.page)
-      nav.append(
-        button(item.title, () =>
-          navigate({ method: "browse", page: item.page }),
-        ),
-      );
-    else if (item.builtin && sourceInfo().can.includes(item.builtin))
-      nav.append(button(item.title, () => navigate({ method: item.builtin })));
+  for (const item of sourceNavigation(sourceInfo())) {
+    const active = item.route.view ? ctx.route.view === item.route.view : ctx.route.method === item.route.method && ctx.route.page === item.route.page;
+    nav.append(button(item.title, () => navigate(item.route), active ? "active" : ""));
   }
 };
 const refresh = async () => {
@@ -77,6 +51,10 @@ const refresh = async () => {
   if (!boot.sources.some((item) => item.enabled && item.info.id === ctx.source))
     ctx.source = "local";
   source.value = ctx.source;
+  const searchable=sourceInfo()?.can.includes("search");
+  document.querySelector("#query").disabled=!searchable;
+  document.querySelector("#search-kind").disabled=!searchable;
+  document.querySelector("#search-form button").disabled=!searchable;
   document.querySelector("#connection").textContent = `NAS · ${boot.version}`;
   navigation();
 };
@@ -89,6 +67,7 @@ const render = async (route = ctx.route, push = true) => {
   const next = el("div");
   try {
     if (route.view === "plugins") await pluginView(ctx, next, refresh);
+    else if (route.view === "community") await communityView(ctx, next);
     else if (route.view === "settings") await settingsView(ctx, next);
     else await createViews(ctx, next, epoch).render(route);
     if (epoch !== ctx.epoch) return;
@@ -99,6 +78,8 @@ const render = async (route = ctx.route, push = true) => {
       el("div", "empty", error.message),
       button("重试", () => render(route, false)),
     );
+    if (ctx.source !== "local" && (sourceInfo()?.can.includes("signIn") || sourceInfo()?.info.settings?.length))
+      next.append(button("设置 / 登录", () => navigate({view:"settings",plugin:ctx.source})));
     view.replaceChildren(next);
   }
 };
@@ -113,7 +94,7 @@ events.addEventListener("refresh", () =>
 document.querySelector("#source").addEventListener("change", async (event) => {
   ctx.source = event.target.value;
   ctx.stack = [];
-  await render({ view: "discover" }, false);
+  await render(sourceDefaultRoute(sourceInfo()), false);
 });
 document.querySelector("#back").addEventListener("click", () => {
   const previous = ctx.stack.pop();
@@ -139,7 +120,7 @@ try {
   await refresh();
   ctx.player = createPlayer(ctx);
   await render({ view: "discover" }, false);
-  await ctx.player.restore();
+  await Promise.resolve(ctx.player.restore()).catch((error) => toast("播放位置未恢复：" + error.message));
 } catch (error) {
   view.replaceChildren(el("div", "empty", error.message));
   toast(error.message);

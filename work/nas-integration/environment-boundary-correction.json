@@ -1,0 +1,43 @@
+{
+  "reason": "User correction: Shanhai must not own NAS environment or OpenList account role policy",
+  "restoredFrom": "/Users/xugenyin/file/MB/work/nas-integration/revisions/0.1.3-source.tar.gz",
+  "files": [
+    {
+      "path": "/Users/xugenyin/file/MB/internal/nas/server.go",
+      "before": "72da65df0a43672db57a07ee115e6d48432b1835e972172d7d969032b3cbef1a",
+      "restoredSHA256": "d1ebf3b9c6e71b3d3b73957a2d5e92bbd313bfddcf3fbe324eddcf9eb69c8bf2"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/internal/nas/plugins.go",
+      "before": "80630b8d6dd459dc1468aeb9a61b0a0028a8d7c866109f78ce82f325d8ebb2cd",
+      "restoredSHA256": "53125575cbc5089797755a66b41f9b4afbec5b6a835459aa9c31fbf49032d1b3"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/internal/nas/api.go",
+      "before": "f005320d62b6e26a8ee9607aec2adba58e75368fe1bde221f59ee10a224b9732",
+      "restoredSHA256": "598e3196fe98008cd6da19716d6e77d37c389ed7490ca36be571cd95eb5081e4"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/internal/nas/web/plugins.mjs",
+      "before": "7d17e36b2ea9b558d49f0a60e13a7cfc2262c1fa7e2580cde5fb62e48561ed34",
+      "restoredSHA256": "3aa18d2fb9826c0104f229d0062988e1293b4bee4d7bbe49cfaf87a83bfc626b"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/internal/nas/server_test.go",
+      "before": "cf8458a957329728564433f1c7c3877f442e92a290f49b92d799b2fbbc49ebfc",
+      "restoredSHA256": "4450ed0f9e128e1c21f911765594fe64bd755fc20548db8c60eae78bd5b41e45"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/nas/app.json",
+      "before": "8171bd1def4a7445fb26f4e4ad56c1bd616447d5a31d99c309318871d4dc2103",
+      "restoredSHA256": "09175933ed6680faf0c9570efcbfe1dd78ca189664697b5695d683627edfee08"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/nas/README.md",
+      "before": "21c9e59b94fddd66bdf1d0e648a8b1aa262d606333a7442f22634b54b052be3d",
+      "restoredSHA256": "89076f584a7985ac70044617f000466642628bc1edf62051da816ae4d97a30dd"
+    }
+  ],
+  "productionChanged": false,
+  "candidateDeploymentAuthorized": false
+}

@@ -80,7 +80,7 @@ diff --git a/internal/nas/api.go b/internal/nas/api.go
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/api.go
-@@ -0,0 +1,303 @@
+@@ -0,0 +1,308 @@
 +package nas
 +
 +import (
@@ -119,26 +119,31 @@ new file mode 100644
 +		state := u.snapshot()
 +		add := func(src music.Source) {
 +			info := src.Info()
++			originalName := info.Name
++			if name, ok := u.preferences.Names[info.ID]; ok && name.Value != "" {
++				info.Name = name.Value
++			}
 +			can := []string{}
 +			for _, name := range capabilities {
 +				if src.Can(name) {
 +					can = append(can, name)
 +				}
 +			}
-+			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID]}
++			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID], "originalName": originalName}
 +			if p, ok := src.(*plugin.Plugin); ok {
 +				item["permissions"] = p.Permissions()
 +				item["origin"] = p.Origin()
++				item["processGranted"] = p.Granted()
++				item["permissionsSHA256"] = permissionsHash(p.Permissions())
++				scopes, err := installedHeaderScopes(p)
++				if err == nil {
++					item["requestHeaderScopes"] = scopes
++				}
 +			}
 +			sources = append(sources, item)
 +		}
 +		add(u.local)
-+		ids := []string{}
-+		for id := range u.plugins {
-+			ids = append(ids, id)
-+		}
-+		slices.Sort(ids)
-+		for _, id := range ids {
++		for _, id := range u.pluginOrder() {
 +			add(u.plugins[id])
 +		}
 +		reply(w, map[string]any{"id": "shanhai", "version": Version, "sources": sources, "state": s.present(u, state, "local"), "scanning": u.local.Scanning(), "localCount": u.local.TrackCount(), "devLogin": s.cfg.DevLogin, "limits": map[string]any{"nativeWebSignIn": false, "torrentEnginePackaged": false, "nativeVLC": false}})
@@ -864,7 +869,7 @@ diff --git a/internal/nas/plugins.go b/internal/nas/plugins.go
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/plugins.go
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,301 @@
 +package nas
 +
 +import (
@@ -876,10 +881,47 @@ new file mode 100644
 +	"net/http"
 +	"os"
 +	"path/filepath"
++	"slices"
++	"strconv"
 +	"strings"
 +
 +	"mygo-music/internal/plugin"
 +)
++
++// fetchCommunityPage reuses the desktop-maintained GitHub Stars list; tests replace it.
++var fetchCommunityPage = plugin.Community
++
++// Only expose declared header names/scopes, never literal header values or storage.
++type headerScope struct {
++	Hosts       []string `json:"hosts"`
++	Kinds       []string `json:"kinds"`
++	HeaderNames []string `json:"headerNames"`
++}
++
++func declaredHeaderScopes(rules []plugin.RequestHeaders) []headerScope {
++	out := make([]headerScope, 0, len(rules))
++	for _, rule := range rules {
++		names := make([]string, 0, len(rule.Headers))
++		for name := range rule.Headers {
++			names = append(names, name)
++		}
++		slices.Sort(names)
++		out = append(out, headerScope{Hosts: rule.Hosts, Kinds: rule.Kinds, HeaderNames: names})
++	}
++	return out
++}
++
++func installedHeaderScopes(p *plugin.Plugin) ([]headerScope, error) {
++	b, err := os.ReadFile(filepath.Join(p.Dir(), "plugin.json"))
++	if err != nil {
++		return nil, err
++	}
++	var manifest plugin.Manifest
++	if err := json.Unmarshal(b, &manifest); err != nil {
++		return nil, err
++	}
++	return declaredHeaderScopes(manifest.RequestHeaders), nil
++}
 +
 +func permissionsHash(p plugin.Permissions) string {
 +	b, _ := json.Marshal(p)
@@ -888,7 +930,21 @@ new file mode 100644
 +}
 +func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, route string) {
 +	if route == "api/plugins/community" && r.Method == "GET" {
-+		out, err := plugin.Community(r.URL.Query().Get("query"), 1)
++		page := 1
++		if raw := r.URL.Query().Get("page"); raw != "" {
++			parsed, err := strconv.Atoi(raw)
++			if err != nil || parsed < 1 || parsed > 1000 {
++				problem(w, 400, "page must be between 1 and 1000")
++				return
++			}
++			page = parsed
++		}
++		query := strings.TrimSpace(r.URL.Query().Get("query"))
++		if len(query) > 240 {
++			problem(w, 400, "search query is too long")
++			return
++		}
++		out, err := fetchCommunityPage(query, page)
 +		if err != nil {
 +			problem(w, 502, "community catalog unavailable")
 +			return
@@ -945,6 +1001,8 @@ new file mode 100644
 +	var req struct {
 +		Operation         string `json:"operation"`
 +		Repo              string `json:"repo,omitempty"`
++		Name              string `json:"name,omitempty"`
++		Target            string `json:"target,omitempty"`
 +		Ticket            string `json:"ticket,omitempty"`
 +		PermissionsSHA256 string `json:"permissionsSHA256,omitempty"`
 +		ID                string `json:"id,omitempty"`
@@ -955,6 +1013,15 @@ new file mode 100644
 +		return
 +	}
 +	switch req.Operation {
++	case "name", "move":
++		u.mu.Lock()
++		defer u.mu.Unlock()
++		if err := u.editPluginPreference(req.Operation, req.ID, req.Name, req.Target); err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		reply(w, map[string]bool{"ok": true})
++
 +	case "fetch":
 +		if len(u.pending) >= 4 {
 +			problem(w, 409, "confirm pending plugins first")
@@ -983,8 +1050,8 @@ new file mode 100644
 +			problem(w, 404, "pending plugin not found")
 +			return
 +		}
-+		if p.Manifest.ID == "local" || len(p.Manifest.Permissions.Process) > 0 || p.Manifest.Permissions.Torrent {
-+			problem(w, 422, "NAS v1 does not grant process or torrent permissions; native engines are not packaged")
++		if p.Manifest.ID == "local" || p.Manifest.Permissions.Torrent {
++			problem(w, 422, "This build has no packaged BT engine; torrent permission cannot be enabled")
 +			return
 +		}
 +		if req.PermissionsSHA256 != permissionsHash(p.Manifest.Permissions) {
@@ -994,7 +1061,11 @@ new file mode 100644
 +		u.mu.Lock()
 +		defer u.mu.Unlock()
 +		old := u.plugins[p.Manifest.ID]
++		var previous plugin.Permissions
++		previousProcessGranted := false
 +		if old != nil {
++			previous = old.Permissions()
++			previousProcessGranted = old.Granted()
 +			old.Close()
 +		}
 +		if err := p.Install(filepath.Join(u.dir, "plugins")); err != nil {
@@ -1008,8 +1079,42 @@ new file mode 100644
 +			s.sourceError(w, err)
 +			return
 +		}
++		// A prior process grant only covers the exact reviewed executable allow-list.
++		// Do not carry it to added/removed programs when replacing the package.
++		if len(loaded.Permissions().Process) > 0 && (!previousProcessGranted || !slices.Equal(previous.Process, loaded.Permissions().Process)) {
++			if err := loaded.Grant(false); err != nil {
++				loaded.Close()
++				s.sourceError(w, err)
++				return
++			}
++		}
 +		u.plugins[p.Manifest.ID] = loaded
-+		reply(w, map[string]any{"ok": true, "info": loaded.Info()})
++		reply(w, map[string]any{"ok": true, "info": loaded.Info(), "processGranted": loaded.Granted()})
++	case "processPermission":
++		u.mu.Lock()
++		defer u.mu.Unlock()
++		p := u.plugins[req.ID]
++		if p == nil {
++			problem(w, 404, "plugin not found")
++			return
++		}
++		if len(p.Permissions().Process) == 0 {
++			problem(w, 422, "plugin does not declare process permission")
++			return
++		}
++		if req.Enabled && u.source(req.ID) == nil {
++			problem(w, 409, "enable the plugin before changing its program permission")
++			return
++		}
++		if req.PermissionsSHA256 != permissionsHash(p.Permissions()) {
++			problem(w, 409, "plugin permissions changed; review the current manifest")
++			return
++		}
++		if err := p.Grant(req.Enabled); err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		reply(w, map[string]any{"ok": true, "granted": p.Granted()})
 +	case "enabled":
 +		u.mu.RLock()
 +		p := u.plugins[req.ID]
@@ -1062,7 +1167,245 @@ new file mode 100644
 +	}
 +	ticket := randomID()
 +	u.pending[ticket] = p
-+	reply(w, map[string]any{"ticket": ticket, "manifest": p.Manifest, "permissionsSHA256": permissionsHash(p.Manifest.Permissions), "supported": len(p.Manifest.Permissions.Process) == 0 && !p.Manifest.Permissions.Torrent, "warning": "Network permissions run on the NAS, not in the browser. Review every host before installation. Process and torrent are unavailable in v1."})
++	manifest := p.Manifest
++	manifest.RequestHeaders = nil // Scopes below suffice for review; never send header values to the browser.
++	reply(w, map[string]any{"ticket": ticket, "manifest": manifest, "permissionsSHA256": permissionsHash(p.Manifest.Permissions), "supported": !p.Manifest.Permissions.Torrent, "processPermissionRequiresOptIn": len(p.Manifest.Permissions.Process) > 0, "requestHeaderScopes": declaredHeaderScopes(p.Manifest.RequestHeaders), "warning": "Plugin JavaScript and network requests run on the device hosting Shanhai. Process programs stay disabled until separately allowed in the installed-plugin settings. Torrent is unavailable because this package has no BT engine."})
++}
+diff --git a/internal/nas/preferences.go b/internal/nas/preferences.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/preferences.go
+@@ -0,0 +1,89 @@
++package nas
++
++import (
++	"errors"
++	"path/filepath"
++	"slices"
++	"strings"
++
++	"mygo-music/internal/pluginprefs"
++)
++
++// Source names and order reuse the desktop document/store, separate from code
++// and credentials. Removing or upgrading code never deletes these choices.
++func (u *user) loadPreferences() error {
++	u.pluginPrefs = pluginprefs.NewStore(filepath.Join(u.dir, "plugin-preferences"), pluginprefs.Legacy{})
++	doc, err := u.pluginPrefs.Load()
++	if err == nil {
++		u.preferences = doc
++	}
++	return err
++}
++
++// Caller holds u.mu, so names/order and the installed set are one snapshot.
++func (u *user) pluginOrder() []string {
++	ids := make([]string, 0, len(u.plugins))
++	for id := range u.plugins {
++		ids = append(ids, id)
++	}
++	slices.Sort(ids)
++	positions := map[string]int{}
++	if u.preferences.Order != nil {
++		for i, id := range u.preferences.Order.Value {
++			positions[id] = i
++		}
++	}
++	slices.SortStableFunc(ids, func(a, b string) int {
++		left, ok := positions[a]
++		if !ok {
++			left = len(positions)
++		}
++		right, ok := positions[b]
++		if !ok {
++			right = len(positions)
++		}
++		return left - right
++	})
++	return ids
++}
++
++func (u *user) editPluginPreference(operation, id, name, target string) error {
++	if u.plugins[id] == nil {
++		return errors.New("plugin not found")
++	}
++	doc, err := u.pluginPrefs.Update(func(doc pluginprefs.Document, writer string) (pluginprefs.Document, error) {
++		if operation == "name" {
++			return doc.WithName(id, strings.TrimSpace(name), writer)
++		}
++		ids := u.pluginOrder()
++		from, to := slices.Index(ids, id), slices.Index(ids, target)
++		if to < 0 || from < 0 {
++			return doc, errors.New("plugin order target not found")
++		}
++		if from == to {
++			return doc, nil
++		}
++		ids = slices.Insert(slices.Delete(ids, from, from+1), to, id)
++		// Preserve references to removed plugins, as the desktop does.
++		previous := []string{}
++		if doc.Order != nil {
++			previous = doc.Order.Value
++		}
++		next := []string{}
++		at := 0
++		for _, old := range previous {
++			if slices.Contains(ids, old) {
++				next = append(next, ids[at])
++				at++
++			} else {
++				next = append(next, old)
++			}
++		}
++		next = append(next, ids[at:]...)
++		return doc.WithOrder(next, writer)
++	})
++	if err == nil {
++		u.preferences = doc
++	}
++	return err
++}
+diff --git a/internal/nas/preferences_test.go b/internal/nas/preferences_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/preferences_test.go
+@@ -0,0 +1,137 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"encoding/json"
++	"io"
++	"strings"
++	"testing"
++)
++
++func namedFixture(t *testing.T, id, version string) []byte {
++	t.Helper()
++	raw := fixturePlugin(t, version, `{"network":[]}`)
++	reader, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
++	if err != nil {
++		t.Fatal(err)
++	}
++	var out bytes.Buffer
++	writer := zip.NewWriter(&out)
++	for _, file := range reader.File {
++		r, err := file.Open()
++		if err != nil {
++			t.Fatal(err)
++		}
++		b, err := io.ReadAll(r)
++		r.Close()
++		if err != nil {
++			t.Fatal(err)
++		}
++		if file.Name == "plugin.json" {
++			var manifest map[string]any
++			if err := json.Unmarshal(b, &manifest); err != nil {
++				t.Fatal(err)
++			}
++			manifest["id"] = id
++			manifest["name"] = "Original " + id
++			b, _ = json.Marshal(manifest)
++		}
++		w, err := writer.Create(file.Name)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if _, err = w.Write(b); err != nil {
++			t.Fatal(err)
++		}
++	}
++	if err := writer.Close(); err != nil {
++		t.Fatal(err)
++	}
++	return out.Bytes()
++}
++
++func TestPluginNamesAndOrderUseDesktopPreferencesAndSurviveLifecycle(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	install := func(id, version string) {
++		t.Helper()
++		p := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "p.zip", namedFixture(t, id, version)))
++		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": p["ticket"], "permissionsSHA256": p["permissionsSHA256"]}))
++	}
++	install("zeta", "1.0.0")
++	install("alpha", "1.0.0")
++	edit := func(input map[string]any) {
++		t.Helper()
++		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", input))
++	}
++	edit(map[string]any{"operation": "name", "id": "zeta", "name": "  我的信息源  "})
++	edit(map[string]any{"operation": "move", "id": "zeta", "target": "alpha"})
++	check := func() {
++		t.Helper()
++		v := unpack[struct {
++			Sources []struct {
++				Info         struct{ ID, Name string }
++				OriginalName string `json:"originalName"`
++			}
++		}](t, request(t, s, "alice", "GET", "api/bootstrap", nil))
++		if len(v.Sources) != 3 || v.Sources[1].Info.ID != "zeta" || v.Sources[1].Info.Name != "我的信息源" || v.Sources[1].OriginalName != "Original zeta" {
++			t.Fatalf("lost plugin presentation: %+v", v)
++		}
++	}
++	check()
++	install("zeta", "1.0.1")
++	check()
++	s.Close()
++	s = testServer(t, dir)
++	check()
++	edit(map[string]any{"operation": "remove", "id": "zeta"})
++	install("zeta", "1.0.2")
++	check()
++	if w := request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "name", "id": "zeta", "name": strings.Repeat("长", 61)}); w.Code == 200 {
++		t.Fatal("invalid name accepted")
++	}
++	check()
++	if w := request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "move", "id": "zeta", "target": "local"}); w.Code == 200 {
++		t.Fatal("local moved into plugin order")
++	}
++	bob := unpack[struct{ Sources []any }](t, request(t, s, "bob", "GET", "api/bootstrap", nil))
++	if len(bob.Sources) != 1 {
++		t.Fatal("plugin preferences leaked to other user")
++	}
++	edit(map[string]any{"operation": "name", "id": "zeta", "name": ""})
++	v := unpack[struct {
++		Sources []struct{ Info struct{ ID, Name string } }
++	}](t, request(t, s, "alice", "GET", "api/bootstrap", nil))
++	if v.Sources[1].Info.Name != "Original zeta" {
++		t.Fatal("empty alias did not restore original name")
++	}
++	t.Log("desktop pluginprefs store: aliases and source order survive code upgrade, app restart, remove/reinstall; source ID unchanged; local remains first; other user's profile untouched")
++}
++
++func TestStaleSignInCancellationAndQRDoNotAffectReplacement(t *testing.T) {
++	s := testServer(t, "")
++	installFixture(t, s, "1.0.0")
++	u, _ := s.user("alice")
++	id := "nas-contract-fixture"
++	current := &signIn{ID: "new-attempt", Status: "pending"}
++	current.Prompt.QR = "test-only-current-qr"
++	u.promptMu.Lock()
++	u.prompts[id] = current
++	u.promptMu.Unlock()
++	result := unpack[map[string]any](t, request(t, s, "alice", "POST", "api/signin", map[string]any{"source": id, "cancel": true, "id": "old-attempt"}))
++	if result["canceled"] != false || u.prompts[id] != current {
++		t.Fatal("late cancel changed newer login")
++	}
++	if w := request(t, s, "alice", "GET", "api/signin?source="+id+"&id=old-attempt", nil); w.Code != 409 {
++		t.Fatal("old attempt read new login")
++	}
++	if w := request(t, s, "alice", "GET", "api/signin-qr?source="+id+"&id=old-attempt", nil); w.Code != 409 {
++		t.Fatal("old QR URL read replacement QR")
++	}
++	w := request(t, s, "alice", "GET", "api/signin-qr?source="+id+"&id=new-attempt", nil)
++	if w.Code != 200 || w.Header().Get("Content-Type") != "image/png" {
++		t.Fatal("current QR unavailable")
++	}
++	t.Log("late cancel and stale poll/QR IDs cannot mutate or display a replacement login attempt")
 +}
 diff --git a/internal/nas/server.go b/internal/nas/server.go
 new file mode 100644
@@ -1096,7 +1439,7 @@ new file mode 100644
 +	"time"
 +)
 +
-+const Version = "0.1.2"
++const Version = "0.1.5"
 +
 +// SourceCompatibility follows the reused desktop protocol, not the NAS package version.
 +const SourceCompatibility = "0.1.30"
@@ -1370,7 +1713,7 @@ diff --git a/internal/nas/server_test.go b/internal/nas/server_test.go
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/server_test.go
-@@ -0,0 +1,429 @@
+@@ -0,0 +1,615 @@
 +package nas
 +
 +import (
@@ -1800,11 +2143,197 @@ new file mode 100644
 +	}
 +	t.Log("HLS different-host segments/keys drop original stream credentials; per-host desktop headers apply to audio/video/artwork; browser receives opaque handles only")
 +}
++
++func TestCommunitySearchAndPaginationForwardToDesktopCatalog(t *testing.T) {
++	s := testServer(t, "")
++	prior := fetchCommunityPage
++	defer func() { fetchCommunityPage = prior }()
++	var gotQuery string
++	var gotPage int
++	fetchCommunityPage = func(query string, page int) (*plugin.CommunityPage, error) {
++		gotQuery, gotPage = query, page
++		return &plugin.CommunityPage{Listings: []plugin.Listing{{Repo: "xTreeRoot/nas-page-fixture", Name: "nas-page-fixture"}}, More: page == 2}, nil
++	}
++	first := unpack[map[string]any](t, request(t, s, "alice", "GET", "api/plugins/community?query=Nas&page=2", nil))
++	if gotQuery != "Nas" || gotPage != 2 || first["More"] != true {
++		t.Fatalf("query=%q page=%d result=%+v", gotQuery, gotPage, first)
++	}
++	for _, bad := range []string{"0", "1001", "nope"} {
++		w := request(t, s, "alice", "GET", "api/plugins/community?page="+bad, nil)
++		if w.Code != 400 {
++			t.Errorf("page %q HTTP=%d", bad, w.Code)
++		}
++	}
++	w := request(t, s, "alice", "GET", "api/plugins/community?query="+strings.Repeat("x", 241), nil)
++	if w.Code != 400 {
++		t.Fatalf("oversized query HTTP=%d", w.Code)
++	}
++	t.Log("desktop GitHub Stars discovery receives search and page; invalid page/query rejected before catalog request")
++}
++
++func TestProcessPermissionRequiresExplicitDigestAndReapprovesChangedAllowlist(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	installZip := func(version, permissions string) map[string]any {
++		t.Helper()
++		result := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "process-fixture.zip", fixturePlugin(t, version, permissions)))
++		if result["supported"] != true || result["processPermissionRequiresOptIn"] != true {
++			t.Fatalf("process-only plugin should install but stay denied until opt-in: %+v", result)
++		}
++		return result
++	}
++	confirm := func(pending map[string]any) {
++		t.Helper()
++		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{
++			"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"],
++		}))
++	}
++	pending := installZip("1.0.0", `{"network":[],"process":["named-helper"]}`)
++	if w := request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": "forged"}); w.Code != 409 {
++		t.Fatalf("wrong install digest HTTP=%d", w.Code)
++	}
++	confirm(pending)
++	u, err := s.user("alice")
++	if err != nil {
++		t.Fatal(err)
++	}
++	id := "nas-contract-fixture"
++	p := u.plugins[id]
++	if p == nil || p.Granted() {
++		t.Fatal("install must never grant host process execution")
++	}
++	pluginDir := filepath.Join(u.dir, "plugins", id)
++	pluginData := filepath.Join(u.dir, "plugin-data", id)
++	if !strings.HasPrefix(pluginDir, filepath.Join(dir, "users")+string(filepath.Separator)) || !strings.HasPrefix(pluginData, filepath.Join(dir, "users")+string(filepath.Separator)) {
++		t.Fatalf("plugin not installed under isolated NAS user's MacBook DATA: %s %s", pluginDir, pluginData)
++	}
++	hash := pending["permissionsSHA256"].(string)
++	bad := request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "processPermission", "id": id, "enabled": true, "permissionsSHA256": "forged"})
++	if bad.Code != 409 || p.Granted() {
++		t.Fatal("forged consent changed process grant")
++	}
++	consent := func(on bool, digest string) {
++		t.Helper()
++		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "processPermission", "id": id, "enabled": on, "permissionsSHA256": digest}))
++	}
++	consent(true, hash)
++	if !p.Granted() {
++		t.Fatal("exact explicit user consent not stored")
++	}
++	path := filepath.Join(pluginData, "granted.json")
++	stored, err := os.ReadFile(path)
++	if err != nil || string(stored) != "true" {
++		t.Fatalf("grant data %q %v", stored, err)
++	}
++	// Existing grant survives only an upgrade whose executable allow-list is exactly the reviewed one.
++	same := installZip("1.0.1", `{"network":[],"process":["named-helper"]}`)
++	confirm(same)
++	u, _ = s.user("alice")
++	p = u.plugins[id]
++	if !p.Granted() {
++		t.Fatal("unchanged allow-list should retain explicit grant")
++	}
++	changed := installZip("1.0.2", `{"network":[],"process":["named-helper","new-helper"]}`)
++	confirm(changed)
++	u, _ = s.user("alice")
++	p = u.plugins[id]
++	if p.Granted() {
++		t.Fatal("changed allow-list inherited old host-spawn consent")
++	}
++	stored, err = os.ReadFile(path)
++	if err != nil || string(stored) != "false" {
++		t.Fatalf("changed manifest grant data %q %v", stored, err)
++	}
++	consent(true, changed["permissionsSHA256"].(string))
++	s.Close()
++	restored := testServer(t, dir)
++	u, err = restored.user("alice")
++	if err != nil {
++		t.Fatal(err)
++	}
++	p = u.plugins[id]
++	if p == nil || !p.Granted() {
++		t.Fatal("new exact consent not retained over restart")
++	}
++	consentRestored := unpack[map[string]any](t, request(t, restored, "alice", "POST", "api/plugins", map[string]any{"operation": "processPermission", "id": id, "enabled": false, "permissionsSHA256": changed["permissionsSHA256"]}))
++	if consentRestored["granted"] != false || p.Granted() {
++		t.Fatal("NAS process consent not revocable")
++	}
++	// No subprocess is launched anywhere in this contract test.
++	t.Log("real plugin ZIP installs under isolated MacBook host-user DATA; process is denied by default; exact SHA gates opt-in/revoke; unchanged allow-list carries prior consent, expanded helper allow-list clears it; consent survives process restart; no process executed")
++}
++
++func TestPluginReinstallDoesNotReuseProcessConsent(t *testing.T) {
++	s := testServer(t, "")
++	install := func() {
++		pending := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "p.zip", fixturePlugin(t, "1.0.0", `{"process":["helper"]}`)))
++		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
++	}
++	install()
++	u, _ := s.user("alice")
++	id := "nas-contract-fixture"
++	p := u.plugins[id]
++	consent := func(enabled bool) {
++		t.Helper()
++		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "processPermission", "id": id, "enabled": enabled, "permissionsSHA256": permissionsHash(p.Permissions())}))
++	}
++	consent(true)
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": id, "enabled": false}))
++	consent(false)
++	if p.Granted() {
++		t.Fatal("disabled plugin consent must remain revocable")
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": id, "enabled": true}))
++	consent(true)
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "remove", "id": id}))
++	install()
++	if u.plugins[id].Granted() {
++		t.Fatal("reinstalled code reused stale host process consent")
++	}
++	t.Log("disabled grant revoked; removed/reinstalled code retains data but loses process consent")
++}
++
++func TestPluginHeaderReviewOnlyExposesScopes(t *testing.T) {
++	s := testServer(t, "")
++	pending := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "p.zip", fixturePlugin(t, "1.0.0", `{"network":["*.example.test"]}`)))
++	u, _ := s.user("alice")
++	ticket := pending["ticket"].(string)
++	staged := u.pending[ticket]
++	staged.Manifest.RequestHeaders = []plugin.RequestHeaders{{Hosts: []string{"media.example.test"}, Kinds: []string{"audio"}, Headers: map[string]string{"Cookie": "never-echo-this-secret"}}}
++	w := httptest.NewRecorder()
++	s.pending(w, u, staged)
++	reviewed := unpack[map[string]any](t, w)
++	if strings.Contains(w.Body.String(), "never-echo-this-secret") || !strings.Contains(w.Body.String(), "headerNames") || strings.Contains(w.Body.String(), "requestHeaderScopes\":[]") {
++		t.Fatalf("scope omitted: %s", w.Body.String())
++	}
++	// The existing pending manifest is the user's package, but installed bootstrap
++	// must not accidentally expose private literal header templates/values.
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": reviewed["ticket"], "permissionsSHA256": reviewed["permissionsSHA256"]}))
++	pluginDir := u.plugins["nas-contract-fixture"].Dir()
++	manifestPath := filepath.Join(pluginDir, "plugin.json")
++	data, err := os.ReadFile(manifestPath)
++	if err != nil {
++		t.Fatal(err)
++	}
++	var m plugin.Manifest
++	if err := json.Unmarshal(data, &m); err != nil {
++		t.Fatal(err)
++	}
++	m.RequestHeaders = staged.Manifest.RequestHeaders
++	data, _ = json.Marshal(m)
++	if err := os.WriteFile(manifestPath, data, 0600); err != nil {
++		t.Fatal(err)
++	}
++	boot := request(t, s, "alice", "GET", "api/bootstrap", nil)
++	if strings.Contains(boot.Body.String(), "never-echo-this-secret") || !strings.Contains(boot.Body.String(), "headerNames") || !strings.Contains(boot.Body.String(), "media.example.test") {
++		t.Fatalf("invalid bootstrap scope presentation: %s", boot.Body.String())
++	}
++}
 diff --git a/internal/nas/signin.go b/internal/nas/signin.go
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/signin.go
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,129 @@
 +package nas
 +
 +import (
@@ -1832,6 +2361,10 @@ new file mode 100644
 +			result = *pending
 +		}
 +		u.promptMu.Unlock()
++		if wanted := r.URL.Query().Get("id"); wanted != "" && wanted != result.ID {
++			problem(w, 409, "sign-in attempt replaced")
++			return
++		}
 +		if route == "api/signin-qr" {
 +			if result.Prompt.QR == "" {
 +				http.NotFound(w, r)
@@ -1855,6 +2388,7 @@ new file mode 100644
 +	}
 +	var req struct {
 +		Source string `json:"source"`
++		ID     string `json:"id,omitempty"`
 +		Cancel bool   `json:"cancel"`
 +	}
 +	if decode(w, r, &req) != nil {
@@ -1871,6 +2405,12 @@ new file mode 100644
 +	}
 +	if req.Cancel {
 +		u.promptMu.Lock()
++		if req.ID != "" && (u.prompts[id] == nil || u.prompts[id].ID != req.ID) {
++			u.promptMu.Unlock()
++			u.mu.RUnlock()
++			reply(w, map[string]bool{"ok": true, "canceled": false})
++			return
++		}
 +		u.prompts[id] = &signIn{ID: randomID(), Status: "canceled"}
 +		u.promptMu.Unlock()
 +		if c, ok := src.(music.SignInCanceler); ok {
@@ -2128,7 +2668,7 @@ diff --git a/internal/nas/state.go b/internal/nas/state.go
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/state.go
-@@ -0,0 +1,169 @@
+@@ -0,0 +1,175 @@
 +package nas
 +
 +import (
@@ -2145,6 +2685,7 @@ new file mode 100644
 +	"mygo-music/internal/local"
 +	"mygo-music/internal/music"
 +	"mygo-music/internal/plugin"
++	"mygo-music/internal/pluginprefs"
 +)
 +
 +type State struct {
@@ -2160,18 +2701,20 @@ new file mode 100644
 +}
 +
 +type user struct {
-+	dir       string
-+	mu        sync.RWMutex
-+	local     *local.Source
-+	plugins   map[string]*plugin.Plugin
-+	stateMu   sync.Mutex
-+	state     State
-+	grantsMu  sync.Mutex
-+	grants    map[string]mediaGrant
-+	promptMu  sync.Mutex
-+	prompts   map[string]*signIn
-+	installMu sync.Mutex
-+	pending   map[string]*plugin.Pending
++	pluginPrefs *pluginprefs.Store
++	preferences pluginprefs.Document
++	dir         string
++	mu          sync.RWMutex
++	local       *local.Source
++	plugins     map[string]*plugin.Plugin
++	stateMu     sync.Mutex
++	state       State
++	grantsMu    sync.Mutex
++	grants      map[string]mediaGrant
++	promptMu    sync.Mutex
++	prompts     map[string]*signIn
++	installMu   sync.Mutex
++	pending     map[string]*plugin.Pending
 +}
 +
 +func emptyState() State {
@@ -2206,6 +2749,9 @@ new file mode 100644
 +			return nil, errors.New("invalid saved state")
 +		}
 +	} else if !os.IsNotExist(err) {
++		return nil, err
++	}
++	if err := u.loadPreferences(); err != nil {
 +		return nil, err
 +	}
 +	u.local = local.New(filepath.Join(dir, "local"))
@@ -2302,7 +2848,7 @@ diff --git a/internal/nas/web/api.mjs b/internal/nas/web/api.mjs
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/web/api.mjs
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,162 @@
 +/** 相对入口的认证 API 与安全 DOM 工具；适配 NAS opaque sandbox grant 路径。 */
 +export const events = new EventTarget();
 +export const navigate = (detail) =>
@@ -2330,9 +2876,22 @@ new file mode 100644
 +  toastTimer = setTimeout(() => node.classList.add("hidden"), 5500);
 +};
 +export const showModal = (content) => {
-+  const target = document.querySelector("#modal-content");
-+  target.replaceChildren(content);
-+  document.querySelector("#modal").showModal();
++  const dialog = document.querySelector("#modal");
++  if (dialog.open) dialog.dispatchEvent(new Event("replace"));
++  document.querySelector("#modal-content").replaceChildren(content);
++  if (!dialog.open) dialog.showModal();
++};
++/** 对话框关闭或被下一项内容替换时释放本次任务；不误取消后来打开的任务。 */
++export const onModalEnd = (callback) => {
++  const dialog = document.querySelector("#modal");
++  const detach = () => { dialog.removeEventListener("close", end); dialog.removeEventListener("replace", end); };
++  const end = (event) => {
++    if (event.type === "close" && dialog.open) return;
++    detach(); callback();
++  };
++  dialog.addEventListener("close", end);
++  dialog.addEventListener("replace", end);
++  return detach;
 +};
 +export const formatTime = (seconds) => {
 +  if (!Number.isFinite(seconds)) return "0:00";
@@ -2627,7 +3186,7 @@ diff --git a/internal/nas/web/main.mjs b/internal/nas/web/main.mjs
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/web/main.mjs
-@@ -0,0 +1,146 @@
+@@ -0,0 +1,127 @@
 +/** 山海 Web 应用入口：真实能力导航、用户状态和过期响应抑制。 */
 +import {
 +  requestApi,
@@ -2639,9 +3198,10 @@ new file mode 100644
 +  toast,
 +  navigate,
 +} from "./api.mjs";
++import { sourceNavigation, sourceDefaultRoute } from "./navigation.mjs";
 +import { createPlayer } from "./player.mjs";
 +import { createViews } from "./views.mjs";
-+import { pluginView, settingsView } from "./plugins.mjs";
++import { pluginView, communityView, settingsView } from "./plugins.mjs";
 +const ctx = {
 +  boot: null,
 +  state: null,
@@ -2660,36 +3220,9 @@ new file mode 100644
 +const navigation = () => {
 +  const nav = document.querySelector("#navigation");
 +  nav.replaceChildren();
-+  const items = [
-+    ["discover", "发现", "home"],
-+    ["library", "资料库"],
-+    ["liked", "源内收藏", "liked"],
-+    ["playlists", "源内歌单", "playlists"],
-+    ["recent", "最近播放", "recent"],
-+    ["shows", "播客", "shows"],
-+    ["stations", "电台", "stations"],
-+    ["resource", "资源库", "resourceLibrary"],
-+    ["plugins", "插件中心"],
-+    ["settings", "设置"],
-+  ];
-+  for (const [key, label, cap] of items) {
-+    if (cap && !sourceInfo()?.can.includes(cap)) continue;
-+    const node = button(
-+      label,
-+      () => navigate({ view: key }),
-+      ctx.route.view === key ? "active" : "",
-+    );
-+    nav.append(node);
-+  }
-+  for (const item of sourceInfo()?.info.navigation || []) {
-+    if (item.page)
-+      nav.append(
-+        button(item.title, () =>
-+          navigate({ method: "browse", page: item.page }),
-+        ),
-+      );
-+    else if (item.builtin && sourceInfo().can.includes(item.builtin))
-+      nav.append(button(item.title, () => navigate({ method: item.builtin })));
++  for (const item of sourceNavigation(sourceInfo())) {
++    const active = item.route.view ? ctx.route.view === item.route.view : ctx.route.method === item.route.method && ctx.route.page === item.route.page;
++    nav.append(button(item.title, () => navigate(item.route), active ? "active" : ""));
 +  }
 +};
 +const refresh = async () => {
@@ -2707,6 +3240,10 @@ new file mode 100644
 +  if (!boot.sources.some((item) => item.enabled && item.info.id === ctx.source))
 +    ctx.source = "local";
 +  source.value = ctx.source;
++  const searchable=sourceInfo()?.can.includes("search");
++  document.querySelector("#query").disabled=!searchable;
++  document.querySelector("#search-kind").disabled=!searchable;
++  document.querySelector("#search-form button").disabled=!searchable;
 +  document.querySelector("#connection").textContent = `NAS · ${boot.version}`;
 +  navigation();
 +};
@@ -2719,6 +3256,7 @@ new file mode 100644
 +  const next = el("div");
 +  try {
 +    if (route.view === "plugins") await pluginView(ctx, next, refresh);
++    else if (route.view === "community") await communityView(ctx, next);
 +    else if (route.view === "settings") await settingsView(ctx, next);
 +    else await createViews(ctx, next, epoch).render(route);
 +    if (epoch !== ctx.epoch) return;
@@ -2729,6 +3267,8 @@ new file mode 100644
 +      el("div", "empty", error.message),
 +      button("重试", () => render(route, false)),
 +    );
++    if (ctx.source !== "local" && (sourceInfo()?.can.includes("signIn") || sourceInfo()?.info.settings?.length))
++      next.append(button("设置 / 登录", () => navigate({view:"settings",plugin:ctx.source})));
 +    view.replaceChildren(next);
 +  }
 +};
@@ -2743,7 +3283,7 @@ new file mode 100644
 +document.querySelector("#source").addEventListener("change", async (event) => {
 +  ctx.source = event.target.value;
 +  ctx.stack = [];
-+  await render({ view: "discover" }, false);
++  await render(sourceDefaultRoute(sourceInfo()), false);
 +});
 +document.querySelector("#back").addEventListener("click", () => {
 +  const previous = ctx.stack.pop();
@@ -2769,16 +3309,56 @@ new file mode 100644
 +  await refresh();
 +  ctx.player = createPlayer(ctx);
 +  await render({ view: "discover" }, false);
-+  await ctx.player.restore();
++  await Promise.resolve(ctx.player.restore()).catch((error) => toast("播放位置未恢复：" + error.message));
 +} catch (error) {
 +  view.replaceChildren(el("div", "empty", error.message));
 +  toast(error.message);
 +}
+diff --git a/internal/nas/web/navigation.mjs b/internal/nas/web/navigation.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/navigation.mjs
+@@ -0,0 +1,35 @@
++/** 按真实来源能力生成导航：内建项有名称兜底，自定义目录保留且不重复内建入口。 */
++export const sourceNavigation = (source) => {
++  const builtins = [
++    ["home", "发现", { view: "discover" }],
++    ["liked", "源内收藏", { view: "liked" }],
++    ["playlists", "源内歌单", { view: "playlists" }],
++    ["recent", "最近播放", { view: "recent" }],
++    ["savedAlbums", "收藏专辑", { method: "savedAlbums" }],
++    ["shows", "播客", { view: "shows" }],
++    ["stations", "电台", { view: "stations" }],
++    ["resourceLibrary", "资源库", { view: "resource" }],
++  ];
++  const declared = source?.info.navigation || [];
++  const can = new Set(source?.can || []);
++  const entries = [];
++  for (const [key, title, route] of builtins) {
++    if (can.has(key)) entries.push({ key, title: declared.find((item) => item.builtin === key)?.title || title, route });
++  }
++  const pages = new Set();
++  for (const item of declared) {
++    if (!item.page || !can.has("browse") || pages.has(item.page)) continue;
++    pages.add(item.page);
++    entries.push({ key: "page:" + item.page, title: item.title || item.page, route: { method: "browse", page: item.page } });
++  }
++  entries.splice(Math.min(1, entries.length), 0, { key: "library", title: "资料库", route: { view: "library" } });
++  entries.push({ key: "plugins", title: "插件中心", route: { view: "plugins" } }, { key: "settings", title: "设置", route: { view: "settings" } });
++  return entries;
++};
++
++/** 来源没有首页时进入它真实声明的目录或可用页面，不伪装成未安装插件。 */
++export const sourceDefaultRoute = (source) => {
++  if (source?.can.includes("home")) return { view: "discover" };
++  const entries=sourceNavigation(source);
++  return entries.find((item)=>item.key.startsWith("page:"))?.route || entries.find((item)=>!["library","plugins","settings"].includes(item.key))?.route || { view: "library" };
++};
 diff --git a/internal/nas/web/player.mjs b/internal/nas/web/player.mjs
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/web/player.mjs
-@@ -0,0 +1,397 @@
+@@ -0,0 +1,424 @@
 +/** 浏览器播放链路：音频主时钟、可选静音视频、真实媒体错误与用户隔离会话。 */
 +import {
 +  requestApi,
@@ -2793,6 +3373,7 @@ new file mode 100644
 +  image,
 +  navigate,
 +} from "./api.mjs";
++import { createRemoteController } from "./remote.mjs";
 +export const createPlayer = (ctx) => {
 +  const audio = document.querySelector("#audio"),
 +    video = document.querySelector("#video");
@@ -2803,7 +3384,7 @@ new file mode 100644
 +    videoMode = false,
 +    lastSave = 0,
 +    lastRecorded = "",
-+    videoGeneration = 0;
++    videoGeneration = 0, remoteState = null;
 +  ctx.queue = ctx.state.queue || [];
 +  ctx.index = ctx.state.index ?? -1;
 +  volume.value = ctx.state.settings.volume ?? "70";
@@ -2815,7 +3396,7 @@ new file mode 100644
 +      operation: "session",
 +      queue: ctx.queue,
 +      index: ctx.index,
-+      position: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
++      position: isRemote() ? Math.max(0,Number(remoteState?.position || 0)/1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
 +    });
 +    ctx.state = next;
 +  };
@@ -2848,6 +3429,7 @@ new file mode 100644
 +            audio.pause();
 +            audio.removeAttribute("src");
 +            video.pause();
++            await remote.stop();
 +          }
 +          renderQueue();
 +          await save();
@@ -2869,6 +3451,24 @@ new file mode 100644
 +    else cover.textContent = "♫";
 +    renderQueue();
 +  };
++  const isRemote = () => ctx.boot.sources.find((item) => item.info.id === current()?.source)?.info.playback === "remote";
++  const remote = createRemoteController(sourceApi, (source, state) => {
++    if (!isRemote() || current()?.source !== source) return;
++    remoteState = state;
++    const matched = ctx.queue.findIndex((track) => track.source === source && track.id === state.trackId);
++    if (matched >= 0 && matched !== ctx.index) { ctx.index = matched; title(); }
++    if (state.trackId && matched < 0) { document.querySelector("#track-name").textContent="远程设备正在播放其他内容"; document.querySelector("#track-artist").textContent=state.device || state.trackId; }
++    const playing = Boolean(state.playing);
++    const control = document.querySelector("#play-pause");
++    control.textContent = playing ? "Ⅱ" : "▶"; control.setAttribute("aria-label", playing ? "暂停" : "播放");
++    seek.value = String(state.duration > 0 ? state.position / state.duration * 1000 : 0);
++    document.querySelector("#elapsed").textContent = formatTime(state.position / 1000);
++    document.querySelector("#duration").textContent = formatTime(state.duration / 1000);
++    if (Number.isFinite(state.volume) && document.activeElement !== volume) volume.value=String(state.volume);
++    if ("mediaSession" in navigator) navigator.mediaSession.playbackState=playing ? "playing" : "paused";
++    events.dispatchEvent(new CustomEvent("time", {detail:state.position / 1000}));
++    if (Date.now()-lastSave>5000) {lastSave=Date.now();void save().catch((error) => toast(error.message));}
++  }, (error) => toast("远程状态读取失败：" + error.message));
 +  const stopVideo = () => {
 +    videoGeneration++;
 +    videoMode = false;
@@ -2892,16 +3492,13 @@ new file mode 100644
 +    }
 +    const info = ctx.boot.sources.find((item) => item.info.id === track.source);
 +    if (info?.info.playback === "remote") {
-+      await sourceApi(track.source, "remotePlay", {
-+        ids: ctx.queue
-+          .filter((t) => t.source === track.source)
-+          .map((t) => t.id),
-+        from: 0,
-+        position: Math.floor(position * 1000),
-+      });
-+      toast("已发送到远程播放器；浏览器不伪造播放状态。");
++      await remote.play(track.source, ctx.queue, index, position, autoplay);
++      await save();
 +      return;
 +    }
++    await remote.stop();
++    remoteState = null;
++    if (epoch !== generation) return;
 +    const media = await requestApi("play", {
 +      source: track.source,
 +      id: track.id,
@@ -2961,6 +3558,7 @@ new file mode 100644
 +      }
 +    }
 +    audio.pause();
++    if (isRemote()) await remote.pause();
 +    await save();
 +  };
 +  const toggle = async () => {
@@ -2969,15 +3567,18 @@ new file mode 100644
 +      (item) => item.info.id === current().source,
 +    );
 +    if (info?.info.playback === "remote") {
-+      await sourceApi(current().source, "remotePause");
-+      return toast("已向远程设备发送暂停");
++      await remote.toggle();
++      await save();
++      return;
 +    }
 +    if (!audio.src) return playIndex(ctx.index);
 +    if (audio.paused) await audio.play();
 +    else audio.pause();
 +  };
 +  const seekTo = (seconds) => {
-+    if (!Number.isFinite(seconds) || !audio.src) return;
++    if (!Number.isFinite(seconds)) return;
++    if (isRemote()) return remote.seek(seconds).then(save);
++    if (!audio.src) return;
 +    audio.currentTime = Math.max(0, seconds);
 +    if (videoMode) video.currentTime = audio.currentTime;
 +    void save().catch((error) => toast(error.message));
@@ -2989,6 +3590,7 @@ new file mode 100644
 +    }
 +    const track = current();
 +    if (!track) return;
++    if (isRemote()) return toast("此来源由远程设备播放视频");
 +    const epoch = ++videoGeneration;
 +    const media = await requestApi("play", {
 +      source: track.source,
@@ -3041,9 +3643,11 @@ new file mode 100644
 +    }
 +  });
 +  audio.addEventListener("pause", () => {
++    if (isRemote()) return;
 +    document.querySelector("#play-pause").textContent = "▶";
 +    document.querySelector("#play-pause").setAttribute("aria-label", "播放");
 +    video.pause();
++    if ("mediaSession" in navigator) navigator.mediaSession.playbackState="paused";
 +    void save().catch((error) => toast(error.message));
 +  });
 +  audio.addEventListener("ended", () => {
@@ -3062,6 +3666,7 @@ new file mode 100644
 +    toast("视频解码失败；音频保持独立播放。"),
 +  );
 +  audio.addEventListener("timeupdate", () => {
++    if (isRemote()) return;
 +    const duration = audio.duration || 0;
 +    seek.value = String(duration ? (audio.currentTime / duration) * 1000 : 0);
 +    document.querySelector("#elapsed").textContent = formatTime(
@@ -3083,12 +3688,13 @@ new file mode 100644
 +    }
 +  });
 +  seek.addEventListener("change", () =>
-+    seekTo((Number(seek.value) / 1000) * (audio.duration || 0)),
++    Promise.resolve(seekTo((Number(seek.value) / 1000) * (isRemote() ? Number(remoteState?.duration || 0) / 1000 : audio.duration || 0))).catch((error) => toast(error.message)),
 +  );
 +  volume.addEventListener("input", () => {
 +    audio.volume = Number(volume.value) / 100;
 +  });
 +  volume.addEventListener("change", async () => {
++    if (isRemote()) await remote.volume(Number(volume.value));
 +    ctx.state = await stateApi({
 +      operation: "settings",
 +      settings: { volume: volume.value },
@@ -3148,14 +3754,14 @@ new file mode 100644
 +  });
 +  if ("mediaSession" in navigator) {
 +    for (const [action, handler] of Object.entries({
-+      play: () => toggle(),
-+      pause: () => audio.pause(),
++      play: () => isRemote() ? remote.resume() : audio.play(),
++      pause: () => isRemote() ? remote.pause() : audio.pause(),
 +      previoustrack: () => next(-1),
 +      nexttrack: () => next(),
 +      seekto: (event) => seekTo(event.seekTime),
 +    })) {
 +      try {
-+        navigator.mediaSession.setActionHandler(action, handler);
++        navigator.mediaSession.setActionHandler(action, (event) => { void Promise.resolve(handler(event)).catch((error) => toast(error.message)); });
 +      } catch {
 +        /* 不支持的系统动作留给页面控件。 */
 +      }
@@ -3170,6 +3776,7 @@ new file mode 100644
 +    seekTo,
 +    toggleVideo,
 +    save,
++    dispose: () => remote.dispose(),
 +    restore: () => {
 +      if (current())
 +        return playIndex(ctx.index, ctx.state.position || 0, false);
@@ -3180,7 +3787,7 @@ diff --git a/internal/nas/web/plugins.mjs b/internal/nas/web/plugins.mjs
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/web/plugins.mjs
-@@ -0,0 +1,414 @@
+@@ -0,0 +1,419 @@
 +/** 插件权限审阅、账号登录和 NAS 用户设置；所有操作复用桌面真实宿主。 */
 +import {
 +  requestApi,
@@ -3192,6 +3799,7 @@ new file mode 100644
 +  button,
 +  toast,
 +  showModal,
++  onModalEnd,
 +  ask,
 +  confirmAction,
 +} from "./api.mjs";
@@ -3201,242 +3809,232 @@ new file mode 100644
 +  target.append(node);
 +  return node;
 +};
-+const review = async (pending) => {
++const capabilityNames = [
++  ["home", "首页"], ["browse", "目录"], ["search", "搜索"],
++  ["stream", "播放"], ["video", "视频"], ["playlists", "歌单"],
++  ["liked", "收藏"], ["lyrics", "歌词"], ["comments", "评论"],
++  ["shows", "播客"], ["stations", "电台"], ["resourceLibrary", "资源库"],
++  ["signIn", "账号"],
++];
++export const review = async (pending, onInstalled) => {
 +  const content = el("div");
-+  content.append(
-+    el("h2", "", `安装 ${pending.manifest.name}`),
-+    el(
-+      "p",
-+      "subtitle",
-+      `版本 ${pending.manifest.version || "未声明"} · ${pending.manifest.id}`,
-+    ),
-+    el("h3", "", "网络与本机权限"),
-+    el("pre", "", JSON.stringify(pending.manifest.permissions, null, 2)),
-+    el(
-+      "p",
-+      "subtitle",
-+      "网络请求由 NAS 发出。只安装你信任的插件；此权限不是操作系统隔离。升级不会清除账号和资料库。",
-+    ),
-+  );
-+  const controls = el("div", "actions");
-+  const install = button(
-+    "确认权限并安装",
-+    async () => {
-+      await requestApi("plugins", {
-+        operation: "install",
-+        ticket: pending.ticket,
-+        permissionsSHA256: pending.permissionsSHA256,
-+      });
-+      document.querySelector("#modal").close();
-+      events.dispatchEvent(new Event("refresh"));
-+      toast("插件已安装");
-+    },
-+    "primary",
-+  );
-+  install.disabled = !pending.supported;
-+  controls.append(
-+    install,
-+    button("放弃安装", async () => {
-+      await requestApi("plugins", {
-+        operation: "discard",
-+        ticket: pending.ticket,
-+      });
-+      document.querySelector("#modal").close();
-+    }),
-+  );
-+  content.append(controls);
-+  if (!pending.supported)
-+    content.append(
-+      el(
-+        "p",
-+        "subtitle",
-+        "此版本没有打包原生进程 / BT 引擎，拒绝假装具备这些权限。",
-+      ),
-+    );
-+  showModal(content);
-+};
-+const signIn = async (source) => {
-+  const content = el("div");
-+  content.append(el("h2", "", "登录信息源"));
-+  const status = el("p", "subtitle", "正在请求登录方式…"),
-+    qr = el("img");
-+  qr.width = 240;
-+  qr.height = 240;
-+  qr.alt = "信息源登录二维码";
-+  qr.classList.add("hidden");
-+  content.append(status, qr);
-+  showModal(content);
-+  await requestApi("signin", { source });
-+  let done = false,
-+    timer;
-+  const cancel = () => {
-+    clearTimeout(timer);
-+    if (!done)
-+      void requestApi("signin", { source, cancel: true }).catch((error) =>
-+        toast(error.message),
-+      );
-+  };
-+  document
-+    .querySelector("#modal")
-+    .addEventListener("close", cancel, { once: true });
-+  const poll = async () => {
-+    if (!document.querySelector("#modal").open) return;
++  content.append(el("h2", "", `安装 ${pending.manifest.name}`),
++    el("p", "subtitle", `版本 ${pending.manifest.version || "未声明"} · ${pending.manifest.id}`),
++    el("h3", "", "请求的权限"),
++    el("pre", "", JSON.stringify({ permissions: pending.manifest.permissions, requestHeaders: pending.requestHeaderScopes || [] }, null, 2)),
++    el("p", "subtitle", pending.manifest.permissions?.network?.includes("*") ? "该插件申请访问任意网络主机，只安装你信任的插件。" : "网络主机：" + ((pending.manifest.permissions?.network || []).join("、") || "无额外网络域")),
++    pending.processPermissionRequiresOptIn ? el("p", "subtitle", "声明的程序：" + pending.manifest.permissions.process.join("、") + "。安装不会授权执行，需另行明确允许。") : el("p", "subtitle", "插件在运行山海的设备上安装和执行，账号与设置保存在独立插件数据中。"),
++    pending.manifest.permissions?.torrent ? el("p", "danger", "当前包未提供 BT 引擎，不能安装需要 torrent 的插件。") : el("p", "subtitle", "升级保留插件账号和数据。"));
++  let finished = false, installing = false, closed = false, discard;
++  const abandon = () => discard ||= requestApi("plugins", { operation: "discard", ticket: pending.ticket });
++  const install = button("确认权限并安装", async () => {
++    if (installing || closed) return;
++    installing = true; install.disabled = true; cancel.disabled=true; install.textContent="正在安装…";
 +    try {
-+      const state = await requestApi(
-+        `signin?source=${encodeURIComponent(source)}`,
-+      );
-+      status.textContent = state.prompt?.text || state.error || state.status;
-+      if (state.prompt?.qr) {
-+        qr.src = new URL(
-+          `./api/signin-qr?source=${encodeURIComponent(source)}&id=${state.id}`,
-+          document.baseURI,
-+        ).href;
-+        qr.classList.remove("hidden");
-+      }
-+      if (state.status === "complete") {
-+        done = true;
-+        status.textContent = `已登录：${state.account?.name || "账号"}`;
-+        events.dispatchEvent(new Event("refresh"));
-+        return;
-+      }
-+      if (state.status === "error" || state.status === "canceled") {
-+        done = true;
-+        return;
-+      }
-+      timer = setTimeout(poll, 1200);
++      await requestApi("plugins", { operation: "install", ticket: pending.ticket, permissionsSHA256: pending.permissionsSHA256 });
++      finished = true;
++      if (!closed) document.querySelector("#modal").close();
++      events.dispatchEvent(new Event("refresh")); toast("插件已安装");
++      if (!closed && onInstalled) onInstalled();
 +    } catch (error) {
-+      status.textContent = error.message;
-+      done = true;
-+    }
++      if (closed) await abandon();
++      throw error;
++    } finally { installing = false; install.disabled = !pending.supported; cancel.disabled=false; install.textContent="确认权限并安装"; }
++  }, "primary");
++  install.disabled = !pending.supported;
++  const controls = el("div", "actions");
++  const cancel = button("放弃安装", async () => { await abandon(); if (!closed) document.querySelector("#modal").close(); });
++  controls.append(install, cancel);
++  content.append(controls); showModal(content);
++  onModalEnd(() => { closed = true; if (!finished && !installing) void abandon().catch((error) => toast(error.message)); });
++};
++
++export const signIn = async (source) => {
++  const content = el("div"), status = el("p", "subtitle", "正在请求登录方式…"), qr = el("img");
++  qr.width = qr.height = 240; qr.alt = "信息源登录二维码"; qr.classList.add("hidden");
++  content.append(el("h2", "", "登录信息源"), status, qr); showModal(content);
++  let closed = false, done = false, timer, id;
++  const cancel = () => id && requestApi("signin", { source, cancel: true, id });
++  const detach = onModalEnd(() => { closed = true; clearTimeout(timer); if (!done) void Promise.resolve(cancel()).catch((error) => toast(error.message)); });
++  const poll = async () => {
++    if (closed || done) return;
++    try {
++      const state = await requestApi(`signin?source=${encodeURIComponent(source)}&id=${encodeURIComponent(id)}`);
++      if (closed || done) return;
++      if (state.id !== id) { done = true; status.textContent = "本次登录已被替换，请重新开始。"; detach(); return; }
++      status.textContent = state.prompt?.text || state.error || state.status;
++      if (state.prompt?.qr) { qr.src = new URL(`./api/signin-qr?source=${encodeURIComponent(source)}&id=${encodeURIComponent(id)}`, document.baseURI).href; qr.classList.remove("hidden"); }
++      else { qr.classList.add("hidden"); qr.removeAttribute("src"); }
++      if (state.status === "complete") { done = true; status.textContent = `已登录：${state.account?.name || "账号"}`; events.dispatchEvent(new Event("refresh")); detach(); }
++      else if (["error", "canceled"].includes(state.status)) { done = true; detach(); }
++      else timer = setTimeout(poll, 1200);
++    } catch (error) { if (!closed) status.textContent = error.message; done = true; detach(); await Promise.resolve(cancel()).catch(() => {}); }
 +  };
-+  await poll();
++  try {
++    const started = await requestApi("signin", { source }); id = started.id;
++    if (closed) { await cancel(); return; }
++    await poll();
++  } catch (error) { done = true; detach(); if (!closed) status.textContent = error.message; }
++};
++
++const openReview = async (ctx, fetchPending, installed) => {
++  const epoch = ctx.epoch;
++  const pending = await fetchPending();
++  if (ctx.epoch !== epoch) { await requestApi("plugins", {operation:"discard",ticket:pending.ticket}); return; }
++  await review(pending, installed);
 +};
 +export const pluginView = async (ctx, target) => {
-+  target.append(
-+    el("div", "eyebrow", "独立信息源 · 权限可审阅"),
-+    el("h1", "", "插件中心"),
-+  );
++  target.append(el("div", "eyebrow", "外部信息源"), el("h1", "", "插件中心"));
++  const installed = ctx.boot.sources.filter((item) => item.info.id !== "local");
 +  const actions = el("div", "actions");
 +  const zip = el("input", "hidden");
-+  zip.type = "file";
-+  zip.accept = ".zip";
-+  zip.setAttribute("aria-label", "选择插件ZIP");
++  zip.type = "file"; zip.accept = ".zip"; zip.setAttribute("aria-label", "选择插件ZIP");
 +  zip.addEventListener("change", async () => {
 +    if (!zip.files[0]) return;
-+    try {
-+      const form = new FormData();
-+      form.append("file", zip.files[0]);
-+      await review(await requestApi("plugins/upload", form));
-+    } catch (error) {
-+      toast(error.message);
-+    } finally {
-+      zip.value = "";
-+    }
++    try { const form = new FormData(); form.append("file", zip.files[0]); await openReview(ctx, () => requestApi("plugins/upload", form)); }
++    catch (error) { toast(error.message); }
++    finally { zip.value = ""; }
 +  });
 +  actions.append(
-+    button("安装 ZIP 插件", () => zip.click(), "primary"),
-+    button("从 GitHub 安装 / 更新", async () => {
-+      const repo = await ask("GitHub 仓库 owner/repo");
-+      if (repo)
-+        await review(await requestApi("plugins", { operation: "fetch", repo }));
-+    }),
-+    button("社区目录", async () => {
-+      const catalog = await requestApi("plugins/community");
-+      const box = el("div");
-+      box.append(el("h2", "", "山海社区插件"));
-+      for (const item of catalog.Listings || []) {
-+        box.append(
-+          button(`${item.Name} · ${item.Repo}`, async () =>
-+            review(
-+              await requestApi("plugins", {
-+                operation: "fetch",
-+                repo: item.Repo,
-+              }),
-+            ),
-+          ),
-+        );
-+      }
-+      showModal(box);
-+    }),
-+    zip,
++    button("发现社区插件", () => navigate({ view: "community", query: "", page: 1 }), "primary"),
++    button("从 GitHub 安装", async () => { const repo = await ask("GitHub 仓库 owner/repo"); if (repo) await openReview(ctx, () => requestApi("plugins", { operation: "fetch", repo })); }),
++    button("安装 ZIP", () => zip.click()), zip,
 +  );
 +  target.append(actions);
++  if (!installed.length) {
++    const empty = el("section", "panel section");
++    empty.append(
++      el("h2", "", "还没有安装信息源"),
++      el("p", "subtitle", "先从社区发现外部信息源，查看权限后安装；也可以输入 GitHub 仓库或导入插件 ZIP。"),
++      button("浏览社区插件", () => navigate({ view: "community", query: "", page: 1 }), "primary"),
++    );
++    target.append(empty);
++  }
 +  const grid = el("div", "settings-grid section");
-+  for (const item of ctx.boot.sources.filter(
-+    (item) => item.info.id !== "local",
-+  )) {
++  for (const [index,item] of installed.entries()) {
 +    const box = el("article", "panel plugin");
-+    box.append(
-+      el("h2", "", item.info.name),
-+      el(
-+        "span",
-+        "badge",
-+        `${item.info.version || "开发版"} · ${item.enabled ? "已启用" : "已停用"}`,
-+      ),
-+      el("p", "subtitle", item.info.id),
-+    );
++    const origin = item.origin?.repo ? "GitHub · " + item.origin.repo : "本地插件 ZIP";
++    box.append(el("h2", "", item.info.name),
++      el("span", "badge", (item.info.version || "未声明版本") + " · " + (item.enabled ? "已启用" : "已停用")),
++      el("p", "subtitle", origin));
++    const caps = el("div", "actions");
++    for (const pair of capabilityNames) if (item.can.includes(pair[0])) caps.append(el("span", "badge", pair[1]));
++    box.append(caps);
 +    const controls = el("div", "actions");
++    controls.append(button(item.enabled ? "停用" : "启用", async () => {
++      await requestApi("plugins", { operation: "enabled", id: item.info.id, enabled: !item.enabled });
++      events.dispatchEvent(new Event("refresh"));
++    }));
++    if (item.origin?.repo) controls.append(button("下载并审查更新", async () =>
++      openReview(ctx, () => requestApi("plugins", { operation: "fetch", repo: item.origin.repo })),
++    ));
++    if (item.permissions?.process?.length && (item.enabled || item.processGranted)) {
++      const digest = item.permissionsSHA256;
++      controls.append(button(item.processGranted ? "停止允许运行本机程序" : "允许运行本机程序…", async () => {
++        if (item.processGranted || await confirmAction(
++          "在运行山海的设备上启动此插件声明的程序：" + item.permissions.process.join("、") +
++          "。程序拥有运行山海的系统用户可访问的权限。只有信任插件及其来源时才允许。",
++        )) {
++          await requestApi("plugins", { operation: "processPermission", id: item.info.id, enabled: !item.processGranted, permissionsSHA256: digest });
++          events.dispatchEvent(new Event("refresh"));
++        }
++      }, item.processGranted ? "danger" : ""));
++    }
++    const up = button("上移", async () => {
++      await requestApi("plugins", {operation:"move",id:item.info.id,target:installed[index-1].info.id});
++      events.dispatchEvent(new Event("refresh"));
++    });
++    const down = button("下移", async () => {
++      await requestApi("plugins", {operation:"move",id:item.info.id,target:installed[index+1].info.id});
++      events.dispatchEvent(new Event("refresh"));
++    });
++    up.disabled=index===0; down.disabled=index===installed.length-1;
++    controls.append(up,down,button("本地改名",async()=>{
++      const name=await ask("插件显示名称（留空恢复原名）",item.info.name);
++      if(name!==null) {await requestApi("plugins",{operation:"name",id:item.info.id,name});events.dispatchEvent(new Event("refresh"));}
++    }));
 +    controls.append(
-+      button(item.enabled ? "停用" : "启用", async () => {
-+        await requestApi("plugins", {
-+          operation: "enabled",
-+          id: item.info.id,
-+          enabled: !item.enabled,
-+        });
-+        events.dispatchEvent(new Event("refresh"));
-+      }),
++      button("设置 / 账号", () => navigate({ view: "settings", plugin: item.info.id })),
++      button("移除代码", async () => {
++        if (await confirmAction("移除“" + item.info.name + "”代码？该用户的 host.storage、账号和资料库会保留。")) {
++          await requestApi("plugins", { operation: "remove", id: item.info.id });
++          events.dispatchEvent(new Event("refresh"));
++        }
++      }, "danger"),
 +    );
-+    if (item.origin?.repo)
-+      controls.append(
-+        button("检查更新", async () =>
-+          review(
-+            await requestApi("plugins", {
-+              operation: "fetch",
-+              repo: item.origin.repo,
-+            }),
-+          ),
-+        ),
-+      );
-+    controls.append(
-+      button("设置 / 账号", () =>
-+        navigate({ view: "settings", plugin: item.info.id }),
-+      ),
-+      button(
-+        "移除代码",
-+        async () => {
-+          if (
-+            await confirmAction(
-+              `移除“${item.info.name}”代码？账号、资料库与下载数据保留。`,
-+            )
-+          ) {
-+            await requestApi("plugins", {
-+              operation: "remove",
-+              id: item.info.id,
-+            });
-+            events.dispatchEvent(new Event("refresh"));
-+          }
-+        },
-+        "danger",
-+      ),
-+    );
-+    box.append(controls, el("details"));
-+    const permissions = box.lastChild;
-+    permissions.append(
-+      el("summary", "", "声明权限"),
-+      el("pre", "", JSON.stringify(item.permissions, null, 2)),
-+    );
++    box.append(controls);
++    const details = el("details");
++    details.append(el("summary", "", "能力和声明权限"));
++    details.append(el("pre", "", JSON.stringify({
++      capabilities: item.can,
++      permissions: item.permissions,
++      requestHeaders: item.requestHeaderScopes || [],
++      processGranted: Boolean(item.processGranted),
++    }, null, 2)));
++    box.append(details);
 +    grid.append(box);
 +  }
-+  if (!grid.children.length)
-+    grid.append(
-+      el(
-+        "div",
-+        "empty",
-+        "没有内置远程信息源。安装独立插件后，发现、搜索、视频、播客等会按真实能力出现。",
-+      ),
-+    );
-+  target.append(grid);
++  if (installed.length) target.append(grid);
 +};
++
++export const communityView = async (ctx, target) => {
++  target.append(el("div", "eyebrow", "桌面同一份维护的 GitHub Stars 列表"), el("h1", "", "发现信息源"));
++  const search = el("form", "actions");
++  const field = el("input");
++  field.type = "search"; field.placeholder = "搜索名称、GitHub 仓库或简介"; field.setAttribute("aria-label", "搜索社区插件");
++  field.value = ctx.route.query || "";
++  const submit = el("button", "primary", "搜索"); submit.type = "submit";
++  search.append(field, submit, button("返回插件中心", () => navigate({ view: "plugins" })));
++  target.append(search);
++  const status = el("p", "subtitle");
++  const grid = el("div", "cards");
++  const footer = el("div", "actions");
++  target.append(status, grid, footer);
++  let query = field.value.trim(), page = Number(ctx.route.page || 1), busy = false, generation = 0;
++  const seen = new Set();
++  const load = async (reset) => {
++    if (busy) return;
++    busy = true;
++    const current = ++generation;
++    if (reset) { page = 1; seen.clear(); grid.replaceChildren(); }
++    status.textContent = "正在读取社区插件目录…"; footer.replaceChildren();
++    field.disabled = true; submit.disabled = true;
++    try {
++      const result = await requestApi("plugins/community?query=" + encodeURIComponent(query) + "&page=" + String(page));
++      if (current !== generation || ctx.route.view !== "community") return;
++      const installed = new Set(ctx.boot.sources.map((source) => source.origin?.repo?.toLowerCase()).filter(Boolean));
++      for (const item of result.Listings || []) {
++        if (!item.Repo || seen.has(item.Repo.toLowerCase())) continue;
++        seen.add(item.Repo.toLowerCase());
++        const card = el("article", "card plugin-card");
++        card.append(el("strong", "", item.Name || item.Repo), el("small", "", item.Repo), el("p", "subtitle", item.Description || "山海维护的外部插件"));
++        const controls = el("div", "actions");
++        if (installed.has(item.Repo.toLowerCase())) controls.append(el("span", "badge", "已安装"));
++        else controls.append(button("查看权限并安装", async () => {
++          try {
++            status.textContent = "正在从 GitHub 获取独立插件包…";
++            await openReview(ctx, () => requestApi("plugins", { operation: "fetch", repo: item.Repo }), () => navigate({ view: "plugins" }));
++          } catch (error) { status.textContent = "没有安装：" + error.message; }
++        }));
++        if (item.URL && /^https:\/\/github\.com\//i.test(item.URL)) { const link = el("a", "", "GitHub 源码"); link.href = item.URL; link.target = "_blank"; link.rel = "noopener noreferrer"; controls.append(link); }
++        card.append(controls); grid.append(card);
++      }
++      status.textContent = seen.size
++        ? "第 " + page + " 页 · 已载入 " + seen.size + " 个候选插件；安装前仍需审阅权限。"
++        : (query ? "没有匹配插件。仍可从 GitHub 输入 owner/repo。" : "维护目录当前没有可显示项目；可从 GitHub 输入 owner/repo。");
++      if (result.More) footer.append(button("加载更多", async () => { if (busy) return; page += 1; await load(false); }, "primary"));
++    } catch (error) {
++      if (current !== generation || ctx.route.view !== "community") return;
++      status.textContent = "社区目录暂不可用：" + error.message + "。不会自动安装；可返回插件中心输入 GitHub owner/repo。";
++      footer.append(button("重试", () => load(reset)));
++    } finally {
++      if (current === generation) { busy = false; field.disabled = false; submit.disabled = false; }
++    }
++  };
++  search.addEventListener("submit", (event) => { event.preventDefault(); query = field.value.trim(); void load(true); });
++  void load(false);
++};
++
 +export const settingsView = async (ctx, target) => {
 +  target.append(el("div", "eyebrow", "独立用户空间"), el("h1", "", "设置"));
 +  const grid = el("div", "settings-grid section");
@@ -3525,6 +4123,20 @@ new file mode 100644
 +      continue;
 +    }
 +    const source = item.info.id;
++    if (item.info.playback === "remote" && item.can.includes("remoteDevices")) {
++      try {
++        const devices = await sourceApi(source, "remoteDevices");
++        const deviceActions = el("div", "actions");
++        if (!devices?.length) box.append(el("p", "subtitle", "来源没有返回在线播放设备。"));
++        for (const device of devices || []) {
++          const select = button((device.active ? "当前设备 · " : "切换到 · ") + device.name, async () => {
++            await sourceApi(source,"remoteUse",{id:device.id}); toast("播放设备已切换"); events.dispatchEvent(new Event("refresh"));
++          });
++          select.disabled = Boolean(device.active) || !item.can.includes("remoteUse"); deviceActions.append(select);
++        }
++        box.append(deviceActions);
++      } catch (error) { box.append(el("p","subtitle","播放设备读取失败："+error.message)); }
++    }
 +    const controls = el("div", "actions");
 +    if (item.can.includes("signIn"))
 +      controls.append(button("登录", () => signIn(source)));
@@ -3594,6 +4206,74 @@ new file mode 100644
 +    ),
 +  );
 +  grid.append(limits);
++};
+diff --git a/internal/nas/web/remote.mjs b/internal/nas/web/remote.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/remote.mjs
+@@ -0,0 +1,63 @@
++/** 通用远程播放器控制：队列索引按来源映射，状态只采信来源返回值，串行化操作并丢弃过期结果。 */
++export const createRemoteController = (call, onState, onError, timers = { set: (callback, delay) => setTimeout(callback, delay), clear: (handle) => clearTimeout(handle) }) => {
++  let active = "", epoch = 0, timer, chain = Promise.resolve();
++  const serial = (task) => { const result = chain.catch(() => {}).then(task); chain = result; return result; };
++  const clear = () => { if (timer !== undefined) timers.clear(timer); timer = undefined; };
++  const read = async (source, version) => {
++    if (active !== source || epoch !== version) return;
++    const state = await call(source, "remoteState");
++    if (!state || typeof state.playing !== "boolean") throw Error("来源未返回有效远程状态");
++    if (active !== source || epoch !== version) return;
++    onState(source, state);
++    clear();
++    timer = timers.set(() => { timer = undefined; void serial(() => read(source, version)).catch(onError); }, 1500);
++    return state;
++  };
++  const command = (method, params = {}) => {
++    const source = active, version = epoch;
++    if (!source) return Promise.resolve();
++    clear();
++    return serial(async () => {
++      if (active !== source || epoch !== version) return;
++      await call(source, method, params);
++      if (active === source && epoch === version) return read(source, version);
++    });
++  };
++  return {
++    play(source, queue, index, position = 0, autoplay = true) {
++      if (!queue[index] || queue[index].source !== source) return Promise.reject(Error("远程队列位置无效"));
++      const ids = queue.filter((track) => track.source === source).map((track) => track.id);
++      const from = queue.slice(0, index).filter((track) => track.source === source).length;
++      const previous = active, version = ++epoch;
++      active = source; clear();
++      return serial(async () => {
++        if (previous && previous !== source) await call(previous, "remotePause");
++        if (epoch !== version || active !== source) return;
++        if (autoplay) await call(source, "remotePlay", { ids, from, position: Math.round(position * 1000) });
++        if (epoch === version && active === source) return read(source, version);
++      });
++    },
++    toggle() {
++      const source = active, version = epoch;
++      if (!source) return Promise.resolve();
++      clear();
++      return serial(async () => {
++        if (active !== source || epoch !== version) return;
++        const state = await call(source, "remoteState");
++        if (!state || typeof state.playing !== "boolean") throw Error("来源未返回有效远程状态");
++        if (active !== source || epoch !== version) return;
++        await call(source, state.playing ? "remotePause" : "remoteResume");
++        if (active === source && epoch === version) return read(source, version);
++      });
++    },
++    pause: () => command("remotePause"),
++    resume: () => command("remoteResume"),
++    seek: (seconds) => Number.isFinite(seconds) && seconds >= 0 ? command("remoteSeek", { position: Math.round(seconds * 1000) }) : Promise.resolve(),
++    volume: (percent) => Number.isFinite(percent) && percent >= 0 && percent <= 100 ? command("remoteVolume", { percent: Math.round(percent) }) : Promise.resolve(),
++    stop() {
++      const previous = active; active = ""; ++epoch; clear();
++      return previous ? serial(() => call(previous, "remotePause")) : Promise.resolve();
++    },
++    dispose() { active = ""; ++epoch; clear(); },
++  };
 +};
 diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
 new file mode 100644
@@ -5114,7 +5794,7 @@ new file mode 100644
 +    if (!method) throw new Error("未知页面");
 +    if (!can(method)) {
 +      heading(info()?.info.name || "信息源");
-+      empty("尚未安装支持此能力的插件。");
++      empty("此信息源未提供当前能力，请切换其他页面或信息源。");
 +      target.append(
 +        button("打开插件中心", () => navigate({ view: "plugins" })),
 +      );
@@ -5318,11 +5998,11 @@ new file mode 100644
 +
 +默认无 NAS 文件权限，只能访问自己的上传。`--media-root` 是管理员显式授予所有应用用户的只读根，不自动等同于 OpenList 用户文件 ACL，因此 v1 插槽不传此选项。浏览器上传单文件最多 128 MiB。媒体不接受任意文件路径；请求获得随机且按用户隔离的短时媒体句柄。插件流与重定向逐跳核对声明网络权限，媒体代理拒绝私网/回环/链路本地地址，DNS 解析后固定目标 IP，浏览器 Cookie 不转发，上游 Cookie 不回传。
 +
-+插件安装必须先审阅清单、确认完整权限摘要，复用已有 ZIP/GitHub 安装检查。当前包没有原生进程或 BT 引擎，拒绝申请 process/torrent 的插件，不能把安装成功冒充引擎成功。一般插件网络权限作用在 NAS，不是浏览器沙箱；只安装可信插件，`*` 权限需特别审阅。
++插件安装必须先审阅清单、确认完整权限摘要，复用已有 ZIP/GitHub 安装检查。程序执行权限在安装后默认关闭，只有另行审阅精确程序列表并明确授权才能启用；撤销会终止插件启动的程序。升级更改程序列表、移除后重装均不会沿用旧执行授权。当前包没有 BT 引擎，拒绝申请 torrent 的插件，不能把安装成功冒充引擎成功。社区插件复用桌面维护目录，支持搜索、分页、失败重试与 GitHub 仓库安装。一般插件网络权限作用在 NAS，不是浏览器沙箱；只安装可信插件，`*` 权限需特别审阅。
 +
 +## 已实现与限制
 +
-+Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作者/专辑/歌单详情与编辑、源内喜欢、资料库收藏与历史、融合歌单编辑、本地音频扫描/上传、队列/顺序/循环/随机、音质/音量/播放位置、浏览器音频与可选同步视频、共享歌词解析、评论、播客/电台、插件安装/停用/升级/移除及账号二维码/取消。没有插件时显示通用空状态与插件管理。
++Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作者/专辑/歌单详情与编辑、源内喜欢、资料库收藏与历史、融合歌单编辑、本地音频扫描/上传、队列/顺序/循环/随机、音质/音量/播放位置、浏览器音频与可选同步视频、共享歌词解析、评论、播客/电台、插件安装/停用/升级/移除及账号二维码/取消。本地插件名称和顺序复用桌面 pluginprefs 存储，升级、重启、移除后重装保留；内建来源导航自动补标题并去重。关闭安装审阅会丢弃临时包，关闭登录会按具体尝试ID取消，迟到结果不覆盖后续任务。远程播放器按同来源队列映射起播索引，暂停/继续/拖动/音量调用现有 Source 接口；刷新恢复只读取远程状态，不自动下发播放。没有插件时显示通用空状态与插件管理。
 +
 +浏览器替代：Dock/托盘/刘海 → 页面播放栏与 Media Session；原生视频窗 → 全屏/画中画。浏览器编解码器、HLS/DASH/分离音视频、后台自动播放和授权原生网页登录 Cookie 不与桌面等价；遇错显示真实失败，不静默降级成成功。原生 BT/VLC/语音模型、桌面 MCP、节点绑定/加密同步与设备备份尚未接入 Web，不能声称接近全部功能已验收。具体实测与缺口以仓库 `work/nas-integration/FEATURES.md` 和 `VERIFICATION.txt` 为准。
 +
@@ -5342,7 +6022,7 @@ new file mode 100644
 +  "schemaVersion": 1,
 +  "id": "shanhai",
 +  "name": "山海",
-+  "version": "0.1.2",
++  "version": "0.1.5",
 +  "basePath": "/apps/shanhai/",
 +  "runtime": {
 +    "platform": "darwin",
@@ -5378,7 +6058,7 @@ new file mode 100755
 +import hashlib,json,pathlib,sys,tarfile
 +stage=pathlib.Path(sys.argv[1]);manifest=json.loads(pathlib.Path('nas/app.json').read_text())
 +manifest['runtime'].update(platform=sys.argv[2],arch=sys.argv[3])
-+source_files=sorted(p for folder in ['cmd/shanhai-nas','internal/nas','internal/music','internal/plugin','internal/local','internal/fusion','internal/lyrics','internal/network','internal/torrent','internal/i18n','internal/devicebackup'] for p in pathlib.Path(folder).rglob('*') if p.is_file())
++source_files=sorted(p for folder in ['cmd/shanhai-nas','internal/nas','internal/music','internal/plugin','internal/pluginprefs','internal/local','internal/fusion','internal/lyrics','internal/network','internal/torrent','internal/i18n','internal/devicebackup'] for p in pathlib.Path(folder).rglob('*') if p.is_file())
 +source_files += [pathlib.Path('go.mod'),pathlib.Path('go.sum'),pathlib.Path('scripts/build-nas.sh')]
 +source={'baseCommit':__import__('subprocess').check_output(['git','rev-parse','HEAD'],text=True).strip(),'files':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in source_files},'note':'Exact compile inputs; commit may include pending NAS changes. Verify hashes, not only Git HEAD.'}
 +(stage/'SOURCE.json').write_text(json.dumps(source,ensure_ascii=False,indent=2)+'\n')
@@ -5857,14 +6537,199 @@ new file mode 100755
 +    target = OUT / ('host-contract-' + urllib.parse.urlsplit(HOST).port.__str__() + '.json')
 +    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
 +    print(json.dumps(report, ensure_ascii=False, indent=2))
+diff --git a/scripts/test-nas-player.mjs b/scripts/test-nas-player.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/test-nas-player.mjs
+@@ -0,0 +1,42 @@
++/** Exercise the real createPlayer handlers against a contract-only media/Source DOM harness; browser decoding is verified separately. */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import vm from 'node:vm';
++import { fileURLToPath } from 'node:url';
++const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),sourceRoot=process.env.NAS_SOURCE_ROOT||root;
++class Node {
++ constructor(){this.children=[];this.handlers={};this.value='';this.textContent='';this.src='';this.currentTime=0;this.duration=24;this.paused=true;this.classList={add(){},remove(){},toggle(){}};}
++ append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=nodes;} setAttribute(k,v){this[k]=v;} removeAttribute(k){if(k==='src')this.src='';else delete this[k];}
++ addEventListener(name,fn){(this.handlers[name]||=[]).push(fn);} async fire(name){for(const fn of this.handlers[name]||[])await fn({});}
++ pause(){if(!this.paused){this.paused=true;void this.fire('pause');}} load(){this.currentTime=0;} async play(){this.paused=false;await this.fire('playing');}
++}
++const dom=new Map();const $=name=>{if(!dom.has(name))dom.set(name,new Node());return dom.get(name);};
++const calls=[],messages=[],actions={};let state={settings:{},queue:[],index:-1,position:0},remote={playing:false,trackId:'b',position:2000,duration:90000,volume:70};
++const sourceApi=async(source,method,args)=>{calls.push({source,method,args});if(method==='remotePlay'){remote.playing=true;remote.trackId=args.ids[args.from];remote.position=args.position;}if(method==='remotePause')remote.playing=false;if(method==='remoteResume')remote.playing=true;if(method==='remoteSeek')remote.position=args.position;if(method==='remoteVolume')remote.volume=args.percent;if(method==='remoteState')return {...remote};return {ok:true};};
++const api={sourceApi,requestApi:async(route,input)=>{calls.push({route,input});return {url:'./media/owned-wav'};},stateApi:async(input)=>{state={...state,...(input.operation==='session'?{queue:input.queue,index:input.index,position:input.position}:{settings:{...state.settings,...input.settings}})};return state;},events:{dispatchEvent(){}},el:()=>new Node(),button:(label,action)=>{const n=new Node();n.textContent=label;n.addEventListener('click',action);return n;},toast:s=>messages.push(s),artists:()=>'',formatTime:s=>String(Math.floor(s||0)),image:()=>new Node(),navigate(){}};
++const context=vm.createContext({console,URL,Date,Math,Number,Promise,Event,CustomEvent:class extends Event{constructor(name,init){super(name);this.detail=init?.detail;}},setTimeout,clearTimeout,document:{querySelector:$,baseURI:'https://fixture.test/apps/shanhai/',activeElement:null},navigator:{mediaSession:{setActionHandler(name,fn){actions[name]=fn;}}},MediaMetadata:class{}});
++const modules=new Map();
++async function load(file){if(modules.has(file))return modules.get(file);const text=await fs.readFile(path.join(sourceRoot,'internal/nas/web',file),'utf8');const mod=new vm.SourceTextModule(text,{context});modules.set(file,mod);await mod.link(async(spec)=>{if(spec==='./api.mjs'){if(!modules.has('api')){const a=new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context});modules.set('api',a);}return modules.get('api');}return load(spec.slice(2));});return mod;}
++const mod=await load('player.mjs');await mod.evaluate();
++const ctx={state,boot:{sources:[{info:{id:'remote',playback:'remote'}},{info:{id:'local',playback:'stream'}}]}};
++const queue=[{source:'remote',id:'a',name:'Remote A'},{source:'local',id:'owned',name:'Owned'},{source:'remote',id:'a',name:'Duplicate A'},{source:'remote',id:'b',name:'Remote B'}];
++const player=mod.namespace.createPlayer(ctx);
++try{
++ await player.play(queue,3);
++ const command=calls.find(c=>c.method==='remotePlay');
++ if(process.argv.includes('--probe')){console.log('REMOTE_FROM='+command.args.from);process.exitCode=0;}
++ else {
++  assert.equal(command.args.from,2);assert.equal(JSON.stringify(command.args.ids),'["a","a","b"]');assert.equal($('#play-pause')['aria-label'],'暂停');
++  await $('#play-pause').fire('click');assert.equal(remote.playing,false);assert.equal($('#play-pause')['aria-label'],'播放');
++  await $('#play-pause').fire('click');assert.equal(remote.playing,true);assert.equal($('#play-pause')['aria-label'],'暂停');
++  await player.seekTo(12.5);assert.equal(remote.position,12500);assert.equal(state.position,12.5);
++  $('#volume').value='44';await $('#volume').fire('change');assert.equal(remote.volume,44);
++  await player.play(queue,1);assert.equal(remote.playing,false);assert.ok($('#audio').src.endsWith('/media/owned-wav'));assert.equal($('#audio').paused,false);
++  await player.seekTo(6);assert.equal($('#audio').currentTime,6);
++  const before=calls.filter(c=>c.method==='remotePlay').length;
++  ctx.state={...state,queue,index:3,position:20};player.dispose?.();const restored=mod.namespace.createPlayer(ctx);await restored.restore();assert.equal(calls.filter(c=>c.method==='remotePlay').length,before);restored.dispose?.();
++  console.log('PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay');
++  assert.deepEqual(messages,[]);
++ }
++}finally{player.dispose?.();}
+diff --git a/scripts/test-nas-plugins.mjs b/scripts/test-nas-plugins.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/test-nas-plugins.mjs
+@@ -0,0 +1,83 @@
++/** Regression for the real NAS plugin view event handlers using a tiny DOM harness.
++ * Catalog responses here are contract fixtures, not evidence that GitHub works.
++ */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import vm from 'node:vm';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
++const sourceRoot = process.env.NAS_SOURCE_ROOT || root;
++const source = await fs.readFile(path.join(sourceRoot, 'internal/nas/web/plugins.mjs'), 'utf8');
++class Element {
++  constructor(tag, cls='', text='') { this.classList={add(){},remove(){}}; this.tagName=tag; this.className=cls; this.textContent=text; this.children=[]; this.handlers={}; this.disabled=false; this.value=''; }
++  append(...nodes) { this.children.push(...nodes); }
++  replaceChildren(...nodes) { this.children=nodes; }
++  setAttribute(name,value) { this[name]=value; }
++  removeAttribute(name) { delete this[name]; }
++  addEventListener(name,fn) { this.handlers[name]=fn; }
++  async fire(name='click') { return this.handlers[name]?.({preventDefault(){}}); }
++}
++const walk = node => [node,...node.children.flatMap(walk)];
++const text = node => walk(node).map(n=>n.textContent).join('\n');
++const find = (node,label) => {const found=walk(node).find(n=>n.tagName==='button'&&n.textContent===label);assert.ok(found,`missing action: ${label}`);return found;};
++const drain = async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r));};
++let respond=async()=>({Listings:[],More:false}),calls=[],modal,refreshes=0,ends=[];
++const dialog={open:false,close(){this.open=false;const prior=ends;ends=[];for(const end of prior)end();}};
++const closeModal=()=>dialog.close();
++const el=(tag,cls='',text='')=>new Element(tag,cls,text);
++const button=(label,fn,cls='')=>{const e=el('button',cls,label);e.addEventListener('click',fn);return e;};
++const exports={requestApi:async(route,input)=>{calls.push({route,input});return respond(route,input);},sourceApi:async()=>null,stateApi:async()=>({}),events:{dispatchEvent(){refreshes++;}},navigate(){},el,button,toast(){},showModal(n){if(dialog.open)closeModal();modal=n;dialog.open=true;},onModalEnd(fn){ends.push(fn);return()=>{ends=ends.filter(end=>end!==fn);};},ask:async()=>null,confirmAction:async()=>false};
++const context=vm.createContext({console,Event,FormData,URL,setTimeout,clearTimeout,document:{baseURI:'https://test/app/',querySelector(){return dialog;}}});
++const api=new vm.SyntheticModule(Object.keys(exports),function(){for(const [k,v]of Object.entries(exports))this.setExport(k,v);},{context});
++const mod=new vm.SourceTextModule(source,{context});await mod.link(()=>api);await mod.evaluate();
++const {communityView,pluginView}=mod.namespace;
++if (process.argv.includes('--probe')) {
++ if (!communityView) console.log('COMMUNITY_SEARCH_PAGING=missing');
++ else {
++  const target=el('div');
++  await communityView({route:{view:'community',query:'probe & query',page:2},boot:{sources:[]}},target);
++  await drain();
++  assert.equal(calls.at(-1).route,'plugins/community?query=probe%20%26%20query&page=2');
++  console.log('COMMUNITY_SEARCH_PAGING=available');
++ }
++ process.exit(0);
++}
++
++const ctx={route:{view:'community'},boot:{sources:[]}};
++let target=el('div');
++respond=async(route)=>{const u=new URL('https://test/'+route);return {Listings:[{Repo:u.searchParams.get('page')==='2'?'owner/two':'owner/one',Name:'Sample'}],More:u.searchParams.get('page')==='1'};};
++await communityView(ctx,target);await drain();
++assert.equal(calls.at(-1).route,'plugins/community?query=&page=1');assert.match(text(target),/owner\/one/);
++await find(target,'加载更多').fire();await drain();assert.equal(calls.at(-1).route,'plugins/community?query=&page=2');assert.match(text(target),/owner\/two/);assert.equal(walk(target).filter(n=>n.tagName==='article').length,2);
++const form=walk(target).find(n=>n.tagName==='form'),input=walk(target).find(n=>n.type==='search');input.value='new & query';await form.fire('submit');await drain();assert.equal(calls.at(-1).route,'plugins/community?query=new%20%26%20query&page=1');assert.equal(walk(target).filter(n=>n.tagName==='article').length,1);
++console.log('PASS community first page, append page two, search resets page and escapes query');
++let attempts=0;respond=async()=>{if(!attempts++)throw Error('offline fixture');return {Listings:[],More:false};};target=el('div');await communityView(ctx,target);await drain();assert.match(text(target),/offline fixture/);await find(target,'重试').fire();await drain();assert.match(text(target),/没有可显示项目/);assert.equal(walk(target).find(n=>n.type==='search').disabled,false);
++console.log('PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled');
++let finish;respond=()=>new Promise(r=>finish=r);target=el('div');await communityView(ctx,target);ctx.route={view:'plugins'};finish({Listings:[{Repo:'stale/response'}],More:false});await drain();assert.doesNotMatch(text(target),/stale\/response/);
++console.log('PASS stale community response ignored after route change');
++ctx.boot.sources=[{info:{id:'fixture',name:'Fixture'},can:['search'],enabled:false,processGranted:true,permissions:{process:['helper']},permissionsSHA256:'server-exact-digest',requestHeaderScopes:[{hosts:['media.test'],kinds:['audio'],headerNames:['Cookie']}]}];respond=async()=>({});target=el('div');await pluginView(ctx,target);assert.match(text(target),/media.test/);assert.match(text(target),/Cookie/);await find(target,'停止允许运行本机程序').fire();assert.equal(calls.at(-1).input.permissionsSHA256,'server-exact-digest');assert.equal(calls.at(-1).input.enabled,false);assert.equal(refreshes,1);
++console.log('PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed');
++ctx.boot.sources=[];target=el('div');await pluginView(ctx,target);assert.match(text(target),/还没有安装信息源/);find(target,'发现社区插件');find(target,'从 GitHub 安装');find(target,'安装 ZIP');
++console.log('PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source');
++
++// Closing before the start POST returns must cancel the exact returned attempt.
++const {signIn,review}=mod.namespace;
++calls=[];let resolveStart;
++respond=async(route,input)=>{if(route==='signin'&&!input?.cancel)return new Promise(r=>resolveStart=r);return {ok:true};};
++const login=signIn('fixture');await drain();closeModal();resolveStart({id:'old-attempt'});await login;
++assert.equal(calls.filter(c=>c.input?.cancel).length,1);assert.equal(calls.find(c=>c.input?.cancel).input.id,'old-attempt');assert.ok(!calls.some(c=>c.route.startsWith('signin?')));
++console.log('PASS closing before login-start response cancels exact attempt and never polls/reopens');
++calls=[];let resolvePoll;const previousRefresh=refreshes;
++respond=async(route,input)=>{if(route==='signin'&&!input?.cancel)return {id:'poll-attempt'};if(route.startsWith('signin?'))return new Promise(r=>resolvePoll=r);return {ok:true};};
++const polling=signIn('fixture');await drain();closeModal();resolvePoll({id:'poll-attempt',status:'complete',account:{name:'late account'}});await polling;
++assert.equal(refreshes,previousRefresh);assert.ok(calls.some(c=>c.input?.cancel&&c.input.id==='poll-attempt'));
++console.log('PASS late login completion after close is ignored and cannot update current account UI');
++calls=[];respond=async()=>({ok:true});
++await review({ticket:'review-only',supported:true,manifest:{id:'fixture',name:'Fixture',permissions:{network:[]}}});closeModal();await drain();assert.equal(calls.filter(c=>c.input?.operation==='discard').length,1);
++console.log('PASS closing permission review discards staged package exactly once');
++calls=[];let finishInstall;
++respond=async(route,input)=>input?.operation==='install'?new Promise(r=>finishInstall=r):({ok:true});
++await review({ticket:'confirmed',supported:true,manifest:{id:'fixture',name:'Fixture',permissions:{network:[]}}});
++const installing=find(modal,'确认权限并安装').fire();await drain();closeModal();assert.ok(!calls.some(c=>c.input?.operation==='discard'));finishInstall({ok:true});await installing;assert.ok(!calls.some(c=>c.input?.operation==='discard'));
++console.log('PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog');
+diff --git a/scripts/test-nas-remote.mjs b/scripts/test-nas-remote.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/test-nas-remote.mjs
+@@ -0,0 +1,43 @@
++/** Real remote-controller event behavior with an explicit music.Source contract fixture; no remote device success is implied. */
++import assert from 'node:assert/strict';
++import { createRemoteController } from '../internal/nas/web/remote.mjs';
++import { sourceNavigation } from '../internal/nas/web/navigation.mjs';
++const calls=[],states=[],errors=[],jobs=new Map();let clock=0,playing=false;
++const timers={set(fn){jobs.set(++clock,fn);return clock;},clear(id){jobs.delete(id);}};
++const call=async(source,method,args)=>{
++ calls.push({source,method,args});
++ if(method==='remotePlay'||method==='remoteResume')playing=true;
++ if(method==='remotePause')playing=false;
++ if(method==='remoteState')return {playing,trackId:'b',position:2000,duration:90000,volume:70};
++};
++const controller=createRemoteController(call,(source,state)=>states.push({source,state}),e=>errors.push(e),timers);
++const queue=[{source:'remote',id:'a'},{source:'local',id:'other'},{source:'remote',id:'a'},{source:'remote',id:'b'}];
++await controller.play('remote',queue,3,12.25);
++assert.deepEqual(calls.find(c=>c.method==='remotePlay').args,{ids:['a','a','b'],from:2,position:12250});
++assert.equal(states.at(-1).state.playing,true);
++await controller.toggle();assert.equal(calls.at(-2).method,'remotePause');assert.equal(states.at(-1).state.playing,false);
++await controller.toggle();assert.equal(calls.at(-2).method,'remoteResume');assert.equal(states.at(-1).state.playing,true);
++await controller.seek(42.75);assert.deepEqual(calls.find(c=>c.method==='remoteSeek').args,{position:42750});
++await controller.volume(66);assert.deepEqual(calls.find(c=>c.method==='remoteVolume').args,{percent:66});
++const before=calls.filter(c=>c.method==='remotePlay').length;
++await controller.play('remote',queue,3,50,false);assert.equal(calls.filter(c=>c.method==='remotePlay').length,before);
++console.log('PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback');
++await controller.stop();assert.equal(calls.at(-1).method,'remotePause');assert.equal(jobs.size,0);
++let resolve;const received=[];
++const late=createRemoteController(async(source,method)=>method==='remoteState'?new Promise(r=>resolve=r):undefined,(...v)=>received.push(v),e=>errors.push(e),timers);
++const pending=late.play('remote',[{source:'remote',id:'b'}],0);while(!resolve)await new Promise(r=>setImmediate(r));const stopping=late.stop();resolve({playing:true,trackId:'b'});await pending;await stopping;assert.equal(received.length,0);assert.equal(jobs.size,0);
++console.log('PASS stopping invalidates late remote status; no fake playing state or polling task survives');
++const failed=createRemoteController(async()=>{throw Error('device offline');},()=>assert.fail('failed command emitted success'),()=>{},timers);
++await assert.rejects(()=>failed.play('remote',[{source:'remote',id:'b'}],0),/device offline/);failed.dispose();
++const nav=sourceNavigation({can:['home','liked','browse','savedAlbums'],info:{navigation:[{builtin:'home'},{page:'songs',title:'歌曲'},{builtin:'liked'},{page:'songs',title:'duplicate'}]}});
++assert.equal(nav.filter(n=>n.key==='home').length,1);assert.equal(nav.filter(n=>n.key==='liked').length,1);assert.equal(nav.filter(n=>n.key==='page:songs').length,1);assert.ok(nav.every(n=>n.title));assert.ok(nav.some(n=>n.route.method==='savedAlbums'));assert.ok(!nav.some(n=>n.route.view==='shows'));
++console.log('PASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden');
++assert.deepEqual(errors,[]);
++// Browser timer WebIDL rejects being called with the timers object as receiver.
++const {default:vm}=await import('node:vm');const {default:fs}=await import('node:fs/promises');
++const code=await fs.readFile(new URL('../internal/nas/web/remote.mjs',import.meta.url),'utf8');let registered=0,cleared=0;
++const browserTimers=vm.createContext({setTimeout:function(){'use strict';if(this!==undefined)throw Error('Illegal invocation');registered++;return 1;},clearTimeout:function(){'use strict';if(this!==undefined)throw Error('Illegal invocation');cleared++;},Promise,Error,Number,Math});
++const timerModule=new vm.SourceTextModule(code,{context:browserTimers});await timerModule.link(()=>{});await timerModule.evaluate();
++const webController=timerModule.namespace.createRemoteController(async(source,method)=>method==='remoteState'?{playing:true}:undefined,()=>{},()=>{});
++await webController.play('remote',[{source:'remote',id:'one'}],0);webController.dispose();assert.equal(registered,1);assert.equal(cleared,1);
++console.log('PASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation');
 diff --git a/scripts/verify-nas.py b/scripts/verify-nas.py
 new file mode 100755
 --- /dev/null
 +++ b/scripts/verify-nas.py
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,214 @@
 +#!/usr/bin/env python3
 +"""Record literal commands and verify an additive source transaction without touching old files."""
 +import argparse
++import base64
++import io
 +import difflib
 +import hashlib
 +import json
@@ -5879,7 +6744,7 @@ new file mode 100755
 +ROOT = Path(__file__).resolve().parents[1]
 +OUT = ROOT / 'work/nas-integration'
 +OWNED = ['cmd/shanhai-nas', 'internal/nas', 'nas']
-+SCRIPTS = ['scripts/build-nas.sh', 'scripts/verify-nas.py', 'scripts/test-nas-browser.mjs', 'scripts/test-nas-host.py', 'scripts/make-nas-fixtures.py']
++SCRIPTS = ['scripts/build-nas.sh', 'scripts/verify-nas.py', 'scripts/test-nas-browser.mjs', 'scripts/test-nas-host.py', 'scripts/make-nas-fixtures.py', 'scripts/test-nas-plugins.mjs', 'scripts/test-nas-remote.mjs', 'scripts/test-nas-player.mjs']
 +
 +
 +def digest(path):
@@ -5938,6 +6803,92 @@ new file mode 100755
 +printf 'ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched\\n'
 +'''.replace('BASELINE_HASH', pristine).replace('ADDITION_RECORDS', additions))
 +    rollback.chmod(0o755)
++    # Extend the same rollback role with the accepted 0.1.2 baseline. This is
++    # a file-only verification copy, never another Git checkout or build tree.
++    previous_base = '2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85'
++    previous_files = {}
++    changed_files = []
++    for name in files:
++        result = subprocess.run(['git', 'show', previous_base + ':' + name], cwd=ROOT, capture_output=True)
++        previous = result.stdout if result.returncode == 0 else None
++        if previous != (ROOT / name).read_bytes():
++            changed_files.append(name)
++            if previous is not None:
++                previous_files[name] = previous
++    payload = io.BytesIO()
++    with tarfile.open(fileobj=payload, mode='w:gz') as archive:
++        for name, data in previous_files.items():
++            info = tarfile.TarInfo(name)
++            info.size = len(data)
++            info.mode = 0o755 if name.startswith('scripts/') else 0o644
++            archive.addfile(info, io.BytesIO(data))
++    records = ''.join(f'{digest(ROOT / name)} {name}\n' for name in changed_files)
++    restore_records = ''.join(f'{hashlib.sha256(data).hexdigest()} {name}\n' for name, data in previous_files.items())
++    added = sorted(set(changed_files) - set(previous_files))
++    previous_mode = r'''if [ "$#" -eq 2 ] && [ "$1" = --previous ]; then
++ root=$(CDPATH='' cd -- "$2" && pwd -P)
++ [ "$root" != / ] || exit 2
++ hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
++ [ "$(hash "$root/go.mod")" = 'BASELINE_HASH' ] || exit 3
++ records() { cat <<'MODIFIED_HASHES'
++CURRENT_RECORDSMODIFIED_HASHES
++ }
++ records | while read -r expected relative; do
++  parent=$relative
++  while [ "$parent" != . ]; do [ ! -L "$root/$parent" ] || exit 4; parent=$(dirname "$parent"); done
++  [ -f "$root/$relative" ] && [ "$(hash "$root/$relative")" = "$expected" ] || { echo "Changed copy refused: $relative" >&2; exit 4; }
++ done
++ tmp=$(mktemp -d "${TMPDIR:-/tmp}/shanhai-rollback.XXXXXX")
++ trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
++ if [ "$(uname -s)" = Darwin ]; then decode='-D'; else decode='-d'; fi
++ base64 "$decode" > "$tmp/baseline.tar.gz" <<'BASELINE_PAYLOAD'
++ENCODED_PAYLOAD
++BASELINE_PAYLOAD
++ tar -xzf "$tmp/baseline.tar.gz" -C "$root"
++REMOVE_ADDITIONS
++ cat <<'RESTORED_HASHES' | while read -r expected relative; do
++RESTORE_RECORDSRESTORED_HASHES
++  [ "$(hash "$root/$relative")" = "$expected" ] || exit 5
++ done
++ printf 'ROLLBACK: accepted 0.1.2 source bytes restored; user DATA untouched\n'
++ exit 0
++fi
++'''
++    previous_mode = previous_mode.replace('BASELINE_HASH', pristine).replace('CURRENT_RECORDS', records).replace('ENCODED_PAYLOAD', base64.encodebytes(payload.getvalue()).decode().strip()).replace('REMOVE_ADDITIONS', '\n'.join(' rm -f -- "$root/' + name + '"' for name in added)).replace('RESTORE_RECORDS', restore_records)
++    rollback.write_text(rollback.read_text().replace('set -eu\n', 'set -eu\n' + previous_mode, 1))
++    with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
++        copy = Path(tmp)
++        for name, data in previous_files.items():
++            path = copy / name
++            path.parent.mkdir(parents=True, exist_ok=True)
++            path.write_bytes(data)
++        shutil.copyfile(ROOT / 'go.mod', copy / 'go.mod')
++        node = os.environ.get('NAS_NODE', '/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node')
++        if not Path(node).is_file():
++            node = 'node'
++        probe = [node, '--experimental-vm-modules', str(ROOT / 'scripts/test-nas-plugins.mjs'), '--probe']
++        environment = {'NAS_SOURCE_ROOT': str(copy)}
++        player_probe = [node, '--experimental-vm-modules', str(ROOT / 'scripts/test-nas-player.mjs'), '--probe']
++        assert run(probe, copy, environment, 'BASELINE_0.1.2').stdout == 'COMMUNITY_SEARCH_PAGING=missing\n'
++        assert run(player_probe, copy, environment, 'BASELINE_REMOTE').stdout == 'REMOTE_FROM=0\n'
++        for name in changed_files:
++            path = copy / name
++            path.parent.mkdir(parents=True, exist_ok=True)
++            path.write_bytes((ROOT / name).read_bytes())
++        assert run(probe, copy, environment, 'MODIFIED_CURRENT').stdout == 'COMMUNITY_SEARCH_PAGING=available\n'
++        assert run(player_probe, copy, environment, 'MODIFIED_REMOTE').stdout == 'REMOTE_FROM=2\n'
++        assert run([str(rollback), '--previous', str(copy)], copy, label='ROLLBACK_CURRENT_TO_0.1.2').returncode == 0
++        assert run(probe, copy, environment, 'RESTORED_0.1.2').stdout == 'COMMUNITY_SEARCH_PAGING=missing\n'
++        assert run(player_probe, copy, environment, 'ROLLBACK_REMOTE').stdout == 'REMOTE_FROM=0\n'
++        for name, data in previous_files.items():
++            assert (copy / name).read_bytes() == data, name
++        for name in added:
++            assert not (copy / name).exists(), name
++        # Reapply only into the verification copy. Real working source stays modified.
++        for name in changed_files:
++            (copy / name).write_bytes((ROOT / name).read_bytes())
++        assert run(probe, copy, environment, 'REAPPLIED_CURRENT').stdout == 'COMMUNITY_SEARCH_PAGING=available\n'
++        assert run(player_probe, copy, environment, 'REAPPLIED_REMOTE').stdout == 'REMOTE_FROM=2\n'
 +    # This is a small validation COPY, not another Git checkout/worktree or build tree.
 +    with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
 +        copy = Path(tmp)

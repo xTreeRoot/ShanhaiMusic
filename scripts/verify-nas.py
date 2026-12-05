@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Record literal commands and verify an additive source transaction without touching old files."""
 import argparse
+import base64
+import io
 import difflib
 import hashlib
 import json
@@ -15,7 +17,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'work/nas-integration'
 OWNED = ['cmd/shanhai-nas', 'internal/nas', 'nas']
-SCRIPTS = ['scripts/build-nas.sh', 'scripts/verify-nas.py', 'scripts/test-nas-browser.mjs', 'scripts/test-nas-host.py', 'scripts/make-nas-fixtures.py']
+SCRIPTS = ['scripts/build-nas.sh', 'scripts/verify-nas.py', 'scripts/test-nas-browser.mjs', 'scripts/test-nas-host.py', 'scripts/make-nas-fixtures.py', 'scripts/test-nas-plugins.mjs', 'scripts/test-nas-remote.mjs', 'scripts/test-nas-player.mjs']
 
 
 def digest(path):
@@ -74,6 +76,92 @@ done
 printf 'ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched\\n'
 '''.replace('BASELINE_HASH', pristine).replace('ADDITION_RECORDS', additions))
     rollback.chmod(0o755)
+    # Extend the same rollback role with the accepted 0.1.2 baseline. This is
+    # a file-only verification copy, never another Git checkout or build tree.
+    previous_base = '2bb9525ecff83befb33ddfb2f7b7b9c24e57aa85'
+    previous_files = {}
+    changed_files = []
+    for name in files:
+        result = subprocess.run(['git', 'show', previous_base + ':' + name], cwd=ROOT, capture_output=True)
+        previous = result.stdout if result.returncode == 0 else None
+        if previous != (ROOT / name).read_bytes():
+            changed_files.append(name)
+            if previous is not None:
+                previous_files[name] = previous
+    payload = io.BytesIO()
+    with tarfile.open(fileobj=payload, mode='w:gz') as archive:
+        for name, data in previous_files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            info.mode = 0o755 if name.startswith('scripts/') else 0o644
+            archive.addfile(info, io.BytesIO(data))
+    records = ''.join(f'{digest(ROOT / name)} {name}\n' for name in changed_files)
+    restore_records = ''.join(f'{hashlib.sha256(data).hexdigest()} {name}\n' for name, data in previous_files.items())
+    added = sorted(set(changed_files) - set(previous_files))
+    previous_mode = r'''if [ "$#" -eq 2 ] && [ "$1" = --previous ]; then
+ root=$(CDPATH='' cd -- "$2" && pwd -P)
+ [ "$root" != / ] || exit 2
+ hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
+ [ "$(hash "$root/go.mod")" = 'BASELINE_HASH' ] || exit 3
+ records() { cat <<'MODIFIED_HASHES'
+CURRENT_RECORDSMODIFIED_HASHES
+ }
+ records | while read -r expected relative; do
+  parent=$relative
+  while [ "$parent" != . ]; do [ ! -L "$root/$parent" ] || exit 4; parent=$(dirname "$parent"); done
+  [ -f "$root/$relative" ] && [ "$(hash "$root/$relative")" = "$expected" ] || { echo "Changed copy refused: $relative" >&2; exit 4; }
+ done
+ tmp=$(mktemp -d "${TMPDIR:-/tmp}/shanhai-rollback.XXXXXX")
+ trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
+ if [ "$(uname -s)" = Darwin ]; then decode='-D'; else decode='-d'; fi
+ base64 "$decode" > "$tmp/baseline.tar.gz" <<'BASELINE_PAYLOAD'
+ENCODED_PAYLOAD
+BASELINE_PAYLOAD
+ tar -xzf "$tmp/baseline.tar.gz" -C "$root"
+REMOVE_ADDITIONS
+ cat <<'RESTORED_HASHES' | while read -r expected relative; do
+RESTORE_RECORDSRESTORED_HASHES
+  [ "$(hash "$root/$relative")" = "$expected" ] || exit 5
+ done
+ printf 'ROLLBACK: accepted 0.1.2 source bytes restored; user DATA untouched\n'
+ exit 0
+fi
+'''
+    previous_mode = previous_mode.replace('BASELINE_HASH', pristine).replace('CURRENT_RECORDS', records).replace('ENCODED_PAYLOAD', base64.encodebytes(payload.getvalue()).decode().strip()).replace('REMOVE_ADDITIONS', '\n'.join(' rm -f -- "$root/' + name + '"' for name in added)).replace('RESTORE_RECORDS', restore_records)
+    rollback.write_text(rollback.read_text().replace('set -eu\n', 'set -eu\n' + previous_mode, 1))
+    with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
+        copy = Path(tmp)
+        for name, data in previous_files.items():
+            path = copy / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        shutil.copyfile(ROOT / 'go.mod', copy / 'go.mod')
+        node = os.environ.get('NAS_NODE', '/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node')
+        if not Path(node).is_file():
+            node = 'node'
+        probe = [node, '--experimental-vm-modules', str(ROOT / 'scripts/test-nas-plugins.mjs'), '--probe']
+        environment = {'NAS_SOURCE_ROOT': str(copy)}
+        player_probe = [node, '--experimental-vm-modules', str(ROOT / 'scripts/test-nas-player.mjs'), '--probe']
+        assert run(probe, copy, environment, 'BASELINE_0.1.2').stdout == 'COMMUNITY_SEARCH_PAGING=missing\n'
+        assert run(player_probe, copy, environment, 'BASELINE_REMOTE').stdout == 'REMOTE_FROM=0\n'
+        for name in changed_files:
+            path = copy / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((ROOT / name).read_bytes())
+        assert run(probe, copy, environment, 'MODIFIED_CURRENT').stdout == 'COMMUNITY_SEARCH_PAGING=available\n'
+        assert run(player_probe, copy, environment, 'MODIFIED_REMOTE').stdout == 'REMOTE_FROM=2\n'
+        assert run([str(rollback), '--previous', str(copy)], copy, label='ROLLBACK_CURRENT_TO_0.1.2').returncode == 0
+        assert run(probe, copy, environment, 'RESTORED_0.1.2').stdout == 'COMMUNITY_SEARCH_PAGING=missing\n'
+        assert run(player_probe, copy, environment, 'ROLLBACK_REMOTE').stdout == 'REMOTE_FROM=0\n'
+        for name, data in previous_files.items():
+            assert (copy / name).read_bytes() == data, name
+        for name in added:
+            assert not (copy / name).exists(), name
+        # Reapply only into the verification copy. Real working source stays modified.
+        for name in changed_files:
+            (copy / name).write_bytes((ROOT / name).read_bytes())
+        assert run(probe, copy, environment, 'REAPPLIED_CURRENT').stdout == 'COMMUNITY_SEARCH_PAGING=available\n'
+        assert run(player_probe, copy, environment, 'REAPPLIED_REMOTE').stdout == 'REMOTE_FROM=2\n'
     # This is a small validation COPY, not another Git checkout/worktree or build tree.
     with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
         copy = Path(tmp)

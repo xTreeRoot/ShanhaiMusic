@@ -25,6 +25,10 @@ func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, rout
 			result = *pending
 		}
 		u.promptMu.Unlock()
+		if wanted := r.URL.Query().Get("id"); wanted != "" && wanted != result.ID {
+			problem(w, 409, "sign-in attempt replaced")
+			return
+		}
 		if route == "api/signin-qr" {
 			if result.Prompt.QR == "" {
 				http.NotFound(w, r)
@@ -48,6 +52,7 @@ func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, rout
 	}
 	var req struct {
 		Source string `json:"source"`
+		ID     string `json:"id,omitempty"`
 		Cancel bool   `json:"cancel"`
 	}
 	if decode(w, r, &req) != nil {
@@ -64,6 +69,12 @@ func (s *Server) signInAPI(w http.ResponseWriter, r *http.Request, u *user, rout
 	}
 	if req.Cancel {
 		u.promptMu.Lock()
+		if req.ID != "" && (u.prompts[id] == nil || u.prompts[id].ID != req.ID) {
+			u.promptMu.Unlock()
+			u.mu.RUnlock()
+			reply(w, map[string]bool{"ok": true, "canceled": false})
+			return
+		}
 		u.prompts[id] = &signIn{ID: randomID(), Status: "canceled"}
 		u.promptMu.Unlock()
 		if c, ok := src.(music.SignInCanceler); ok {

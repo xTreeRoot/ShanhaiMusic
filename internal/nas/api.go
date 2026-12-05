@@ -36,26 +36,31 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
 		state := u.snapshot()
 		add := func(src music.Source) {
 			info := src.Info()
+			originalName := info.Name
+			if name, ok := u.preferences.Names[info.ID]; ok && name.Value != "" {
+				info.Name = name.Value
+			}
 			can := []string{}
 			for _, name := range capabilities {
 				if src.Can(name) {
 					can = append(can, name)
 				}
 			}
-			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID]}
+			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID], "originalName": originalName}
 			if p, ok := src.(*plugin.Plugin); ok {
 				item["permissions"] = p.Permissions()
 				item["origin"] = p.Origin()
+				item["processGranted"] = p.Granted()
+				item["permissionsSHA256"] = permissionsHash(p.Permissions())
+				scopes, err := installedHeaderScopes(p)
+				if err == nil {
+					item["requestHeaderScopes"] = scopes
+				}
 			}
 			sources = append(sources, item)
 		}
 		add(u.local)
-		ids := []string{}
-		for id := range u.plugins {
-			ids = append(ids, id)
-		}
-		slices.Sort(ids)
-		for _, id := range ids {
+		for _, id := range u.pluginOrder() {
 			add(u.plugins[id])
 		}
 		reply(w, map[string]any{"id": "shanhai", "version": Version, "sources": sources, "state": s.present(u, state, "local"), "scanning": u.local.Scanning(), "localCount": u.local.TrackCount(), "devLogin": s.cfg.DevLogin, "limits": map[string]any{"nativeWebSignIn": false, "torrentEnginePackaged": false, "nativeVLC": false}})

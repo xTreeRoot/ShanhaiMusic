@@ -427,3 +427,189 @@ func TestPlaylistCredentialsDoNotCrossCDNAndArtworkHeadersAreReused(t *testing.T
 	}
 	t.Log("HLS different-host segments/keys drop original stream credentials; per-host desktop headers apply to audio/video/artwork; browser receives opaque handles only")
 }
+
+func TestCommunitySearchAndPaginationForwardToDesktopCatalog(t *testing.T) {
+	s := testServer(t, "")
+	prior := fetchCommunityPage
+	defer func() { fetchCommunityPage = prior }()
+	var gotQuery string
+	var gotPage int
+	fetchCommunityPage = func(query string, page int) (*plugin.CommunityPage, error) {
+		gotQuery, gotPage = query, page
+		return &plugin.CommunityPage{Listings: []plugin.Listing{{Repo: "xTreeRoot/nas-page-fixture", Name: "nas-page-fixture"}}, More: page == 2}, nil
+	}
+	first := unpack[map[string]any](t, request(t, s, "alice", "GET", "api/plugins/community?query=Nas&page=2", nil))
+	if gotQuery != "Nas" || gotPage != 2 || first["More"] != true {
+		t.Fatalf("query=%q page=%d result=%+v", gotQuery, gotPage, first)
+	}
+	for _, bad := range []string{"0", "1001", "nope"} {
+		w := request(t, s, "alice", "GET", "api/plugins/community?page="+bad, nil)
+		if w.Code != 400 {
+			t.Errorf("page %q HTTP=%d", bad, w.Code)
+		}
+	}
+	w := request(t, s, "alice", "GET", "api/plugins/community?query="+strings.Repeat("x", 241), nil)
+	if w.Code != 400 {
+		t.Fatalf("oversized query HTTP=%d", w.Code)
+	}
+	t.Log("desktop GitHub Stars discovery receives search and page; invalid page/query rejected before catalog request")
+}
+
+func TestProcessPermissionRequiresExplicitDigestAndReapprovesChangedAllowlist(t *testing.T) {
+	dir := t.TempDir()
+	s := testServer(t, dir)
+	installZip := func(version, permissions string) map[string]any {
+		t.Helper()
+		result := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "process-fixture.zip", fixturePlugin(t, version, permissions)))
+		if result["supported"] != true || result["processPermissionRequiresOptIn"] != true {
+			t.Fatalf("process-only plugin should install but stay denied until opt-in: %+v", result)
+		}
+		return result
+	}
+	confirm := func(pending map[string]any) {
+		t.Helper()
+		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{
+			"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"],
+		}))
+	}
+	pending := installZip("1.0.0", `{"network":[],"process":["named-helper"]}`)
+	if w := request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": "forged"}); w.Code != 409 {
+		t.Fatalf("wrong install digest HTTP=%d", w.Code)
+	}
+	confirm(pending)
+	u, err := s.user("alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := "nas-contract-fixture"
+	p := u.plugins[id]
+	if p == nil || p.Granted() {
+		t.Fatal("install must never grant host process execution")
+	}
+	pluginDir := filepath.Join(u.dir, "plugins", id)
+	pluginData := filepath.Join(u.dir, "plugin-data", id)
+	if !strings.HasPrefix(pluginDir, filepath.Join(dir, "users")+string(filepath.Separator)) || !strings.HasPrefix(pluginData, filepath.Join(dir, "users")+string(filepath.Separator)) {
+		t.Fatalf("plugin not installed under isolated NAS user's MacBook DATA: %s %s", pluginDir, pluginData)
+	}
+	hash := pending["permissionsSHA256"].(string)
+	bad := request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "processPermission", "id": id, "enabled": true, "permissionsSHA256": "forged"})
+	if bad.Code != 409 || p.Granted() {
+		t.Fatal("forged consent changed process grant")
+	}
+	consent := func(on bool, digest string) {
+		t.Helper()
+		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "processPermission", "id": id, "enabled": on, "permissionsSHA256": digest}))
+	}
+	consent(true, hash)
+	if !p.Granted() {
+		t.Fatal("exact explicit user consent not stored")
+	}
+	path := filepath.Join(pluginData, "granted.json")
+	stored, err := os.ReadFile(path)
+	if err != nil || string(stored) != "true" {
+		t.Fatalf("grant data %q %v", stored, err)
+	}
+	// Existing grant survives only an upgrade whose executable allow-list is exactly the reviewed one.
+	same := installZip("1.0.1", `{"network":[],"process":["named-helper"]}`)
+	confirm(same)
+	u, _ = s.user("alice")
+	p = u.plugins[id]
+	if !p.Granted() {
+		t.Fatal("unchanged allow-list should retain explicit grant")
+	}
+	changed := installZip("1.0.2", `{"network":[],"process":["named-helper","new-helper"]}`)
+	confirm(changed)
+	u, _ = s.user("alice")
+	p = u.plugins[id]
+	if p.Granted() {
+		t.Fatal("changed allow-list inherited old host-spawn consent")
+	}
+	stored, err = os.ReadFile(path)
+	if err != nil || string(stored) != "false" {
+		t.Fatalf("changed manifest grant data %q %v", stored, err)
+	}
+	consent(true, changed["permissionsSHA256"].(string))
+	s.Close()
+	restored := testServer(t, dir)
+	u, err = restored.user("alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p = u.plugins[id]
+	if p == nil || !p.Granted() {
+		t.Fatal("new exact consent not retained over restart")
+	}
+	consentRestored := unpack[map[string]any](t, request(t, restored, "alice", "POST", "api/plugins", map[string]any{"operation": "processPermission", "id": id, "enabled": false, "permissionsSHA256": changed["permissionsSHA256"]}))
+	if consentRestored["granted"] != false || p.Granted() {
+		t.Fatal("NAS process consent not revocable")
+	}
+	// No subprocess is launched anywhere in this contract test.
+	t.Log("real plugin ZIP installs under isolated MacBook host-user DATA; process is denied by default; exact SHA gates opt-in/revoke; unchanged allow-list carries prior consent, expanded helper allow-list clears it; consent survives process restart; no process executed")
+}
+
+func TestPluginReinstallDoesNotReuseProcessConsent(t *testing.T) {
+	s := testServer(t, "")
+	install := func() {
+		pending := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "p.zip", fixturePlugin(t, "1.0.0", `{"process":["helper"]}`)))
+		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
+	}
+	install()
+	u, _ := s.user("alice")
+	id := "nas-contract-fixture"
+	p := u.plugins[id]
+	consent := func(enabled bool) {
+		t.Helper()
+		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "processPermission", "id": id, "enabled": enabled, "permissionsSHA256": permissionsHash(p.Permissions())}))
+	}
+	consent(true)
+	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": id, "enabled": false}))
+	consent(false)
+	if p.Granted() {
+		t.Fatal("disabled plugin consent must remain revocable")
+	}
+	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": id, "enabled": true}))
+	consent(true)
+	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "remove", "id": id}))
+	install()
+	if u.plugins[id].Granted() {
+		t.Fatal("reinstalled code reused stale host process consent")
+	}
+	t.Log("disabled grant revoked; removed/reinstalled code retains data but loses process consent")
+}
+
+func TestPluginHeaderReviewOnlyExposesScopes(t *testing.T) {
+	s := testServer(t, "")
+	pending := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "p.zip", fixturePlugin(t, "1.0.0", `{"network":["*.example.test"]}`)))
+	u, _ := s.user("alice")
+	ticket := pending["ticket"].(string)
+	staged := u.pending[ticket]
+	staged.Manifest.RequestHeaders = []plugin.RequestHeaders{{Hosts: []string{"media.example.test"}, Kinds: []string{"audio"}, Headers: map[string]string{"Cookie": "never-echo-this-secret"}}}
+	w := httptest.NewRecorder()
+	s.pending(w, u, staged)
+	reviewed := unpack[map[string]any](t, w)
+	if strings.Contains(w.Body.String(), "never-echo-this-secret") || !strings.Contains(w.Body.String(), "headerNames") || strings.Contains(w.Body.String(), "requestHeaderScopes\":[]") {
+		t.Fatalf("scope omitted: %s", w.Body.String())
+	}
+	// The existing pending manifest is the user's package, but installed bootstrap
+	// must not accidentally expose private literal header templates/values.
+	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": reviewed["ticket"], "permissionsSHA256": reviewed["permissionsSHA256"]}))
+	pluginDir := u.plugins["nas-contract-fixture"].Dir()
+	manifestPath := filepath.Join(pluginDir, "plugin.json")
+	data, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m plugin.Manifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		t.Fatal(err)
+	}
+	m.RequestHeaders = staged.Manifest.RequestHeaders
+	data, _ = json.Marshal(m)
+	if err := os.WriteFile(manifestPath, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	boot := request(t, s, "alice", "GET", "api/bootstrap", nil)
+	if strings.Contains(boot.Body.String(), "never-echo-this-secret") || !strings.Contains(boot.Body.String(), "headerNames") || !strings.Contains(boot.Body.String(), "media.example.test") {
+		t.Fatalf("invalid bootstrap scope presentation: %s", boot.Body.String())
+	}
+}

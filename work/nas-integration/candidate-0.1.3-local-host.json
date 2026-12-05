@@ -1,0 +1,32 @@
+[
+  {
+    "route": "/nas-apps/v1/packages",
+    "status": 200,
+    "result": [
+      {
+        "enabled": false,
+        "id": "shanhai",
+        "name": "\u5c71\u6d77",
+        "previousVersion": "",
+        "running": false,
+        "sha256": "8973b4ad5a8ca1245caa0c2cf186e333adc29b8288d16dbd7f5c248f8a2ddf8f",
+        "version": "0.1.3"
+      }
+    ]
+  },
+  {
+    "route": "/nas-apps/v1/apps/shanhai/enable",
+    "status": 200,
+    "result": [
+      {
+        "enabled": true,
+        "id": "shanhai",
+        "name": "\u5c71\u6d77",
+        "previousVersion": "",
+        "running": true,
+        "sha256": "8973b4ad5a8ca1245caa0c2cf186e333adc29b8288d16dbd7f5c248f8a2ddf8f",
+        "version": "0.1.3"
+      }
+    ]
+  }
+]

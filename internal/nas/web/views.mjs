@@ -619,7 +619,7 @@ export const createViews = (ctx, target, epoch) => {
     if (!method) throw new Error("未知页面");
     if (!can(method)) {
       heading(info()?.info.name || "信息源");
-      empty("尚未安装支持此能力的插件。");
+      empty("此信息源未提供当前能力，请切换其他页面或信息源。");
       target.append(
         button("打开插件中心", () => navigate({ view: "plugins" })),
       );

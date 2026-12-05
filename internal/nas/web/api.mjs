@@ -25,9 +25,22 @@ export const toast = (text) => {
   toastTimer = setTimeout(() => node.classList.add("hidden"), 5500);
 };
 export const showModal = (content) => {
-  const target = document.querySelector("#modal-content");
-  target.replaceChildren(content);
-  document.querySelector("#modal").showModal();
+  const dialog = document.querySelector("#modal");
+  if (dialog.open) dialog.dispatchEvent(new Event("replace"));
+  document.querySelector("#modal-content").replaceChildren(content);
+  if (!dialog.open) dialog.showModal();
+};
+/** 对话框关闭或被下一项内容替换时释放本次任务；不误取消后来打开的任务。 */
+export const onModalEnd = (callback) => {
+  const dialog = document.querySelector("#modal");
+  const detach = () => { dialog.removeEventListener("close", end); dialog.removeEventListener("replace", end); };
+  const end = (event) => {
+    if (event.type === "close" && dialog.open) return;
+    detach(); callback();
+  };
+  dialog.addEventListener("close", end);
+  dialog.addEventListener("replace", end);
+  return detach;
 };
 export const formatTime = (seconds) => {
   if (!Number.isFinite(seconds)) return "0:00";
