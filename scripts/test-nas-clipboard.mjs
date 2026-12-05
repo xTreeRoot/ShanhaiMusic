@@ -1,0 +1,21 @@
+/** 验证真实 copyText 的现代与 opaque iframe 回退路径、纯文本、失败及焦点/选择恢复。 */
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
+let copyListener;
+let mode='allowed',written=[],legacy=0,modern=0,removed=0,restored=[],field,body=[];
+const originalRange={cloneRange:()=>({owned:true})};
+const selection={rangeCount:1,getRangeAt:()=>originalRange,removeAllRanges(){restored=[];},addRange:range=>restored.push(range)};
+const modal={append:n=>{n.inActiveDialog=true;body.push(n);}};
+const active={closest:()=>modal,isConnected:true,selectionStart:0,selectionEnd:2,selectionDirection:'backward',focus(){document.activeElement=this;},setSelectionRange(...args){this.selection=args;}};
+const document={addEventListener:(name,fn)=>{assert.equal(name,'copy');copyListener=fn;},removeEventListener:(name,fn)=>{assert.equal(copyListener,fn);copyListener=undefined;},activeElement:active,permissionsPolicy:{allowsFeature:key=>{assert.equal(key,'clipboard-write');return mode!=='blocked';}},getSelection:()=>selection,body:{append:n=>body.push(n)},createElement:tag=>tag==='button'?{addEventListener(name,fn){this[name]=fn;}}:field={isConnected:true,focus(){document.activeElement=this;},select(){},remove(){removed++;body=body.filter(n=>n!==this);}},execCommand:command=>{assert.equal(command,'copy');legacy++;if(mode==='throw')throw Error('native copy failed');if(mode==='false')return false;let text;copyListener({clipboardData:{setData:(type,value)=>{assert.equal(type,'text/plain');text=value;}},preventDefault(){}});written.push(text);return true;}};
+const navigator={clipboard:{writeText:async text=>{modern++;if(mode!=='allowed')throw Error('clipboard denied');written.push(text);}}};
+const context=vm.createContext({EventTarget,navigator,document,console});
+const mod=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/api.mjs',import.meta.url),'utf8'),{context});await mod.link(()=>{});await mod.evaluate();
+let gesture=true,seen=false;const trigger=mod.namespace.button('copy',()=>{seen=gesture;});trigger.click();gesture=false;assert.equal(seen,true,'button must not defer native actions beyond trusted click');
+await mod.namespace.copyText('现代复制');assert.equal(modern,1);assert.equal(legacy,0);
+mode='blocked';await mod.namespace.copyText('<b>仅文本</b>\nsecond');assert.equal(modern,1,'policy-denied API must not emit browser violations');assert.equal(written.at(-1),'<b>仅文本</b>\nsecond');assert.equal(legacy,1);assert.equal(field.inActiveDialog,true,'fallback must live inside the modal, not inert outside it');assert.equal(document.activeElement,active);assert.equal(JSON.stringify(active.selection),'[0,2,"backward"]');assert.equal(restored[0].owned,true);assert.equal(body.length,0);
+mode='denied';await mod.namespace.copyText('回退');assert.equal(written.at(-1),'回退');assert.equal(legacy,2);assert.equal(modern,2);
+mode='false';await assert.rejects(()=>mod.namespace.copyText('失败不能报成功'),/复制失败/);assert.equal(body.length,0);assert.equal(document.activeElement,active);
+mode='throw';await assert.rejects(()=>mod.namespace.copyText('native failure'),/native copy failed/);assert.equal(body.length,0);assert.equal(document.activeElement,active);assert.equal(removed,4);
+console.log('PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored');

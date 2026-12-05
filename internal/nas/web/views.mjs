@@ -14,6 +14,7 @@ import {
   showModal,
   ask,
   confirmAction,
+  copyText,
 } from "./api.mjs";
 import { editDiscovery } from "./discovery.mjs";
 export const createViews = (ctx, target, epoch) => {
@@ -82,39 +83,32 @@ export const createViews = (ctx, target, epoch) => {
   };
   const moreTrack = async (track) => {
     const content = el("div");
-    content.append(
-      button("加入融合歌单", () => addFusion(track)),
-      button("查看评论", () => {
+    const copy = async (text) => {
+      await copyText(text);
+      if (document.querySelector("#modal-content").firstChild === content)
         document.querySelector("#modal").close();
-        navigate({
-          method: "comments",
-          source: track.source,
-          id: track.id,
-          offset: 0,
-          title: track.name,
-        });
-      }),
-    );
-    for (const artist of track.artists || []) {
-      if (artist.id)
-        content.append(
-          button(`作者 · ${artist.name}`, () => {
-            document.querySelector("#modal").close();
-            navigate({ method: "artist", source: track.source, id: artist.id });
-          }),
-        );
-    }
-    if (track.album?.id)
-      content.append(
-        button(`专辑 · ${track.album.name}`, () => {
-          document.querySelector("#modal").close();
-          navigate({
-            method: "album",
-            source: track.source,
-            id: track.album.id,
-          });
-        }),
-      );
+    };
+    const open = (method, id, extra = {}) => {
+      document.querySelector("#modal").close();
+      navigate({ method, source: track.source, id, ...extra });
+    };
+    content.append(button("复制歌名", () => copy(track.name || "")));
+    const credits = (track.artists || []).map((artist) => artist.name || "").join(", ");
+    if (credits)
+      content.append(button("复制歌名和歌手", () => copy(`${track.name || ""} - ${credits}`)));
+    if (track.url) content.append(button("复制链接", () => copy(track.url)));
+    content.append(button("加入融合歌单", () => addFusion(track)));
+    if (can("comments", track.source))
+      content.append(button("查看评论", () => open("comments", track.id, { offset: 0, title: track.name })));
+    if (track.showId && can("show", track.source))
+      content.append(button("查看播客", () => open("show", track.showId)));
+    if (can("artist", track.source))
+      for (const artist of track.artists || []) {
+        if (artist.id)
+          content.append(button(`查看歌手：${artist.name}`, () => open("artist", artist.id)));
+      }
+    if (track.album?.id && can("album", track.source))
+      content.append(button(`查看专辑：${track.album.name}`, () => open("album", track.album.id)));
     if (can("addToPlaylist", track.source))
       content.append(
         button("加入源内歌单", async () => {
@@ -206,6 +200,18 @@ export const createViews = (ctx, target, epoch) => {
         button("⋯", () => moreTrack(track)),
       );
       actions.lastChild.setAttribute("aria-label", `更多 ${track.name}`);
+      actions.lastChild.setAttribute("aria-haspopup", "dialog");
+      const contextMenu = (event) => {
+        event.preventDefault();
+        void moreTrack(track).catch((error) => toast(error.message));
+      };
+      row.addEventListener("contextmenu", contextMenu);
+      row.addEventListener("keydown", (event) => {
+        if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+          event.stopPropagation();
+          contextMenu(event);
+        }
+      });
       if (options.move) {
         const up = button("↑", () => options.move(index, index - 1));
         const down = button("↓", () => options.move(index, index + 1));

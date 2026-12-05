@@ -14504,7 +14504,7 @@ index 0000000..147b6bb
 +	}
 +}
 diff --git a/internal/nas/server.go b/internal/nas/server.go
-index b48b264..3ea0cbc 100644
+index b48b264..e3cc6ae 100644
 --- a/internal/nas/server.go
 +++ b/internal/nas/server.go
 @@ -2,6 +2,7 @@
@@ -14520,7 +14520,7 @@ index b48b264..3ea0cbc 100644
  )
  
 -const Version = "0.1.6"
-+const Version = "0.1.12"
++const Version = "0.1.13"
  
  // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
  const SourceCompatibility = "0.1.30"
@@ -14753,6 +14753,142 @@ index 8ab0eac..3f35517 100644
  				active.Status = "complete"
  				active.Account = account
  			}
+diff --git a/internal/nas/song_menu_browser_test.go b/internal/nas/song_menu_browser_test.go
+new file mode 100644
+index 0000000..b7cd996
+--- /dev/null
++++ b/internal/nas/song_menu_browser_test.go
+@@ -0,0 +1,130 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"encoding/json"
++	"fmt"
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++)
++
++// Opt-in opaque-frame browser check. Authentication and CORS are test-fixture
++// gateway behavior only; the production application security policy is unchanged.
++func TestSongMenuOpaqueBrowserProbe(t *testing.T) {
++	directory := os.Getenv("SHANHAI_MENU_BROWSER_PROBE")
++	if directory == "" {
++		t.Skip("explicit owned browser probe directory required")
++	}
++	if err := os.MkdirAll(directory, 0700); err != nil {
++		t.Fatal(err)
++	}
++	s := testServer(t, "")
++	clipboardWrite := os.Getenv("SHANHAI_MENU_CLIPBOARD_WRITE") == "1"
++	allow := "autoplay"
++	if clipboardWrite {
++		allow += "; clipboard-write *"
++	}
++	for _, rich := range []bool{false, true} {
++		id, name := "menu-minimal", "精简能力"
++		if rich {
++			id, name = "menu-rich", "菜单验收"
++		}
++		script := `const track={id:'owned',name:'清晨',artists:[{id:'a',name:'甲'},{id:'b',name:'乙'}],album:{id:'album',name:'片刻'},showId:'podcast',url:'https://example.test/public-song',duration:24000};export function home(){return {sections:[{tracks:[track]}]}};`
++		if rich {
++			script += `export function artist(){return {artist:{id:'a',name:'甲'},tracks:[]}};export function album(){return {album:{id:'album',name:'片刻'},tracks:[]}};export function show(){return {show:{id:'podcast',name:'自有播客'},episodes:[]}};export function comments(){return {comments:[]}};`
++		}
++		var buffer bytes.Buffer
++		z := zip.NewWriter(&buffer)
++		manifest, _ := json.Marshal(map[string]any{"id": id, "name": name, "version": "1.0.0", "permissions": map[string]any{"network": []string{}}})
++		for path, body := range map[string]string{"plugin.json": string(manifest), "index.js": script} {
++			f, err := z.Create(path)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if _, err = io.WriteString(f, body); err != nil {
++				t.Fatal(err)
++			}
++		}
++		if err := z.Close(); err != nil {
++			t.Fatal(err)
++		}
++		ticket := unpack[map[string]any](t, upload(t, s, "menu-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
++		unpack[map[string]any](t, request(t, s, "menu-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": ticket["ticket"], "permissionsSHA256": ticket["permissionsSHA256"]}))
++	}
++	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if r.URL.Path == "/" {
++			w.Header().Set("Content-Type", "text/html; charset=utf-8")
++			_, _ = io.WriteString(w, strings.ReplaceAll(`<!doctype html><title>山海菜单沙箱验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" referrerpolicy="no-referrer" allow="PROBE_ALLOW" src="/apps/shanhai/" style="width:100%;height:85vh;border:0"></iframe><textarea aria-label="粘贴回读"></textarea>`, "PROBE_ALLOW", allow))
++			return
++		}
++		origin := r.Header.Get("Origin")
++		if origin != "" && origin != "null" && origin != "http://"+r.Host {
++			w.WriteHeader(403)
++			return
++		}
++		if origin == "null" {
++			w.Header().Set("Access-Control-Allow-Origin", "null")
++			w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
++			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-Shanhai-Request")
++			w.Header().Set("Vary", "Origin")
++		}
++		if r.Method == "OPTIONS" {
++			w.WriteHeader(204)
++			return
++		}
++		r.Header.Del("Origin")
++		r.Header.Del("Sec-Fetch-Site")
++		r.Header.Set("X-NAS-App-Token", testToken)
++		r.Header.Set("X-NAS-User", "menu-browser")
++		response := httptest.NewRecorder()
++		s.ServeHTTP(response, r)
++		// Test-only DOM diagnostics: record route/activation/count, never text.
++		if strings.HasSuffix(r.URL.Path, "/api.mjs") {
++			body := response.Body.String()
++			body = strings.Replace(body, `node.addEventListener("click", () => {`, `node.addEventListener("click", (event) => { document.documentElement.dataset.probeTrusted=String(event.isTrusted);`, 1)
++			body = strings.Replace(body, `try { await navigator.clipboard.writeText(text); return; }`, `try { document.documentElement.dataset.probeCopy="modern-start"; await navigator.clipboard.writeText(text); document.documentElement.dataset.probeCopy="modern-ok"; return; }`, 1)
++			body = strings.Replace(body, `event.clipboardData.setData("text/plain", text);`, `document.documentElement.dataset.probeCopyEvent="fired"; event.clipboardData.setData("text/plain", text);`, 1)
++			body = strings.Replace(body, `copied = document.execCommand?.("copy") === true;`, `copied = document.execCommand?.("copy") === true; document.documentElement.dataset.probeCopy="fallback:"+copied; document.documentElement.dataset.probeField=JSON.stringify({focused:document.activeElement===field,start:field.selectionStart,end:field.selectionEnd,length:field.value.length});`, 1)
++			response.Body.Reset()
++			_, _ = response.Body.WriteString(body)
++			response.Header().Del("Content-Length")
++		}
++		for name, values := range response.Header() {
++			for _, value := range values {
++				w.Header().Add(name, value)
++			}
++		}
++		prefix := "http://" + r.Host + "/apps/shanhai/"
++		w.Header().Set("Content-Security-Policy", fmt.Sprintf("default-src 'none'; script-src %s; style-src %s; connect-src %s; img-src %s data:; media-src %s blob:; font-src %s; object-src 'none'; base-uri 'none'; form-action %s; frame-ancestors http://%s", prefix, prefix, prefix, prefix, prefix, prefix, prefix, r.Host))
++		w.WriteHeader(response.Code)
++		_, _ = io.Copy(w, response.Body)
++	}))
++	defer local.Close()
++	record, _ := json.MarshalIndent(map[string]any{"url": local.URL + "/", "pid": os.Getpid(), "syntheticOnly": true, "sandbox": "allow-scripts allow-forms allow-downloads", "clipboardWriteDelegated": clipboardWrite, "iframeAllow": allow, "clipboardPolicy": "opaque origin; no clipboard-read delegation", "stopFile": filepath.Join(directory, "stop")}, "", "  ")
++	if err := os.WriteFile(filepath.Join(directory, "server.json"), record, 0600); err != nil {
++		t.Fatal(err)
++	}
++	t.Log("SONG_MENU_BROWSER_READY", local.URL)
++	deadline := time.NewTimer(10 * time.Minute)
++	defer deadline.Stop()
++	tick := time.NewTicker(250 * time.Millisecond)
++	defer tick.Stop()
++	for {
++		select {
++		case <-tick.C:
++			if _, err := os.Stat(filepath.Join(directory, "stop")); err == nil {
++				t.Log("owned opaque-frame probe stopped")
++				return
++			}
++		case <-deadline.C:
++			t.Fatal("owned browser probe timed out")
++		}
++	}
++}
 diff --git a/internal/nas/source.go b/internal/nas/source.go
 index f3c60a2..366da75 100644
 --- a/internal/nas/source.go
@@ -15781,19 +15917,70 @@ index 0000000..9919c37
 +	return errors.New("VLC bridge runtime is not available on this platform")
 +}
 diff --git a/internal/nas/web/api.mjs b/internal/nas/web/api.mjs
-index 55aec2a..3ce24b4 100644
+index 55aec2a..1cd1e1d 100644
 --- a/internal/nas/web/api.mjs
 +++ b/internal/nas/web/api.mjs
-@@ -12,7 +12,7 @@ export const button = (text, action, className = "") => {
+@@ -11,9 +11,11 @@ export const el = (tag, className = "", text = "") => {
+ export const button = (text, action, className = "") => {
    const node = el("button", className, text);
    node.type = "button";
-   node.addEventListener("click", () =>
+-  node.addEventListener("click", () =>
 -    Promise.resolve(action()).catch((error) => toast(error.message)),
-+    Promise.resolve().then(action).catch((error) => toast(error.message)),
-   );
+-  );
++  node.addEventListener("click", () => {
++    // Clipboard, fullscreen and media activation must start in the trusted click.
++    try { Promise.resolve(action()).catch((error) => toast(error.message)); }
++    catch (error) { toast(error.message); }
++  });
    return node;
  };
-@@ -70,8 +70,8 @@ export const requestApi = async (route, input, options = {}) => {
+ let toastTimer;
+@@ -49,6 +51,44 @@ export const formatTime = (seconds) => {
+ };
+ export const artists = (track) =>
+   (track.artists || []).map((item) => item.name).join(" / ") || "未知作者";
++/** 复制公开文本；opaque iframe 无 Clipboard 权限时使用用户点击内的原生复制，恢复焦点与选择。 */
++export const copyText = async (text) => {
++  const policy = document.permissionsPolicy || document.featurePolicy;
++  if (policy?.allowsFeature("clipboard-write") !== false && navigator.clipboard?.writeText) {
++    try { await navigator.clipboard.writeText(text); return; } catch { /* 保留无权限 iframe 的用户手势复制回退。 */ }
++  }
++  const active = document.activeElement;
++  const selection = document.getSelection();
++  const ranges = [];
++  for (let i = 0; selection && i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i).cloneRange());
++  const inputSelection = active && typeof active.selectionStart === "number"
++    ? [active.selectionStart, active.selectionEnd, active.selectionDirection] : null;
++  const field = document.createElement("textarea");
++  field.value = text; field.readOnly = true; field.tabIndex = -1;
++  field.className = "clipboard-copy";
++  const container = active?.closest?.("dialog[open]") || document.body;
++  container.append(field);
++  const write = (event) => {
++    if (!event.clipboardData) return;
++    event.clipboardData.setData("text/plain", text);
++    event.preventDefault();
++  };
++  document.addEventListener("copy", write, true);
++  let copied = false;
++  try {
++    field.focus({ preventScroll: true }); field.select();
++    copied = document.execCommand?.("copy") === true;
++  } finally {
++    document.removeEventListener("copy", write, true);
++    field.remove();
++    if (active?.isConnected) {
++      active.focus({ preventScroll: true });
++      if (inputSelection) active.setSelectionRange(...inputSelection);
++    }
++    if (selection) { selection.removeAllRanges(); for (const range of ranges) selection.addRange(range); }
++  }
++  if (!copied) throw new Error("复制失败");
++};
+ /** 请求真实后台；媒体和平台凭据绝不通过这里回传。 */
+ export const requestApi = async (route, input, options = {}) => {
+   const headers = { "X-Shanhai-Request": "1", ...(options.headers || {}) };
+@@ -70,8 +110,8 @@ export const requestApi = async (route, input, options = {}) => {
      .catch(() => ({ error: `HTTP ${response.status}` }));
    if (!response.ok) {
      if (response.status === 401)
@@ -17098,10 +17285,10 @@ index 1f2614d..76b880a 100644
 -  grid.append(limits);
  };
 diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
-index 5214226..6bedc08 100644
+index 5214226..2ed66b6 100644
 --- a/internal/nas/web/style.css
 +++ b/internal/nas/web/style.css
-@@ -1,895 +1,265 @@
+@@ -1,895 +1,268 @@
 +/* 与桌面 paletteFor 共用中性底色、珊瑚红强调色和 232px 侧栏。 */
  :root {
 -  font-family:
@@ -18258,6 +18445,9 @@ index 5214226..6bedc08 100644
 +.linked-playlist { display: flex; gap: 8px; border-bottom: 1px solid var(--line); padding: 8px 0; }
 +.linked-playlist > button:first-child { flex: 1; justify-content: flex-start; text-align: left; background: none; }
 +#modal-content .toggle-row { padding: 6px 0; }
++
++/* User-gesture clipboard fallback for opaque sandbox frames. */
++.clipboard-copy { position: fixed; left: -9999px; top: 0; opacity: 0; }
 diff --git a/internal/nas/web/suggestions.mjs b/internal/nas/web/suggestions.mjs
 new file mode 100644
 index 0000000..1863a6f
@@ -18385,10 +18575,18 @@ index 0000000..5123bda
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 +THE SOFTWARE.
 diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
-index 64a59cb..017bc32 100644
+index 64a59cb..ee473ee 100644
 --- a/internal/nas/web/views.mjs
 +++ b/internal/nas/web/views.mjs
-@@ -22,13 +22,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -14,6 +14,7 @@ import {
+   showModal,
+   ask,
+   confirmAction,
++  copyText,
+ } from "./api.mjs";
+ import { editDiscovery } from "./discovery.mjs";
+ export const createViews = (ctx, target, epoch) => {
+@@ -22,13 +23,7 @@ export const createViews = (ctx, target, epoch) => {
      ctx.boot.sources.find((item) => item.info.id === (id || activeSource));
    const can = (name, id) => info(id)?.can.includes(name);
    const call = (method, args = {}) => sourceApi(activeSource, method, args);
@@ -18403,7 +18601,7 @@ index 64a59cb..017bc32 100644
    const section = (title, action) => {
      const wrap = el("section", "section"),
        head = el("div", "section-heading");
-@@ -43,7 +37,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -43,7 +38,7 @@ export const createViews = (ctx, target, epoch) => {
    const portable = (track) => ({
      source: track.source,
      id: track.id,
@@ -18412,7 +18610,7 @@ index 64a59cb..017bc32 100644
      title: track.name,
      artist: artists(track),
      kind: track.resourceType === "video" ? "video" : "audio",
-@@ -52,7 +46,6 @@ export const createViews = (ctx, target, epoch) => {
+@@ -52,7 +47,6 @@ export const createViews = (ctx, target, epoch) => {
    const addFusion = async (track) => {
      ctx.state = await requestApi("state");
      const content = el("div");
@@ -18420,15 +18618,71 @@ index 64a59cb..017bc32 100644
      for (const list of ctx.state.fusion.playlists) {
        content.append(
          button(list.title, async () => {
-@@ -89,7 +82,6 @@ export const createViews = (ctx, target, epoch) => {
+@@ -89,46 +83,37 @@ export const createViews = (ctx, target, epoch) => {
    };
    const moreTrack = async (track) => {
      const content = el("div");
 -    content.append(el("h2", "", track.name));
-     content.append(
-       button("加入融合歌单", () => addFusion(track)),
-       button("查看评论", () => {
-@@ -128,7 +120,6 @@ export const createViews = (ctx, target, epoch) => {
+-    content.append(
+-      button("加入融合歌单", () => addFusion(track)),
+-      button("查看评论", () => {
++    const copy = async (text) => {
++      await copyText(text);
++      if (document.querySelector("#modal-content").firstChild === content)
+         document.querySelector("#modal").close();
+-        navigate({
+-          method: "comments",
+-          source: track.source,
+-          id: track.id,
+-          offset: 0,
+-          title: track.name,
+-        });
+-      }),
+-    );
+-    for (const artist of track.artists || []) {
+-      if (artist.id)
+-        content.append(
+-          button(`作者 · ${artist.name}`, () => {
+-            document.querySelector("#modal").close();
+-            navigate({ method: "artist", source: track.source, id: artist.id });
+-          }),
+-        );
+-    }
+-    if (track.album?.id)
+-      content.append(
+-        button(`专辑 · ${track.album.name}`, () => {
+-          document.querySelector("#modal").close();
+-          navigate({
+-            method: "album",
+-            source: track.source,
+-            id: track.album.id,
+-          });
+-        }),
+-      );
++    };
++    const open = (method, id, extra = {}) => {
++      document.querySelector("#modal").close();
++      navigate({ method, source: track.source, id, ...extra });
++    };
++    content.append(button("复制歌名", () => copy(track.name || "")));
++    const credits = (track.artists || []).map((artist) => artist.name || "").join(", ");
++    if (credits)
++      content.append(button("复制歌名和歌手", () => copy(`${track.name || ""} - ${credits}`)));
++    if (track.url) content.append(button("复制链接", () => copy(track.url)));
++    content.append(button("加入融合歌单", () => addFusion(track)));
++    if (can("comments", track.source))
++      content.append(button("查看评论", () => open("comments", track.id, { offset: 0, title: track.name })));
++    if (track.showId && can("show", track.source))
++      content.append(button("查看播客", () => open("show", track.showId)));
++    if (can("artist", track.source))
++      for (const artist of track.artists || []) {
++        if (artist.id)
++          content.append(button(`查看歌手：${artist.name}`, () => open("artist", artist.id)));
++      }
++    if (track.album?.id && can("album", track.source))
++      content.append(button(`查看专辑：${track.album.name}`, () => open("album", track.album.id)));
+     if (can("addToPlaylist", track.source))
+       content.append(
          button("加入源内歌单", async () => {
            const lists = await sourceApi(track.source, "playlists");
            const picker = el("div");
@@ -18436,10 +18690,22 @@ index 64a59cb..017bc32 100644
            for (const list of lists.filter(
              (item) => item.mine || item.addable,
            )) {
-@@ -215,6 +206,13 @@ export const createViews = (ctx, target, epoch) => {
+@@ -215,6 +200,25 @@ export const createViews = (ctx, target, epoch) => {
          button("⋯", () => moreTrack(track)),
        );
        actions.lastChild.setAttribute("aria-label", `更多 ${track.name}`);
++      actions.lastChild.setAttribute("aria-haspopup", "dialog");
++      const contextMenu = (event) => {
++        event.preventDefault();
++        void moreTrack(track).catch((error) => toast(error.message));
++      };
++      row.addEventListener("contextmenu", contextMenu);
++      row.addEventListener("keydown", (event) => {
++        if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
++          event.stopPropagation();
++          contextMenu(event);
++        }
++      });
 +      if (options.move) {
 +        const up = button("↑", () => options.move(index, index - 1));
 +        const down = button("↓", () => options.move(index, index + 1));
@@ -18450,7 +18716,7 @@ index 64a59cb..017bc32 100644
        if (options.remove)
          actions.append(button("移除", () => options.remove(track, index)));
        row.append(
-@@ -251,11 +249,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -251,11 +255,7 @@ export const createViews = (ctx, target, epoch) => {
        );
        const cover = el("div", "cover", method === "artist" ? "◉" : "♫");
        if (item.imageUrl) cover.replaceChildren(image(item.imageUrl));
@@ -18463,7 +18729,7 @@ index 64a59cb..017bc32 100644
        grid.append(node);
      }
      parent.append(grid);
-@@ -274,7 +268,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -274,7 +274,7 @@ export const createViews = (ctx, target, epoch) => {
      if (!data.more) return;
      const next = data.nextOffset || (route.offset || 0) + count;
      if (next <= (route.offset || 0)) {
@@ -18472,7 +18738,7 @@ index 64a59cb..017bc32 100644
        return;
      }
      target.append(button("下一页", () => navigate({ ...route, offset: next })));
-@@ -301,7 +295,6 @@ export const createViews = (ctx, target, epoch) => {
+@@ -301,7 +301,6 @@ export const createViews = (ctx, target, epoch) => {
                )
              : null,
        );
@@ -18480,7 +18746,7 @@ index 64a59cb..017bc32 100644
        if (part.tracks) trackList(part.tracks, wrap);
        cards(part.albums, "album", wrap);
        cards(part.artists, "artist", wrap);
-@@ -310,35 +303,43 @@ export const createViews = (ctx, target, epoch) => {
+@@ -310,35 +309,43 @@ export const createViews = (ctx, target, epoch) => {
        cards(part.stations, "stationNext", wrap);
        cards(part.links, "browse", wrap);
        if (part.empty && !part.tracks?.length && !part.playlists?.length)
@@ -18548,7 +18814,7 @@ index 64a59cb..017bc32 100644
      const input = el("input", "hidden");
      input.id = "media-file";
      input.type = "file";
-@@ -353,11 +354,14 @@ export const createViews = (ctx, target, epoch) => {
+@@ -353,11 +360,14 @@ export const createViews = (ctx, target, epoch) => {
      });
      actions.append(input);
      target.append(actions);
@@ -18568,7 +18834,7 @@ index 64a59cb..017bc32 100644
      cards(
        ctx.state.fusion.playlists.map((item) => ({
          id: item.id,
-@@ -367,6 +371,16 @@ export const createViews = (ctx, target, epoch) => {
+@@ -367,6 +377,16 @@ export const createViews = (ctx, target, epoch) => {
        "fusion",
        grid,
      );
@@ -18585,7 +18851,7 @@ index 64a59cb..017bc32 100644
      trackList(ctx.state.favorites, section("资料库收藏"));
      trackList(ctx.state.history, section("最近播放"));
    };
-@@ -391,6 +405,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -391,6 +411,7 @@ export const createViews = (ctx, target, epoch) => {
      );
      const tracks = list.tracks.map((item) => ({
        source: item.source,
@@ -18593,7 +18859,7 @@ index 64a59cb..017bc32 100644
        id: item.id,
        name: item.title,
        artists: [{ name: item.artist }],
-@@ -398,6 +413,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -398,6 +419,9 @@ export const createViews = (ctx, target, epoch) => {
        duration: item.duration,
        resourceType: item.kind,
      }));
@@ -18603,7 +18869,7 @@ index 64a59cb..017bc32 100644
      trackList(tracks, target, {
        remove: async (track) => {
          ctx.state = await stateApi({
-@@ -459,11 +477,27 @@ export const createViews = (ctx, target, epoch) => {
+@@ -459,11 +483,27 @@ export const createViews = (ctx, target, epoch) => {
      const track = ctx.player.current();
      if (!track) {
        heading("正在播放");
@@ -18633,7 +18899,7 @@ index 64a59cb..017bc32 100644
      const actions = el("div", "actions");
      actions.append(
        button("评论", () =>
-@@ -479,12 +513,18 @@ export const createViews = (ctx, target, epoch) => {
+@@ -479,12 +519,18 @@ export const createViews = (ctx, target, epoch) => {
      );
      if (can("video", track.source))
        actions.append(button("打开视频", () => ctx.player.toggleVideo()));
@@ -18655,7 +18921,7 @@ index 64a59cb..017bc32 100644
      const lines = data.lines || [];
      const lyrics = el("div", "lyrics");
      if (!lines.length)
-@@ -497,7 +537,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -497,7 +543,7 @@ export const createViews = (ctx, target, epoch) => {
        lyrics.append(row);
        return row;
      });
@@ -18664,7 +18930,7 @@ index 64a59cb..017bc32 100644
      const listener = (event) => {
        if (ctx.epoch !== epoch) {
          events.removeEventListener("time", listener);
-@@ -620,7 +660,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -620,7 +666,7 @@ export const createViews = (ctx, target, epoch) => {
      if (!method) throw new Error("未知页面");
      if (!can(method)) {
        heading(info()?.info.name || "信息源");
@@ -18673,7 +18939,7 @@ index 64a59cb..017bc32 100644
        target.append(
          button("打开插件中心", () => navigate({ view: "plugins" })),
        );
-@@ -641,18 +681,18 @@ export const createViews = (ctx, target, epoch) => {
+@@ -641,18 +687,18 @@ export const createViews = (ctx, target, epoch) => {
        );
        if (method === "home" && info()?.discovery?.sections?.length) {
          target.append(button("首页栏目",()=>editDiscovery(info())));
@@ -18696,7 +18962,7 @@ index 64a59cb..017bc32 100644
              () => navigate({ view: "library" }),
              "primary",
            ),
-@@ -692,6 +732,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -692,6 +738,9 @@ export const createViews = (ctx, target, epoch) => {
            "primary",
          ),
        );
@@ -18706,7 +18972,7 @@ index 64a59cb..017bc32 100644
      if (method === "playlist" && data.mine) {
        const actions = el("div", "actions");
        if (can("renamePlaylist"))
-@@ -756,7 +799,7 @@ export const createViews = (ctx, target, epoch) => {
+@@ -756,7 +805,7 @@ export const createViews = (ctx, target, epoch) => {
      }
      if (data.tracks?.length)
        target.append(
@@ -18715,7 +18981,7 @@ index 64a59cb..017bc32 100644
        );
      if (method === "playlist")
        trackList(
-@@ -764,6 +807,9 @@ export const createViews = (ctx, target, epoch) => {
+@@ -764,6 +813,9 @@ export const createViews = (ctx, target, epoch) => {
          target,
          data.mine || data.removable
            ? {
@@ -19816,8 +20082,38 @@ index 0000000..05204e3
 +		t.Fatal("restarted ordinary page host still claimed HTML capability")
 +	}
 +}
+diff --git a/nas/README.md b/nas/README.md
+index 4ac57f0..b98c57e 100644
+--- a/nas/README.md
++++ b/nas/README.md
+@@ -33,13 +33,13 @@ bin/shanhai-nas --listen 127.0.0.1:18790 --base-path /apps/shanhai/ \
+ 
+ 默认无 NAS 文件权限，只能访问自己的上传。`--media-root` 是管理员显式授予所有应用用户的只读根，不自动等同于 OpenList 用户文件 ACL，因此 v1 插槽不传此选项。浏览器上传单文件最多 128 MiB。媒体不接受任意文件路径；请求获得随机且按用户隔离的短时媒体句柄。插件流与重定向逐跳核对声明网络权限，媒体代理拒绝私网/回环/链路本地地址，DNS 解析后固定目标 IP，浏览器 Cookie 不转发，上游 Cookie 不回传。
+ 
+-插件安装必须先审阅清单、确认完整权限摘要，复用已有 ZIP/GitHub 安装检查。程序执行权限在安装后默认关闭，只有另行审阅精确程序列表并明确授权才能启用；撤销会终止插件启动的程序。升级更改程序列表、移除后重装均不会沿用旧执行授权。当前包没有 BT 引擎，拒绝申请 torrent 的插件，不能把安装成功冒充引擎成功。社区插件复用桌面维护目录，支持搜索、分页、失败重试与 GitHub 仓库安装。一般插件网络权限作用在 NAS，不是浏览器沙箱；只安装可信插件，`*` 权限需特别审阅。
++插件安装必须先审阅清单、确认完整权限摘要，复用已有 ZIP/GitHub 安装检查。程序执行权限在安装后默认关闭，只有另行审阅精确程序列表并明确授权才能启用；撤销会终止插件启动的程序。升级更改程序列表、移除后重装均不会沿用旧执行授权。原生候选包通过 runtime/RUNTIME.json 校验并携带 BT、libVLC 与隔离浏览器；只有实际运行资源可用才声明对应能力。未带引擎的构建继续拒绝 torrent 插件，不能把安装成功冒充引擎成功。社区插件复用桌面维护目录，支持搜索、分页、失败重试与 GitHub 仓库安装。一般插件网络权限作用在 NAS，不是浏览器沙箱；只安装可信插件，`*` 权限需特别审阅。
+ 
+ ## 已实现与限制
+ 
+ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作者/专辑/歌单详情与编辑、源内喜欢、资料库收藏与历史、融合歌单编辑、本地音频扫描/上传、队列/顺序/循环/随机、音质/音量/播放位置、浏览器音频与可选同步视频、共享歌词解析、评论、播客/电台、插件安装/停用/升级/移除及账号二维码/取消。本地插件名称和顺序复用桌面 pluginprefs 存储，升级、重启、移除后重装保留；内建来源导航自动补标题并去重。关闭安装审阅会丢弃临时包，关闭登录会按具体尝试ID取消，迟到结果不覆盖后续任务。远程播放器按同来源队列映射起播索引，暂停/继续/拖动/音量调用现有 Source 接口；刷新恢复只读取远程状态，不自动下发播放。没有插件时显示通用空状态与插件管理。
+ 
+-浏览器替代：Dock/托盘/刘海 → 页面播放栏与 Media Session；原生视频窗 → 全屏/画中画。浏览器编解码器、HLS/DASH/分离音视频、后台自动播放和授权原生网页登录 Cookie 不与桌面等价；遇错显示真实失败，不静默降级成成功。原生 BT/VLC/语音模型、桌面 MCP、节点绑定/加密同步与设备备份尚未接入 Web，不能声称接近全部功能已验收。具体实测与缺口以仓库 `work/nas-integration/FEATURES.md` 和 `VERIFICATION.txt` 为准。
++浏览器替代：Dock/托盘/刘海 → 页面播放栏与 Media Session；原生视频窗 → 全屏/画中画。浏览器编解码器、HLS/DASH/分离音视频、后台自动播放和授权原生网页登录 Cookie 不与桌面等价；遇错显示真实失败，不静默降级成成功。BT/VLC、隔离网页登录桥、节点绑定/加密同步、设备备份恢复和应用自身显式代理已接入，实际验证范围见 FEATURES.md；合成登录不等于真实平台网页登录，普通完整音频不等于 VIP/DRM 权益已证明。语音模型、桌面 MCP 和四端实际设备全功能验收仍有缺口，不能宣称全部满血。具体实测与缺口以仓库 `work/nas-integration/FEATURES.md` 和 `VERIFICATION.txt` 为准。
+ 
+ ## 复验入口
+ 
+@@ -52,3 +52,9 @@ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作
+ ### 首页栏目
+ 
+ 插件中心和来源首页的“首页栏目”复用桌面 `internal/discoveryprefs` 文档/存储与差异编辑机制。独立栏目只读取清单声明，不先执行来源首页；关闭的独立入口不调用、不向浏览器返回封面地址。栏目顺序、显隐保存在用户独立 discovery-preferences，不属于插件代码，升级/重启/移除重装保留。保存明确配置后，插件新加的栏目默认关闭，用户恢复默认或明确开启后才调用。旧插件未声明独立栏目时，来源首页作为一个整体加载，不能承诺拆开其内部请求。
++
++### 歌曲操作
++
++歌曲更多菜单、右键和 Shift+F10 / ContextMenu 共用入口。复制歌名、歌名和歌手、公开页面链接使用桌面同义操作；opaque sandbox 中 Clipboard API 不可用时，仅在用户点击内回退原生文本复制，不放宽宿主 sandbox 或权限。作者、专辑、播客和评论跳转同时核对曲目元数据与实际来源 Can 能力；不显示必然不可执行的操作。复制失败保留菜单并报告错误，不静默冒充成功。
++
++当前0.1.13源码候选的复制路径已通过单测与真实iframe事件/选择诊断，但Codex剪贴板读回仍保留旧校准值，最终系统剪贴板提交未证明；不得把它写成端到端通过。右键、Shift+F10、作者/专辑/播客路由和未声明能力隐藏已在Codex内实际验证。
 diff --git a/nas/app.json b/nas/app.json
-index c828553..ea0b216 100644
+index c828553..683dddf 100644
 --- a/nas/app.json
 +++ b/nas/app.json
 @@ -2,7 +2,7 @@
@@ -19825,7 +20121,7 @@ index c828553..ea0b216 100644
    "id": "shanhai",
    "name": "山海",
 -  "version": "0.1.6",
-+  "version": "0.1.12",
++  "version": "0.1.13",
    "basePath": "/apps/shanhai/",
    "runtime": {
      "platform": "darwin",
@@ -20016,9 +20312,36 @@ index 0000000..187acd0
 +const plugin=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 +const stream=await plugin.stream({id:'BVfixture'});
 +console.log('MEDIA_FALLBACK='+new URL(stream.url).hostname);
+diff --git a/scripts/test-nas-clipboard.mjs b/scripts/test-nas-clipboard.mjs
+new file mode 100644
+index 0000000..951f8e7
+--- /dev/null
++++ b/scripts/test-nas-clipboard.mjs
+@@ -0,0 +1,21 @@
++/** 验证真实 copyText 的现代与 opaque iframe 回退路径、纯文本、失败及焦点/选择恢复。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import vm from 'node:vm';
++let copyListener;
++let mode='allowed',written=[],legacy=0,modern=0,removed=0,restored=[],field,body=[];
++const originalRange={cloneRange:()=>({owned:true})};
++const selection={rangeCount:1,getRangeAt:()=>originalRange,removeAllRanges(){restored=[];},addRange:range=>restored.push(range)};
++const modal={append:n=>{n.inActiveDialog=true;body.push(n);}};
++const active={closest:()=>modal,isConnected:true,selectionStart:0,selectionEnd:2,selectionDirection:'backward',focus(){document.activeElement=this;},setSelectionRange(...args){this.selection=args;}};
++const document={addEventListener:(name,fn)=>{assert.equal(name,'copy');copyListener=fn;},removeEventListener:(name,fn)=>{assert.equal(copyListener,fn);copyListener=undefined;},activeElement:active,permissionsPolicy:{allowsFeature:key=>{assert.equal(key,'clipboard-write');return mode!=='blocked';}},getSelection:()=>selection,body:{append:n=>body.push(n)},createElement:tag=>tag==='button'?{addEventListener(name,fn){this[name]=fn;}}:field={isConnected:true,focus(){document.activeElement=this;},select(){},remove(){removed++;body=body.filter(n=>n!==this);}},execCommand:command=>{assert.equal(command,'copy');legacy++;if(mode==='throw')throw Error('native copy failed');if(mode==='false')return false;let text;copyListener({clipboardData:{setData:(type,value)=>{assert.equal(type,'text/plain');text=value;}},preventDefault(){}});written.push(text);return true;}};
++const navigator={clipboard:{writeText:async text=>{modern++;if(mode!=='allowed')throw Error('clipboard denied');written.push(text);}}};
++const context=vm.createContext({EventTarget,navigator,document,console});
++const mod=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/api.mjs',import.meta.url),'utf8'),{context});await mod.link(()=>{});await mod.evaluate();
++let gesture=true,seen=false;const trigger=mod.namespace.button('copy',()=>{seen=gesture;});trigger.click();gesture=false;assert.equal(seen,true,'button must not defer native actions beyond trusted click');
++await mod.namespace.copyText('现代复制');assert.equal(modern,1);assert.equal(legacy,0);
++mode='blocked';await mod.namespace.copyText('<b>仅文本</b>\nsecond');assert.equal(modern,1,'policy-denied API must not emit browser violations');assert.equal(written.at(-1),'<b>仅文本</b>\nsecond');assert.equal(legacy,1);assert.equal(field.inActiveDialog,true,'fallback must live inside the modal, not inert outside it');assert.equal(document.activeElement,active);assert.equal(JSON.stringify(active.selection),'[0,2,"backward"]');assert.equal(restored[0].owned,true);assert.equal(body.length,0);
++mode='denied';await mod.namespace.copyText('回退');assert.equal(written.at(-1),'回退');assert.equal(legacy,2);assert.equal(modern,2);
++mode='false';await assert.rejects(()=>mod.namespace.copyText('失败不能报成功'),/复制失败/);assert.equal(body.length,0);assert.equal(document.activeElement,active);
++mode='throw';await assert.rejects(()=>mod.namespace.copyText('native failure'),/native copy failed/);assert.equal(body.length,0);assert.equal(document.activeElement,active);assert.equal(removed,4);
++console.log('PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored');
 diff --git a/scripts/test-nas-now.mjs b/scripts/test-nas-now.mjs
 new file mode 100644
-index 0000000..5803fc8
+index 0000000..2756ab9
 --- /dev/null
 +++ b/scripts/test-nas-now.mjs
 @@ -0,0 +1,38 @@
@@ -20036,7 +20359,7 @@ index 0000000..5803fc8
 +}
 +const flatten=node=>[node,...node.children.flatMap(flatten)];
 +let lyricResult,lyricCalls=0,toggled=0,seek=-1;const saved=[],events=new EventTarget();
-+const api={requestApi:async()=>{},sourceApi:async()=>{lyricCalls++;if(lyricResult instanceof Error)throw lyricResult;return lyricResult;},stateApi:async input=>{saved.push(input);return {settings:input.settings};},events,navigate(){},el:(...args)=>new Node(...args),button:(title,fn)=>{const n=new Node('button','',title);n.handlers.click=fn;return n;},toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node('img'),showModal(){},ask:async()=>'',confirmAction:async()=>false};
++const api={requestApi:async()=>{},sourceApi:async()=>{lyricCalls++;if(lyricResult instanceof Error)throw lyricResult;return lyricResult;},stateApi:async input=>{saved.push(input);return {settings:input.settings};},events,navigate(){},el:(...args)=>new Node(...args),button:(title,fn)=>{const n=new Node('button','',title);n.handlers.click=fn;return n;},toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node('img'),showModal(){},copyText:async()=>{},ask:async()=>'',confirmAction:async()=>false};
 +const context=vm.createContext({console,CustomEvent:class extends Event{constructor(name,init){super(name);this.detail=init.detail;}},document:{querySelector:()=>null}});
 +const source=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/views.mjs'),'utf8'),{context});
 +await source.link(spec=>{const exports=spec==='./api.mjs'?api:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[key,value]of Object.entries(exports))this.setExport(key,value);},{context});});await source.evaluate();
@@ -20226,6 +20549,67 @@ index 0000000..2cedbb4
 +const nav=sourceNavigation({can:['home','browse','playlists'],info:{navigation:[{builtin:'home',title:'精选'},{page:'p'},{page:'p'}]}});
 +assert.equal(nav.filter(item=>item.key==='page:p').length,1);assert.equal(nav.filter(item=>item.route.view==='plugins'||item.route.view==='settings').length,0);
 +console.log('PASS capability routes are deduplicated; source-independent tools do not pollute source navigation');
+diff --git a/scripts/test-nas-song-menu.mjs b/scripts/test-nas-song-menu.mjs
+new file mode 100644
+index 0000000..4a625c6
+--- /dev/null
++++ b/scripts/test-nas-song-menu.mjs
+@@ -0,0 +1,55 @@
++/** 对照桌面歌曲菜单，回归真实 views 的复制、能力过滤、来源路由与右键/键盘入口。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import vm from 'node:vm';
++import {fileURLToPath} from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++class Node {
++ constructor(tag='',className='',text=''){Object.assign(this,{tag,className,textContent:text,children:[],handlers:{}});this.classList={add(){},remove(){},toggle(){}};}
++ append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=nodes;}
++ setAttribute(k,v){this[k]=v;} addEventListener(k,fn){(this.handlers[k]||=[]).push(fn);}
++ get firstChild(){return this.children[0];} get lastChild(){return this.children.at(-1);}
++ async fire(k,event={}){for(const fn of this.handlers[k]||[])await fn(event);}
++}
++const flat=n=>[n,...n.children.flatMap(flat)];
++let modal,closed=0,copied=[],routes=[],calls=[],played=0,copyError,copyDeferred;
++const owned={id:'owned',source:'details',name:'清晨',artists:[{id:'artist-a',name:'甲'},{id:'artist-b',name:'乙'}],album:{id:'album-a',name:'片刻'},showId:'podcast-a',url:'https://example.test/public-song',duration:24000};
++let rows=[owned];
++const api={requestApi:async()=>({fusion:{playlists:[]}}),sourceApi:async(source,method,args)=>{calls.push({source,method,args});return {tracks:rows};},stateApi:async()=>({}),events:new EventTarget(),navigate:route=>routes.push(route),el:(...args)=>new Node(...args),button:(label,fn)=>{const n=new Node('button','',label);n.addEventListener('click',fn);return n;},toast(){},artists:t=>(t.artists||[]).map(a=>a.name).join(' / ')||'未知作者',formatTime:()=>'',image:()=>new Node('img'),showModal:node=>modal=node,ask:async()=>null,confirmAction:async()=>false,copyText:async text=>{if(copyDeferred)await copyDeferred.promise;if(copyError)throw copyError;copied.push(text);}};
++const context=vm.createContext({console,document:{querySelector:selector=>selector==='#modal-content'?{firstChild:modal}:{close(){closed++;}}}});
++const source=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/views.mjs'),'utf8'),{context});
++await source.link(spec=>{const exports=spec==='./api.mjs'?api:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[k,v]of Object.entries(exports))this.setExport(k,v);},{context});});await source.evaluate();
++const make=async(capabilities=[],track=owned)=>{
++ rows=[track];modal=undefined;copyError=undefined;const target=new Node();
++ const ctx={source:'mix',boot:{sources:[{info:{id:'mix',name:'聚合'},can:['search']},{info:{id:'details',name:'实际来源'},can:capabilities}]},state:{favorites:[]},player:{play(){played++;},enqueue(){}}};
++ await source.namespace.createViews(ctx,target,1).render({method:'search',source:'mix',query:'owned'});
++ const nodes=flat(target),more=nodes.find(n=>n['aria-label']==='更多 '+track.name),row=nodes.find(n=>n.className==='track');
++ await more.fire('click');return {nodes,row,more,buttons:flat(modal).filter(n=>n.tag==='button')};
++};
++const button=(menu,label)=>{const found=menu.buttons.find(n=>n.textContent===label);assert.ok(found,label);return found;};
++let menu=await make();
++if(process.argv.includes('--probe')){
++ console.log('MENU_COPY_COUNT='+menu.buttons.filter(n=>n.textContent.startsWith('复制')).length+' UNDECLARED_COMMENTS='+menu.buttons.some(n=>n.textContent==='查看评论'));
++}else{
++ assert.equal(menu.buttons.some(n=>n.textContent==='查看评论'||n.textContent.startsWith('查看歌手：')||n.textContent.startsWith('查看专辑：')||n.textContent==='查看播客'),false,'do not expose routes a source cannot execute');
++ await button(menu,'复制歌名').fire('click');assert.equal(copied.at(-1),'清晨');
++ await button(menu,'复制歌名和歌手').fire('click');assert.equal(copied.at(-1),'清晨 - 甲, 乙');
++ await button(menu,'复制链接').fire('click');assert.equal(copied.at(-1),owned.url);
++ assert.equal(closed,3);assert.equal(calls.filter(c=>c.method!=='search').length,0);
++ menu=await make(['comments','artist','album','show']);
++ for(const [label,method,id]of [['查看评论','comments','owned'],['查看歌手：甲','artist','artist-a'],['查看专辑：片刻','album','album-a'],['查看播客','show','podcast-a']]){
++  await button(menu,label).fire('click');const route=routes.at(-1);assert.equal(route.method,method);assert.equal(route.id,id);assert.equal(route.source,'details');
++ }
++ menu=await make(['artist','album','show'],{...owned,artists:[],album:{},showId:'',url:''});
++ assert.equal(menu.buttons.filter(n=>n.textContent.startsWith('复制')).length,1,'missing metadata must not create placeholders or private-media-link copying');
++ assert.ok(!menu.buttons.some(n=>n.textContent==='查看播客'||n.textContent.startsWith('查看歌手：')||n.textContent.startsWith('查看专辑：')));
++ menu=await make();const count=closed;copyError=Error('fixture denied clipboard');await assert.rejects(()=>button(menu,'复制歌名').fire('click'),/fixture denied/);assert.equal(closed,count,'failure must keep action context');copyError=undefined;
++ let finish;copyDeferred={promise:new Promise(resolve=>finish=resolve)};const pendingCopy=button(menu,'复制歌名').fire('click');const beforeLate=closed;modal=new Node('div');finish();await pendingCopy;copyDeferred=undefined;assert.equal(closed,beforeLate,'late clipboard result must not close a replacement modal');
++ const event=()=>({prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){}});
++ let e=event();await menu.row.fire('contextmenu',e);assert.equal(e.prevented,true);assert.ok(modal);
++ e={...event(),key:'F10',shiftKey:true};await menu.row.fire('keydown',e);assert.equal(e.prevented,true);
++ e={...event(),key:'ContextMenu'};await menu.row.fire('keydown',e);assert.equal(e.prevented,true);
++ e={...event(),key:'Enter',shiftKey:false};await menu.row.fire('keydown',e);assert.equal(e.prevented,false);assert.equal(played,0,'context actions must not start media');
++ console.log('PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog');
++}
 diff --git a/scripts/test-universal-plugin-bootstrap.mjs b/scripts/test-universal-plugin-bootstrap.mjs
 new file mode 100644
 index 0000000..9c2815b
@@ -20301,12 +20685,12 @@ index 0000000..9c2815b
 +const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
 new file mode 100644
-index 0000000..9aaf633
+index 0000000..734599f
 --- /dev/null
 +++ b/scripts/verify-nas-cenc.py
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,220 @@
 +#!/usr/bin/env python3
-+"""Extend the original four roles with CENC; include native Git binary patches.
++"""Extend the original four roles with CENC or --song-menu; native binary patches.
 +
 +Every rollback is executed on a disposable source copy. Installed accounts,
 +production and the live NAS instance are never read or written by this script.
@@ -20318,6 +20702,7 @@ index 0000000..9aaf633
 +import os
 +from pathlib import Path
 +import subprocess
++import sys
 +import tarfile
 +import tempfile
 +
@@ -20335,6 +20720,17 @@ index 0000000..9aaf633
 +          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
 +          "scripts/verify-nas-cenc.py"]
 +INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
++MENU = "--song-menu" in sys.argv
++if MENU:
++    BASE = "323740ce6e34ca9bb9036a542d24719a5ac8799f"
++    REV = OUT / "revisions/song-menu-0.1.13"
++    INPUTS = ["internal/nas/web/views.mjs", "internal/nas/web/api.mjs", "internal/nas/web/style.css",
++              "internal/nas/server.go", "nas/app.json", "nas/README.md",
++              "internal/nas/song_menu_browser_test.go", "scripts/test-nas-now.mjs",
++              "scripts/test-nas-song-menu.mjs", "scripts/test-nas-clipboard.mjs", "scripts/verify-nas-cenc.py"]
++BEFORE = "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "song-menu.patch" if MENU else "cenc.patch"
 +sha = lambda b: hashlib.sha256(b).hexdigest()
 +
 +
@@ -20359,6 +20755,8 @@ index 0000000..9aaf633
 +
 +
 +def command(args, label, cwd=ROOT, env=None):
++    if MENU:
++        label = label.replace("CENC", "SONG_MENU")
 +    r = subprocess.run(list(map(str, args)), cwd=cwd, env={**os.environ, **(env or {})},
 +                       capture_output=True, text=True)
 +    record = dict(command=list(map(str, args)), cwd=str(cwd), stdout=r.stdout,
@@ -20412,7 +20810,7 @@ index 0000000..9aaf633
 +delta = {name for name in new if old[name] != new[name]}
 +payload.update(new)
 +patch = make_patch(old, new)
-+(REV / "cenc.patch").write_bytes(patch)
++(REV / PATCH_NAME).write_bytes(patch)
 +
 +# Rebuild the cumulative native patch from original baselines, not sequential
 +# edits of the same path. Git binary blocks preserve the authored AAC fixture.
@@ -20453,6 +20851,8 @@ index 0000000..9aaf633
 + exit 0
 +fi
 +'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
++if MENU:
++    mode = mode.replace("--cenc-previous", "--song-menu-previous").replace("pristine 0.1.11", "pristine 0.1.12").replace("shanhai-cenc-rollback", "shanhai-song-menu-rollback")
 +rollback = OUT / "ROLLBACK.sh"
 +rollback.write_text(previous_roles["ROLLBACK.sh"].decode().replace("set -eu\n", "set -eu\n" + mode, 1))
 +rollback.chmod(0o755)
@@ -20463,6 +20863,9 @@ index 0000000..9aaf633
 +    write_files(copy, old)
 +    overlay = copy / "overlay.json"
 +    def probe(label):
++        if MENU:
++            return command(["node", ROOT / "scripts/test-nas-song-menu.mjs", "--probe"], label,
++                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
 +        replacements = {str(ROOT / name): str(copy / name) if (copy / name).is_file() else ""
 +                        for name in INPUTS if name.endswith(".go")}
 +        # One unchanged black-box JS installer probe at every source state.
@@ -20473,18 +20876,18 @@ index 0000000..9aaf633
 +                        "^TestCENCPolicyTransactionProbe$", "-count=1", "-v"], label,
 +                       env={"CGO_ENABLED": "0"})
 +    baseline = probe("BASELINE_CENC")
-+    assert "CENC_POLICY=false" in baseline["stdout"]
-+    command(["git", "apply", "--binary", REV / "cenc.patch"], "APPLY_CENC", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
++    assert BEFORE in baseline["stdout"]
++    command(["git", "apply", "--binary", REV / PATCH_NAME], "APPLY_CENC", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +    modified = probe("MODIFIED_CENC")
-+    assert "CENC_POLICY=true" in modified["stdout"]
-+    command([rollback, "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    assert AFTER in modified["stdout"]
++    command([rollback, "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
 +    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
 +    restored_probe = probe("ROLLBACK_CENC")
-+    assert "CENC_POLICY=false" in restored_probe["stdout"]
-+    command(["git", "apply", "--binary", REV / "cenc.patch"], "REAPPLY_CENC", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
++    assert BEFORE in restored_probe["stdout"]
++    command(["git", "apply", "--binary", REV / PATCH_NAME], "REAPPLY_CENC", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    reapplied = probe("REAPPLIED_CENC")
-+    assert "CENC_POLICY=true" in reapplied["stdout"]
++    assert AFTER in reapplied["stdout"]
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +with tempfile.TemporaryDirectory(prefix=".cenc-full-patch-", dir=OUT) as directory:
 +    copy = Path(directory)
@@ -20492,7 +20895,8 @@ index 0000000..9aaf633
 +    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in payload.items())
 +    assert all(not (copy / name).exists() for name in set(original) - set(payload))
-+report = dict(target=str(ROOT), branch="nas", changedSymbol="host.capabilities.cencAudio + music.Stream.Encryption",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
 +              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
 +              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
 +              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -20504,7 +20908,7 @@ index 0000000..9aaf633
 +    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
 +    report["roles"].append(entry)
 +    print(json.dumps(entry))
-+(OUT / "cenc-0.1.12-transaction.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 diff --git a/scripts/verify-nas-parity.py b/scripts/verify-nas-parity.py
 new file mode 100644
 index 0000000..538f869

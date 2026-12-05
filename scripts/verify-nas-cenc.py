@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extend the original four roles with CENC; include native Git binary patches.
+"""Extend the original four roles with CENC or --song-menu; native binary patches.
 
 Every rollback is executed on a disposable source copy. Installed accounts,
 production and the live NAS instance are never read or written by this script.
@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tarfile
 import tempfile
 
@@ -28,6 +29,17 @@ INPUTS = ["internal/music/music.go", "internal/nas/backups.go", "internal/nas/me
           "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
           "scripts/verify-nas-cenc.py"]
 INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
+MENU = "--song-menu" in sys.argv
+if MENU:
+    BASE = "323740ce6e34ca9bb9036a542d24719a5ac8799f"
+    REV = OUT / "revisions/song-menu-0.1.13"
+    INPUTS = ["internal/nas/web/views.mjs", "internal/nas/web/api.mjs", "internal/nas/web/style.css",
+              "internal/nas/server.go", "nas/app.json", "nas/README.md",
+              "internal/nas/song_menu_browser_test.go", "scripts/test-nas-now.mjs",
+              "scripts/test-nas-song-menu.mjs", "scripts/test-nas-clipboard.mjs", "scripts/verify-nas-cenc.py"]
+BEFORE = "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
+AFTER = "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
+PATCH_NAME = "song-menu.patch" if MENU else "cenc.patch"
 sha = lambda b: hashlib.sha256(b).hexdigest()
 
 
@@ -52,6 +64,8 @@ def git_bytes(ref, name):
 
 
 def command(args, label, cwd=ROOT, env=None):
+    if MENU:
+        label = label.replace("CENC", "SONG_MENU")
     r = subprocess.run(list(map(str, args)), cwd=cwd, env={**os.environ, **(env or {})},
                        capture_output=True, text=True)
     record = dict(command=list(map(str, args)), cwd=str(cwd), stdout=r.stdout,
@@ -105,7 +119,7 @@ new = {name: (ROOT / name).read_bytes() for name in INPUTS}
 delta = {name for name in new if old[name] != new[name]}
 payload.update(new)
 patch = make_patch(old, new)
-(REV / "cenc.patch").write_bytes(patch)
+(REV / PATCH_NAME).write_bytes(patch)
 
 # Rebuild the cumulative native patch from original baselines, not sequential
 # edits of the same path. Git binary blocks preserve the authored AAC fixture.
@@ -146,6 +160,8 @@ CENC_PAYLOAD
  exit 0
 fi
 '''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
+if MENU:
+    mode = mode.replace("--cenc-previous", "--song-menu-previous").replace("pristine 0.1.11", "pristine 0.1.12").replace("shanhai-cenc-rollback", "shanhai-song-menu-rollback")
 rollback = OUT / "ROLLBACK.sh"
 rollback.write_text(previous_roles["ROLLBACK.sh"].decode().replace("set -eu\n", "set -eu\n" + mode, 1))
 rollback.chmod(0o755)
@@ -156,6 +172,9 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
     write_files(copy, old)
     overlay = copy / "overlay.json"
     def probe(label):
+        if MENU:
+            return command(["node", ROOT / "scripts/test-nas-song-menu.mjs", "--probe"], label,
+                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
         replacements = {str(ROOT / name): str(copy / name) if (copy / name).is_file() else ""
                         for name in INPUTS if name.endswith(".go")}
         # One unchanged black-box JS installer probe at every source state.
@@ -166,18 +185,18 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
                         "^TestCENCPolicyTransactionProbe$", "-count=1", "-v"], label,
                        env={"CGO_ENABLED": "0"})
     baseline = probe("BASELINE_CENC")
-    assert "CENC_POLICY=false" in baseline["stdout"]
-    command(["git", "apply", "--binary", REV / "cenc.patch"], "APPLY_CENC", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
+    assert BEFORE in baseline["stdout"]
+    command(["git", "apply", "--binary", REV / PATCH_NAME], "APPLY_CENC", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
     assert all((copy / name).read_bytes() == data for name, data in new.items())
     modified = probe("MODIFIED_CENC")
-    assert "CENC_POLICY=true" in modified["stdout"]
-    command([rollback, "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
+    assert AFTER in modified["stdout"]
+    command([rollback, "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
     assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
     restored_probe = probe("ROLLBACK_CENC")
-    assert "CENC_POLICY=false" in restored_probe["stdout"]
-    command(["git", "apply", "--binary", REV / "cenc.patch"], "REAPPLY_CENC", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
+    assert BEFORE in restored_probe["stdout"]
+    command(["git", "apply", "--binary", REV / PATCH_NAME], "REAPPLY_CENC", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
     reapplied = probe("REAPPLIED_CENC")
-    assert "CENC_POLICY=true" in reapplied["stdout"]
+    assert AFTER in reapplied["stdout"]
     assert all((copy / name).read_bytes() == data for name, data in new.items())
 with tempfile.TemporaryDirectory(prefix=".cenc-full-patch-", dir=OUT) as directory:
     copy = Path(directory)
@@ -185,7 +204,8 @@ with tempfile.TemporaryDirectory(prefix=".cenc-full-patch-", dir=OUT) as directo
     command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
     assert all((copy / name).read_bytes() == data for name, data in payload.items())
     assert all(not (copy / name).exists() for name in set(original) - set(payload))
-report = dict(target=str(ROOT), branch="nas", changedSymbol="host.capabilities.cencAudio + music.Stream.Encryption",
+report = dict(target=str(ROOT), branch="nas", changedSymbol="createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
+              scope="actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
               BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
               restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
               baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -197,4 +217,4 @@ for name in ROLES:
     entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
     report["roles"].append(entry)
     print(json.dumps(entry))
-(OUT / "cenc-0.1.12-transaction.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+(OUT / ("song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

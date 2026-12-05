@@ -26,7 +26,7 @@ import (
 	"time"
 )
 
-const Version = "0.1.12"
+const Version = "0.1.13"
 
 // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
 const SourceCompatibility = "0.1.30"

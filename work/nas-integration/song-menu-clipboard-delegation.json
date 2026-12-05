@@ -1,0 +1,16 @@
+{
+  "scope": "own opaque iframe fixture only; production not changed",
+  "observed": {
+    "allow": "clipboard-write *",
+    "route": "modern-ok",
+    "event": null,
+    "trusted": "true",
+    "toolRead": "Clipboard-Calibration-Only",
+    "console": []
+  },
+  "clipboardApiWriteResolved": true,
+  "clipboardNativeReadbackProven": false,
+  "clipboardReadDelegated": false,
+  "sandboxStillOpaque": true,
+  "interpretation": "clipboard-write delegation enables actual Clipboard API path; tool clipboard/paste still exposes prior calibration, so independent final clipboard readback is not claimed"
+}

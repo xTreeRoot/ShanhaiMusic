@@ -1,0 +1,6 @@
+{
+  "nativeKeyboardCopyToolReadback": "Clipboard-Calibration-Only",
+  "nativePasteMatches": true,
+  "initialDiagnosis": "Copy fallback textarea was appended outside the open modal dialog, where modal inertness prevents selection/focus. This is an application bug, not a clipboard-tool limitation.",
+  "correction": "Modal containment was corrected, but that alone did not change clipboard readback; the original causal claim exceeded the evidence. Trusted copy event and delegated Clipboard API success are recorded separately; final native clipboard commit remains unproven."
+}

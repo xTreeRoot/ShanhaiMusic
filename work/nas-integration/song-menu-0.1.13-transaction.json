@@ -1,0 +1,100 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "changedSymbol": "createViews.moreTrack + copyText + button trusted activation",
+  "scope": "actual menu action count/capability filtering, not final clipboard commit",
+  "BASELINE": {
+    "command": [
+      "node",
+      "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true\n",
+    "stderr": "(node:66336) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "MODIFIED": {
+    "command": [
+      "node",
+      "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false\n",
+    "stderr": "(node:66338) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "ROLLBACK": {
+    "command": [
+      "node",
+      "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true\n",
+    "stderr": "(node:66442) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "REAPPLIED": {
+    "command": [
+      "node",
+      "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false\n",
+    "stderr": "(node:66444) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "restoredHashesEqualBaseline": true,
+  "binaryFixtureReconstructed": true,
+  "baselineSHA256": {
+    "internal/nas/web/views.mjs": "cbc7550a0124dc02082d201c47aa7f20f101d6707f97dff7f675750c0ce10d86",
+    "internal/nas/web/api.mjs": "083fcb7699333a7acb2949c7cc17b94e3cf70269e309f93d2e04698462acb8f1",
+    "internal/nas/web/style.css": "f25a8303bb6ed7ff9a5bc628ff680148f2208baa39472aa36af236cc67327cd0",
+    "internal/nas/server.go": "d08a4fef8ed07f76e198087a8ce2ecce7bbf9a01be40e962a42b89f76d943770",
+    "nas/app.json": "537f28929505ac483780feab44afce7f163532795f0a87403dcbc67b9fc079ea",
+    "nas/README.md": "6a28fd60ebc291e2f6897a65b31c16337571702dbe40bc35e22896f9cc410e6c",
+    "internal/nas/song_menu_browser_test.go": null,
+    "scripts/test-nas-now.mjs": "3929b49d743bb73669bde875599a04008aaee04c0ed9d2d2aa73453d418881ee",
+    "scripts/test-nas-song-menu.mjs": null,
+    "scripts/test-nas-clipboard.mjs": null,
+    "scripts/verify-nas-cenc.py": "a81645e8b30e95fabb5b256c1ce0ea47896bfcb397ef3588da9b0aa871f6929d"
+  },
+  "modifiedSHA256": {
+    "internal/nas/web/views.mjs": "4d20eea29a20219f2d266a8e9ca504444bc676a66c4cc6b30c409e68487304f3",
+    "internal/nas/web/api.mjs": "dbb6192f367c9563668153a2ce8f964799c5db3ee034ab72f010160a2741fba7",
+    "internal/nas/web/style.css": "cfc500c26e99bac8a6d3a89dc7648f848c00a36a9c1ef62b745336f15f0d6bc9",
+    "internal/nas/server.go": "80f4d3e33e7bf8e99451d5745d2b18139b50097f55eb2e9ff72b756ae79c1a94",
+    "nas/app.json": "27b1bdbf8236c437ef288f6760ecbc1b29803885e7e89f1f3260f7b3c95a7f2f",
+    "nas/README.md": "3418166b850c14963bc2da9799ef73ef0c734a8c51d6531cdbb528af44b0a6de",
+    "internal/nas/song_menu_browser_test.go": "699adb7bc6fc50963d9b56e20ae1dea7b3bd8a3ca6afc5851c728112cecf26af",
+    "scripts/test-nas-now.mjs": "84f6cbb28e5b75728933b8130398f58fa8d01f812dce433140bb27b8d746f873",
+    "scripts/test-nas-song-menu.mjs": "4172fb6746eb104b25c593e0c12d76c49471d7e740a02a6c17b6eceae59bdd5e",
+    "scripts/test-nas-clipboard.mjs": "721ce4ff023975bd0c9613740b3c1317511ed40444816a0d725d072244ed5c5a",
+    "scripts/verify-nas-cenc.py": "141e7a583a4a9ede1703569e74fa49d1f05aff7a4cd7dd0be19207a15307de4c"
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 1490065,
+      "sha256": "e484f1a027e9f3ce180209802b6070c288b49aa697d4ce889d171d52cb017ae9"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 2431744,
+      "sha256": "89fcac03f56d4aacfdf0962e1d32e49c86ac84aead4db673f2fdb84eb1b1bd6e"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 815408,
+      "sha256": "e8bc20758baacc1eff9ff75c94115c83a2311e2a1ed821942f8ca6c25b1cc8d6"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 1529277,
+      "sha256": "853103606fe61bdabf9581b2c92359ac18687fccc72e60608e1dab0b3f844f9e"
+    }
+  ]
+}

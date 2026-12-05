@@ -1,0 +1,8 @@
+{
+  "baselineCommit": "323740ce6e34ca9bb9036a542d24719a5ac8799f",
+  "files": {
+    "internal/nas/web/views.mjs": "cbc7550a0124dc02082d201c47aa7f20f101d6707f97dff7f675750c0ce10d86",
+    "internal/nas/web/api.mjs": "083fcb7699333a7acb2949c7cc17b94e3cf70269e309f93d2e04698462acb8f1"
+  },
+  "probe": "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true"
+}

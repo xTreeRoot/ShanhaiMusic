@@ -1,0 +1,14 @@
+{
+  "scope": "test-only DOM diagnostics injected by owned fixture gateway, not application build",
+  "observed": {
+    "trusted": "true",
+    "route": "fallback:true",
+    "event": "fired",
+    "field": "{\"focused\":true,\"start\":0,\"end\":2,\"length\":2}",
+    "toolRead": "Clipboard-Calibration-Only"
+  },
+  "copyReadbackPassed": false,
+  "interpretation": "Trusted click, focused 0..2 textarea and native copy event with explicit text/plain all executed; clipboard tool still returns prior calibration. End-to-end clipboard commit remains unproven; no success claim.",
+  "nativeCodexAppAccess": "tool refused; stopped, no alternate app access attempted",
+  "console": []
+}

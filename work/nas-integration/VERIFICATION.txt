@@ -14932,3 +14932,676 @@ PUBLIC_AUTHORED_MEDIA_SOURCE
 
 PACKAGED_UI_IDENTITY
 All 23 embedded Web source inputs exactly equal frozen0.1.11. No new subtitle/banner/instruction UI was added by0.1.12.
+
+SONG_MENU_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true\n",
+  "stderr": "(node:64766) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_SONG_MENU
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/song-menu-0.1.13/song-menu.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-qhi524ps",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false\n",
+  "stderr": "(node:64768) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_SONG_MENU_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--song-menu-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-qhi524ps"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.12 source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true\n",
+  "stderr": "(node:64872) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_SONG_MENU
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/song-menu-0.1.13/song-menu.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-qhi524ps",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false\n",
+  "stderr": "(node:64874) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_SONG_MENU_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-jx8fpgiu",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18520: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18527: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+SONG_MENU_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true\n",
+  "stderr": "(node:65719) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_SONG_MENU
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/song-menu-0.1.13/song-menu.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-s93993ya",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false\n",
+  "stderr": "(node:65721) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_SONG_MENU_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--song-menu-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-s93993ya"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.12 source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true\n",
+  "stderr": "(node:65824) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_SONG_MENU
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/song-menu-0.1.13/song-menu.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-s93993ya",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false\n",
+  "stderr": "(node:65826) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_SONG_MENU_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-xln91aw1",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18520: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18527: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+SONG_MENU_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true\n",
+  "stderr": "(node:66336) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_SONG_MENU
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/song-menu-0.1.13/song-menu.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-xw0x0u_v",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false\n",
+  "stderr": "(node:66338) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_SONG_MENU_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--song-menu-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-xw0x0u_v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.12 source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true\n",
+  "stderr": "(node:66442) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_SONG_MENU
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/song-menu-0.1.13/song-menu.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-xw0x0u_v",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_SONG_MENU
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-song-menu.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false\n",
+  "stderr": "(node:66444) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_SONG_MENU_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-pfb4w7y0",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18525: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18532: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+SONG_MENU_FINAL_VALIDATION
+{"command": ["node", "scripts/test-nas-song-menu.mjs"], "env": {"NODE_OPTIONS": "--experimental-vm-modules"}, "count": 5, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.13-0.log", "exitStatus": 0, "seconds": 0.189, "sha256": "32e09ddb4b248b6fe9e3c1aaf7a6d7dde355dd18731a5b890e94dfebb89f6029"}
+stdout+stderr captured together:
+RUN 1/5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:64904) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 2/5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:64905) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 3/5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:64906) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 4/5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:64907) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 5/5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:64908) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+SONG_MENU_FINAL_VALIDATION
+{"command": ["node", "scripts/test-nas-clipboard.mjs"], "env": {"NODE_OPTIONS": "--experimental-vm-modules"}, "count": 5, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.13-1.log", "exitStatus": 0, "seconds": 0.175, "sha256": "c4899db236bf18a69c252bdeadd35f71c1aca62f909355fed299a273fff7e86f"}
+stdout+stderr captured together:
+RUN 1/5
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:64909) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 2/5
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:64910) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 3/5
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:64911) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 4/5
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:64912) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 5/5
+PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored
+(node:64914) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+SONG_MENU_FINAL_VALIDATION
+{"command": ["node", "scripts/test-nas-now.mjs"], "env": {"NODE_OPTIONS": "--experimental-vm-modules"}, "count": 5, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.13-2.log", "exitStatus": 0, "seconds": 0.184, "sha256": "28f652e780ef081f38a275d6c86989705e96eaba6150b0a1e716bbc17a474aa6"}
+stdout+stderr captured together:
+RUN 1/5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:64915) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 2/5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:64916) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 3/5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:64917) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 4/5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:64918) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 5/5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:64919) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+SONG_MENU_FINAL_VALIDATION
+{"command": ["node", "scripts/test-nas-player.mjs"], "env": {"NODE_OPTIONS": "--experimental-vm-modules"}, "count": 5, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.13-3.log", "exitStatus": 0, "seconds": 0.282, "sha256": "13b8b3ab550bfa5437606736ac0643c597f257935ec88bf542f543e6ed5672e8"}
+stdout+stderr captured together:
+RUN 1/5
+(node:64920) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+RUN 2/5
+(node:64921) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+RUN 3/5
+(node:64922) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+RUN 4/5
+(node:64923) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+RUN 5/5
+(node:64924) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+
+
+SONG_MENU_FINAL_VALIDATION
+{"command": ["node", "scripts/test-nas-shell.mjs"], "env": {}, "count": 5, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.13-4.log", "exitStatus": 0, "seconds": 0.176, "sha256": "9260a8908f95d82b0caa36513cdd348bc4ec14cecfbb8e118c0d7d9f964fc228"}
+stdout+stderr captured together:
+RUN 1/5
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+RUN 2/5
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+RUN 3/5
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+RUN 4/5
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+RUN 5/5
+PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward
+PASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions
+PASS capability routes are deduplicated; source-independent tools do not pollute source navigation
+
+
+SONG_MENU_FINAL_VALIDATION
+{"command": ["npm", "run", "test:plugins"], "env": {}, "count": 1, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.13-5.log", "exitStatus": 0, "seconds": 0.464, "sha256": "ad2bcad7f02443a1d5bba328fa19f7eedf4bebef0384bdfbd9ad01f21ccc86f8"}
+stdout+stderr captured together:
+RUN 1/1
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+
+
+SONG_MENU_FINAL_VALIDATION
+{"command": ["go", "test", "./..."], "env": {"CGO_ENABLED": "0"}, "count": 1, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.13-6.log", "exitStatus": 0, "seconds": 7.119, "sha256": "0030e3bc6dd077b54bf4fc7381b8bb6c44d98d3be6ac096d3aa0ed3d9d63359b"}
+stdout+stderr captured together:
+RUN 1/1
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/cenc	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	0.610s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	2.822s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+
+
+SONG_MENU_FINAL_VALIDATION
+{"command": ["go", "tool", "mygo", "vet", "."], "env": {}, "count": 1, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.13-7.log", "exitStatus": 0, "seconds": 1.839, "sha256": "49068c866b09aad58d8ea1da21a531cdd5abd939316a07659d5de6351c355a06"}
+stdout+stderr captured together:
+RUN 1/1
+
+
+SONG_MENU_FINAL_VALIDATION
+{"command": ["go", "test", "-race", "-ldflags=-linkmode=external", "./internal/nas", "./internal/plugin", "./internal/network"], "env": {"CGO_ENABLED": "1"}, "count": 1, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.13-8.log", "exitStatus": 0, "seconds": 12.565, "sha256": "00ae9462f1a9e6a47f9844696f91aa439a91e5db31c5fd1786ea038f10080d3a"}
+stdout+stderr captured together:
+RUN 1/1
+ok  	mygo-music/internal/nas	6.719s
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/network	(cached)
+
+
+ACTUAL_BROWSER_OBSERVATION song-menu-browser-first-readback.json
+{
+  "scope": "opaque sandbox actual Codex IAB",
+  "titleClipboardReadback": "",
+  "creditsClipboardReadback": "",
+  "dialogClosedAfterClick": true,
+  "copyReadbackPassed": false,
+  "console": []
+}
+
+ACTUAL_BROWSER_OBSERVATION song-menu-clipboard-calibration.json
+{
+  "nativeKeyboardCopyToolReadback": "Clipboard-Calibration-Only",
+  "nativePasteMatches": true,
+  "initialDiagnosis": "Copy fallback textarea was appended outside the open modal dialog, where modal inertness prevents selection/focus. This is an application bug, not a clipboard-tool limitation.",
+  "correction": "Modal containment was corrected, but that alone did not change clipboard readback; the original causal claim exceeded the evidence. Trusted copy event and delegated Clipboard API success are recorded separately; final native clipboard commit remains unproven."
+}
+
+ACTUAL_BROWSER_OBSERVATION song-menu-browser-second-readback.json
+{
+  "clipboardReadback": "Clipboard-Calibration-Only",
+  "expected": "清晨",
+  "passed": false,
+  "modalContainerFixAloneInsufficient": true,
+  "console": []
+}
+
+ACTUAL_BROWSER_OBSERVATION song-menu-browser-third-readback.json
+{
+  "clipboardToolReadback": "Clipboard-Calibration-Only",
+  "expected": "清晨",
+  "passed": false,
+  "explicitCopyEventAndTrustedClickInUse": true
+}
+
+ACTUAL_BROWSER_OBSERVATION song-menu-browser-navigation.json
+{
+  "scope": "actual Codex IAB opaque fixture gateway, current source; no real accounts",
+  "podcastRendered": true,
+  "artistRendered": true,
+  "albumRendered": true,
+  "minimalMenuState": "Browser tab: 19, Title: \"山海菜单沙箱验收\", URL: \"http://127.0.0.1:57207/\".\n0 AXWebArea 山海菜单沙箱验收, URL: 127.0.0.1:57207/\n\t1 container\n\t\t2 container 山海\n\t\t\t3 AXWebArea 山海, URL: 127.0.0.1:57207/apps/shanhai/\n\t\t\t\t68 container modal\n\t\t\t\t\t69 container\n\t\t\t\t\t\t70 button 复制歌名\n\t\t\t\t\t\t71 button 复制歌名和歌手\n\t\t\t\t\t\t72 button 复制链接\n\t\t\t\t\t\t73 button 加入融合歌单\n\t\t\t\t\t74 button Description: 关闭, ID: modal-close\n\t\t66 text entry area (settable) 粘贴回读\n\t\t67 button 原生剪贴板读回, ID: read\n\nThe focused UI element is 70 button 复制歌名",
+  "noPlayback": {
+    "paused": true,
+    "time": 0
+  },
+  "sandbox": "allow-scripts allow-forms allow-downloads",
+  "clipboardToolReadbackStillNotProven": true,
+  "console": []
+}
+
+ACTUAL_BROWSER_OBSERVATION song-menu-copy-diagnostic.json
+{
+  "scope": "test-only DOM diagnostics injected by owned fixture gateway, not application build",
+  "observed": {
+    "trusted": "true",
+    "route": "fallback:true",
+    "event": "fired",
+    "field": "{\"focused\":true,\"start\":0,\"end\":2,\"length\":2}",
+    "toolRead": "Clipboard-Calibration-Only"
+  },
+  "copyReadbackPassed": false,
+  "interpretation": "Trusted click, focused 0..2 textarea and native copy event with explicit text/plain all executed; clipboard tool still returns prior calibration. End-to-end clipboard commit remains unproven; no success claim.",
+  "nativeCodexAppAccess": "tool refused; stopped, no alternate app access attempted",
+  "console": []
+}
+
+ACTUAL_BROWSER_OBSERVATION song-menu-native-paste.json
+{
+  "scope": "Codex IAB opaque frame without clipboard-write delegation",
+  "nativePasteCheck": {
+    "calibration": true,
+    "expected": false,
+    "length": 26
+  },
+  "passed": false
+}
+
+ACTUAL_BROWSER_OBSERVATION song-menu-clipboard-delegation.json
+{
+  "scope": "own opaque iframe fixture only; production not changed",
+  "observed": {
+    "allow": "clipboard-write *",
+    "route": "modern-ok",
+    "event": null,
+    "trusted": "true",
+    "toolRead": "Clipboard-Calibration-Only",
+    "console": []
+  },
+  "clipboardApiWriteResolved": true,
+  "clipboardNativeReadbackProven": false,
+  "clipboardReadDelegated": false,
+  "sandboxStillOpaque": true,
+  "interpretation": "clipboard-write delegation enables actual Clipboard API path; tool clipboard/paste still exposes prior calibration, so independent final clipboard readback is not claimed"
+}
+
+TOOL_ERRORS_PRESERVED
+Native Codex app access was refused by the CUA tool; no other native app was accessed. Read-only DOM mirror ownerDocument.hasFocus was not a supported function; subsequent observations used supported DOM attributes only. No permission warning was bypassed. Polling stopped exec process35045 returned Unknown process id; corrected check: owned test log PASS/exit0 and lsof59785 had no listener, not a new process restart.
+
+OWNED_BROWSER_PROBE_STOPPED
+=== RUN   TestSongMenuOpaqueBrowserProbe
+    song_menu_browser_test.go:109: SONG_MENU_BROWSER_READY http://127.0.0.1:59785
+    song_menu_browser_test.go:118: owned opaque-frame probe stopped
+--- PASS: TestSongMenuOpaqueBrowserProbe (68.06s)
+PASS
+ok  	mygo-music/internal/nas	69.757s
+
+Source-only0.1.13 candidate. No new native package frozen, no live012 upgrade, no production changes. Counts in the three-state probe are menu actions, NOT copied system clipboard contents.
+
+HOST_CONTRACT_READONLY
+Existing OpenList-Desktop nas-apps.js has allow=autoplay, not an empty allow attribute; it lacks clipboard-write/read. Any future minimal proposal must preserve autoplay, keep opaque sandbox, and add no clipboard-read. Peer read-only result says no production/18796/host edits, no clipboard E2E pass.

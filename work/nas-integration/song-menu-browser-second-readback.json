@@ -1,0 +1,7 @@
+{
+  "clipboardReadback": "Clipboard-Calibration-Only",
+  "expected": "清晨",
+  "passed": false,
+  "modalContainerFixAloneInsufficient": true,
+  "console": []
+}

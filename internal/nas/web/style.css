@@ -263,3 +263,6 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 .linked-playlist { display: flex; gap: 8px; border-bottom: 1px solid var(--line); padding: 8px 0; }
 .linked-playlist > button:first-child { flex: 1; justify-content: flex-start; text-align: left; background: none; }
 #modal-content .toggle-row { padding: 6px 0; }
+
+/* User-gesture clipboard fallback for opaque sandbox frames. */
+.clipboard-copy { position: fixed; left: -9999px; top: 0; opacity: 0; }

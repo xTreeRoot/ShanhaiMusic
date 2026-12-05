@@ -1,3 +1,12 @@
+# 当前0.1.13源码候选：歌曲菜单补齐，复制读回尚未验收
+
+- 对照main实际`internal/app/ui_songmenu.go`补齐复制歌名/歌名和歌手/公开链接、按真实来源Can+元数据显示评论/歌手/专辑/播客；右键与Shift+F10复用更多菜单，不增加副标题、说明横幅或教程。实际opaque IAB导航/无能力隐藏/不启动播放通过。
+- 修复button微任务延后用户激活、modal外临时复制框inert、异步复制返回误关后来弹窗；clipboard modern/fallback/拒绝/选择恢复及过期结果count5通过。
+- 剪贴板最终读回仍未证明：无委托nativecopyevent+选择执行；只加标准clipboard-write时真实API Promise resolved，但工具和原生paste仍旧校准值。失败证据完整保留，不报全过，不冻结013包、不部署生产。宿主已有allow=autoplay，未来若最小对齐必须保留它；不加clipboard-read/same-origin、不造新桥接协议。
+- 全量Go/插件/MyGo vet/race及前端行为5轮过；同四角色0/true→3/false→rollback0/true→reapply3/false，原字节hash恢复，累计binary patch精确重建。这里计数是菜单控件，不是系统剪贴板成功次数。
+- 入口`DELIVERY-0.1.13-source.json`；最新已冻结并同包验收仍0.1.12。真实账号DATA、原18796和生产不动，临时自有测试服务/DATA已清。
+
+---
 # 0.1.12 新候选：通用授权 CENC 音频
 
 - NAS 已实现非分片 AES-CTR AAC 准备；密钥由外部插件取得合法授权后提供，不推导、不绕过权益。纯 Go 解码，标准 8/16 字节 IV、clear subsample、stco/co64；16 MiB 上限。不是 EME/Widevine/任意 DRM 支持。

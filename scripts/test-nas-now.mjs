@@ -12,7 +12,7 @@ class Node {
 }
 const flatten=node=>[node,...node.children.flatMap(flatten)];
 let lyricResult,lyricCalls=0,toggled=0,seek=-1;const saved=[],events=new EventTarget();
-const api={requestApi:async()=>{},sourceApi:async()=>{lyricCalls++;if(lyricResult instanceof Error)throw lyricResult;return lyricResult;},stateApi:async input=>{saved.push(input);return {settings:input.settings};},events,navigate(){},el:(...args)=>new Node(...args),button:(title,fn)=>{const n=new Node('button','',title);n.handlers.click=fn;return n;},toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node('img'),showModal(){},ask:async()=>'',confirmAction:async()=>false};
+const api={requestApi:async()=>{},sourceApi:async()=>{lyricCalls++;if(lyricResult instanceof Error)throw lyricResult;return lyricResult;},stateApi:async input=>{saved.push(input);return {settings:input.settings};},events,navigate(){},el:(...args)=>new Node(...args),button:(title,fn)=>{const n=new Node('button','',title);n.handlers.click=fn;return n;},toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node('img'),showModal(){},copyText:async()=>{},ask:async()=>'',confirmAction:async()=>false};
 const context=vm.createContext({console,CustomEvent:class extends Event{constructor(name,init){super(name);this.detail=init.detail;}},document:{querySelector:()=>null}});
 const source=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/views.mjs'),'utf8'),{context});
 await source.link(spec=>{const exports=spec==='./api.mjs'?api:{editDiscovery(){}};return new vm.SyntheticModule(Object.keys(exports),function(){for(const[key,value]of Object.entries(exports))this.setExport(key,value);},{context});});await source.evaluate();

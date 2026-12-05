@@ -1,0 +1,9 @@
+{
+  "scope": "Codex IAB opaque frame without clipboard-write delegation",
+  "nativePasteCheck": {
+    "calibration": true,
+    "expected": false,
+    "length": 26
+  },
+  "passed": false
+}

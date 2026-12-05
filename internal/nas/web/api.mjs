@@ -11,9 +11,11 @@ export const el = (tag, className = "", text = "") => {
 export const button = (text, action, className = "") => {
   const node = el("button", className, text);
   node.type = "button";
-  node.addEventListener("click", () =>
-    Promise.resolve().then(action).catch((error) => toast(error.message)),
-  );
+  node.addEventListener("click", () => {
+    // Clipboard, fullscreen and media activation must start in the trusted click.
+    try { Promise.resolve(action()).catch((error) => toast(error.message)); }
+    catch (error) { toast(error.message); }
+  });
   return node;
 };
 let toastTimer;
@@ -49,6 +51,44 @@ export const formatTime = (seconds) => {
 };
 export const artists = (track) =>
   (track.artists || []).map((item) => item.name).join(" / ") || "未知作者";
+/** 复制公开文本；opaque iframe 无 Clipboard 权限时使用用户点击内的原生复制，恢复焦点与选择。 */
+export const copyText = async (text) => {
+  const policy = document.permissionsPolicy || document.featurePolicy;
+  if (policy?.allowsFeature("clipboard-write") !== false && navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return; } catch { /* 保留无权限 iframe 的用户手势复制回退。 */ }
+  }
+  const active = document.activeElement;
+  const selection = document.getSelection();
+  const ranges = [];
+  for (let i = 0; selection && i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i).cloneRange());
+  const inputSelection = active && typeof active.selectionStart === "number"
+    ? [active.selectionStart, active.selectionEnd, active.selectionDirection] : null;
+  const field = document.createElement("textarea");
+  field.value = text; field.readOnly = true; field.tabIndex = -1;
+  field.className = "clipboard-copy";
+  const container = active?.closest?.("dialog[open]") || document.body;
+  container.append(field);
+  const write = (event) => {
+    if (!event.clipboardData) return;
+    event.clipboardData.setData("text/plain", text);
+    event.preventDefault();
+  };
+  document.addEventListener("copy", write, true);
+  let copied = false;
+  try {
+    field.focus({ preventScroll: true }); field.select();
+    copied = document.execCommand?.("copy") === true;
+  } finally {
+    document.removeEventListener("copy", write, true);
+    field.remove();
+    if (active?.isConnected) {
+      active.focus({ preventScroll: true });
+      if (inputSelection) active.setSelectionRange(...inputSelection);
+    }
+    if (selection) { selection.removeAllRanges(); for (const range of ranges) selection.addRange(range); }
+  }
+  if (!copied) throw new Error("复制失败");
+};
 /** 请求真实后台；媒体和平台凭据绝不通过这里回传。 */
 export const requestApi = async (route, input, options = {}) => {
   const headers = { "X-Shanhai-Request": "1", ...(options.headers || {}) };

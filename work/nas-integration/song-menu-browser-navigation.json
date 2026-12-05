@@ -1,0 +1,14 @@
+{
+  "scope": "actual Codex IAB opaque fixture gateway, current source; no real accounts",
+  "podcastRendered": true,
+  "artistRendered": true,
+  "albumRendered": true,
+  "minimalMenuState": "Browser tab: 19, Title: \"山海菜单沙箱验收\", URL: \"http://127.0.0.1:57207/\".\n0 AXWebArea 山海菜单沙箱验收, URL: 127.0.0.1:57207/\n\t1 container\n\t\t2 container 山海\n\t\t\t3 AXWebArea 山海, URL: 127.0.0.1:57207/apps/shanhai/\n\t\t\t\t68 container modal\n\t\t\t\t\t69 container\n\t\t\t\t\t\t70 button 复制歌名\n\t\t\t\t\t\t71 button 复制歌名和歌手\n\t\t\t\t\t\t72 button 复制链接\n\t\t\t\t\t\t73 button 加入融合歌单\n\t\t\t\t\t74 button Description: 关闭, ID: modal-close\n\t\t66 text entry area (settable) 粘贴回读\n\t\t67 button 原生剪贴板读回, ID: read\n\nThe focused UI element is 70 button 复制歌名",
+  "noPlayback": {
+    "paused": true,
+    "time": 0
+  },
+  "sandbox": "allow-scripts allow-forms allow-downloads",
+  "clipboardToolReadbackStillNotProven": true,
+  "console": []
+}
