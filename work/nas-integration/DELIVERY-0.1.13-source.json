@@ -1,45 +1,53 @@
 {
   "version": "0.1.13-source-candidate",
-  "status": "real menu navigation accepted; clipboard final readback not accepted; no frozen native package or production deploy",
+  "status": "source candidate: menu and queue actual IAB verified; clipboard final readback not accepted; not a frozen package or production deployment",
   "baselineCommit": "323740ce6e34ca9bb9036a542d24719a5ac8799f",
   "changedSymbols": [
     "createViews.moreTrack",
     "trackList contextmenu/keydown",
     "copyText",
-    "button trusted activation"
+    "button trusted activation",
+    "createPlayer.loadPage/stopPlayback/save",
+    "catalogPages/makeCatalogPages",
+    "queue rendering + main track event"
   ],
   "verified": [
     "Actual opaque iframe right-click opens same menu, Shift+F10 opens same menu, podcast/artist/album render correct owned fixture pages.",
     "Actual source without capabilities hides comments/artist/album/podcast actions; opening menus does not play media.",
     "Actual Clipboard API writeText resolves when only clipboard-write is delegated; opaque sandbox retained; no clipboard-read.",
     "Menu/clipboard/now/player/history behavior count5; full Go/plugins/MyGo vet/race exit0.",
-    "Same four roles baseline0copies+unavailable-comments-present -> modified3copies+unavailable-comments-hidden -> rollback baseline -> reapply modified; original byte hashes restored and native binary patch exact."
+    "Same four roles baseline0copies+unavailable-comments-present -> modified3copies+unavailable-comments-hidden -> rollback baseline -> reapply modified; original byte hashes restored and native binary patch exact.",
+    "Actual opaque IAB authored24sWAV search cursor707 continuation, Next title/lyrics, removed pending media remains stopped after real late completion, paused reload7.240444s passed; console[].",
+    "390px initial/settled layout:374px iframe and329px queue have no horizontal overflow; transition frame retained.",
+    "Same four roles queue BASELINE REMOVED_PENDING_MEDIA_REAPPEARS=true -> MODIFIED=false -> ROLLBACK=true -> REAPPLIED=false; exact original hashes restored and binary patch reconstruction passed."
   ],
   "notProven": [
     "End-to-end system clipboard write/readback; tool/native paste still sees old calibration.",
-    "True platform HTML account login, independent VIP/DRM entitlement and all four native-device complete parity."
+    "True platform HTML account login, independent VIP/DRM entitlement and all four native-device complete parity.",
+    "Paged continuation after whole-page reload (loaded queue and position restore only).",
+    "Desktop fixed shuffle play-order/history and independent repeat-all parity still pending."
   ],
   "lastFrozenAccepted": "0.1.12",
   "roles": [
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
-      "bytes": 1490065,
-      "sha256": "e484f1a027e9f3ce180209802b6070c288b49aa697d4ce889d171d52cb017ae9"
+      "bytes": 1497795,
+      "sha256": "8a39ccfe7eac622009d678f3eeb189bcfa2037fccf1ba93bfaeaa40649e29d31"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
-      "bytes": 2431744,
-      "sha256": "89fcac03f56d4aacfdf0962e1d32e49c86ac84aead4db673f2fdb84eb1b1bd6e"
+      "bytes": 2469767,
+      "sha256": "791e8e83a6f2f52c43190db95866b319b878c2380902f24d14cb54866d34d5f8"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
-      "bytes": 815408,
-      "sha256": "e8bc20758baacc1eff9ff75c94115c83a2311e2a1ed821942f8ca6c25b1cc8d6"
+      "bytes": 848838,
+      "sha256": "8e96bf46e4a749b1405e562e06e5bd18db0cabe8d4a789b3b7e6a07be24ec8f9"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
-      "bytes": 1529277,
-      "sha256": "853103606fe61bdabf9581b2c92359ac18687fccc72e60608e1dab0b3f844f9e"
+      "bytes": 1573742,
+      "sha256": "c102b90be128e3c26c582cf6b520005b848e2a8b1b201079ba848d463bec441e"
     }
   ],
   "browserEvidence": "/Users/xugenyin/file/MB/work/nas-integration/song-menu-browser-navigation.json",
@@ -49,7 +57,9 @@
     "newNativePackages": 0,
     "temporaryProbeStopped": true,
     "temporarySyntheticDATAAutoRemoved": true,
-    "freeBytes": 2556735488,
+    "freeBytes": 2434867200,
     "retained": "Source role snapshots, browser failure/diagnostic records, latest successful logs; existing frozen012/011 and real account DATA untouched."
-  }
+  },
+  "queueEvidence": "/Users/xugenyin/file/MB/work/nas-integration/queue-0.1.13-browser.json",
+  "queueTransaction": "/Users/xugenyin/file/MB/work/nas-integration/queue-0.1.13-transaction.json"
 }

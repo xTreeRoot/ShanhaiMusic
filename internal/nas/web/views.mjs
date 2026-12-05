@@ -17,11 +17,12 @@ import {
   copyText,
 } from "./api.mjs";
 import { editDiscovery } from "./discovery.mjs";
+import { createTrackPageFeed } from "./catalog-pages.mjs";
 export const createViews = (ctx, target, epoch) => {
   let activeSource = ctx.source;
   const info = (id) =>
     ctx.boot.sources.find((item) => item.info.id === (id || activeSource));
-  const can = (name, id) => info(id)?.can.includes(name);
+  const can = (name, id) => info(id)?.enabled !== false && info(id)?.can.includes(name);
   const call = (method, args = {}) => sourceApi(activeSource, method, args);
   const heading = (title) => target.append(el("h1", "page-title", title));
   const section = (title, action) => {
@@ -173,7 +174,7 @@ export const createViews = (ctx, target, epoch) => {
         () =>
           track.resourceUrl
             ? navigate({ view: "resource-detail", source: track.source, track })
-            : ctx.player.play(tracks, index),
+            : ctx.player.play(tracks, index, options.pages),
         "track-main",
       );
       main.setAttribute("aria-label", `播放 ${track.name}`);
@@ -260,9 +261,9 @@ export const createViews = (ctx, target, epoch) => {
     }
     parent.append(grid);
   };
-  const listKinds = (result) => {
-    if (result.tracks) trackList(result.tracks);
-    if (result.episodes) trackList(result.episodes);
+  const listKinds = (result, options = {}) => {
+    if (result.tracks) trackList(result.tracks, target, options);
+    if (result.episodes) trackList(result.episodes, target, options);
     cards(result.albums, "album");
     cards(result.artists, "artist");
     cards(result.playlists, "playlist");
@@ -505,7 +506,7 @@ export const createViews = (ctx, target, epoch) => {
     }
     identity.append(qualities);
     const actions = el("div", "actions");
-    actions.append(
+    if (can("comments", track.source)) actions.append(
       button("评论", () =>
         navigate({
           method: "comments",
@@ -803,16 +804,20 @@ export const createViews = (ctx, target, epoch) => {
       if (!data.length) empty("这里还没有内容");
       return;
     }
-    if (data.tracks?.length)
-      target.append(
-        button("播放当前页全部", () => ctx.player.play(data.tracks.map(track => ({ ...track, source: track.source || activeSource }))), "primary"),
-      );
+    const pageSource = activeSource, pageParams = {...route};
+    const pages = () => createTrackPageFeed({source: pageSource, method, params: pageParams, initial: data, load: sourceApi});
+    if (data.tracks?.length) {
+      const play = button("播放", () => ctx.player.play(data.tracks.map(track => ({ ...track, source: track.source || pageSource })), 0, pages), "primary");
+      play.setAttribute("aria-label", "播放当前列表");
+      target.append(play);
+    }
     if (method === "playlist")
       trackList(
         data.tracks,
         target,
         data.mine || data.removable
           ? {
+              pages,
               ...(data.mine && can("movePlaylistTrack") ? { move: async (from, to) => {
                 await call("movePlaylistTrack", { id: route.id, from: (route.offset || 0) + from, to: (route.offset || 0) + to }); refresh();
               } } : {}),
@@ -824,9 +829,9 @@ export const createViews = (ctx, target, epoch) => {
                 refresh();
               },
             }
-          : {},
+          : {pages},
       );
-    else listKinds(data);
+    else listKinds(data, {pages});
     const count = [
       "tracks",
       "albums",
@@ -838,5 +843,5 @@ export const createViews = (ctx, target, epoch) => {
     pagination(data, route, count);
     if (!count) empty("这页没有内容");
   };
-  return { render };
+  return { render, moreTrack };
 };

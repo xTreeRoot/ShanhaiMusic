@@ -1,0 +1,14 @@
+/** 从真实 views 点击曲目与播放全部，验证每次新建分页游标且不串到后来选择的信息源。 */
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
+class Node{constructor(tag='',className='',text=''){Object.assign(this,{tag,className,textContent:text,children:[]});this.classList={add(){},remove(){}};}append(...n){this.children.push(...n);}setAttribute(k,v){this[k]=v;}addEventListener(){}get firstChild(){return this.children[0];}get lastChild(){return this.children.at(-1);}}
+const flat=n=>[n,...n.children.flatMap(flat)],calls=[],played=[];
+const api={sourceApi:async(source,method,args)=>{calls.push({source,method,args});return args.offset===707?{tracks:[{id:'b',name:'B'}],more:false}:{tracks:[{id:'a',name:'A'}],more:true,nextOffset:707};},requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate(){},el:(...args)=>new Node(...args),button:(label,click)=>Object.assign(new Node('button','',label),{click}),toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node(),showModal(){},ask(){},confirmAction(){},copyText(){}};
+const context=vm.createContext({console,document:{querySelector:()=>null}}),mods=new Map();
+async function load(name){if(mods.has(name))return mods.get(name);const mod=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/'+name,import.meta.url),'utf8'),{context});mods.set(name,mod);await mod.link(spec=>{if(spec==='./api.mjs')return new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context});if(spec==='./discovery.mjs')return new vm.SyntheticModule(['editDiscovery'],function(){this.setExport('editDiscovery',()=>{});},{context});return load(spec.slice(2));});return mod;}
+const mod=await load('views.mjs');await mod.evaluate();const ctx={source:'owned',boot:{sources:[{info:{id:'owned',name:'Owned'},can:['search']}]},state:{favorites:[]},player:{play:(tracks,index,factory)=>played.push({tracks,index,factory})}};
+const target=new Node(),route={source:'owned',method:'search',query:'first',kind:'tracks',offset:0};await mod.namespace.createViews(ctx,target,1).render(route);const nodes=flat(target);
+await nodes.find(n=>n['aria-label']==='播放 A').click();ctx.source='later-source';route.query='later-query';let page=await played[0].factory()();assert.equal(page.tracks[0].source,'owned');assert.equal(calls.at(-1).source,'owned');assert.equal(calls.at(-1).args.query,'first');assert.equal(calls.at(-1).args.offset,707);
+await nodes.find(n=>n['aria-label']==='播放当前列表').click();page=await played[1].factory()();assert.equal(calls.at(-1).args.offset,707,'each playback starts a fresh feed, not a previously consumed closure');assert.equal(played[1].tracks[0].source,'owned');
+console.log('PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection');

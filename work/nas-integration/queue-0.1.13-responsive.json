@@ -1,0 +1,27 @@
+{
+  "viewport": 390,
+  "frameWidth": 374,
+  "frameScrollWidth": 374,
+  "queueWidth": 329,
+  "queueScrollWidth": 329,
+  "visualSidebarOverlapObserved": true,
+  "passed": true,
+  "initialResizeFrameRetained": true,
+  "initialOverlapExplanation": "CSS sidebar has an existing 0.2s transform transition across breakpoint; first capture was intermediate. Initial narrow load and settled x=-256 show the entire256px sidebar offscreen, with readable queue.",
+  "settled": {
+    "sidebar": {
+      "width": 256,
+      "x": -256
+    },
+    "body": {
+      "scrollWidth": 374,
+      "width": 374
+    },
+    "queue": {
+      "clientWidth": 329,
+      "scrollWidth": 329,
+      "width": 330,
+      "x": 44
+    }
+  }
+}

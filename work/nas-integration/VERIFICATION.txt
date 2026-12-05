@@ -15605,3 +15605,852 @@ Source-only0.1.13 candidate. No new native package frozen, no live012 upgrade, n
 
 HOST_CONTRACT_READONLY
 Existing OpenList-Desktop nas-apps.js has allow=autoplay, not an empty allow attribute; it lacks clipboard-write/read. Any future minimal proposal must preserve autoplay, keep opaque sandbox, and add no clipboard-read. Peer read-only result says no production/18796/host edits, no clipboard E2E pass.
+
+QUEUE_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=true\n",
+  "stderr": "(node:68813) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_QUEUE
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/queue-0.1.13/queue.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-cb6fbs7n",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=false\n",
+  "stderr": "(node:68815) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_QUEUE_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--queue-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-cb6fbs7n"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.13 menu baseline source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=true\n",
+  "stderr": "(node:68942) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_QUEUE
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/queue-0.1.13/queue.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-cb6fbs7n",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=false\n",
+  "stderr": "(node:68944) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_QUEUE_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-7cg3m28l",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18899: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18906: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+QUEUE_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=true\n",
+  "stderr": "(node:69643) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_QUEUE
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/queue-0.1.13/queue.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-sor9_flf",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=false\n",
+  "stderr": "(node:69645) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_QUEUE_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--queue-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-sor9_flf"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.13 menu baseline source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=true\n",
+  "stderr": "(node:69765) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_QUEUE
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/queue-0.1.13/queue.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-sor9_flf",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=false\n",
+  "stderr": "(node:69767) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_QUEUE_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-l8491jrk",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18899: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18906: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+QUEUE_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=true\n",
+  "stderr": "(node:70319) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_QUEUE
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/queue-0.1.13/queue.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-4x1403ev",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=false\n",
+  "stderr": "(node:70321) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_QUEUE_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--queue-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-4x1403ev"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine 0.1.13 menu baseline source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=true\n",
+  "stderr": "(node:70443) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_QUEUE
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/queue-0.1.13/queue.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-role-4x1403ev",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_QUEUE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-queue.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "REMOVED_PENDING_MEDIA_REAPPEARS=false\n",
+  "stderr": "(node:70445) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FULL_QUEUE_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.cenc-full-patch-zljnbr8o",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18899: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:18906: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+QUEUE 0.1.13 ACTUAL BROWSER + FINAL VALIDATION CLOSEOUT
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/queue-0.1.13-final-validation.json
+[
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-final-0.log",
+    "seconds": 0.379,
+    "sha256": "d35efbf603427ad82054b078ec88c68acda8fc0c8f819b210e7bac3b1d02bb60"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "env": {},
+    "count": 5,
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-final-1.log",
+    "seconds": 0.176,
+    "sha256": "53e82fc6f8c879b66f1d861de504140003a9a22816458b359e996c4889622d88"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-final-2.log",
+    "seconds": 0.183,
+    "sha256": "bad25c8ca222bedea874480a5d42331930e042cfcc58f3b46e149fb8239f1d46"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-final-3.log",
+    "seconds": 0.286,
+    "sha256": "da6e94f3d0ad0cd5c0161824734ea07efa371fe6ec9103adfe7845cb36839de7"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-final-4.log",
+    "seconds": 0.189,
+    "sha256": "48c4d15a312938b0b93d5d0871a5c9ff0ac92c11c717554ea148eea0ca005dbc"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-final-5.log",
+    "seconds": 0.187,
+    "sha256": "8a276e80abc97a1558867f1679cee8e6e03c03d6ea142df81d2626c2785e6bc6"
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "count": 1,
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-final-6.log",
+    "seconds": 0.635,
+    "sha256": "ad2bcad7f02443a1d5bba328fa19f7eedf4bebef0384bdfbd9ad01f21ccc86f8"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-final-7.log",
+    "seconds": 8.005,
+    "sha256": "9767158a67de12d077b43f27bfcd510a7d4245d55180d5542960fc47d3c7e96f"
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "env": {},
+    "count": 1,
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-final-8.log",
+    "seconds": 1.832,
+    "sha256": "49068c866b09aad58d8ea1da21a531cdd5abd939316a07659d5de6351c355a06"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-ldflags=-linkmode=external",
+      "./internal/nas",
+      "./internal/plugin",
+      "./internal/network"
+    ],
+    "env": {
+      "CGO_ENABLED": "1"
+    },
+    "count": 1,
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-final-9.log",
+    "seconds": 10.819,
+    "sha256": "9e8d43737f8d315fe209538f5f0f590162f4db2bd5686b89e80059b8e020c7f7"
+  }
+]
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/queue-0.1.13-browser.json
+{
+  "scope": "actual Codex IAB opaque fixture gateway; real JS installer/stream + authored24s WAV; current source, not frozen package",
+  "firstAudio": {
+    "duration": 24,
+    "error": null,
+    "paused": false,
+    "ready": 4,
+    "time": 0.524928
+  },
+  "firstNowTitle": true,
+  "firstNowLyrics": true,
+  "nextTitleAndLyricsUpdated": true,
+  "secondAudio": {
+    "duration": 24,
+    "error": null,
+    "paused": false,
+    "ready": 4,
+    "time": 0.213836
+  },
+  "queueFetchedRows": 3,
+  "noncontinuousCursor": 707,
+  "removeAfterActualLateResponse": {
+    "completedRequests": 5,
+    "srcAttribute": null,
+    "cachedCurrentSrcWasStillPresent": true,
+    "paused": true,
+    "ready": 0,
+    "time": 0,
+    "barName": "尚未播放",
+    "nowView": "正在播放 / 暂无内容",
+    "queueCount": 2
+  },
+  "queueMenuArtistRoute": true,
+  "queueMenuUnsupportedCommentsAbsent": true,
+  "beforeReload": {
+    "duration": 24,
+    "paused": true,
+    "ready": 4,
+    "time": 7.240444
+  },
+  "afterReload": {
+    "duration": 24,
+    "error": null,
+    "paused": true,
+    "ready": 4,
+    "time": 7.240444
+  },
+  "restoredQueueCount": 2,
+  "restoredName": "海岸线",
+  "initialObservationTimeout": {
+    "expectedCount": 2,
+    "observedNextCount": 3,
+    "explanation": "automatic playback advanced while inspecting; used a controlled previous selection then exact completion4->5, without restarting server"
+  },
+  "console": [],
+  "productionTouched": false
+}
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/queue-0.1.13-responsive.json
+{
+  "viewport": 390,
+  "frameWidth": 374,
+  "frameScrollWidth": 374,
+  "queueWidth": 329,
+  "queueScrollWidth": 329,
+  "visualSidebarOverlapObserved": true,
+  "passed": true,
+  "initialResizeFrameRetained": true,
+  "initialOverlapExplanation": "CSS sidebar has an existing 0.2s transform transition across breakpoint; first capture was intermediate. Initial narrow load and settled x=-256 show the entire256px sidebar offscreen, with readable queue.",
+  "settled": {
+    "sidebar": {
+      "width": 256,
+      "x": -256
+    },
+    "body": {
+      "scrollWidth": 374,
+      "width": 374
+    },
+    "queue": {
+      "clientWidth": 329,
+      "scrollWidth": 329,
+      "width": 330,
+      "x": 44
+    }
+  }
+}
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/queue-now-final.log
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:69917) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:69918) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:69919) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:69920) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:69921) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/queue-browser.log
+=== RUN   TestQueueActualOpaqueBrowserProbe
+    queue_browser_test.go:104: QUEUE_BROWSER_READY http://127.0.0.1:64609
+    queue_browser_test.go:123: owned queue probe stopped
+--- PASS: TestQueueActualOpaqueBrowserProbe (490.56s)
+PASS
+ok  	mygo-music/internal/nas	492.143s
+
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/queue-browser/after.json
+{
+  "completedPlaybackRequests": 8,
+  "savedIndex": 1,
+  "savedPosition": 7.240444,
+  "savedQueueIDs": [
+    "a",
+    "b"
+  ]
+}
+
+FILE /Users/xugenyin/file/MB/work/nas-integration/private/queue-browser/server.json
+{
+  "pid": 67690,
+  "stopFile": "/Users/xugenyin/file/MB/work/nas-integration/private/queue-browser/stop",
+  "syntheticOnly": true,
+  "url": "http://127.0.0.1:64609/",
+  "status": "stopped",
+  "exitStatus": 0,
+  "temporaryDATA": "Go t.TempDir cleaned on test exit",
+  "listenerRecheckedAbsent": true
+}
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/queue-final-0.log
+RUN 1/5
+(node:68996) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+RUN 2/5
+(node:68997) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+RUN 3/5
+(node:68998) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+RUN 4/5
+(node:68999) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+RUN 5/5
+(node:69000) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/queue-final-1.log
+RUN 1/5
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+RUN 2/5
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+RUN 3/5
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+RUN 4/5
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+RUN 5/5
+PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/queue-final-2.log
+RUN 1/5
+(node:69006) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+RUN 2/5
+(node:69007) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+RUN 3/5
+(node:69008) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+RUN 4/5
+(node:69009) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+RUN 5/5
+(node:69010) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/queue-final-3.log
+RUN 1/5
+(node:69011) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+RUN 2/5
+(node:69012) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+RUN 3/5
+(node:69013) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+RUN 4/5
+(node:69014) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+RUN 5/5
+(node:69015) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/queue-final-4.log
+RUN 1/5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:69016) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 2/5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:69017) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 3/5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:69018) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 4/5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:69019) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 5/5
+PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal
+(node:69020) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/queue-final-5.log
+RUN 1/5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:69021) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 2/5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:69022) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 3/5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:69023) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 4/5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:69024) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RUN 5/5
+PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog
+(node:69025) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/queue-final-6.log
+RUN 1/1
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/queue-final-7.log
+RUN 1/1
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/cenc	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	1.665s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	3.568s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/queue-final-8.log
+RUN 1/1
+
+
+LITERAL COMMAND LOG /Users/xugenyin/file/MB/work/nas-integration/private/queue-final-9.log
+RUN 1/1
+ok  	mygo-music/internal/nas	4.847s
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/network	(cached)
+
+Source candidate only; real account DATA and production untouched. First count wait timeout and intermediate resize screenshot retained; cached currentSrc is not active src. No new native package or desktop install artifact claimed.

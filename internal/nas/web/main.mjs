@@ -145,6 +145,12 @@ const render = async (route = ctx.route, push = true) => {
 events.addEventListener("navigate", (event) => {
   void render(event.detail).catch((error) => toast(error.message));
 });
+events.addEventListener("track-menu", event => {
+  void createViews(ctx, view, ctx.epoch).moreTrack(event.detail).catch(error => toast(error.message));
+});
+events.addEventListener("track", () => {
+  if (ctx.route.view === "now") void render(ctx.route, false).catch(error => toast(error.message));
+});
 events.addEventListener("refresh", () =>
   refresh()
     .then(() => render(ctx.route, false))

@@ -1,0 +1,57 @@
+{
+  "scope": "actual Codex IAB opaque fixture gateway; real JS installer/stream + authored24s WAV; current source, not frozen package",
+  "firstAudio": {
+    "duration": 24,
+    "error": null,
+    "paused": false,
+    "ready": 4,
+    "time": 0.524928
+  },
+  "firstNowTitle": true,
+  "firstNowLyrics": true,
+  "nextTitleAndLyricsUpdated": true,
+  "secondAudio": {
+    "duration": 24,
+    "error": null,
+    "paused": false,
+    "ready": 4,
+    "time": 0.213836
+  },
+  "queueFetchedRows": 3,
+  "noncontinuousCursor": 707,
+  "removeAfterActualLateResponse": {
+    "completedRequests": 5,
+    "srcAttribute": null,
+    "cachedCurrentSrcWasStillPresent": true,
+    "paused": true,
+    "ready": 0,
+    "time": 0,
+    "barName": "尚未播放",
+    "nowView": "正在播放 / 暂无内容",
+    "queueCount": 2
+  },
+  "queueMenuArtistRoute": true,
+  "queueMenuUnsupportedCommentsAbsent": true,
+  "beforeReload": {
+    "duration": 24,
+    "paused": true,
+    "ready": 4,
+    "time": 7.240444
+  },
+  "afterReload": {
+    "duration": 24,
+    "error": null,
+    "paused": true,
+    "ready": 4,
+    "time": 7.240444
+  },
+  "restoredQueueCount": 2,
+  "restoredName": "海岸线",
+  "initialObservationTimeout": {
+    "expectedCount": 2,
+    "observedNextCount": 3,
+    "explanation": "automatic playback advanced while inspecting; used a controlled previous selection then exact completion4->5, without restarting server"
+  },
+  "console": [],
+  "productionTouched": false
+}

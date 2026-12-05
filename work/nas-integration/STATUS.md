@@ -1,3 +1,14 @@
+# 0.1.13队列源码增量（未冻结、未部署）
+
+- 复用桌面main真实分页规则：search/liked/playlist/artist/show捕获来源与参数、非连续nextOffset、去重和最多8次空页跳过；每次点播放创建独立feed。当前页及后续页，不谎称包含未加载前页。
+- 队尾预取/等待/显式重试；旧feed与迟到取流撤销，移除当前项后不会复活。串行状态保存；重复对象队列索引不再串位。Now切歌标题/歌词同步，队列封面/作者/时长/更多菜单复用，不添说明文字。
+- 真Go安装器+JS+24秒自有WAV的Codex opaque IAB：游标707续3首、Next更新标题歌词、延迟请求真正返回后依旧停止；暂停7.240444秒整页重载原位恢复、不自动播放。390px下无横向溢出；console=[]。
+- 全量Go/插件/MyGo vet/race过；6组前端行为各5轮，补充comments能力回归5轮。原四角色同输入true→false→rollback true→reapply false，原hash和binary patch精确还原。
+- 仍缺：整页重载后的未来分页游标、固定shuffle顺序/Previous历史及独立repeat-all；系统剪贴板最终读回未证。012仍是最新冻结已验native，013只是源码，真实DATA/18796/生产不动。
+- 证据queue-0.1.13-{browser,responsive,final-validation,transaction}.json；初始等待计数超时与CSS过渡帧保留，不删失败历史。
+
+---
+
 # 当前0.1.13源码候选：歌曲菜单补齐，复制读回尚未验收
 
 - 对照main实际`internal/app/ui_songmenu.go`补齐复制歌名/歌名和歌手/公开链接、按真实来源Can+元数据显示评论/歌手/专辑/播客；右键与Shift+F10复用更多菜单，不增加副标题、说明横幅或教程。实际opaque IAB导航/无能力隐藏/不启动播放通过。
