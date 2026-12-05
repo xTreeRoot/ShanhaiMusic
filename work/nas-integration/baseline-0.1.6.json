@@ -1,0 +1,19 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "base": "79eaa55c9c516969902c396fd37ada6f56edde85",
+  "sha256": {
+    "internal/nas/state.go": "c60b8533cc035acc197346ced26e2790a0473a7ab1e40ca0e9757d00f477acf2",
+    "internal/nas/api.go": "58c94f8fe118263bab9a49aa93d13ca1275d3a0486973432e1b88bdd338277d0",
+    "internal/nas/plugins.go": "a5e25a943a0643344f0b3ef4d42f1adff8b5886e01a1026bb1b2ffdfc605bab7",
+    "internal/nas/source.go": "5b7a7ab362f5aec0b73af074d667d6685d8d559b61963ec132ad905ce617343e",
+    "internal/nas/web/plugins.mjs": "cd86a2a0a209a03df9ea2654eee3907337bb27cd79057967a1b27dcf792fdf3f",
+    "internal/nas/web/navigation.mjs": "9320198d62708ba3a644be45768dd1940fc12642782141b74b73f4a3605c904a",
+    "internal/nas/web/views.mjs": "4fb8d8b7941826596a6fae160edbfeb4fa08e44119d86484eba0d2e5ebaa8f8e",
+    "internal/nas/server.go": "07287cc6804577a45111ffe4b3e15ead0bafd8875777ed6bef03e7b73286ca6f",
+    "nas/app.json": "98ffeb8ea30f2f3ea9d66a824cd658e75e7dd3614e94664d928b88a40e639364",
+    "scripts/build-nas.sh": "7c4e7164c48860dfaf6af74cc6e37c6a5db2e8b7eeeac278e0ca6ddb513a17db",
+    "scripts/verify-nas.py": "3aada47870140bfaaf2449ee6d7412e26e82f6a89e297c620f1a996d1ec5b8e8"
+  },
+  "goal": "Use existing discoveryprefs for section visibility/order, no calls or artwork for disabled sections, persistent draft edits"
+}

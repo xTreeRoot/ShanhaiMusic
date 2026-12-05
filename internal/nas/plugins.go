@@ -127,20 +127,40 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 		return
 	}
 	var req struct {
-		Operation         string `json:"operation"`
-		Repo              string `json:"repo,omitempty"`
-		Name              string `json:"name,omitempty"`
-		Target            string `json:"target,omitempty"`
-		Ticket            string `json:"ticket,omitempty"`
-		PermissionsSHA256 string `json:"permissionsSHA256,omitempty"`
-		ID                string `json:"id,omitempty"`
-		Enabled           bool   `json:"enabled,omitempty"`
+		Operation         string              `json:"operation"`
+		Repo              string              `json:"repo,omitempty"`
+		Name              string              `json:"name,omitempty"`
+		Target            string              `json:"target,omitempty"`
+		Ticket            string              `json:"ticket,omitempty"`
+		PermissionsSHA256 string              `json:"permissionsSHA256,omitempty"`
+		ID                string              `json:"id,omitempty"`
+		Enabled           bool                `json:"enabled,omitempty"`
+		Before            *discoverySelection `json:"before,omitempty"`
+		Draft             *discoverySelection `json:"draft,omitempty"`
 	}
 	if decode(w, r, &req) != nil {
 		problem(w, 400, "invalid plugin request")
 		return
 	}
 	switch req.Operation {
+	case "discovery":
+		if req.Before == nil || req.Draft == nil {
+			problem(w, 400, "before and draft selections required")
+			return
+		}
+		u.mu.RLock()
+		defer u.mu.RUnlock()
+		p := u.plugins[req.ID]
+		if p == nil {
+			problem(w, 404, "plugin not found")
+			return
+		}
+		if err := u.editDiscovery(p, *req.Before, *req.Draft); err != nil {
+			s.sourceError(w, err)
+			return
+		}
+		reply(w, map[string]any{"ok": true, "selection": presentDiscovery(u.discoverySelection(p))})
+
 	case "name", "move":
 		u.mu.Lock()
 		defer u.mu.Unlock()

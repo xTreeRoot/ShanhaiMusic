@@ -1,0 +1,59 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "base": "79eaa55c9c516969902c396fd37ada6f56edde85",
+  "sameCommand": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vvx3gvb/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestDiscoveryBehaviorProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "instrumentation": "Same external ZIP/JS source plus immutable discovery_probe_test.go, real request helpers and Go VM; only product backing files change",
+  "BASELINE": {
+    "stdout": "=== RUN   TestDiscoveryBehaviorProbe\nDISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]\n--- PASS: TestDiscoveryBehaviorProbe (0.03s)\nPASS\nok  \tmygo-music/internal/nas\t0.589s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "MODIFIED": {
+    "stdout": "=== RUN   TestDiscoveryBehaviorProbe\nDISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]\n--- PASS: TestDiscoveryBehaviorProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.574s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "ROLLBACK": {
+    "stdout": "=== RUN   TestDiscoveryBehaviorProbe\nDISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]\n--- PASS: TestDiscoveryBehaviorProbe (0.02s)\nPASS\nok  \tmygo-music/internal/nas\t0.580s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "REAPPLIED": {
+    "stdout": "=== RUN   TestDiscoveryBehaviorProbe\nDISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]\n--- PASS: TestDiscoveryBehaviorProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.599s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "restoredHashesEqualBaseline": true,
+  "baselineHashes": {
+    "internal/nas/api.go": "58c94f8fe118263bab9a49aa93d13ca1275d3a0486973432e1b88bdd338277d0",
+    "internal/nas/discovery.go": null,
+    "internal/nas/discovery_probe_test.go": null,
+    "internal/nas/discovery_test.go": null,
+    "internal/nas/plugins.go": "a5e25a943a0643344f0b3ef4d42f1adff8b5886e01a1026bb1b2ffdfc605bab7",
+    "internal/nas/server.go": "07287cc6804577a45111ffe4b3e15ead0bafd8875777ed6bef03e7b73286ca6f",
+    "internal/nas/source.go": "5b7a7ab362f5aec0b73af074d667d6685d8d559b61963ec132ad905ce617343e",
+    "internal/nas/state.go": "c60b8533cc035acc197346ced26e2790a0473a7ab1e40ca0e9757d00f477acf2",
+    "internal/nas/web/discovery.mjs": null,
+    "internal/nas/web/plugins.mjs": "cd86a2a0a209a03df9ea2654eee3907337bb27cd79057967a1b27dcf792fdf3f",
+    "internal/nas/web/style.css": "d7af44008148f55fe2966733c520eb247ee20b5e953abb2bd423a44404892735",
+    "internal/nas/web/views.mjs": "4fb8d8b7941826596a6fae160edbfeb4fa08e44119d86484eba0d2e5ebaa8f8e",
+    "nas/README.md": "d82cd0bae8e034d9c10ba0d20eba75dd503fa9d88dce0471c75a158c7573b157",
+    "nas/app.json": "98ffeb8ea30f2f3ea9d66a824cd658e75e7dd3614e94664d928b88a40e639364",
+    "scripts/build-nas.sh": "7c4e7164c48860dfaf6af74cc6e37c6a5db2e8b7eeeac278e0ca6ddb513a17db",
+    "scripts/test-nas-discovery.mjs": null,
+    "scripts/test-nas-plugins.mjs": "78b97fcda7e023dc1a1c12adb2201627359b4a593b6a528569d20b8089ce8ea9",
+    "scripts/verify-nas.py": "3aada47870140bfaaf2449ee6d7412e26e82f6a89e297c620f1a996d1ec5b8e8"
+  },
+  "changedSymbol": "callSource.home / plugin operation discovery / user.discoveryDoc",
+  "rollbackMode": "--candidate-previous TARGET_COPY"
+}

@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"mygo-music/internal/discoveryprefs"
 	"mygo-music/internal/fusion"
 	"mygo-music/internal/music"
 	"mygo-music/internal/plugin"
@@ -42,12 +43,13 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
 			}
 			can := []string{}
 			for _, name := range capabilities {
-				if src.Can(name) {
+				if src.Can(name) || name == "home" && hasDiscoveryHome(src) {
 					can = append(can, name)
 				}
 			}
 			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID], "originalName": originalName}
 			if p, ok := src.(*plugin.Plugin); ok {
+				item["discovery"] = map[string]any{"legacyHome": len(src.Info().Discovery) == 0 && src.Can("home"), "sections": discoveryDefinitions(src), "selection": presentDiscovery(u.discoverySelection(src)), "defaults": presentDiscovery(discoveryprefs.Empty().Resolve(info.ID, discoveryDeclarations(src)))}
 				item["permissions"] = p.Permissions()
 				item["origin"] = p.Origin()
 				item["processGranted"] = p.Granted()

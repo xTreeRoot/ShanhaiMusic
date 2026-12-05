@@ -30,7 +30,10 @@ const button=(label,fn,cls='')=>{const e=el('button',cls,label);e.addEventListen
 const exports={requestApi:async(route,input)=>{calls.push({route,input});return respond(route,input);},sourceApi:async()=>null,stateApi:async()=>({}),events:{dispatchEvent(){refreshes++;}},navigate(){},el,button,toast(){},showModal(n){if(dialog.open)closeModal();modal=n;dialog.open=true;},onModalEnd(fn){ends.push(fn);return()=>{ends=ends.filter(end=>end!==fn);};},ask:async()=>null,confirmAction:async()=>false};
 const context=vm.createContext({console,Event,FormData,URL,setTimeout,clearTimeout,document:{baseURI:'https://test/app/',querySelector(){return dialog;}}});
 const api=new vm.SyntheticModule(Object.keys(exports),function(){for(const [k,v]of Object.entries(exports))this.setExport(k,v);},{context});
-const mod=new vm.SourceTextModule(source,{context});await mod.link(()=>api);await mod.evaluate();
+const mod=new vm.SourceTextModule(source,{context});await mod.link(async(spec)=>{
+ if(spec==="./discovery.mjs") {const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web/discovery.mjs'),'utf8'),{context});await helper.link(()=>api);return helper;}
+ return api;
+});await mod.evaluate();
 const {communityView,pluginView}=mod.namespace;
 if (process.argv.includes('--probe')) {
  if (!communityView) console.log('COMMUNITY_SEARCH_PAGING=missing');

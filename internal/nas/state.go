@@ -10,6 +10,7 @@ import (
 	"slices"
 	"sync"
 
+	"mygo-music/internal/discoveryprefs"
 	"mygo-music/internal/fusion"
 	"mygo-music/internal/local"
 	"mygo-music/internal/music"
@@ -30,20 +31,23 @@ type State struct {
 }
 
 type user struct {
-	pluginPrefs *pluginprefs.Store
-	preferences pluginprefs.Document
-	dir         string
-	mu          sync.RWMutex
-	local       *local.Source
-	plugins     map[string]*plugin.Plugin
-	stateMu     sync.Mutex
-	state       State
-	grantsMu    sync.Mutex
-	grants      map[string]mediaGrant
-	promptMu    sync.Mutex
-	prompts     map[string]*signIn
-	installMu   sync.Mutex
-	pending     map[string]*plugin.Pending
+	discoveryPrefs *discoveryprefs.Store
+	discoveryDoc   discoveryprefs.Document
+	discoveryMu    sync.RWMutex
+	pluginPrefs    *pluginprefs.Store
+	preferences    pluginprefs.Document
+	dir            string
+	mu             sync.RWMutex
+	local          *local.Source
+	plugins        map[string]*plugin.Plugin
+	stateMu        sync.Mutex
+	state          State
+	grantsMu       sync.Mutex
+	grants         map[string]mediaGrant
+	promptMu       sync.Mutex
+	prompts        map[string]*signIn
+	installMu      sync.Mutex
+	pending        map[string]*plugin.Pending
 }
 
 func emptyState() State {
@@ -81,6 +85,9 @@ func (s *Server) user(subject string) (*user, error) {
 		return nil, err
 	}
 	if err := u.loadPreferences(); err != nil {
+		return nil, err
+	}
+	if err := u.loadDiscoveryPreferences(); err != nil {
 		return nil, err
 	}
 	u.local = local.New(filepath.Join(dir, "local"))

@@ -17,7 +17,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'work/nas-integration'
 OWNED = ['cmd/shanhai-nas', 'internal/nas', 'nas']
-SCRIPTS = ['scripts/build-nas.sh', 'scripts/verify-nas.py', 'scripts/test-nas-browser.mjs', 'scripts/test-nas-host.py', 'scripts/make-nas-fixtures.py', 'scripts/test-nas-plugins.mjs', 'scripts/test-nas-remote.mjs', 'scripts/test-nas-player.mjs']
+SCRIPTS = ['scripts/build-nas.sh', 'scripts/verify-nas.py', 'scripts/test-nas-browser.mjs', 'scripts/test-nas-host.py', 'scripts/make-nas-fixtures.py', 'scripts/test-nas-plugins.mjs', 'scripts/test-nas-remote.mjs', 'scripts/test-nas-player.mjs', 'scripts/test-nas-discovery.mjs']
 
 
 def digest(path):
@@ -98,7 +98,7 @@ printf 'ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed;
     records = ''.join(f'{digest(ROOT / name)} {name}\n' for name in changed_files)
     restore_records = ''.join(f'{hashlib.sha256(data).hexdigest()} {name}\n' for name, data in previous_files.items())
     added = sorted(set(changed_files) - set(previous_files))
-    previous_mode = r'''if [ "$#" -eq 2 ] && [ "$1" = --previous ]; then
+    previous_template = r'''if [ "$#" -eq 2 ] && [ "$1" = --previous ]; then
  root=$(CDPATH='' cd -- "$2" && pwd -P)
  [ "$root" != / ] || exit 2
  hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
@@ -127,7 +127,7 @@ RESTORE_RECORDSRESTORED_HASHES
  exit 0
 fi
 '''
-    previous_mode = previous_mode.replace('BASELINE_HASH', pristine).replace('CURRENT_RECORDS', records).replace('ENCODED_PAYLOAD', base64.encodebytes(payload.getvalue()).decode().strip()).replace('REMOVE_ADDITIONS', '\n'.join(' rm -f -- "$root/' + name + '"' for name in added)).replace('RESTORE_RECORDS', restore_records)
+    previous_mode = previous_template.replace('BASELINE_HASH', pristine).replace('CURRENT_RECORDS', records).replace('ENCODED_PAYLOAD', base64.encodebytes(payload.getvalue()).decode().strip()).replace('REMOVE_ADDITIONS', '\n'.join(' rm -f -- "$root/' + name + '"' for name in added)).replace('RESTORE_RECORDS', restore_records)
     rollback.write_text(rollback.read_text().replace('set -eu\n', 'set -eu\n' + previous_mode, 1))
     with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
         copy = Path(tmp)
@@ -162,6 +162,7 @@ fi
             (copy / name).write_bytes((ROOT / name).read_bytes())
         assert run(probe, copy, environment, 'REAPPLIED_CURRENT').stdout == 'COMMUNITY_SEARCH_PAGING=available\n'
         assert run(player_probe, copy, environment, 'REAPPLIED_REMOTE').stdout == 'REMOTE_FROM=2\n'
+    candidate_transaction(files, rollback, pristine, previous_template)
     # This is a small validation COPY, not another Git checkout/worktree or build tree.
     with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
         copy = Path(tmp)
@@ -197,6 +198,81 @@ fi
     result = {'target': str(ROOT), 'base': baseline['base'], 'originalTrackedFiles': len(baseline['sha256']), 'originalTrackedFilesUnchanged': True, 'roles': [{'path': str(p), 'sha256': digest(p), 'bytes': p.stat().st_size} for p in roles], 'addedFiles': {name: digest(ROOT / name) for name in files}, 'behaviors': {'BASELINE': 'go list ./cmd/shanhai-nas -> directory not found, exit 1', 'MODIFIED': 'go list ./cmd/shanhai-nas -> mygo-music/cmd/shanhai-nas, exit 0', 'ROLLBACK': 'same probe -> directory not found, exit 1; pristine hashes restored; GOAL reapplied'}}
     (OUT / 'transaction.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
     print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+def candidate_transaction(files, rollback, pristine, template):
+    """Extend the four existing roles with a same-command 0.1.5 -> 0.1.6 probe."""
+    base = '79eaa55c9c516969902c396fd37ada6f56edde85'
+    previous, changed = {}, []
+    for name in files:
+        result = subprocess.run(['git', 'show', base + ':' + name], cwd=ROOT, capture_output=True)
+        data = result.stdout if result.returncode == 0 else None
+        if data != (ROOT / name).read_bytes():
+            changed.append(name)
+            if data is not None:
+                previous[name] = data
+    payload = io.BytesIO()
+    with tarfile.open(fileobj=payload, mode='w:gz') as archive:
+        for name, data in previous.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            info.mode = 0o755 if name.startswith('scripts/') else 0o644
+            archive.addfile(info, io.BytesIO(data))
+    added = sorted(set(changed) - set(previous))
+    mode = template.replace('--previous', '--candidate-previous').replace('accepted 0.1.2', 'accepted 0.1.5')
+    mode = mode.replace('BASELINE_HASH', pristine).replace('CURRENT_RECORDS', ''.join(f'{digest(ROOT / name)} {name}\n' for name in changed))
+    mode = mode.replace('ENCODED_PAYLOAD', base64.encodebytes(payload.getvalue()).decode().strip())
+    mode = mode.replace('REMOVE_ADDITIONS', '\n'.join(' rm -f -- "$root/' + name + '"' for name in added))
+    mode = mode.replace('RESTORE_RECORDS', ''.join(f'{hashlib.sha256(data).hexdigest()} {name}\n' for name, data in previous.items()))
+    rollback.write_text(rollback.read_text().replace('set -eu\n', 'set -eu\n' + mode, 1))
+    with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
+        copy = Path(tmp)
+        shutil.copyfile(ROOT / 'go.mod', copy / 'go.mod')
+        # Small backing files, not a checkout/build tree. The Go overlay keeps
+        # the original working-tree build and global dependency cache.
+        for name in files:
+            target = copy / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / name).read_bytes())
+        overlay = copy / 'overlay.json'
+        overlay.write_text(json.dumps({'Replace': {
+            str(ROOT / name): str(copy / name)
+            for name in files if name.endswith('.go') and not name.endswith('/discovery_probe_test.go')
+        }}))
+        probe = ['go', 'test', '-overlay', str(overlay), './internal/nas', '-run', '^TestDiscoveryBehaviorProbe$', '-count=1', '-v']
+        def restore_baseline():
+            for name in changed:
+                if name in previous:
+                    (copy / name).write_bytes(previous[name])
+                else:
+                    (copy / name).unlink(missing_ok=True)
+            # Go requires deleted files to map to the empty overlay value.
+            content = json.loads(overlay.read_text())
+            for original in content['Replace']:
+                content['Replace'][original] = str(copy / Path(original).relative_to(ROOT)) if (copy / Path(original).relative_to(ROOT)).exists() else ''
+            overlay.write_text(json.dumps(content))
+        def verify_probe(label, expected):
+            result = run(probe, environment={'CGO_ENABLED': '0'}, label=label)
+            assert result.returncode == 0 and expected in result.stdout, (label, result.stdout, result.stderr)
+            return {'stdout': result.stdout, 'stderr': result.stderr, 'exitStatus': result.returncode}
+        def reapply():
+            for name in changed:
+                (copy / name).write_bytes((ROOT / name).read_bytes())
+            overlay.write_text(json.dumps({'Replace': {str(ROOT / name): str(copy / name) for name in files if name.endswith('.go') and not name.endswith('/discovery_probe_test.go')}}))
+        restore_baseline()
+        baseline_hashes = {name: digest(copy / name) if (copy / name).exists() else None for name in changed}
+        before = verify_probe('BASELINE_DISCOVERY_0.1.5', 'DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]')
+        reapply()
+        modified = verify_probe('MODIFIED_DISCOVERY_0.1.6', 'DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]')
+        assert run([str(rollback), '--candidate-previous', str(copy)], label='ROLLBACK_DISCOVERY_BYTES').returncode == 0
+        assert {name: digest(copy / name) if (copy / name).exists() else None for name in changed} == baseline_hashes
+        restore_baseline()
+        restored = verify_probe('ROLLBACK_DISCOVERY_0.1.5', 'DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]')
+        reapply()
+        reapplied = verify_probe('REAPPLIED_DISCOVERY_0.1.6', 'DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]')
+        assert all(digest(copy / name) == digest(ROOT / name) for name in files)
+    report = {'target': str(ROOT), 'base': base, 'sameCommand': probe, 'instrumentation': 'Same external ZIP/JS source plus immutable discovery_probe_test.go, real request helpers and Go VM; only product backing files change', 'BASELINE': before, 'MODIFIED': modified, 'ROLLBACK': restored, 'REAPPLIED': reapplied, 'restoredHashesEqualBaseline': True, 'baselineHashes': baseline_hashes, 'changedSymbol': 'callSource.home / plugin operation discovery / user.discoveryDoc', 'rollbackMode': '--candidate-previous TARGET_COPY'}
+    (OUT / 'candidate-transaction-0.1.6.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
 
 
 if __name__ == '__main__':

@@ -48,3 +48,7 @@ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作�
 浏览器回归入口为 `scripts/test-nas-browser.mjs`，通过 `NODE_PATH` 指向已有 Playwright 包、`NAS_CHROMIUM` 指向已经安装的 Chromium（不自动下载另一套），并设置相同的 NAS_HOST/NAS_FIXTURE_CREDENTIALS。真实隔离 OpenList 验收改用 `NAS_AUTH_TOKEN_FILE` 读取私有测试登录令牌；不打印令牌或 launch URL。报告包含音频实际时长/位置/Range，不用静态列表断言代替播放。
 
 `python3 scripts/verify-nas.py --transaction` 将新增源码制成四角色并在小型验证副本上应用补丁、探测基线/修改/回退、核对原始哈希和重新应用修改；不会切换分支、创建 worktree、修改桌面旧文件或碰用户数据。`ROLLBACK.sh` 只接受明确的目标副本，逐文件预检拥有权和哈希；有用户修改则拒绝删除。
+
+### 首页栏目
+
+插件中心和来源首页的“首页栏目”复用桌面 `internal/discoveryprefs` 文档/存储与差异编辑机制。独立栏目只读取清单声明，不先执行来源首页；关闭的独立入口不调用、不向浏览器返回封面地址。栏目顺序、显隐保存在用户独立 discovery-preferences，不属于插件代码，升级/重启/移除重装保留。保存明确配置后，插件新加的栏目默认关闭，用户恢复默认或明确开启后才调用。旧插件未声明独立栏目时，来源首页作为一个整体加载，不能承诺拆开其内部请求。

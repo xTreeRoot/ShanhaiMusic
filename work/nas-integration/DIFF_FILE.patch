@@ -80,7 +80,7 @@ diff --git a/internal/nas/api.go b/internal/nas/api.go
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/api.go
-@@ -0,0 +1,308 @@
+@@ -0,0 +1,310 @@
 +package nas
 +
 +import (
@@ -96,6 +96,7 @@ new file mode 100644
 +	"strings"
 +	"time"
 +
++	"mygo-music/internal/discoveryprefs"
 +	"mygo-music/internal/fusion"
 +	"mygo-music/internal/music"
 +	"mygo-music/internal/plugin"
@@ -125,12 +126,13 @@ new file mode 100644
 +			}
 +			can := []string{}
 +			for _, name := range capabilities {
-+				if src.Can(name) {
++				if src.Can(name) || name == "home" && hasDiscoveryHome(src) {
 +					can = append(can, name)
 +				}
 +			}
 +			item := map[string]any{"info": info, "can": can, "enabled": !state.Disabled[info.ID], "originalName": originalName}
 +			if p, ok := src.(*plugin.Plugin); ok {
++				item["discovery"] = map[string]any{"legacyHome": len(src.Info().Discovery) == 0 && src.Can("home"), "sections": discoveryDefinitions(src), "selection": presentDiscovery(u.discoverySelection(src)), "defaults": presentDiscovery(discoveryprefs.Empty().Resolve(info.ID, discoveryDeclarations(src)))}
 +				item["permissions"] = p.Permissions()
 +				item["origin"] = p.Origin()
 +				item["processGranted"] = p.Granted()
@@ -388,6 +390,508 @@ new file mode 100644
 +			delete(u.grants, id)
 +		}
 +	}
++}
+diff --git a/internal/nas/discovery.go b/internal/nas/discovery.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/discovery.go
+@@ -0,0 +1,223 @@
++package nas
++
++import (
++	"context"
++	"crypto/sha256"
++	"errors"
++	"fmt"
++	"path/filepath"
++	"slices"
++
++	"mygo-music/internal/discoveryprefs"
++	"mygo-music/internal/i18n"
++	"mygo-music/internal/local"
++	"mygo-music/internal/music"
++)
++
++// The wire draft is separate from plugin code. The document/store and edit
++// semantics are exactly those used by desktop discovery preferences.
++type discoverySelection struct {
++	Order   []string        `json:"order"`
++	Enabled map[string]bool `json:"enabled"`
++}
++
++func (v discoverySelection) native() discoveryprefs.Selection {
++	return discoveryprefs.Selection{Order: v.Order, Enabled: v.Enabled}
++}
++func presentDiscovery(v discoveryprefs.Selection) discoverySelection {
++	return discoverySelection{Order: v.Order, Enabled: v.Enabled}
++}
++
++func discoveryDefinitions(src music.Source) []music.DiscoverySection {
++	info := src.Info()
++	if len(info.Discovery) > 0 {
++		return info.Discovery
++	}
++	result := []music.DiscoverySection{{ID: "home", Title: i18n.T("Home"), Builtin: "home"}}
++	if _, ok := src.(*local.Source); ok {
++		return result
++	}
++	seen := map[string]bool{"home": true}
++	for _, item := range info.Navigation {
++		route, kind := item.Page, "page:"
++		if route == "" {
++			route, kind = item.Builtin, "collection:"
++		}
++		if route == "" || route == "home" || route == "search" || item.Placement == "personal" {
++			continue
++		}
++		if item.Page == "" && !slices.Contains([]string{"playlists", "liked", "recent", "savedAlbums", "shows", "stations"}, item.Builtin) {
++			continue
++		}
++		sum := sha256.Sum256([]byte(kind + route))
++		id := fmt.Sprintf("nav-%x", sum[:12])
++		if seen[id] {
++			continue
++		}
++		seen[id] = true
++		title := item.Title
++		if title == "" {
++			title = route
++		}
++		result = append(result, music.DiscoverySection{ID: id, Title: title, Page: item.Page, Builtin: item.Builtin})
++	}
++	return result
++}
++func discoveryDeclarations(src music.Source) []discoveryprefs.Section {
++	definitions := discoveryDefinitions(src)
++	result := make([]discoveryprefs.Section, 0, len(definitions))
++	for _, s := range definitions {
++		result = append(result, discoveryprefs.Section{ID: s.ID, DefaultEnabled: s.EnabledByDefault()})
++	}
++	return result
++}
++func hasDiscoveryHome(src music.Source) bool {
++	for _, s := range discoveryDefinitions(src) {
++		if s.Page != "" && src.Can("browse") || s.Builtin != "" && src.Can(s.Builtin) {
++			return true
++		}
++	}
++	return false
++}
++func (u *user) loadDiscoveryPreferences() error {
++	u.discoveryPrefs = discoveryprefs.NewStore(filepath.Join(u.dir, "discovery-preferences"))
++	doc, err := u.discoveryPrefs.Load()
++	if err == nil {
++		u.discoveryDoc = doc
++	}
++	return err
++}
++func (u *user) discoverySelection(src music.Source) discoveryprefs.Selection {
++	u.discoveryMu.RLock()
++	defer u.discoveryMu.RUnlock()
++	return u.discoveryDoc.Resolve(src.Info().ID, discoveryDeclarations(src))
++}
++func (u *user) editDiscovery(src music.Source, before, draft discoverySelection) error {
++	// Reject stale routes that the current code no longer declares. New sections
++	// absent from an older draft remain off, per Document.Resolve's desktop rule.
++	allowed := map[string]bool{}
++	for _, s := range discoveryDefinitions(src) {
++		allowed[s.ID] = true
++	}
++	if len(before.Order) > 128 || len(draft.Order) > 128 || len(before.Enabled) > 128 || len(draft.Enabled) > 128 {
++		return errors.New("too many discovery sections")
++	}
++	for id := range draft.Enabled {
++		if !allowed[id] {
++			return errors.New("discovery sections changed; reopen display settings")
++		}
++	}
++	u.discoveryMu.Lock()
++	defer u.discoveryMu.Unlock()
++	doc, err := u.discoveryPrefs.Update(func(latest discoveryprefs.Document, writer string) (discoveryprefs.Document, error) {
++		return latest.Edit(src.Info().ID, before.native(), draft.native(), writer)
++	})
++	if err == nil {
++		u.discoveryDoc = doc
++	}
++	return err
++}
++
++// Load only enabled independent routes. Disabled routes never yield cover URLs
++// to the browser, so neither the host nor the page can prefetch their artwork.
++func loadDiscovery(ctx context.Context, src music.Source, selection discoveryprefs.Selection) (*music.Browse, error) {
++	page := &music.Browse{Title: src.Info().Name}
++	definitions := discoveryDefinitions(src)
++	for _, id := range selection.Order {
++		if err := ctx.Err(); err != nil {
++			return nil, err
++		}
++		if !selection.Enabled[id] {
++			continue
++		}
++		index := slices.IndexFunc(definitions, func(s music.DiscoverySection) bool { return s.ID == id })
++		if index < 0 {
++			continue
++		}
++		item := definitions[index]
++		if item.Builtin == "home" {
++			home, err := src.Home()
++			if err != nil && !errors.Is(err, music.ErrUnsupported) {
++				page.Sections = append(page.Sections, music.Section{Title: item.Title, Empty: err.Error()})
++			}
++			if home != nil {
++				// Keep legacy Home metadata already exposed by the Web adapter.
++				if home.Title != "" {
++					page.Title = home.Title
++				}
++				page.Subtitle = home.Subtitle
++				page.ImageURL = home.ImageURL
++				page.Description = home.Description
++				for _, row := range home.Sections {
++					if !slices.ContainsFunc(page.Sections, func(old music.Section) bool { return old.Title == row.Title }) {
++						page.Sections = append(page.Sections, row)
++					}
++				}
++			}
++			continue
++		}
++		if slices.ContainsFunc(page.Sections, func(old music.Section) bool {
++			return item.Page != "" && old.MorePage == item.Page || old.Title == item.Title
++		}) {
++			continue
++		}
++		section := music.Section{Title: item.Title, MorePage: item.Page, MoreBuiltin: item.Builtin}
++		var err error
++		if item.Page != "" {
++			var result *music.Browse
++			result, err = src.Browse(item.Page)
++			if result != nil {
++				for _, row := range result.Sections {
++					section.Tracks = append(section.Tracks, row.Tracks...)
++					section.Albums = append(section.Albums, row.Albums...)
++					section.Artists = append(section.Artists, row.Artists...)
++					section.Playlists = append(section.Playlists, row.Playlists...)
++					section.Shows = append(section.Shows, row.Shows...)
++					section.Stations = append(section.Stations, row.Stations...)
++					section.Links = append(section.Links, row.Links...)
++					if section.Empty == "" {
++						section.Empty = row.Empty
++					}
++					if row.TrackLayout != "" {
++						section.TrackLayout = row.TrackLayout
++					}
++				}
++			}
++		} else {
++			switch item.Builtin {
++			case "playlists":
++				section.Playlists, err = src.Playlists()
++			case "recent":
++				section.Tracks, err = src.Recent()
++			case "stations":
++				section.Stations, err = src.Stations()
++			case "shows":
++				section.Shows, err = src.Shows()
++			case "liked":
++				var result *music.Page
++				result, err = src.Liked(0)
++				if result != nil {
++					section.Tracks = result.Tracks
++				}
++			case "savedAlbums":
++				var result *music.AlbumList
++				result, err = src.SavedAlbums(0)
++				if result != nil {
++					section.Albums = result.Albums
++				}
++			}
++		}
++		if err != nil {
++			section.Empty = err.Error()
++		}
++		section.Tracks = section.Tracks[:min(12, len(section.Tracks))]
++		section.Albums = section.Albums[:min(12, len(section.Albums))]
++		section.Artists = section.Artists[:min(12, len(section.Artists))]
++		section.Playlists = section.Playlists[:min(12, len(section.Playlists))]
++		section.Shows = section.Shows[:min(12, len(section.Shows))]
++		section.Stations = section.Stations[:min(12, len(section.Stations))]
++		section.Links = section.Links[:min(12, len(section.Links))]
++		page.Sections = append(page.Sections, section)
++	}
++	return page, nil
++}
+diff --git a/internal/nas/discovery_probe_test.go b/internal/nas/discovery_probe_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/discovery_probe_test.go
+@@ -0,0 +1,74 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"encoding/json"
++	"fmt"
++	"image"
++	"image/color"
++	"image/png"
++	"mygo-music/internal/music"
++	"testing"
++)
++
++func discoveryFixture(t *testing.T, version string, extra bool) []byte {
++	t.Helper()
++	sections := []map[string]any{{"id": "one", "title": "One", "page": "one"}, {"id": "two", "title": "Two", "page": "two"}, {"id": "hidden", "title": "Hidden", "page": "hidden", "defaultEnabled": false}}
++	if extra {
++		sections = append(sections, map[string]any{"id": "new", "title": "New section", "page": "new"})
++	}
++	manifest := map[string]any{"id": "discovery-contract-fixture", "name": "Discovery fixture", "version": version, "main": "index.js", "permissions": map[string]any{}, "discovery": sections}
++	raw, _ := json.Marshal(manifest)
++	js := `function called(id){const calls=host.storage.get('calls')||[];calls.push(id);host.storage.set('calls',calls)};export function home(){called('home');return {title:'Fixture home',sections:[{title:'Unfiltered',links:[{title:'Original',page:'one',imageUrl:'https://covers.example.test/home.png'}]}]}};export function browse({page}){called(page);return {sections:[{title:page,tracks:[{id:page,name:page,album:{imageUrl:'file://'+host.dir+'/cover-'+page+'.png'}}]}]}};export function account(){return {id:'contract-only',name:JSON.stringify(host.storage.get('calls')||[])}};`
++	var b bytes.Buffer
++	z := zip.NewWriter(&b)
++	for name, data := range map[string][]byte{"plugin.json": raw, "index.js": []byte(js)} {
++		w, err := z.Create(name)
++		if err != nil {
++			t.Fatal(err)
++		}
++		_, _ = w.Write(data)
++	}
++	var artwork bytes.Buffer
++	image := image.NewRGBA(image.Rect(0, 0, 2, 2))
++	image.Set(0, 0, color.RGBA{R: 80, G: 180, B: 120, A: 255})
++	if err := png.Encode(&artwork, image); err != nil {
++		t.Fatal(err)
++	}
++	for _, name := range []string{"one", "two", "hidden", "new"} {
++		w, err := z.Create("cover-" + name + ".png")
++		if err != nil {
++			t.Fatal(err)
++		}
++		_, _ = w.Write(artwork.Bytes())
++	}
++	if err := z.Close(); err != nil {
++		t.Fatal(err)
++	}
++	return b.Bytes()
++}
++func installDiscoveryFixture(t *testing.T, s *Server, version string, extra bool) {
++	t.Helper()
++	p := unpack[map[string]any](t, upload(t, s, "alice", "api/plugins/upload", "discovery.zip", discoveryFixture(t, version, extra)))
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": p["ticket"], "permissionsSHA256": p["permissionsSHA256"]}))
++}
++func discoveryInput(beforeOrder, draftOrder []string, before, draft map[string]bool) map[string]any {
++	return map[string]any{"operation": "discovery", "id": "discovery-contract-fixture", "before": map[string]any{"order": beforeOrder, "enabled": before}, "draft": map[string]any{"order": draftOrder, "enabled": draft}}
++}
++
++// This probe uses only the pre-existing public request helpers, so the identical
++// command can execute against baseline and rollback Go source overlays too.
++func TestDiscoveryBehaviorProbe(t *testing.T) {
++	s := testServer(t, "")
++	installDiscoveryFixture(t, s, "1.0.0", false)
++	before := map[string]bool{"one": true, "two": true, "hidden": false}
++	after := map[string]bool{"one": false, "two": true, "hidden": false}
++	w := request(t, s, "alice", "POST", "api/plugins", discoveryInput([]string{"one", "two", "hidden"}, []string{"two", "one", "hidden"}, before, after))
++	page := unpack[music.Browse](t, rpc(t, s, "alice", map[string]any{"source": "discovery-contract-fixture", "method": "home"}))
++	titles := []string{}
++	for _, row := range page.Sections {
++		titles = append(titles, row.Title)
++	}
++	fmt.Printf("DISCOVERY_CONFIG_HTTP=%d DISCOVERY_HOME=%v\n", w.Code, titles)
++}
+diff --git a/internal/nas/discovery_test.go b/internal/nas/discovery_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/discovery_test.go
+@@ -0,0 +1,190 @@
++package nas
++
++import (
++	"bytes"
++	"context"
++	"encoding/json"
++	"mygo-music/internal/music"
++	"os"
++	"path/filepath"
++	"slices"
++	"strings"
++	"testing"
++)
++
++func TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	installDiscoveryFixture(t, s, "1.0.0", false)
++	id := "discovery-contract-fixture"
++	readCalls := func() []string {
++		t.Helper()
++		account := unpack[music.Account](t, rpc(t, s, "alice", map[string]any{"source": id, "method": "account"}))
++		var calls []string
++		if err := json.Unmarshal([]byte(account.Name), &calls); err != nil {
++			t.Fatal(err)
++		}
++		return calls
++	}
++	home := func() music.Browse {
++		t.Helper()
++		return unpack[music.Browse](t, rpc(t, s, "alice", map[string]any{"source": id, "method": "home"}))
++	}
++	// Bootstrap and editor metadata must never discover columns by executing home.
++	boot := request(t, s, "alice", "GET", "api/bootstrap", nil)
++	if boot.Code != 200 {
++		t.Fatal(boot.Body.String())
++	}
++	if calls := readCalls(); len(calls) != 0 {
++		t.Fatal("metadata executed source:", calls)
++	}
++	first := home()
++	if len(first.Sections) != 2 || first.Sections[0].Title != "One" || first.Sections[1].Title != "Two" {
++		t.Fatalf("defaults: %+v", first)
++	}
++	if got := readCalls(); !slices.Equal(got, []string{"one", "two"}) {
++		t.Fatalf("default calls %v", got)
++	}
++	u, _ := s.user("alice")
++	known := map[string]bool{}
++	for key := range u.grants {
++		known[key] = true
++	}
++	before := map[string]bool{"one": true, "two": true, "hidden": false}
++	draft := map[string]bool{"one": false, "two": true, "hidden": false}
++	save := func(order []string, before, draft map[string]bool) {
++		t.Helper()
++		unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", discoveryInput([]string{"one", "two", "hidden"}, order, before, draft)))
++	}
++	save([]string{"two", "one", "hidden"}, before, draft)
++	changed := home()
++	if len(changed.Sections) != 1 || changed.Sections[0].Title != "Two" {
++		t.Fatalf("disabled/reordered page %+v", changed)
++	}
++	if got := readCalls(); !slices.Equal(got, []string{"one", "two", "two"}) {
++		t.Fatalf("disabled route executed: %v", got)
++	}
++	raw, _ := json.Marshal(changed)
++	if bytes.Contains(raw, []byte("one.png")) || bytes.Contains(raw, []byte("hidden.png")) {
++		t.Fatalf("disabled cover escaped to browser: %s", raw)
++	}
++	added := 0
++	for key, grant := range u.grants {
++		if known[key] {
++			continue
++		}
++		added++
++		if strings.Contains(grant.address, "one.png") || strings.Contains(grant.address, "hidden.png") {
++			t.Fatalf("disabled artwork grant created: %+v", grant)
++		}
++	}
++	if added != 1 {
++		t.Fatalf("expected exactly one enabled artwork grant, got %d", added)
++	}
++	s.Close()
++	s = testServer(t, dir)
++	afterRestart := home()
++	if len(afterRestart.Sections) != 1 || afterRestart.Sections[0].Title != "Two" {
++		t.Fatal("preferences lost after restart")
++	}
++	installDiscoveryFixture(t, s, "1.0.1", true)
++	afterUpgrade := home()
++	if len(afterUpgrade.Sections) != 1 || afterUpgrade.Sections[0].Title != "Two" {
++		t.Fatal("upgrade silently enabled new section")
++	}
++	if got := readCalls(); slices.Contains(got, "new") || slices.Contains(got, "hidden") || slices.Contains(got, "home") {
++		t.Fatalf("forbidden independent route called: %v", got)
++	}
++	// Current defaults can explicitly enable the newly declared section.
++	beforeNew := map[string]bool{"one": false, "two": true, "hidden": false, "new": false}
++	defaults := map[string]bool{"one": true, "two": true, "hidden": false, "new": true}
++	input := discoveryInput([]string{"two", "one", "hidden", "new"}, []string{"one", "two", "hidden", "new"}, beforeNew, defaults)
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", input))
++	restored := home()
++	if len(restored.Sections) != 3 {
++		t.Fatalf("restore defaults lost new section: %+v", restored)
++	}
++	// Another user's independently installed same source starts with its own defaults.
++	p := unpack[map[string]any](t, upload(t, s, "bob", "api/plugins/upload", "d.zip", discoveryFixture(t, "1.0.0", false)))
++	unpack[map[string]any](t, request(t, s, "bob", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": p["ticket"], "permissionsSHA256": p["permissionsSHA256"]}))
++	bob := unpack[music.Browse](t, rpc(t, s, "bob", map[string]any{"source": id, "method": "home"}))
++	if len(bob.Sections) != 2 || bob.Sections[0].Title != "One" {
++		t.Fatal("preferences crossed users")
++	}
++	t.Log("metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated")
++}
++
++func TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges(t *testing.T) {
++	s := testServer(t, "")
++	installDiscoveryFixture(t, s, "1.0.0", false)
++	initial := map[string]bool{"one": true, "two": true, "hidden": false}
++	editorA := map[string]bool{"one": false, "two": true, "hidden": false}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", discoveryInput([]string{"one", "two", "hidden"}, []string{"one", "two", "hidden"}, initial, editorA)))
++	// B opened before A saved, but only reorders: its untouched enabled=true for
++	// one must not overwrite A's real toggle.
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", discoveryInput([]string{"one", "two", "hidden"}, []string{"two", "one", "hidden"}, initial, initial)))
++	page := unpack[music.Browse](t, rpc(t, s, "alice", map[string]any{"source": "discovery-contract-fixture", "method": "home"}))
++	if len(page.Sections) != 1 || page.Sections[0].Title != "Two" {
++		t.Fatal("stale draft erased a newer selection")
++	}
++	bad := discoveryInput([]string{"one", "two", "hidden"}, []string{"one", "one", "hidden"}, initial, initial)
++	if w := request(t, s, "alice", "POST", "api/plugins", bad); w.Code != 400 {
++		t.Fatalf("duplicate order accepted %d", w.Code)
++	}
++	bad = discoveryInput([]string{"forged"}, []string{"forged"}, map[string]bool{"forged": true}, map[string]bool{"forged": true})
++	if w := request(t, s, "alice", "POST", "api/plugins", bad); w.Code != 400 {
++		t.Fatalf("undeclared route accepted %d", w.Code)
++	}
++	t.Log("desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests")
++}
++
++func TestDiscoveryCanceledLoadMakesNoCallsAndCorruptionDoesNotReset(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	installDiscoveryFixture(t, s, "1.0.0", false)
++	u, _ := s.user("alice")
++	src := u.plugins["discovery-contract-fixture"]
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	if _, err := loadDiscovery(ctx, src, u.discoverySelection(src)); err != context.Canceled {
++		t.Fatalf("canceled discovery got %v", err)
++	}
++	account := unpack[music.Account](t, rpc(t, s, "alice", map[string]any{"source": src.Info().ID, "method": "account"}))
++	if account.Name != "[]" {
++		t.Fatal("canceled load executed a section")
++	}
++	primary := filepath.Join(u.dir, "discovery-preferences", "preferences.json")
++	recovery := filepath.Join(u.dir, "discovery-preferences", "recovery", "preferences.json")
++	original, err := os.ReadFile(primary)
++	if err != nil {
++		t.Fatal(err)
++	}
++	s.Close()
++	if err := os.WriteFile(primary, []byte("corrupt-primary"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	s = testServer(t, dir)
++	if w := request(t, s, "alice", "GET", "api/bootstrap", nil); w.Code != 200 {
++		t.Fatalf("recovery failed: %d", w.Code)
++	}
++	repaired, _ := os.ReadFile(primary)
++	if !bytes.Equal(repaired, original) {
++		t.Fatal("valid recovery was not restored exactly")
++	}
++	s.Close()
++	if err := os.WriteFile(primary, []byte("corrupt-primary"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(recovery, []byte("corrupt-recovery"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	s = testServer(t, dir)
++	if w := request(t, s, "alice", "GET", "api/bootstrap", nil); w.Code != 500 {
++		t.Fatalf("corrupted documents silently reset: %d", w.Code)
++	}
++	raw, _ := os.ReadFile(primary)
++	if string(raw) != "corrupt-primary" {
++		t.Fatal("corrupt original overwritten")
++	}
++	t.Log("canceled loads do not call source; one valid snapshot recovers exact bytes; two corrupt snapshots fail closed without reset")
 +}
 diff --git a/internal/nas/media.go b/internal/nas/media.go
 new file mode 100644
@@ -869,7 +1373,7 @@ diff --git a/internal/nas/plugins.go b/internal/nas/plugins.go
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/plugins.go
-@@ -0,0 +1,301 @@
+@@ -0,0 +1,321 @@
 +package nas
 +
 +import (
@@ -999,20 +1503,40 @@ new file mode 100644
 +		return
 +	}
 +	var req struct {
-+		Operation         string `json:"operation"`
-+		Repo              string `json:"repo,omitempty"`
-+		Name              string `json:"name,omitempty"`
-+		Target            string `json:"target,omitempty"`
-+		Ticket            string `json:"ticket,omitempty"`
-+		PermissionsSHA256 string `json:"permissionsSHA256,omitempty"`
-+		ID                string `json:"id,omitempty"`
-+		Enabled           bool   `json:"enabled,omitempty"`
++		Operation         string              `json:"operation"`
++		Repo              string              `json:"repo,omitempty"`
++		Name              string              `json:"name,omitempty"`
++		Target            string              `json:"target,omitempty"`
++		Ticket            string              `json:"ticket,omitempty"`
++		PermissionsSHA256 string              `json:"permissionsSHA256,omitempty"`
++		ID                string              `json:"id,omitempty"`
++		Enabled           bool                `json:"enabled,omitempty"`
++		Before            *discoverySelection `json:"before,omitempty"`
++		Draft             *discoverySelection `json:"draft,omitempty"`
 +	}
 +	if decode(w, r, &req) != nil {
 +		problem(w, 400, "invalid plugin request")
 +		return
 +	}
 +	switch req.Operation {
++	case "discovery":
++		if req.Before == nil || req.Draft == nil {
++			problem(w, 400, "before and draft selections required")
++			return
++		}
++		u.mu.RLock()
++		defer u.mu.RUnlock()
++		p := u.plugins[req.ID]
++		if p == nil {
++			problem(w, 404, "plugin not found")
++			return
++		}
++		if err := u.editDiscovery(p, *req.Before, *req.Draft); err != nil {
++			s.sourceError(w, err)
++			return
++		}
++		reply(w, map[string]any{"ok": true, "selection": presentDiscovery(u.discoverySelection(p))})
++
 +	case "name", "move":
 +		u.mu.Lock()
 +		defer u.mu.Unlock()
@@ -1439,7 +1963,7 @@ new file mode 100644
 +	"time"
 +)
 +
-+const Version = "0.1.5"
++const Version = "0.1.6"
 +
 +// SourceCompatibility follows the reused desktop protocol, not the NAS package version.
 +const SourceCompatibility = "0.1.30"
@@ -2518,7 +3042,7 @@ new file mode 100644
 +	// Stream URLs and credentials deliberately have no generic RPC route.
 +	switch req.Method {
 +	case "home":
-+		out, err = src.Home()
++		out, err = loadDiscovery(r.Context(), src, u.discoverySelection(src))
 +	case "browse":
 +		out, err = src.Browse(req.Page)
 +	case "search":
@@ -2668,7 +3192,7 @@ diff --git a/internal/nas/state.go b/internal/nas/state.go
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/state.go
-@@ -0,0 +1,175 @@
+@@ -0,0 +1,182 @@
 +package nas
 +
 +import (
@@ -2681,6 +3205,7 @@ new file mode 100644
 +	"slices"
 +	"sync"
 +
++	"mygo-music/internal/discoveryprefs"
 +	"mygo-music/internal/fusion"
 +	"mygo-music/internal/local"
 +	"mygo-music/internal/music"
@@ -2701,20 +3226,23 @@ new file mode 100644
 +}
 +
 +type user struct {
-+	pluginPrefs *pluginprefs.Store
-+	preferences pluginprefs.Document
-+	dir         string
-+	mu          sync.RWMutex
-+	local       *local.Source
-+	plugins     map[string]*plugin.Plugin
-+	stateMu     sync.Mutex
-+	state       State
-+	grantsMu    sync.Mutex
-+	grants      map[string]mediaGrant
-+	promptMu    sync.Mutex
-+	prompts     map[string]*signIn
-+	installMu   sync.Mutex
-+	pending     map[string]*plugin.Pending
++	discoveryPrefs *discoveryprefs.Store
++	discoveryDoc   discoveryprefs.Document
++	discoveryMu    sync.RWMutex
++	pluginPrefs    *pluginprefs.Store
++	preferences    pluginprefs.Document
++	dir            string
++	mu             sync.RWMutex
++	local          *local.Source
++	plugins        map[string]*plugin.Plugin
++	stateMu        sync.Mutex
++	state          State
++	grantsMu       sync.Mutex
++	grants         map[string]mediaGrant
++	promptMu       sync.Mutex
++	prompts        map[string]*signIn
++	installMu      sync.Mutex
++	pending        map[string]*plugin.Pending
 +}
 +
 +func emptyState() State {
@@ -2752,6 +3280,9 @@ new file mode 100644
 +		return nil, err
 +	}
 +	if err := u.loadPreferences(); err != nil {
++		return nil, err
++	}
++	if err := u.loadDiscoveryPreferences(); err != nil {
 +		return nil, err
 +	}
 +	u.local = local.New(filepath.Join(dir, "local"))
@@ -3011,6 +3542,51 @@ new file mode 100644
 +    );
 +    dialog.showModal();
 +  });
+diff --git a/internal/nas/web/discovery.mjs b/internal/nas/web/discovery.mjs
+new file mode 100644
+--- /dev/null
++++ b/internal/nas/web/discovery.mjs
+@@ -0,0 +1,40 @@
++/** 编辑来源独立首页栏目；只保存真实差异，取消不写入，未开启栏目不会因打开编辑器而加载。 */
++import { requestApi, events, el, button, showModal, onModalEnd, toast } from "./api.mjs";
++const copy = (selection) => ({ order: [...selection.order], enabled: { ...selection.enabled } });
++export const editDiscovery = (source) => {
++  const config=source.discovery;
++  if (!config?.sections?.length) return;
++  const before=copy(config.selection);
++  let draft=copy(before),busy=false,closed=false;
++  const content=el("div"),list=el("div","section"),actions=el("div","actions");
++  content.append(el("h2","",`${source.info.name} · 首页栏目`));
++  if (config.legacyHome) content.append(el("p","subtitle","旧版插件的“首页”整体加载；其他栏目使用各自的独立入口。"));
++  const save=button("保存栏目",async()=>{
++    if (busy||closed) return;
++    busy=true;save.disabled=true;reset.disabled=true;save.textContent="正在保存…";render();
++    try {
++      await requestApi("plugins",{operation:"discovery",id:source.info.id,before,draft:copy(draft)});
++      if (!closed) document.querySelector("#modal").close();
++      events.dispatchEvent(new Event("refresh"));toast("首页栏目已保存");
++    } finally {busy=false;save.disabled=false;reset.disabled=false;save.textContent="保存栏目";if(!closed)render();}
++  },"primary");
++  const reset=button("恢复默认",()=>{if(busy)return;draft=copy(config.defaults);render();});
++  const render=()=>{
++    list.replaceChildren();
++    for (const [index,id] of draft.order.entries()) {
++      const section=config.sections.find((item)=>item.id===id);if(!section)continue;
++      const row=el("div","discovery-row"),label=el("label","discovery-label"),toggle=el("input");
++      toggle.type="checkbox";toggle.checked=Boolean(draft.enabled[id]);toggle.disabled=busy;
++      toggle.setAttribute("aria-label",`显示 ${section.title}`);
++      toggle.addEventListener("change",()=>{draft.enabled[id]=toggle.checked;});
++      label.append(toggle,el("span","",section.title));
++      const move=(offset)=>{const next=index+offset;if(busy||next<0||next>=draft.order.length)return;[draft.order[index],draft.order[next]]=[draft.order[next],draft.order[index]];render();};
++      const up=button("↑",()=>move(-1)),down=button("↓",()=>move(1));
++      up.setAttribute("aria-label",`上移 ${section.title}`);down.setAttribute("aria-label",`下移 ${section.title}`);
++      up.disabled=busy||index===0;down.disabled=busy||index===draft.order.length-1;
++      row.append(label,up,down);list.append(row);
++    }
++  };
++  actions.append(reset,save,button("取消",()=>document.querySelector("#modal").close()));
++  content.append(list,actions);render();showModal(content);onModalEnd(()=>{closed=true;});
++};
 diff --git a/internal/nas/web/index.html b/internal/nas/web/index.html
 new file mode 100644
 --- /dev/null
@@ -3787,7 +4363,7 @@ diff --git a/internal/nas/web/plugins.mjs b/internal/nas/web/plugins.mjs
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/web/plugins.mjs
-@@ -0,0 +1,419 @@
+@@ -0,0 +1,421 @@
 +/** 插件权限审阅、账号登录和 NAS 用户设置；所有操作复用桌面真实宿主。 */
 +import {
 +  requestApi,
@@ -3803,6 +4379,7 @@ new file mode 100644
 +  ask,
 +  confirmAction,
 +} from "./api.mjs";
++import { editDiscovery } from "./discovery.mjs";
 +const section = (target, title) => {
 +  const node = el("section", "section");
 +  node.append(el("h2", "", title));
@@ -3953,6 +4530,7 @@ new file mode 100644
 +      const name=await ask("插件显示名称（留空恢复原名）",item.info.name);
 +      if(name!==null) {await requestApi("plugins",{operation:"name",id:item.info.id,name});events.dispatchEvent(new Event("refresh"));}
 +    }));
++    if (item.can.includes("home") && item.discovery?.sections?.length) controls.append(button("首页栏目",()=>editDiscovery(item)));
 +    controls.append(
 +      button("设置 / 账号", () => navigate({ view: "settings", plugin: item.info.id })),
 +      button("移除代码", async () => {
@@ -4279,7 +4857,7 @@ diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/web/style.css
-@@ -0,0 +1,888 @@
+@@ -0,0 +1,895 @@
 +:root {
 +  font-family:
 +    Inter,
@@ -5168,11 +5746,18 @@ new file mode 100644
 +  white-space: nowrap;
 +  flex-shrink: 0;
 +}
++
++/* 首页独立栏目编辑：紧凑横排，长标题允许换行。 */
++.discovery-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
++.discovery-label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
++.discovery-label span { overflow-wrap: anywhere; }
++.discovery-label input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent); }
++.discovery-row button { flex-shrink: 0; min-width: 36px; }
 diff --git a/internal/nas/web/views.mjs b/internal/nas/web/views.mjs
 new file mode 100644
 --- /dev/null
 +++ b/internal/nas/web/views.mjs
-@@ -0,0 +1,785 @@
+@@ -0,0 +1,790 @@
 +/** 通用桌面能力的网页表现层：目录、分页、歌单、作者、资源、歌词和评论。 */
 +import {
 +  requestApi,
@@ -5190,6 +5775,7 @@ new file mode 100644
 +  ask,
 +  confirmAction,
 +} from "./api.mjs";
++import { editDiscovery } from "./discovery.mjs";
 +export const createViews = (ctx, target, epoch) => {
 +  let activeSource = ctx.source;
 +  const info = (id) =>
@@ -5813,6 +6399,10 @@ new file mode 100644
 +        data.title || info().info.name,
 +        data.subtitle || data.description,
 +      );
++      if (method === "home" && info()?.discovery?.sections?.length) {
++        target.append(button("首页栏目",()=>editDiscovery(info())));
++        if (!data.sections?.length) empty(Object.values(info().discovery.selection.enabled).some(Boolean) ? "首页暂无内容。" : "首页栏目已全部关闭，可在“首页栏目”中重新开启。");
++      }
 +      browse(data);
 +      if (activeSource === "local" && ctx.boot.localCount === 0) {
 +        empty(
@@ -5962,7 +6552,7 @@ diff --git a/nas/README.md b/nas/README.md
 new file mode 100644
 --- /dev/null
 +++ b/nas/README.md
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,54 @@
 +# 山海 NAS 应用
 +
 +这是可安装的原生后台 + Web UI，不是 NAS 文件源或静态启动链接。后台复用本仓库 `internal/music.Source`、`internal/plugin`、`internal/local`、`internal/fusion` 和 `internal/lyrics`。不嵌入远程信息源，不读取桌面账号或其他设备数据。
@@ -6013,6 +6603,10 @@ new file mode 100644
 +浏览器回归入口为 `scripts/test-nas-browser.mjs`，通过 `NODE_PATH` 指向已有 Playwright 包、`NAS_CHROMIUM` 指向已经安装的 Chromium（不自动下载另一套），并设置相同的 NAS_HOST/NAS_FIXTURE_CREDENTIALS。真实隔离 OpenList 验收改用 `NAS_AUTH_TOKEN_FILE` 读取私有测试登录令牌；不打印令牌或 launch URL。报告包含音频实际时长/位置/Range，不用静态列表断言代替播放。
 +
 +`python3 scripts/verify-nas.py --transaction` 将新增源码制成四角色并在小型验证副本上应用补丁、探测基线/修改/回退、核对原始哈希和重新应用修改；不会切换分支、创建 worktree、修改桌面旧文件或碰用户数据。`ROLLBACK.sh` 只接受明确的目标副本，逐文件预检拥有权和哈希；有用户修改则拒绝删除。
++
++### 首页栏目
++
++插件中心和来源首页的“首页栏目”复用桌面 `internal/discoveryprefs` 文档/存储与差异编辑机制。独立栏目只读取清单声明，不先执行来源首页；关闭的独立入口不调用、不向浏览器返回封面地址。栏目顺序、显隐保存在用户独立 discovery-preferences，不属于插件代码，升级/重启/移除重装保留。保存明确配置后，插件新加的栏目默认关闭，用户恢复默认或明确开启后才调用。旧插件未声明独立栏目时，来源首页作为一个整体加载，不能承诺拆开其内部请求。
 diff --git a/nas/app.json b/nas/app.json
 new file mode 100644
 --- /dev/null
@@ -6022,7 +6616,7 @@ new file mode 100644
 +  "schemaVersion": 1,
 +  "id": "shanhai",
 +  "name": "山海",
-+  "version": "0.1.5",
++  "version": "0.1.6",
 +  "basePath": "/apps/shanhai/",
 +  "runtime": {
 +    "platform": "darwin",
@@ -6058,7 +6652,7 @@ new file mode 100755
 +import hashlib,json,pathlib,sys,tarfile
 +stage=pathlib.Path(sys.argv[1]);manifest=json.loads(pathlib.Path('nas/app.json').read_text())
 +manifest['runtime'].update(platform=sys.argv[2],arch=sys.argv[3])
-+source_files=sorted(p for folder in ['cmd/shanhai-nas','internal/nas','internal/music','internal/plugin','internal/pluginprefs','internal/local','internal/fusion','internal/lyrics','internal/network','internal/torrent','internal/i18n','internal/devicebackup'] for p in pathlib.Path(folder).rglob('*') if p.is_file())
++source_files=sorted(p for folder in ['cmd/shanhai-nas','internal/nas','internal/music','internal/plugin','internal/pluginprefs','internal/discoveryprefs','internal/local','internal/fusion','internal/lyrics','internal/network','internal/torrent','internal/i18n','internal/devicebackup'] for p in pathlib.Path(folder).rglob('*') if p.is_file())
 +source_files += [pathlib.Path('go.mod'),pathlib.Path('go.sum'),pathlib.Path('scripts/build-nas.sh')]
 +source={'baseCommit':__import__('subprocess').check_output(['git','rev-parse','HEAD'],text=True).strip(),'files':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in source_files},'note':'Exact compile inputs; commit may include pending NAS changes. Verify hashes, not only Git HEAD.'}
 +(stage/'SOURCE.json').write_text(json.dumps(source,ensure_ascii=False,indent=2)+'\n')
@@ -6424,6 +7018,38 @@ new file mode 100644
 +  await browser.close();
 +  console.log(JSON.stringify(report, null, 2));
 +}
+diff --git a/scripts/test-nas-discovery.mjs b/scripts/test-nas-discovery.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/test-nas-discovery.mjs
+@@ -0,0 +1,27 @@
++/** Exercise the real discovery editor event handlers; no source data or HTTP success is mocked as live service acceptance. */
++import fs from 'node:fs/promises';
++import vm from 'node:vm';
++import assert from 'node:assert/strict';
++class Node {
++ constructor(tag,cls='',text=''){Object.assign(this,{tag,className:cls,textContent:text,children:[],handlers:{},disabled:false,checked:false});}
++ append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=nodes;} setAttribute(k,v){this[k]=v;} addEventListener(n,f){this.handlers[n]=f;} async fire(n='click'){return this.handlers[n]?.({});}
++}
++let modal,ends=[],calls=[],refreshes=0,respond=async()=>({ok:true});
++const walk=node=>[node,...node.children.flatMap(walk)];const el=(...args)=>new Node(...args);
++const find=(label)=>{const node=walk(modal).find(n=>n['aria-label']===label||n.tag==='button'&&n.textContent===label);assert.ok(node,'Missing '+label);return node;};
++const dialog={open:false,close(){this.open=false;const old=ends;ends=[];for(const end of old)end();}};
++const api={requestApi:async(route,input)=>{calls.push({route,input});return respond(route,input);},events:{dispatchEvent(){refreshes++;}},el,button:(label,action)=>{const node=el('button','',label);node.addEventListener('click',action);return node;},showModal:(content)=>{if(dialog.open)dialog.close();dialog.open=true;modal=content;},onModalEnd:(fn)=>{ends.push(fn);},toast(){}};
++const context=vm.createContext({Event,document:{querySelector:()=>dialog}});
++const dependency=new vm.SyntheticModule(Object.keys(api),function(){for(const [k,v]of Object.entries(api))this.setExport(k,v);},{context});
++const module=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/discovery.mjs',import.meta.url),'utf8'),{context});await module.link(()=>dependency);await module.evaluate();
++const source={info:{id:'fixture',name:'Fixture'},discovery:{sections:[{id:'one',title:'One'},{id:'two',title:'Two'},{id:'hidden',title:'Hidden'}],selection:{order:['one','two','hidden'],enabled:{one:true,two:true,hidden:false}},defaults:{order:['one','two','hidden'],enabled:{one:true,two:true,hidden:false}}}};
++const original=JSON.stringify(source);
++module.namespace.editDiscovery(source);assert.equal(calls.length,0);
++find('显示 One').checked=false;await find('显示 One').fire('change');await find('上移 Two').fire();
++assert.equal(calls.length,0);assert.equal(JSON.stringify(source),original);
++await find('保存栏目').fire();assert.equal(calls.length,1);assert.equal(calls[0].route,'plugins');assert.equal(calls[0].input.operation,'discovery');assert.equal(JSON.stringify(calls[0].input.before),JSON.stringify(source.discovery.selection));assert.equal(JSON.stringify(calls[0].input.draft),JSON.stringify({order:['two','one','hidden'],enabled:{one:false,two:true,hidden:false}}));assert.equal(refreshes,1);assert.equal(dialog.open,false);
++console.log('PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft');
++calls=[];module.namespace.editDiscovery(source);find('显示 Hidden').checked=true;await find('显示 Hidden').fire('change');await find('恢复默认').fire();assert.equal(find('显示 Hidden').checked,false);await find('取消').fire();assert.equal(calls.length,0);assert.equal(JSON.stringify(source),original);
++console.log('PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable');
++calls=[];respond=async()=>{throw Error('write failed fixture');};module.namespace.editDiscovery(source);await assert.rejects(()=>find('保存栏目').fire(),/write failed/);assert.equal(dialog.open,true);assert.equal(find('保存栏目').disabled,false);dialog.close();
++console.log('PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success');
 diff --git a/scripts/test-nas-host.py b/scripts/test-nas-host.py
 new file mode 100755
 --- /dev/null
@@ -6588,7 +7214,7 @@ diff --git a/scripts/test-nas-plugins.mjs b/scripts/test-nas-plugins.mjs
 new file mode 100644
 --- /dev/null
 +++ b/scripts/test-nas-plugins.mjs
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,86 @@
 +/** Regression for the real NAS plugin view event handlers using a tiny DOM harness.
 + * Catalog responses here are contract fixtures, not evidence that GitHub works.
 + */
@@ -6621,7 +7247,10 @@ new file mode 100644
 +const exports={requestApi:async(route,input)=>{calls.push({route,input});return respond(route,input);},sourceApi:async()=>null,stateApi:async()=>({}),events:{dispatchEvent(){refreshes++;}},navigate(){},el,button,toast(){},showModal(n){if(dialog.open)closeModal();modal=n;dialog.open=true;},onModalEnd(fn){ends.push(fn);return()=>{ends=ends.filter(end=>end!==fn);};},ask:async()=>null,confirmAction:async()=>false};
 +const context=vm.createContext({console,Event,FormData,URL,setTimeout,clearTimeout,document:{baseURI:'https://test/app/',querySelector(){return dialog;}}});
 +const api=new vm.SyntheticModule(Object.keys(exports),function(){for(const [k,v]of Object.entries(exports))this.setExport(k,v);},{context});
-+const mod=new vm.SourceTextModule(source,{context});await mod.link(()=>api);await mod.evaluate();
++const mod=new vm.SourceTextModule(source,{context});await mod.link(async(spec)=>{
++ if(spec==="./discovery.mjs") {const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web/discovery.mjs'),'utf8'),{context});await helper.link(()=>api);return helper;}
++ return api;
++});await mod.evaluate();
 +const {communityView,pluginView}=mod.namespace;
 +if (process.argv.includes('--probe')) {
 + if (!communityView) console.log('COMMUNITY_SEARCH_PAGING=missing');
@@ -6724,7 +7353,7 @@ diff --git a/scripts/verify-nas.py b/scripts/verify-nas.py
 new file mode 100755
 --- /dev/null
 +++ b/scripts/verify-nas.py
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,290 @@
 +#!/usr/bin/env python3
 +"""Record literal commands and verify an additive source transaction without touching old files."""
 +import argparse
@@ -6744,7 +7373,7 @@ new file mode 100755
 +ROOT = Path(__file__).resolve().parents[1]
 +OUT = ROOT / 'work/nas-integration'
 +OWNED = ['cmd/shanhai-nas', 'internal/nas', 'nas']
-+SCRIPTS = ['scripts/build-nas.sh', 'scripts/verify-nas.py', 'scripts/test-nas-browser.mjs', 'scripts/test-nas-host.py', 'scripts/make-nas-fixtures.py', 'scripts/test-nas-plugins.mjs', 'scripts/test-nas-remote.mjs', 'scripts/test-nas-player.mjs']
++SCRIPTS = ['scripts/build-nas.sh', 'scripts/verify-nas.py', 'scripts/test-nas-browser.mjs', 'scripts/test-nas-host.py', 'scripts/make-nas-fixtures.py', 'scripts/test-nas-plugins.mjs', 'scripts/test-nas-remote.mjs', 'scripts/test-nas-player.mjs', 'scripts/test-nas-discovery.mjs']
 +
 +
 +def digest(path):
@@ -6825,7 +7454,7 @@ new file mode 100755
 +    records = ''.join(f'{digest(ROOT / name)} {name}\n' for name in changed_files)
 +    restore_records = ''.join(f'{hashlib.sha256(data).hexdigest()} {name}\n' for name, data in previous_files.items())
 +    added = sorted(set(changed_files) - set(previous_files))
-+    previous_mode = r'''if [ "$#" -eq 2 ] && [ "$1" = --previous ]; then
++    previous_template = r'''if [ "$#" -eq 2 ] && [ "$1" = --previous ]; then
 + root=$(CDPATH='' cd -- "$2" && pwd -P)
 + [ "$root" != / ] || exit 2
 + hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
@@ -6854,7 +7483,7 @@ new file mode 100755
 + exit 0
 +fi
 +'''
-+    previous_mode = previous_mode.replace('BASELINE_HASH', pristine).replace('CURRENT_RECORDS', records).replace('ENCODED_PAYLOAD', base64.encodebytes(payload.getvalue()).decode().strip()).replace('REMOVE_ADDITIONS', '\n'.join(' rm -f -- "$root/' + name + '"' for name in added)).replace('RESTORE_RECORDS', restore_records)
++    previous_mode = previous_template.replace('BASELINE_HASH', pristine).replace('CURRENT_RECORDS', records).replace('ENCODED_PAYLOAD', base64.encodebytes(payload.getvalue()).decode().strip()).replace('REMOVE_ADDITIONS', '\n'.join(' rm -f -- "$root/' + name + '"' for name in added)).replace('RESTORE_RECORDS', restore_records)
 +    rollback.write_text(rollback.read_text().replace('set -eu\n', 'set -eu\n' + previous_mode, 1))
 +    with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
 +        copy = Path(tmp)
@@ -6889,6 +7518,7 @@ new file mode 100755
 +            (copy / name).write_bytes((ROOT / name).read_bytes())
 +        assert run(probe, copy, environment, 'REAPPLIED_CURRENT').stdout == 'COMMUNITY_SEARCH_PAGING=available\n'
 +        assert run(player_probe, copy, environment, 'REAPPLIED_REMOTE').stdout == 'REMOTE_FROM=2\n'
++    candidate_transaction(files, rollback, pristine, previous_template)
 +    # This is a small validation COPY, not another Git checkout/worktree or build tree.
 +    with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
 +        copy = Path(tmp)
@@ -6924,6 +7554,81 @@ new file mode 100755
 +    result = {'target': str(ROOT), 'base': baseline['base'], 'originalTrackedFiles': len(baseline['sha256']), 'originalTrackedFilesUnchanged': True, 'roles': [{'path': str(p), 'sha256': digest(p), 'bytes': p.stat().st_size} for p in roles], 'addedFiles': {name: digest(ROOT / name) for name in files}, 'behaviors': {'BASELINE': 'go list ./cmd/shanhai-nas -> directory not found, exit 1', 'MODIFIED': 'go list ./cmd/shanhai-nas -> mygo-music/cmd/shanhai-nas, exit 0', 'ROLLBACK': 'same probe -> directory not found, exit 1; pristine hashes restored; GOAL reapplied'}}
 +    (OUT / 'transaction.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
 +    print(json.dumps(result, ensure_ascii=False, indent=2))
++
++
++def candidate_transaction(files, rollback, pristine, template):
++    """Extend the four existing roles with a same-command 0.1.5 -> 0.1.6 probe."""
++    base = '79eaa55c9c516969902c396fd37ada6f56edde85'
++    previous, changed = {}, []
++    for name in files:
++        result = subprocess.run(['git', 'show', base + ':' + name], cwd=ROOT, capture_output=True)
++        data = result.stdout if result.returncode == 0 else None
++        if data != (ROOT / name).read_bytes():
++            changed.append(name)
++            if data is not None:
++                previous[name] = data
++    payload = io.BytesIO()
++    with tarfile.open(fileobj=payload, mode='w:gz') as archive:
++        for name, data in previous.items():
++            info = tarfile.TarInfo(name)
++            info.size = len(data)
++            info.mode = 0o755 if name.startswith('scripts/') else 0o644
++            archive.addfile(info, io.BytesIO(data))
++    added = sorted(set(changed) - set(previous))
++    mode = template.replace('--previous', '--candidate-previous').replace('accepted 0.1.2', 'accepted 0.1.5')
++    mode = mode.replace('BASELINE_HASH', pristine).replace('CURRENT_RECORDS', ''.join(f'{digest(ROOT / name)} {name}\n' for name in changed))
++    mode = mode.replace('ENCODED_PAYLOAD', base64.encodebytes(payload.getvalue()).decode().strip())
++    mode = mode.replace('REMOVE_ADDITIONS', '\n'.join(' rm -f -- "$root/' + name + '"' for name in added))
++    mode = mode.replace('RESTORE_RECORDS', ''.join(f'{hashlib.sha256(data).hexdigest()} {name}\n' for name, data in previous.items()))
++    rollback.write_text(rollback.read_text().replace('set -eu\n', 'set -eu\n' + mode, 1))
++    with tempfile.TemporaryDirectory(prefix='.rollback-check-', dir=OUT) as tmp:
++        copy = Path(tmp)
++        shutil.copyfile(ROOT / 'go.mod', copy / 'go.mod')
++        # Small backing files, not a checkout/build tree. The Go overlay keeps
++        # the original working-tree build and global dependency cache.
++        for name in files:
++            target = copy / name
++            target.parent.mkdir(parents=True, exist_ok=True)
++            target.write_bytes((ROOT / name).read_bytes())
++        overlay = copy / 'overlay.json'
++        overlay.write_text(json.dumps({'Replace': {
++            str(ROOT / name): str(copy / name)
++            for name in files if name.endswith('.go') and not name.endswith('/discovery_probe_test.go')
++        }}))
++        probe = ['go', 'test', '-overlay', str(overlay), './internal/nas', '-run', '^TestDiscoveryBehaviorProbe$', '-count=1', '-v']
++        def restore_baseline():
++            for name in changed:
++                if name in previous:
++                    (copy / name).write_bytes(previous[name])
++                else:
++                    (copy / name).unlink(missing_ok=True)
++            # Go requires deleted files to map to the empty overlay value.
++            content = json.loads(overlay.read_text())
++            for original in content['Replace']:
++                content['Replace'][original] = str(copy / Path(original).relative_to(ROOT)) if (copy / Path(original).relative_to(ROOT)).exists() else ''
++            overlay.write_text(json.dumps(content))
++        def verify_probe(label, expected):
++            result = run(probe, environment={'CGO_ENABLED': '0'}, label=label)
++            assert result.returncode == 0 and expected in result.stdout, (label, result.stdout, result.stderr)
++            return {'stdout': result.stdout, 'stderr': result.stderr, 'exitStatus': result.returncode}
++        def reapply():
++            for name in changed:
++                (copy / name).write_bytes((ROOT / name).read_bytes())
++            overlay.write_text(json.dumps({'Replace': {str(ROOT / name): str(copy / name) for name in files if name.endswith('.go') and not name.endswith('/discovery_probe_test.go')}}))
++        restore_baseline()
++        baseline_hashes = {name: digest(copy / name) if (copy / name).exists() else None for name in changed}
++        before = verify_probe('BASELINE_DISCOVERY_0.1.5', 'DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]')
++        reapply()
++        modified = verify_probe('MODIFIED_DISCOVERY_0.1.6', 'DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]')
++        assert run([str(rollback), '--candidate-previous', str(copy)], label='ROLLBACK_DISCOVERY_BYTES').returncode == 0
++        assert {name: digest(copy / name) if (copy / name).exists() else None for name in changed} == baseline_hashes
++        restore_baseline()
++        restored = verify_probe('ROLLBACK_DISCOVERY_0.1.5', 'DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]')
++        reapply()
++        reapplied = verify_probe('REAPPLIED_DISCOVERY_0.1.6', 'DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]')
++        assert all(digest(copy / name) == digest(ROOT / name) for name in files)
++    report = {'target': str(ROOT), 'base': base, 'sameCommand': probe, 'instrumentation': 'Same external ZIP/JS source plus immutable discovery_probe_test.go, real request helpers and Go VM; only product backing files change', 'BASELINE': before, 'MODIFIED': modified, 'ROLLBACK': restored, 'REAPPLIED': reapplied, 'restoredHashesEqualBaseline': True, 'baselineHashes': baseline_hashes, 'changedSymbol': 'callSource.home / plugin operation discovery / user.discoveryDoc', 'rollbackMode': '--candidate-previous TARGET_COPY'}
++    (OUT / 'candidate-transaction-0.1.6.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
 +
 +
 +if __name__ == '__main__':

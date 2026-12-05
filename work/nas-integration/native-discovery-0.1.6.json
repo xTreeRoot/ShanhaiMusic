@@ -1,0 +1,37 @@
+{
+  "temporaryRoot": "/Users/xugenyin/file/MB/work/nas-integration/private/discovery-0.1.6",
+  "callsBeforeRestart": [
+    "one",
+    "two",
+    "two"
+  ],
+  "selectionBefore": {
+    "order": [
+      "two",
+      "one",
+      "hidden"
+    ],
+    "enabled": {
+      "hidden": false,
+      "one": false,
+      "two": true
+    }
+  },
+  "selectionAfter": {
+    "order": [
+      "two",
+      "one",
+      "hidden"
+    ],
+    "enabled": {
+      "hidden": false,
+      "one": false,
+      "two": true
+    }
+  },
+  "preferenceSHA256": "606ab96619e8d6663c0bb0003ebd5b85e47f61edfe70ee0af89f940890185315",
+  "sameBytesAfterRestart": true,
+  "oldPID": 2620,
+  "newPID": 2792,
+  "browserLoginWillBeRepeated": true
+}

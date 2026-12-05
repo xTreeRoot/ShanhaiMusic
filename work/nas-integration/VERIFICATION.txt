@@ -3033,3 +3033,1283 @@ STDOUT_END
 STDERR_BEGIN
 STDERR_END
 EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/discoveryprefs ./internal/app -run Discovery
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/discoveryprefs	2.555s [no tests to run]
+ok  	mygo-music/internal/app	4.719s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/discoveryprefs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/discoveryprefs	1.528s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]
+--- PASS: TestDiscoveryBehaviorProbe (0.03s)
+PASS
+ok  	mygo-music/internal/nas	1.681s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.04s)
+PASS
+ok  	mygo-music/internal/nas	1.627s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	1.000s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas -run Discovery -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.05s)
+=== RUN   TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork
+    discovery_test.go:150: metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated
+--- PASS: TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork (0.06s)
+=== RUN   TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges
+    discovery_test.go:174: desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests
+--- PASS: TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges (0.03s)
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.02s)
+=== RUN   TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork
+    discovery_test.go:150: metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated
+--- PASS: TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork (0.05s)
+=== RUN   TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges
+    discovery_test.go:174: desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests
+--- PASS: TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges (0.03s)
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.02s)
+=== RUN   TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork
+    discovery_test.go:150: metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated
+--- PASS: TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork (0.06s)
+=== RUN   TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges
+    discovery_test.go:174: desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests
+--- PASS: TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges (0.04s)
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.02s)
+=== RUN   TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork
+    discovery_test.go:150: metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated
+--- PASS: TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork (0.05s)
+=== RUN   TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges
+    discovery_test.go:174: desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests
+--- PASS: TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges (0.03s)
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.02s)
+=== RUN   TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork
+    discovery_test.go:150: metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated
+--- PASS: TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork (0.06s)
+=== RUN   TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges
+    discovery_test.go:174: desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests
+--- PASS: TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges (0.03s)
+PASS
+ok  	mygo-music/internal/nas	1.186s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-plugins.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+STDOUT_END
+STDERR_BEGIN
+(node:99502) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas -run Discovery -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.05s)
+=== RUN   TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork
+    discovery_test.go:174: metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated
+--- PASS: TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork (0.07s)
+=== RUN   TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges
+    discovery_test.go:198: desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests
+--- PASS: TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges (0.03s)
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.03s)
+=== RUN   TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork
+    discovery_test.go:174: metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated
+--- PASS: TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork (0.06s)
+=== RUN   TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges
+    discovery_test.go:198: desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests
+--- PASS: TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges (0.04s)
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.03s)
+=== RUN   TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork
+    discovery_test.go:174: metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated
+--- PASS: TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork (0.05s)
+=== RUN   TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges
+    discovery_test.go:198: desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests
+--- PASS: TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges (0.03s)
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.02s)
+=== RUN   TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork
+    discovery_test.go:174: metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated
+--- PASS: TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork (0.06s)
+=== RUN   TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges
+    discovery_test.go:198: desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests
+--- PASS: TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges (0.03s)
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.03s)
+=== RUN   TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork
+    discovery_test.go:174: metadata performs no source calls; disabled routes and covers excluded; order and selection survive restart/upgrade; new routes remain off until explicitly restored; users isolated
+--- PASS: TestDiscoveryVisibilityOrderPersistenceAndNoHiddenArtwork (0.06s)
+=== RUN   TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges
+    discovery_test.go:198: desktop Document.Edit preserves concurrent untouched choices and rejects malformed/undeclared section requests
+--- PASS: TestDiscoveryThreeWayDraftDoesNotEraseAnotherEditorsChanges (0.03s)
+PASS
+ok  	mygo-music/internal/nas	2.981s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-discovery.mjs
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+STDOUT_END
+STDERR_BEGIN
+(node:99667) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	2.434s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	4.068s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	3.326s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -c 'for i in 1 2 3 4 5; do /Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules scripts/test-nas-discovery.mjs || exit; done'
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+STDOUT_END
+STDERR_BEGIN
+(node:99887) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:99888) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:99889) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:99890) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:99891) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./...
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	0.983s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	1.844s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=npm run test:plugins
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=go tool mygo vet .
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./internal/discoveryprefs ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	3.269s
+ok  	mygo-music/internal/discoveryprefs	1.290s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=git diff --check
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	2.454s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -c 'for f in internal/nas/web/*.mjs; do node --check "$f" || exit; done'
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin amd64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.6-darwin-amd64.tar.gz",
+  "sha256": "8a76ad50a1d418d8f78482f4c861f4cd57a0bd5196bd711299750eae47ec8d02",
+  "bytes": 6814270,
+  "platform": "darwin",
+  "arch": "amd64",
+  "version": "0.1.6",
+  "source": "79eaa55c9c516969902c396fd37ada6f56edde85"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=bash scripts/build-nas.sh darwin arm64
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.6-darwin-arm64.tar.gz",
+  "sha256": "a3cdf72d1b890f431691001f9f587419ff48e3d4ed3a9a0c3fc9963544e0fe10",
+  "bytes": 6271880,
+  "platform": "darwin",
+  "arch": "arm64",
+  "version": "0.1.6",
+  "source": "79eaa55c9c516969902c396fd37ada6f56edde85"
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-r2gr_8o4
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-r2gr_8o4
+STDOUT_BEGIN
+REMOTE_FROM=0
+STDOUT_END
+STDERR_BEGIN
+(node:1515) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_CURRENT=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-r2gr_8o4
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:1516) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-r2gr_8o4
+STDOUT_BEGIN
+REMOTE_FROM=2
+STDOUT_END
+STDERR_BEGIN
+(node:1517) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_CURRENT_TO_0.1.2=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh --previous /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-r2gr_8o4
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-r2gr_8o4
+STDOUT_BEGIN
+ROLLBACK: accepted 0.1.2 source bytes restored; user DATA untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+RESTORED_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-r2gr_8o4
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-r2gr_8o4
+STDOUT_BEGIN
+REMOTE_FROM=0
+STDOUT_END
+STDERR_BEGIN
+(node:1814) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_CURRENT=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-r2gr_8o4
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:1815) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-r2gr_8o4
+STDOUT_BEGIN
+REMOTE_FROM=2
+STDOUT_END
+STDERR_BEGIN
+(node:1816) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_DISCOVERY_0.1.5=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ygxue9us/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]
+--- PASS: TestDiscoveryBehaviorProbe (0.08s)
+PASS
+ok  	mygo-music/internal/nas	0.712s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_DISCOVERY_0.1.6=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ygxue9us/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.07s)
+PASS
+ok  	mygo-music/internal/nas	0.633s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_DISCOVERY_BYTES=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh --candidate-previous /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ygxue9us
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ROLLBACK: accepted 0.1.5 source bytes restored; user DATA untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_DISCOVERY_0.1.5=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ygxue9us/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]
+--- PASS: TestDiscoveryBehaviorProbe (0.02s)
+PASS
+ok  	mygo-music/internal/nas	0.568s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_DISCOVERY_0.1.6=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ygxue9us/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.08s)
+PASS
+ok  	mygo-music/internal/nas	0.773s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-a8rl2x_o
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-a8rl2x_o/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-a8rl2x_o
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-a8rl2x_o
+STDOUT_BEGIN
+mygo-music/cmd/shanhai-nas
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-a8rl2x_o
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-a8rl2x_o
+STDOUT_BEGIN
+ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-a8rl2x_o
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-a8rl2x_o/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-a8rl2x_o
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND_ERROR_SOURCE=zsh wrapper after verify-nas.py --transaction; assigned reserved variable status
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+zsh:89: read-only variable: status
+STDERR_END
+EXIT_STATUS=1
+CORRECTION=use result_code, never zsh reserved status
+
+BASELINE_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-sx7w2nre
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-sx7w2nre
+STDOUT_BEGIN
+REMOTE_FROM=0
+STDOUT_END
+STDERR_BEGIN
+(node:2854) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_CURRENT=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-sx7w2nre
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:2855) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-sx7w2nre
+STDOUT_BEGIN
+REMOTE_FROM=2
+STDOUT_END
+STDERR_BEGIN
+(node:2856) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_CURRENT_TO_0.1.2=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh --previous /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-sx7w2nre
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-sx7w2nre
+STDOUT_BEGIN
+ROLLBACK: accepted 0.1.2 source bytes restored; user DATA untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+RESTORED_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-sx7w2nre
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-sx7w2nre
+STDOUT_BEGIN
+REMOTE_FROM=0
+STDOUT_END
+STDERR_BEGIN
+(node:3130) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_CURRENT=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-sx7w2nre
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:3131) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-sx7w2nre
+STDOUT_BEGIN
+REMOTE_FROM=2
+STDOUT_END
+STDERR_BEGIN
+(node:3132) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_DISCOVERY_0.1.5=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-smhwvyd0/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]
+--- PASS: TestDiscoveryBehaviorProbe (0.02s)
+PASS
+ok  	mygo-music/internal/nas	0.593s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_DISCOVERY_0.1.6=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-smhwvyd0/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.04s)
+PASS
+ok  	mygo-music/internal/nas	0.669s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_DISCOVERY_BYTES=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh --candidate-previous /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-smhwvyd0
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ROLLBACK: accepted 0.1.5 source bytes restored; user DATA untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_DISCOVERY_0.1.5=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-smhwvyd0/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]
+--- PASS: TestDiscoveryBehaviorProbe (0.02s)
+PASS
+ok  	mygo-music/internal/nas	0.569s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_DISCOVERY_0.1.6=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-smhwvyd0/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.04s)
+PASS
+ok  	mygo-music/internal/nas	0.606s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ur2fxwha
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ur2fxwha/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ur2fxwha
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ur2fxwha
+STDOUT_BEGIN
+mygo-music/cmd/shanhai-nas
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ur2fxwha
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ur2fxwha
+STDOUT_BEGIN
+ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ur2fxwha
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ur2fxwha/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-ur2fxwha
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BROWSER_AND_NATIVE_DISCOVERY_0.1.6
+{
+  "version": "0.1.6",
+  "browser": "Codex IAB, native arm64 package, authenticated dev-only isolated DATA",
+  "baseURL": "http://127.0.0.1:18795/apps/shanhai/",
+  "fixture": "External private JS ZIP generated from discovery_probe_test.go; never bundled",
+  "observations": {
+    "baselineHeadings": [
+      "One",
+      "Two"
+    ],
+    "baselineImages": [
+      {
+        "complete": true,
+        "width": 2
+      },
+      {
+        "complete": true,
+        "width": 2
+      }
+    ],
+    "draftOrder": [
+      "Two",
+      "One",
+      "Hidden"
+    ],
+    "savedHeadings": [
+      "Two"
+    ],
+    "savedImages": [
+      {
+        "complete": true,
+        "width": 2
+      }
+    ],
+    "restoreDefaultDraft": [
+      "One",
+      "Two",
+      "Hidden"
+    ],
+    "cancelLeavesHeadings": [
+      "Two"
+    ],
+    "afterRealProcessRestartHeadings": [
+      "Two"
+    ],
+    "allDisabled": {
+      "headings": [],
+      "imageCount": 0,
+      "text": "首页栏目已全部关闭，可在“首页栏目”中重新开启。"
+    },
+    "restoreDefaultsSavedHeadings": [
+      "One",
+      "Two"
+    ],
+    "pluginCenterEntryReorderedHeadings": [
+      "Two",
+      "One"
+    ],
+    "allJSCalls": [
+      "one",
+      "two",
+      "two",
+      "two",
+      "one",
+      "two",
+      "two",
+      "one"
+    ],
+    "legacyHomeOrHiddenCalls": false,
+    "consoleErrorWarning": []
+  },
+  "limits": [
+    "Contract fixture proves invocation/saving/image behavior, not actual platform account or streaming",
+    "This browser round tests native app dev-login; strict host opaque-frame media chain remains covered by previous 0.1.5 and peer same-package regression, not claimed newly observed here"
+  ],
+  "nativeRestartReport": "/Users/xugenyin/file/MB/work/nas-integration/native-discovery-0.1.6.json"
+}
+STDOUT_BEGIN
+CALLS=["one", "two", "two", "two", "one", "two", "two", "one"]
+HEADINGS=[Two, One]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test -count=5 ./internal/nas ./internal/discoveryprefs ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	4.574s
+ok  	mygo-music/internal/discoveryprefs	1.574s
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=1 go test -race ./internal/nas
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ok  	mygo-music/internal/nas	(cached)
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=env CGO_ENABLED=0 go test ./...
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	0.631s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	1.498s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=npm run test:plugins
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=go tool mygo vet .
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=sh -c 'for i in 1 2 3 4 5; do node --experimental-vm-modules scripts/test-nas-discovery.mjs && node --experimental-vm-modules scripts/test-nas-plugins.mjs || exit; done'
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft
+PASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable
+PASS failed save keeps editor open and re-enables retry, without emitting a refresh/success
+PASS community first page, append page two, search resets page and escapes query
+PASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled
+PASS stale community response ignored after route change
+PASS disabled plugin can revoke process grant using server digest; safe header scopes displayed
+PASS clean profile exposes community, GitHub and ZIP install actions; no bundled source
+PASS closing before login-start response cancels exact attempt and never polls/reopens
+PASS late login completion after close is ignored and cannot update current account UI
+PASS closing permission review discards staged package exactly once
+PASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog
+STDOUT_END
+STDERR_BEGIN
+(node:4215) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4216) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4217) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4218) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4219) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4220) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4221) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4222) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4223) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4224) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+COMMAND=git diff --check
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+CLEANUP_DISCOVERY_0.1.6 --apply
+STDOUT_BEGIN
+{
+  "removedTemporaryRoot": "/Users/xugenyin/file/MB/work/nas-integration/private/discovery-0.1.6",
+  "ownedProcessPID": 2792,
+  "processExited": true,
+  "port18795Closed": true,
+  "removedFileBytes": 15335128,
+  "freeBeforeBytes": 8467562496,
+  "freeAfterBytes": 8482934784,
+  "actualFreeDeltaBytes": 15372288,
+  "retained": "frozen packages, four roles, browser/native reports and referenced prior acceptance evidence",
+  "otherProcessesTouched": false
+}
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-xtpm9tl1
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-xtpm9tl1
+STDOUT_BEGIN
+REMOTE_FROM=0
+STDOUT_END
+STDERR_BEGIN
+(node:4452) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_CURRENT=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-xtpm9tl1
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:4453) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-xtpm9tl1
+STDOUT_BEGIN
+REMOTE_FROM=2
+STDOUT_END
+STDERR_BEGIN
+(node:4454) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_CURRENT_TO_0.1.2=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh --previous /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-xtpm9tl1
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-xtpm9tl1
+STDOUT_BEGIN
+ROLLBACK: accepted 0.1.2 source bytes restored; user DATA untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+RESTORED_0.1.2=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-xtpm9tl1
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=missing
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-xtpm9tl1
+STDOUT_BEGIN
+REMOTE_FROM=0
+STDOUT_END
+STDERR_BEGIN
+(node:4731) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_CURRENT=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-plugins.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-xtpm9tl1
+STDOUT_BEGIN
+COMMUNITY_SEARCH_PAGING=available
+STDOUT_END
+STDERR_BEGIN
+(node:4732) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_REMOTE=/Users/xugenyin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node --experimental-vm-modules /Users/xugenyin/file/MB/scripts/test-nas-player.mjs --probe
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-xtpm9tl1
+STDOUT_BEGIN
+REMOTE_FROM=2
+STDOUT_END
+STDERR_BEGIN
+(node:4733) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE_DISCOVERY_0.1.5=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vvx3gvb/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]
+--- PASS: TestDiscoveryBehaviorProbe (0.03s)
+PASS
+ok  	mygo-music/internal/nas	0.589s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED_DISCOVERY_0.1.6=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vvx3gvb/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.04s)
+PASS
+ok  	mygo-music/internal/nas	0.574s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_DISCOVERY_BYTES=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh --candidate-previous /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vvx3gvb
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+ROLLBACK: accepted 0.1.5 source bytes restored; user DATA untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_DISCOVERY_0.1.5=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vvx3gvb/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=400 DISCOVERY_HOME=[Unfiltered]
+--- PASS: TestDiscoveryBehaviorProbe (0.02s)
+PASS
+ok  	mygo-music/internal/nas	0.580s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+REAPPLIED_DISCOVERY_0.1.6=go test -overlay /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-9vvx3gvb/overlay.json ./internal/nas -run '^TestDiscoveryBehaviorProbe$' -count=1 -v
+CWD=/Users/xugenyin/file/MB
+STDOUT_BEGIN
+=== RUN   TestDiscoveryBehaviorProbe
+DISCOVERY_CONFIG_HTTP=200 DISCOVERY_HOME=[Two]
+--- PASS: TestDiscoveryBehaviorProbe (0.04s)
+PASS
+ok  	mygo-music/internal/nas	0.599s
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+BASELINE=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-e52zarg5
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-e52zarg5/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+APPLY_DIFF=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-e52zarg5
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+MODIFIED=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-e52zarg5
+STDOUT_BEGIN
+mygo-music/cmd/shanhai-nas
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK_EXECUTION=/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-e52zarg5
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-e52zarg5
+STDOUT_BEGIN
+ROLLBACK: pristine tracked bytes preserved; owned NAS additions removed; user data untouched
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0
+
+ROLLBACK=go list ./cmd/shanhai-nas
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-e52zarg5
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+stat /Users/xugenyin/file/MB/work/nas-integration/.rollback-check-e52zarg5/cmd/shanhai-nas: directory not found
+STDERR_END
+EXIT_STATUS=1
+
+REAPPLY_GOAL=git apply /Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch
+CWD=/Users/xugenyin/file/MB/work/nas-integration/.rollback-check-e52zarg5
+STDOUT_BEGIN
+STDOUT_END
+STDERR_BEGIN
+STDERR_END
+EXIT_STATUS=0

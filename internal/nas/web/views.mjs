@@ -15,6 +15,7 @@ import {
   ask,
   confirmAction,
 } from "./api.mjs";
+import { editDiscovery } from "./discovery.mjs";
 export const createViews = (ctx, target, epoch) => {
   let activeSource = ctx.source;
   const info = (id) =>
@@ -638,6 +639,10 @@ export const createViews = (ctx, target, epoch) => {
         data.title || info().info.name,
         data.subtitle || data.description,
       );
+      if (method === "home" && info()?.discovery?.sections?.length) {
+        target.append(button("首页栏目",()=>editDiscovery(info())));
+        if (!data.sections?.length) empty(Object.values(info().discovery.selection.enabled).some(Boolean) ? "首页暂无内容。" : "首页栏目已全部关闭，可在“首页栏目”中重新开启。");
+      }
       browse(data);
       if (activeSource === "local" && ctx.boot.localCount === 0) {
         empty(

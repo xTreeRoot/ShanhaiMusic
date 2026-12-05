@@ -48,7 +48,7 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 	// Stream URLs and credentials deliberately have no generic RPC route.
 	switch req.Method {
 	case "home":
-		out, err = src.Home()
+		out, err = loadDiscovery(r.Context(), src, u.discoverySelection(src))
 	case "browse":
 		out, err = src.Browse(req.Page)
 	case "search":

@@ -13,6 +13,7 @@ import {
   ask,
   confirmAction,
 } from "./api.mjs";
+import { editDiscovery } from "./discovery.mjs";
 const section = (target, title) => {
   const node = el("section", "section");
   node.append(el("h2", "", title));
@@ -163,6 +164,7 @@ export const pluginView = async (ctx, target) => {
       const name=await ask("插件显示名称（留空恢复原名）",item.info.name);
       if(name!==null) {await requestApi("plugins",{operation:"name",id:item.info.id,name});events.dispatchEvent(new Event("refresh"));}
     }));
+    if (item.can.includes("home") && item.discovery?.sections?.length) controls.append(button("首页栏目",()=>editDiscovery(item)));
     controls.append(
       button("设置 / 账号", () => navigate({ view: "settings", plugin: item.info.id })),
       button("移除代码", async () => {

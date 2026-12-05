@@ -1,20 +1,20 @@
-# 山海 Web 功能补齐：当前 0.1.5 候选
+# 山海 Web 功能补齐：当前 0.1.6 候选
 
-- 源码提交 `8a725a0889906ee2047bbf455a699dc21372566e` 已由 xTreeRoot 推送 origin/nas，远端核对一致；冻结包逐文件编译摘要与该提交一致，未重写包。
-- 工作对象固定 `/Users/xugenyin/file/MB` / `nas`；未建 worktree、未切换分支、未动接手前 android/ios/server/output/tmp。
-- 本批补齐：社区搜索/分页与重试；插件来源/能力和权限范围；插件本地改名/排序复用 desktop pluginprefs；来源内建导航补标题/去重/收藏专辑/无首页时选真实页面；安装审阅关闭释放临时包；登录尝试ID取消、旧QR/迟到响应隔离；远程队列映射索引、真实状态暂停/恢复/拖动/音量和设备选择，刷新不下发自动播放。
-- 山海不管理 NAS 环境或 OpenList 角色。先前错误加入的角色判断已撤销，没有新增环境/role协议。
-- 最终 0.1.5 Intel 包 SHA `77bf07498088bd9d0f9d2b5015fe1628a98b0d73b862b8fd8e0354e388ecdfdb` / 6795406 bytes；arm64 `0ebad0ceb2d2256b1f5b5de35d04718705d0b12e78ba330d7521f7ed0ad105af` / 6254279 bytes。SOURCE.json 与实际源码、清单逐文件 SHA 已重新核对。
-- 0.1.4 后端验收通过，但浏览器抓到 timer receiver 的 Illegal invocation，保留 browser-0.1.4.json，不交付；0.1.5 箭头转发修复后增加 browser-like timer 回归并实测不再出现。
-- Go 全量、插件、MyGo vet、NAS count5/race、三个网页行为脚本 count5 通过。实装 native app HTTP 的 ZIP/JS/storage/账号夹具/设置/进程重启/Range/跨用户复验通过。
-- 真 Intel MacBook：同一个 0.1.5 包真实抓取/安装 Soda 与 Ximalaya；Soda 首页2区块且未登录喜欢409；Ximalaya 首页12专辑、搜索30项、详情5集，插件自身 storage 及设置、名称、顺序重启后保留。没有源账号登录或 process 执行。完整跨仓库证据见 cross-repository-0.1.5.json。
-- 独立 Codex IAB：真实24秒CC0音频解码/播放、14.399999秒定位；合同远程来源暂停/恢复/54秒定位/40音量/第二首 start1/设备二选中；QR关闭后后端 canceled；error/warn=[]。remote是合同夹具不是外部真实设备。文件chooser自动化未捕获事件，不写成上传控件已过；HTTP上传和审阅清理行为已测。
-- 同四角色补丁/源码副本/验证/可执行回退已延续；`ROLLBACK.sh --previous TARGET_COPY` 恢复已验收0.1.2，绝不默认碰生产。副本同输入 REMOTE_FROM=0→2→0、原字节恢复，再重新应用。
-- 本机18794临时host及子进程已停，唯一测试DATA和解包副本32820577字节已删；真实NAS临时服务/目录/转发亦清理。原18791预览不动。
-- 生产仍0.1.2，未部署候选、未改账号/目录权限/代理/路由或生产DATA。467个原有tracked文件字节不变。
+- 工作对象固定 `/Users/xugenyin/file/MB` / `nas`；没有新建worktree/切分支，没有改接手前android/ios/server/output/tmp和browser-18789.json。
+- 本轮补桌面已有首页栏目：复用`internal/discoveryprefs`的Store/Resolve/Edit与恢复副本，真实显隐、上下移、恢复默认、保存/取消；来源首页和插件中心都有入口。
+- 独立栏目关闭后不调用该路由、不产生其新封面句柄；插件未声明discovery时复用桌面navigation回退，旧home作为整体，不伪装能拆掉它内部的栏目。
+- 保存只应用草稿实际差异，不覆盖另一个编辑器没改的字段；新增栏目在用户已有配置后默认关闭。用户隔离、损坏恢复和无法恢复时不重置已测试。
+- Go真实外部ZIP/JS VM、count5、race、全量Go、插件测试、MyGo vet、网页行为count5均已通过。
+- 独立Codex IAB运行真实arm64包：默认One/Two→关闭One只Two，真进程停启后仍Two；恢复默认再取消不写；全部关闭无栏目/img；恢复默认One/Two；从插件中心排序后Two/One。完整调用记录`one,two,two,two,one,two,two,one`，没有hidden/home；console error/warn=[]。
+- IAB这轮是隔离dev-login与合同插件，不冒充真实源账号/外部设备验收；新的严格宿主同包回归交给既有宿主会话，不部署生产。
+- Intel包 `/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.6-darwin-amd64.tar.gz`，SHA`8a76ad50a1d418d8f78482f4c861f4cd57a0bd5196bd711299750eae47ec8d02`，6814270 bytes。
+- arm64包 `/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.6-darwin-arm64.tar.gz`，SHA`a3cdf72d1b890f431691001f9f587419ff48e3d4ed3a9a0c3fc9963544e0fe10`，6271880 bytes。两包清单及100项编译输入SHA已逐项重读核对；冻结包不覆写。
+- 继续用同四角色；`ROLLBACK.sh --candidate-previous TARGET_COPY`恢复0.1.5，原`--previous`恢复0.1.2语义保留，默认累计回退语义保留。同一Go API/ZIP/JS输入：400/[Unfiltered]→200/[Two]→400/[Unfiltered]，原字节哈希恢复，再应用回200/[Two]。只在小文件副本/原工作树overlay验证，不建新checkout或构建树。
+- 467个原有tracked文件字节未变。0.1.5四角色已归档，0.1.4浏览器失败证据未覆盖。
+- 自己的18795临时进程、解包二进制/ZIP/测试DATA已清理15335128字节；未动用户预览/其他进程。保留包与证据等待验收。
+- 山海不管理NAS环境/OpenList角色/系统设置。本轮不加代理代码；仅注入HTTP_PROXY对冻结应用无效这一边界已告知宿主。
+- 生产仍0.1.2，冻结0.1.5不动；没有生产部署、账号登录、process执行、目录ACL/公网/DNS变更。
 
 ## 仍未完成
 
-下一步优先复用 `internal/discoveryprefs` 补桌面已有的首页栏目显示/排序；随后继续列表详情/音质字幕交互与真实平台播放。BT/VLC、原生网页登录Cookie、节点同步/备份/MCP仍未接完整Web。当前不是桌面满血完成，也不是正式Release。
-
-旧0.1.2包/FINAL.json及原四角色归档保留；0.1.3公开插件验收与0.1.4失败证据独立保留，防止用新成绩覆盖旧失败。
+当前不是桌面满血完成或正式Release。下一步继续列表详情、音质/字幕交互与真实平台播放；BT/VLC、原生Cookie桥接、节点同步/备份/MCP仍未完整接Web。通用显式应用代理入口尚待单独评估，不能以NAS环境配置冒充已实现。
