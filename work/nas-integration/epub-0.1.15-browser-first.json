@@ -1,0 +1,85 @@
+{
+  "first": {
+    "activeElements": 0,
+    "chapter": "0",
+    "image": [
+      {
+        "complete": true,
+        "height": 120,
+        "relative": "./media/d7da772936c81a9cdb9ebc061f7643e4f17942c8658be3d25781a1c0d4ef817d/epub/image/0",
+        "width": 320
+      }
+    ],
+    "links": 0,
+    "text": "上一章\n海岸\n附注\n山路\n下一章\nA−\n20\nA+\n海岸\n\n清晨的风经过海岸。 潮声慢慢靠近，留下新的痕迹。\n\n走向山路，或者查看附注。"
+  },
+  "beforeClose": {
+    "chapter": "2",
+    "client": 313,
+    "font": "22px",
+    "height": 2085,
+    "top": 273
+  },
+  "reopen": {
+    "chapter": "2",
+    "client": 313,
+    "font": "22px",
+    "height": 2085,
+    "top": 273
+  },
+  "note": {
+    "chapter": "1",
+    "text": "上一章\n海岸\n附注\n山路\n下一章\nA−\n22\nA+\n附注\n\n这一章不是默认线性阅读顺序的一部分。"
+  },
+  "internalLink": {
+    "chapter": "0",
+    "top": 24
+  },
+  "wholeReload": {
+    "chapter": "0",
+    "font": "22px",
+    "top": 24
+  },
+  "narrow": {
+    "close": [
+      {
+        "bottom": 685.796875,
+        "top": 654.25,
+        "viewport": 760
+      }
+    ],
+    "dialog": [
+      {
+        "height": 652,
+        "scrollHeight": 652
+      }
+    ],
+    "scrollWidth": 374,
+    "width": 374
+  },
+  "epub2": {
+    "chapter": "0",
+    "image": [
+      {
+        "h": 120,
+        "w": 320
+      }
+    ],
+    "options": [
+      "海岸",
+      "2",
+      "山路"
+    ]
+  },
+  "scripted": {
+    "activeElements": 0,
+    "externalURLs": [
+      "./media/81058486d36eb1d1e4c62af2b73b503b5372b00b8b11e4ddad806b2b02348b17/epub/image/0"
+    ],
+    "text": "上一章\n海岸\n附注\n山路\n下一章\nA−\n20\nA+\n海岸\n\n清晨的风经过海岸。 潮声慢慢靠近，留下新的痕迹。\n\n走向山路，或者查看附注。\n\n脚本链接仅文字远程图片替代文字\n\n表单正文"
+  },
+  "alert": false,
+  "consoleBeforeExpectedFailures": [],
+  "encryptedError": "EPUB contains unsupported encrypted content",
+  "badZipError": "invalid EPUB ZIP"
+}

@@ -1,0 +1,15 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "3ff64795a36b429dadf7abcc203c613116f94b63",
+  "spec": {
+    "url": "https://www.w3.org/TR/epub-33/",
+    "sha256": "f927cf3182598c552037445837b73faee346f97d4a396059440830e49e737d99"
+  },
+  "sha256": {
+    "internal/nas/resource_file.go": "bebe77c37d050082a30a7c1662c73d8b950b6354437b7c799bd9cc320483ef78",
+    "internal/nas/media.go": "524448ef04eb2730261223001a07075d28a625e481c7c8fbf3a6248b14bb2116",
+    "internal/nas/web/resource-file.mjs": "95969c8dd3434efdcc84e892f548194e11a3a0457218209b4e2e6472c45cea19",
+    "internal/nas/web/style.css": "f146fcaff9be76a7e85b194cd6bea4edc1836489d7dd8c381de5c2bfbf2054db"
+  }
+}

@@ -105,6 +105,8 @@ func resourceFileFormat(path string) (preview string, limit int64, contentType s
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".txt", ".md", ".csv", ".log", ".json", ".yaml", ".yml", ".srt", ".vtt":
 		return "text", 1 << 20, "text/plain; charset=utf-8"
+	case ".epub":
+		return "epub", 32 << 20, "application/epub+zip"
 	case ".pdf":
 		return "pdf", 32 << 20, "application/pdf"
 	case ".png":
@@ -153,7 +155,7 @@ func (u *user) openResourceFile(g mediaGrant) (*os.File, error) {
 	return f, nil
 }
 
-func (s *Server) serveResourceFile(w http.ResponseWriter, r *http.Request, u *user, g mediaGrant) {
+func (s *Server) serveResourceFile(w http.ResponseWriter, r *http.Request, u *user, g mediaGrant, suffix string) {
 	if !u.catalogMatches(g.source, g.resourceContext) {
 		problem(w, 403, "resource source or account changed")
 		return
@@ -175,6 +177,14 @@ func (s *Server) serveResourceFile(w http.ResponseWriter, r *http.Request, u *us
 		return
 	}
 	address, _ := url.Parse(g.address)
+	if suffix != "" {
+		if strings.ToLower(filepath.Ext(address.Path)) != ".epub" {
+			problem(w, 404, "file has no reader subresource")
+			return
+		}
+		s.serveEPUB(w, r, f, suffix)
+		return
+	}
 	_, _, typ := resourceFileFormat(address.Path)
 	w.Header().Set("Content-Type", typ)
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": g.downloadName}))

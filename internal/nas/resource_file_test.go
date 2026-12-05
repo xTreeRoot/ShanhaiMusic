@@ -30,8 +30,15 @@ func installResourceFileFixture(t *testing.T, s *Server, subject string) string 
 		t.Fatal(err)
 	}
 	files := []music.ResourceFile{}
-	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf"} {
+	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub"} {
 		data := []byte("<script>window.ownedFileMustNotRun=true</script>\n自有文件\n")
+		if name == "novel.epub" || name == "legacy.epub" || name == "scripted.epub" || name == "encrypted.epub" {
+			fixture := map[string]string{"novel.epub": "resource-epub3.epub", "legacy.epub": "resource-epub2.epub", "scripted.epub": "resource-epub-scripted.epub", "encrypted.epub": "resource-epub-encrypted.epub"}[name]
+			data, err = os.ReadFile("testdata/" + fixture)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
 		if name == "encrypted.pdf" || name == "scripted.pdf" {
 			data, err = os.ReadFile("testdata/resource-" + strings.TrimSuffix(name, ".pdf") + ".pdf")
 			if err != nil {

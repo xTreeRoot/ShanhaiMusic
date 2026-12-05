@@ -1,0 +1,148 @@
+{
+  "narrow": {
+    "closeVisible": true,
+    "dialogHeight": 652,
+    "dialogScroll": 652,
+    "scrollWidth": 374,
+    "selectWidth": 158,
+    "selected": "海岸",
+    "width": 374
+  },
+  "desktop": {
+    "dialog": [
+      {
+        "height": 555,
+        "scroll": 555
+      }
+    ],
+    "scrollWidth": 1264,
+    "width": 1264
+  },
+  "console": [
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:03.767Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:03.865Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:03.968Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:04.066Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:04.166Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:04.266Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:04.366Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:04.467Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:04.566Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:04.669Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:04.766Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:04.867Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:04.969Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:05.066Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:05.166Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:05.266Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:05.367Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:05.469Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:05.568Z",
+      "url": "http://127.0.0.1:56011/"
+    },
+    {
+      "level": "error",
+      "message": "TypeError: Failed to fetch\n    at http://127.0.0.1:56011/:1:405",
+      "timestamp": "2026-12-05T22:49:05.663Z",
+      "url": "http://127.0.0.1:56011/"
+    }
+  ],
+  "capturedConsoleScope": {
+    "currentOrigin": "http://127.0.0.1:57940/",
+    "currentOriginErrorsInCapturedEntries": [],
+    "retainedPriorOriginErrors": "all captured errors came from the stopped own 56011 parent polling /probe/status before navigation; raw entries preserved, not an empty all-history console claim"
+  }
+}

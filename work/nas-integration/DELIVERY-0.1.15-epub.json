@@ -1,0 +1,149 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baselineCommit": "3ff64795a36b429dadf7abcc203c613116f94b63",
+  "state": "0.1.15 source verified; not a frozen native package or deployment",
+  "changedSymbols": "resourceFileFormat.epub + serveEPUB bounded archive IR + createEPUBReader chapters/positions",
+  "newSourceAndFixtureBytes": 72649,
+  "inputsSHA256": {
+    "internal/nas/epub.go": "ab4e7747fe0d06e0a7acf1dc6398622e919fd82e206513bb7bdec783103f5775",
+    "internal/nas/epub_markup.go": "020a6dd430f0189ea33102ff0b41711a2f3afcd37515ee2efbf03ee3926804b0",
+    "internal/nas/epub_test.go": "7da5cd434c78665ac5fc958362968b5ad5b7debc0c1bb06163729c4bcc75a5e8",
+    "internal/nas/web/epub-reader.mjs": "015b6615f7966fd02692e6180617f8946340a2d0efa9ab3af1e10d68d5bfa7e7",
+    "scripts/test-nas-epub-reader.mjs": "6a9b7865658996cd4f629c74b9a7fd58a1fab7c2390ba414aafce425e8c2e999",
+    "internal/nas/testdata/resource-epub3.epub": "28b701df636f173890d1ac744c1b0ecbb60dee5e70769b3a791830842e7a4b48",
+    "internal/nas/testdata/resource-epub2.epub": "571e372835d15bc5cb2456b6f91bbc9c8572e31bc308c4bfdaaf487c66221565",
+    "internal/nas/testdata/resource-epub-scripted.epub": "b9e0d9dcde69d0199837d772a654f3358b9638213a8660c52fb17b6cd431a3e7",
+    "internal/nas/testdata/resource-epub-utf16.epub": "856ef4e2b17298a0642c7f0bdd809d00900e5c9db01857a3b84324b7110fbdda",
+    "internal/nas/testdata/resource-epub-encrypted.epub": "f02b4f4b664c778f96ad49e28f2bc36b36996a13c3ad7e24c200bedcf9025467",
+    "internal/nas/testdata/resource-epub-font.epub": "bdda9ff6de75a8c6cec3152d59d426f4a1e62e8b1e6c2ff4f03b995ccb86e2d6"
+  },
+  "validation": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/epub-0.1.15-validation.json",
+    "groups": 32,
+    "frontendGroupsEachFiveRounds": 26,
+    "allPassed": true
+  },
+  "browser": [
+    "/Users/xugenyin/file/MB/work/nas-integration/epub-0.1.15-browser-first.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/epub-0.1.15-browser-layout-final.json"
+  ],
+  "screenshots": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/epub-0.1.15-screenshots/desktop-final.jpg",
+      "bytes": 38205,
+      "sha256": "f2df0f5c7c7d483e3582f47d2785d1a257223835b1a9b333b94067629d43671c",
+      "actualEncoding": "JPEG"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/epub-0.1.15-screenshots/narrow-final.jpg",
+      "bytes": 26649,
+      "sha256": "f7fa713bc3d964af886e2cf6b6a834a830b1f0db533adf03bce34d4ecb18a3c2",
+      "actualEncoding": "JPEG"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/epub-0.1.15-screenshots/narrow-first.jpg",
+      "bytes": 27720,
+      "sha256": "0d35c1e68c11394d04a6b2a44b2b0a356bc102203e2c870fb9c415950d5e3062",
+      "actualEncoding": "JPEG"
+    }
+  ],
+  "transaction": "/Users/xugenyin/file/MB/work/nas-integration/epub-0.1.15-transaction.json",
+  "verifiedThreeStates": {
+    "BASELINE": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-epub-reader.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "EPUB_READER=false\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    "MODIFIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-epub-reader.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "EPUB_READER=true\n",
+      "stderr": "(node:14258) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "ROLLBACK": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-epub-reader.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "EPUB_READER=false\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    "REAPPLIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-epub-reader.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "EPUB_READER=true\n",
+      "stderr": "(node:14427) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    }
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3721757,
+      "sha256": "0660bc1ca95570ea4e8aafe45cd36eb24f5f22681112136e5258a707233d473c"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7301913,
+      "sha256": "7112014681728a1cfa6189bf6a68c54ed58e183da7a49839ce88d56093b4aa69"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1485103,
+      "sha256": "39f7d41542a5c0b6dba0fa7e7d5a68d551923ca85ad69810a50649f2f27ea108"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2140217,
+      "sha256": "f89fea7e986f2a7b5b8bf8214c78ba94e7e4f9fab11937333055617faa218659"
+    }
+  ],
+  "cleanup": {
+    "ownedProbes": [
+      {
+        "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe1464787196/001",
+        "removed": true,
+        "port": 56011,
+        "portClosed": true,
+        "logicalBytesRemoved": 1079611
+      },
+      {
+        "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe2593657281/001",
+        "removed": true,
+        "port": 57940,
+        "portClosed": true,
+        "logicalBytesRemoved": 1079335
+      }
+    ],
+    "logicalBytesRemoved": 2158946,
+    "realAccountDataAccessed": false,
+    "productionAccessed": false,
+    "freeBytesNow": 1080406016
+  },
+  "notProvenOrPending": [
+    "0.1.15 native packages not frozen/built; 0.1.14 and real NAS/production unchanged.",
+    "EPUB fixed layout/SVG vectors/MathML/media overlays/custom fonts/publication CSS are not full native parity.",
+    "IAB final attachment-save and HEIC/HEIF alternative remain unproven.",
+    "Real platform HTML login, independent VIP/EME/Widevine, final native clipboard readback and full physical four-device equivalence remain as previously recorded."
+  ],
+  "retained": "same original roles, six authored fixtures, W3C reference and generator privately, failures/logs/screenshots; old native packages and real account DATA untouched"
+}

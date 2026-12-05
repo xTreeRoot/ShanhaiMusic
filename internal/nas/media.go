@@ -328,7 +328,7 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
 			return
 		}
 		grant = expanded
-	} else if suffix != "" {
+	} else if suffix != "" && grant.kind != "resource-file" {
 		problem(w, 404, "unknown media suffix")
 		return
 	}
@@ -339,7 +339,7 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
 		return
 	}
 	if grant.kind == "resource-file" {
-		s.serveResourceFile(w, r, u, grant)
+		s.serveResourceFile(w, r, u, grant, suffix)
 		return
 	}
 	if s.authorize(u, grant) != nil {

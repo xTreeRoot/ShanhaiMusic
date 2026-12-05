@@ -8,7 +8,7 @@ class Node{
 }
 let modal,end,reply,request,fetcher,fetchCalls,created=[],revoked=[];
 const el=(...a)=>new Node(...a);
-const api={el,button:(label,action)=>{const n=el('button','',label);n.click=action;return n;},showModal:n=>modal=n,onModalEnd:f=>end=f,requestApi:async(route,input)=>{request={route,input};return typeof reply==='function'?await reply():reply;}};
+const api={stateApi:async()=>({}),toast(){},el,button:(label,action)=>{const n=el('button','',label);n.click=action;return n;},showModal:n=>modal=n,onModalEnd:f=>end=f,requestApi:async(route,input)=>{request={route,input};return typeof reply==='function'?await reply():reply;}};
 class TestURL extends URL{static createObjectURL(b){created.push(b);return'blob:owned';}static revokeObjectURL(u){revoked.push(u);}}
 const context=vm.createContext({console,URL:TestURL,AbortController,Blob,fetch:(...args)=>{fetchCalls.push(args);return fetcher(...args);},document:{baseURI:'http://localhost/apps/shanhai/_session/scoped/'}});
 const m=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/resource-file.mjs',import.meta.url),'utf8'),{context});

@@ -1,0 +1,22 @@
+{
+  "ownedProbes": [
+    {
+      "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe1464787196/001",
+      "removed": true,
+      "port": 56011,
+      "portClosed": true,
+      "logicalBytesRemoved": 1079611
+    },
+    {
+      "dataPath": "/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/TestQueueActualOpaqueBrowserProbe2593657281/001",
+      "removed": true,
+      "port": 57940,
+      "portClosed": true,
+      "logicalBytesRemoved": 1079335
+    }
+  ],
+  "logicalBytesRemoved": 2158946,
+  "realAccountDataAccessed": false,
+  "productionAccessed": false,
+  "freeBytesNow": 1080406016
+}

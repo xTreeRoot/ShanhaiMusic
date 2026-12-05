@@ -12959,6 +12959,1123 @@ index 0000000..5e736a9
 +	}
 +	return nil
 +}
+diff --git a/internal/nas/epub.go b/internal/nas/epub.go
+new file mode 100644
+index 0000000..51822f6
+--- /dev/null
++++ b/internal/nas/epub.go
+@@ -0,0 +1,393 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"crypto/sha256"
++	"encoding/xml"
++	"errors"
++	"fmt"
++	"image"
++	_ "image/gif"
++	_ "image/jpeg"
++	_ "image/png"
++	"io"
++	"net/http"
++	"net/url"
++	"os"
++	"path"
++	"strconv"
++	"strings"
++	"unicode/utf8"
++
++	_ "golang.org/x/image/webp"
++)
++
++const epubMaxBytes int64 = 32 << 20
++const epubMaxExpanded uint64 = 128 << 20
++const epubMaxEntries = 4096
++const epubMaxXML int64 = 2 << 20
++const epubMaxImage int64 = 16 << 20
++
++type epubItem struct {
++	ID         string `xml:"id,attr"`
++	Href       string `xml:"href,attr"`
++	Type       string `xml:"media-type,attr"`
++	Properties string `xml:"properties,attr"`
++	Fallback   string `xml:"fallback,attr"`
++}
++type epubChapter struct {
++	Name   string `json:"-"`
++	Title  string `json:"title"`
++	Linear bool   `json:"linear"`
++	SVG    bool   `json:"-"`
++}
++type epubImage struct{ Name, Type string }
++type epubBook struct {
++	files            map[string]*zip.File
++	chapters         []epubChapter
++	chapterByPath    map[string]int
++	images           []epubImage
++	imageByPath      map[string]int
++	title, direction string
++	labelPriority    map[int]int
++}
++
++type epubNode struct {
++	Tag      string      `json:"tag,omitempty"`
++	Text     string      `json:"text,omitempty"`
++	ID       string      `json:"id,omitempty"`
++	Dir      string      `json:"dir,omitempty"`
++	Children []*epubNode `json:"children,omitempty"`
++	Chapter  *int        `json:"chapter,omitempty"`
++	Fragment string      `json:"fragment,omitempty"`
++	Image    *int        `json:"image,omitempty"`
++	Alt      string      `json:"alt,omitempty"`
++}
++
++func epubPath(base, reference string) (string, string, error) {
++	u, err := url.Parse(reference)
++	if err != nil || u.IsAbs() || u.Host != "" || u.User != nil || u.RawQuery != "" || strings.HasPrefix(u.Path, "/") || strings.ContainsAny(u.Path, "\\\x00") {
++		return "", "", errors.New("invalid EPUB member reference")
++	}
++	name := base
++	if u.Path != "" {
++		name = path.Join(path.Dir(base), u.Path)
++	}
++	if name == "." || name == ".." || strings.HasPrefix(name, "../") || !utf8.ValidString(name) {
++		return "", "", errors.New("EPUB reference escapes archive")
++	}
++	return name, u.Fragment, nil
++}
++func (b *epubBook) read(name string, limit int64) ([]byte, error) {
++	f := b.files[name]
++	if f == nil {
++		return nil, errors.New("EPUB member is missing")
++	}
++	if f.UncompressedSize64 > uint64(limit) {
++		return nil, errors.New("EPUB member exceeds limit")
++	}
++	r, err := f.Open()
++	if err != nil {
++		return nil, errors.New("EPUB member cannot be opened")
++	}
++	defer r.Close()
++	data, err := io.ReadAll(io.LimitReader(r, limit+1))
++	if err != nil || int64(len(data)) > limit || uint64(len(data)) != f.UncompressedSize64 {
++		return nil, errors.New("EPUB member failed size or integrity check")
++	}
++	return data, nil
++}
++func readEPUB(f *os.File, size int64) (*epubBook, error) {
++	if size > epubMaxBytes {
++		return nil, errors.New("EPUB exceeds 32 MiB limit")
++	}
++	z, err := zip.NewReader(f, size)
++	if err != nil {
++		return nil, errors.New("invalid EPUB ZIP")
++	}
++	if len(z.File) == 0 || len(z.File) > epubMaxEntries {
++		return nil, errors.New("EPUB entry limit exceeded")
++	}
++	b := &epubBook{files: map[string]*zip.File{}, chapterByPath: map[string]int{}, imageByPath: map[string]int{}, labelPriority: map[int]int{}}
++	var expanded uint64
++	for _, entry := range z.File {
++		name := strings.TrimSuffix(entry.Name, "/")
++		if name == "" || name == "." || path.Clean(name) != name || strings.HasPrefix(name, "/") || name == ".." || strings.HasPrefix(name, "../") || strings.ContainsAny(name, "\\\x00:") || !utf8.ValidString(name) {
++			return nil, errors.New("unsafe EPUB archive member")
++		}
++		if b.files[name] != nil {
++			return nil, errors.New("duplicate EPUB archive member")
++		}
++		if entry.Flags&1 != 0 {
++			return nil, errors.New("encrypted EPUB ZIP is not supported")
++		}
++		if entry.Mode()&os.ModeSymlink != 0 || (!entry.FileInfo().IsDir() && !entry.Mode().IsRegular()) {
++			return nil, errors.New("EPUB special archive member is not allowed")
++		}
++		if entry.Method != zip.Store && entry.Method != zip.Deflate {
++			return nil, errors.New("EPUB compression method is not supported")
++		}
++		if entry.UncompressedSize64 > uint64(epubMaxImage) || expanded > epubMaxExpanded-entry.UncompressedSize64 {
++			return nil, errors.New("EPUB expanded size limit exceeded")
++		}
++		expanded += entry.UncompressedSize64
++		b.files[name] = entry
++	}
++	if b.files["mimetype"] != nil {
++		data, e := b.read("mimetype", 128)
++		if e != nil || strings.TrimSpace(string(data)) != "application/epub+zip" {
++			return nil, errors.New("invalid EPUB media type")
++		}
++	}
++	raw, err := b.read("META-INF/container.xml", epubMaxXML)
++	if err != nil {
++		return nil, err
++	}
++	var container struct {
++		XMLName xml.Name
++		Roots   []struct {
++			Path string `xml:"full-path,attr"`
++			Type string `xml:"media-type,attr"`
++		} `xml:"rootfiles>rootfile"`
++	}
++	if epubXML(raw, &container) != nil || container.XMLName.Local != "container" {
++		return nil, errors.New("invalid EPUB container")
++	}
++	opf := ""
++	for _, r := range container.Roots {
++		if r.Type == "application/oebps-package+xml" || r.Type == "" {
++			opf, _, err = epubPath("", r.Path)
++			break
++		}
++	}
++	if err != nil || opf == "" {
++		return nil, errors.New("EPUB package is missing or unsafe")
++	}
++	raw, err = b.read(opf, epubMaxXML)
++	if err != nil {
++		return nil, err
++	}
++	var pack struct {
++		XMLName  xml.Name
++		Version  string `xml:"version,attr"`
++		Metadata struct {
++			Titles []string `xml:"title"`
++		} `xml:"metadata"`
++		Items []epubItem `xml:"manifest>item"`
++		Spine struct {
++			TOC       string `xml:"toc,attr"`
++			Direction string `xml:"page-progression-direction,attr"`
++			Refs      []struct {
++				ID     string `xml:"idref,attr"`
++				Linear string `xml:"linear,attr"`
++			} `xml:"itemref"`
++		} `xml:"spine"`
++	}
++	if epubXML(raw, &pack) != nil || pack.XMLName.Local != "package" || !(strings.HasPrefix(pack.Version, "2.") || strings.HasPrefix(pack.Version, "3.")) {
++		return nil, errors.New("invalid or unsupported EPUB package")
++	}
++	if len(pack.Metadata.Titles) > 0 {
++		b.title = epubLabel(pack.Metadata.Titles[0])
++	}
++	if pack.Spine.Direction == "rtl" {
++		b.direction = "rtl"
++	}
++	items := map[string]epubItem{}
++	names := map[string]string{}
++	for _, item := range pack.Items {
++		if item.ID == "" || items[item.ID].ID != "" {
++			return nil, errors.New("duplicate or empty EPUB item id")
++		}
++		items[item.ID] = item
++		if name, fragment, e := epubPath(opf, item.Href); e == nil && fragment == "" {
++			names[item.ID] = name
++		}
++	}
++	resolve := func(id string) (epubItem, string, error) {
++		seen := map[string]bool{}
++		for len(seen) < 32 && !seen[id] {
++			seen[id] = true
++			item, ok := items[id]
++			if !ok {
++				break
++			}
++			name := names[id]
++			if (item.Type == "application/xhtml+xml" || item.Type == "image/svg+xml") && name != "" && b.files[name] != nil {
++				return item, name, nil
++			}
++			id = item.Fallback
++		}
++		return epubItem{}, "", errors.New("EPUB spine has no supported local content")
++	}
++	for _, ref := range pack.Spine.Refs {
++		item, name, e := resolve(ref.ID)
++		if e != nil {
++			return nil, e
++		}
++		if len(b.chapters) >= epubMaxEntries {
++			return nil, errors.New("EPUB chapter limit exceeded")
++		}
++		if _, ok := b.chapterByPath[name]; !ok {
++			b.chapterByPath[name] = len(b.chapters)
++		}
++		b.chapters = append(b.chapters, epubChapter{Name: name, Title: strconv.Itoa(len(b.chapters) + 1), Linear: ref.Linear != "no", SVG: item.Type == "image/svg+xml"})
++	}
++	if len(b.chapters) == 0 {
++		return nil, errors.New("EPUB spine is empty")
++	}
++	for _, item := range pack.Items {
++		name := names[item.ID]
++		if name == "" || b.files[name] == nil {
++			continue
++		}
++		if epubRaster(item.Type) && b.imageByPath[name] == 0 {
++			// Store +1 so an existing first image is distinguishable from a missing key.
++			b.images = append(b.images, epubImage{name, item.Type})
++			b.imageByPath[name] = len(b.images)
++		}
++		if (item.Type == "application/xhtml+xml" || item.Type == "image/svg+xml") && !epubProperty(item.Properties, "nav") {
++			if _, ok := b.chapterByPath[name]; !ok {
++				if len(b.chapters) >= epubMaxEntries {
++					return nil, errors.New("EPUB chapter limit exceeded")
++				}
++				b.chapterByPath[name] = len(b.chapters)
++				b.chapters = append(b.chapters, epubChapter{Name: name, Title: strconv.Itoa(len(b.chapters) + 1), SVG: item.Type == "image/svg+xml"})
++			}
++		}
++	}
++	if err = b.checkEncryption(items, names); err != nil {
++		return nil, err
++	}
++	for _, item := range pack.Items {
++		if epubProperty(item.Properties, "nav") {
++			if data, e := b.read(names[item.ID], epubMaxXML); e == nil {
++				b.navigation(data, names[item.ID])
++			}
++		}
++	}
++	if toc, ok := items[pack.Spine.TOC]; ok {
++		if data, e := b.read(names[toc.ID], epubMaxXML); e == nil {
++			b.ncx(data, names[toc.ID])
++		}
++	}
++	return b, nil
++}
++func epubProperty(properties, name string) bool {
++	for _, value := range strings.Fields(properties) {
++		if value == name {
++			return true
++		}
++	}
++	return false
++}
++func epubRaster(t string) bool {
++	return t == "image/png" || t == "image/jpeg" || t == "image/gif" || t == "image/webp"
++}
++func (b *epubBook) checkEncryption(items map[string]epubItem, names map[string]string) error {
++	if b.files["META-INF/encryption.xml"] == nil {
++		return nil
++	}
++	raw, e := b.read("META-INF/encryption.xml", epubMaxXML)
++	if e != nil {
++		return e
++	}
++	var enc struct {
++		Entries []struct {
++			Method struct {
++				Algorithm string `xml:"Algorithm,attr"`
++			} `xml:"EncryptionMethod"`
++			Cipher struct {
++				Reference struct {
++					URI string `xml:"URI,attr"`
++				} `xml:"CipherReference"`
++			} `xml:"CipherData"`
++		} `xml:"EncryptedData"`
++	}
++	if epubXML(raw, &enc) != nil || len(enc.Entries) == 0 {
++		return errors.New("unsupported EPUB encryption")
++	}
++	for _, entry := range enc.Entries {
++		if entry.Method.Algorithm != "http://www.idpf.org/2008/embedding" && entry.Method.Algorithm != "http://ns.adobe.com/pdf/enc#RC" {
++			return errors.New("EPUB contains unsupported encrypted content")
++		}
++		target, _, e := epubPath("", entry.Cipher.Reference.URI)
++		font := false
++		for id, item := range items {
++			if names[id] == target && (strings.HasPrefix(item.Type, "font/") || item.Type == "application/vnd.ms-opentype" || item.Type == "application/font-sfnt" || item.Type == "application/font-woff") {
++				font = true
++			}
++		}
++		if e != nil || !font {
++			return errors.New("EPUB encrypted content is not an ignorable obfuscated font")
++		}
++	}
++	return nil
++}
++func (s *Server) serveEPUB(w http.ResponseWriter, r *http.Request, f *os.File, suffix string) {
++	info, e := f.Stat()
++	if e != nil || info.Size() > epubMaxBytes {
++		problem(w, 413, "EPUB exceeds size limit")
++		return
++	}
++	b, e := readEPUB(f, info.Size())
++	if e != nil {
++		problem(w, 422, e.Error())
++		return
++	}
++	w.Header().Set("Cache-Control", "private, no-store")
++	w.Header().Set("X-Content-Type-Options", "nosniff")
++	switch {
++	case suffix == "epub":
++		h := sha256.New()
++		_, e = io.Copy(h, io.NewSectionReader(f, 0, info.Size()))
++		if e != nil {
++			problem(w, 422, "cannot fingerprint EPUB")
++			return
++		}
++		reply(w, map[string]any{"title": b.title, "direction": b.direction, "chapters": b.chapters, "fingerprint": fmt.Sprintf("%x", h.Sum(nil))})
++	case strings.HasPrefix(suffix, "epub/chapter/"):
++		index, e := strconv.Atoi(strings.TrimPrefix(suffix, "epub/chapter/"))
++		if e != nil || index < 0 || index >= len(b.chapters) {
++			problem(w, 404, "EPUB chapter unavailable")
++			return
++		}
++		raw, e := b.read(b.chapters[index].Name, epubMaxXML)
++		if e != nil {
++			problem(w, 422, e.Error())
++			return
++		}
++		nodes, title, e := b.markup(raw, index)
++		if e != nil {
++			problem(w, 422, e.Error())
++			return
++		}
++		reply(w, map[string]any{"index": index, "title": title, "nodes": nodes})
++	case strings.HasPrefix(suffix, "epub/image/"):
++		index, e := strconv.Atoi(strings.TrimPrefix(suffix, "epub/image/"))
++		if e != nil || index < 0 || index >= len(b.images) {
++			problem(w, 404, "EPUB image unavailable")
++			return
++		}
++		item := b.images[index]
++		raw, e := b.read(item.Name, epubMaxImage)
++		if e != nil {
++			problem(w, 422, e.Error())
++			return
++		}
++		config, format, e := image.DecodeConfig(bytes.NewReader(raw))
++		types := map[string]string{"png": "image/png", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
++		if e != nil || config.Width <= 0 || config.Height <= 0 || int64(config.Width)*int64(config.Height) > 16<<20 || types[format] != item.Type {
++			problem(w, 422, "EPUB image exceeds bounds or has invalid type")
++			return
++		}
++		w.Header().Set("Content-Type", item.Type)
++		w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
++		http.ServeContent(w, r, "book-image", info.ModTime(), bytes.NewReader(raw))
++	default:
++		problem(w, 404, "unknown EPUB resource")
++	}
++}
++
++// Keep all reader responses JSON or validated raster; no archive markup is sent
++// as an HTML document, and no archive member is ever extracted to a filesystem.
+diff --git a/internal/nas/epub_markup.go b/internal/nas/epub_markup.go
+new file mode 100644
+index 0000000..f3b73ab
+--- /dev/null
++++ b/internal/nas/epub_markup.go
+@@ -0,0 +1,395 @@
++package nas
++
++import (
++	"bytes"
++	"encoding/binary"
++	"encoding/xml"
++	"errors"
++	"io"
++	"strings"
++	"unicode/utf16"
++	"unicode/utf8"
++
++	"golang.org/x/net/html"
++)
++
++func epubText(data []byte) ([]byte, error) {
++	if len(data) >= 2 && ((data[0] == 0xff && data[1] == 0xfe) || (data[0] == 0xfe && data[1] == 0xff)) {
++		if len(data)%2 != 0 {
++			return nil, errors.New("invalid UTF16 EPUB text")
++		}
++		words := make([]uint16, (len(data)-2)/2)
++		for i := range words {
++			if data[0] == 0xff {
++				words[i] = binary.LittleEndian.Uint16(data[2+i*2:])
++			} else {
++				words[i] = binary.BigEndian.Uint16(data[2+i*2:])
++			}
++		}
++		for i := 0; i < len(words); i++ {
++			v := words[i]
++			if v >= 0xd800 && v <= 0xdbff {
++				if i+1 >= len(words) || words[i+1] < 0xdc00 || words[i+1] > 0xdfff {
++					return nil, errors.New("invalid UTF16 EPUB text")
++				}
++				i++
++			} else if v >= 0xdc00 && v <= 0xdfff {
++				return nil, errors.New("invalid UTF16 EPUB text")
++			}
++		}
++		data = []byte(string(utf16.Decode(words)))
++	} else {
++		data = bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf})
++	}
++	if !utf8.Valid(data) {
++		return nil, errors.New("EPUB text must be UTF8 or UTF16")
++	}
++	return data, nil
++}
++func epubXML(data []byte, value any) error {
++	data, e := epubText(data)
++	if e != nil {
++		return e
++	}
++	decoder := func() *xml.Decoder {
++		d := xml.NewDecoder(bytes.NewReader(data))
++		d.CharsetReader = func(name string, r io.Reader) (io.Reader, error) {
++			if strings.EqualFold(name, "utf-8") || strings.EqualFold(name, "utf-16") {
++				return r, nil
++			}
++			return nil, errors.New("unsupported EPUB XML charset")
++		}
++		return d
++	}
++	d := decoder()
++	depth, count, roots := 0, 0, 0
++	for {
++		token, e := d.Token()
++		if e == io.EOF {
++			break
++		}
++		if e != nil {
++			return e
++		}
++		count++
++		if count > 100000 {
++			return errors.New("EPUB XML token limit exceeded")
++		}
++		switch t := token.(type) {
++		case xml.StartElement:
++			if depth == 0 {
++				roots++
++				if roots > 1 {
++					return errors.New("EPUB XML must have one root")
++				}
++			}
++			depth++
++			if depth > 64 {
++				return errors.New("EPUB XML depth exceeded")
++			}
++		case xml.EndElement:
++			depth--
++		case xml.Directive:
++			if bytes.Contains(t, []byte("[")) || bytes.Contains(bytes.ToUpper(t), []byte("ENTITY")) {
++				return errors.New("EPUB entity declarations are not supported")
++			}
++		}
++	}
++	if roots != 1 || depth != 0 {
++		return errors.New("incomplete EPUB XML document")
++	}
++	return decoder().Decode(value)
++}
++func epubLabel(s string) string {
++	r := []rune(strings.Join(strings.Fields(s), " "))
++	if len(r) > 240 {
++		r = r[:240]
++	}
++	return string(r)
++}
++func htmlAttribute(t html.Token, name string) string {
++	for _, a := range t.Attr {
++		if a.Key == name {
++			return a.Val
++		}
++	}
++	return ""
++}
++
++var epubSafeTags = map[string]bool{"p": true, "div": true, "section": true, "article": true, "aside": true, "h1": true, "h2": true, "h3": true, "h4": true, "h5": true, "h6": true, "ul": true, "ol": true, "li": true, "dl": true, "dt": true, "dd": true, "blockquote": true, "pre": true, "code": true, "em": true, "strong": true, "b": true, "i": true, "u": true, "s": true, "small": true, "sup": true, "sub": true, "br": true, "hr": true, "table": true, "thead": true, "tbody": true, "tfoot": true, "tr": true, "td": true, "th": true, "caption": true, "span": true, "figure": true, "figcaption": true, "ruby": true, "rt": true, "rp": true}
++var epubDropTags = map[string]bool{"script": true, "style": true, "iframe": true, "object": true, "embed": true, "template": true, "noscript": true, "audio": true, "video": true, "foreignobject": true}
++var epubVoidTags = map[string]bool{"area": true, "base": true, "br": true, "col": true, "embed": true, "hr": true, "img": true, "input": true, "link": true, "meta": true, "param": true, "source": true, "track": true, "wbr": true}
++
++// Tokenize inert archive markup into a narrow structural IR. Browser markup,
++// event/style attributes, URL schemes and unknown element constructors never
++// cross this boundary. EPUB2 named HTML entities are decoded by x/net/html.
++func (b *epubBook) markup(raw []byte, index int) ([]*epubNode, string, error) {
++	data, e := epubText(raw)
++	if e != nil {
++		return nil, "", e
++	}
++	z := html.NewTokenizer(bytes.NewReader(data))
++	root := &epubNode{Tag: "article"}
++	type frame struct {
++		tag     string
++		node    *epubNode
++		blocked bool
++	}
++	stack := []frame{}
++	active, found := false, false
++	title := ""
++	titleDepth := 0
++	count := 0
++	for {
++		kind := z.Next()
++		if kind == html.ErrorToken {
++			if z.Err() != io.EOF {
++				return nil, "", errors.New("invalid EPUB chapter markup")
++			}
++			break
++		}
++		t := z.Token()
++		count++
++		if count > 30000 {
++			return nil, "", errors.New("EPUB chapter token limit exceeded")
++		}
++		tag := strings.ToLower(t.Data)
++		if kind == html.StartTagToken || kind == html.SelfClosingTagToken {
++			if tag == "title" && !active {
++				titleDepth++
++				continue
++			}
++			if !active {
++				if tag == "body" || b.chapters[index].SVG && tag == "svg" {
++					active = true
++					found = true
++					stack = []frame{{tag, root, false}}
++				}
++				continue
++			}
++			if len(stack) >= 64 {
++				return nil, "", errors.New("EPUB chapter depth exceeded")
++			}
++			parent := stack[len(stack)-1]
++			blocked := parent.blocked || epubDropTags[tag]
++			node := parent.node
++			if !blocked {
++				child := (*epubNode)(nil)
++				switch {
++				case epubSafeTags[tag]:
++					child = &epubNode{Tag: tag}
++				case tag == "a":
++					child = &epubNode{Tag: "span"}
++					if target, fragment, err := epubPath(b.chapters[index].Name, htmlAttribute(t, "href")); htmlAttribute(t, "href") != "" && err == nil {
++						if n, ok := b.chapterByPath[target]; ok {
++							child.Tag = "a"
++							child.Chapter = &n
++							if len(fragment) <= 256 {
++								child.Fragment = fragment
++							}
++						}
++					}
++				case tag == "img" || tag == "image":
++					src := htmlAttribute(t, "src")
++					if src == "" {
++						src = htmlAttribute(t, "href")
++					}
++					if src == "" {
++						src = htmlAttribute(t, "xlink:href")
++					}
++					alt := epubLabel(htmlAttribute(t, "alt"))
++					child = &epubNode{Tag: "span", Text: alt}
++					if target, _, err := epubPath(b.chapters[index].Name, src); err == nil {
++						if n := b.imageByPath[target]; n > 0 {
++							n--
++							child = &epubNode{Tag: "img", Image: &n, Alt: alt}
++						}
++					}
++				case tag == "text" && b.chapters[index].SVG:
++					child = &epubNode{Tag: "p"}
++				}
++				if child != nil {
++					if id := htmlAttribute(t, "id"); len(id) <= 256 {
++						child.ID = id
++					}
++					if dir := htmlAttribute(t, "dir"); dir == "rtl" || dir == "ltr" || dir == "auto" {
++						child.Dir = dir
++					}
++					node.Children = append(node.Children, child)
++					node = child
++				}
++			}
++			if kind != html.SelfClosingTagToken && !epubVoidTags[tag] {
++				stack = append(stack, frame{tag, node, blocked})
++			}
++		} else if kind == html.EndTagToken {
++			if tag == "title" && titleDepth > 0 {
++				titleDepth--
++				continue
++			}
++			if !active {
++				continue
++			}
++			for n := len(stack) - 1; n >= 0; n-- {
++				if stack[n].tag == tag {
++					stack = stack[:n]
++					break
++				}
++			}
++			if len(stack) == 0 {
++				active = false
++			}
++		} else if kind == html.TextToken {
++			if !active {
++				if titleDepth > 0 {
++					title += t.Data
++				}
++				continue
++			}
++			f := stack[len(stack)-1]
++			if !f.blocked && t.Data != "" {
++				f.node.Children = append(f.node.Children, &epubNode{Text: t.Data})
++			}
++		}
++	}
++	if !found {
++		return nil, "", errors.New("EPUB chapter has no supported content root")
++	}
++	title = epubLabel(title)
++	if title == "" {
++		title = b.chapters[index].Title
++	}
++	return root.Children, title, nil
++}
++func (b *epubBook) navigation(raw []byte, base string) {
++	data, e := epubText(raw)
++	if e != nil {
++		return
++	}
++	z := html.NewTokenizer(bytes.NewReader(data))
++	href, label := "", ""
++	count, navDepth, tocDepth := 0, 0, 0
++	for {
++		kind := z.Next()
++		if kind == html.ErrorToken {
++			return
++		}
++		t := z.Token()
++		count++
++		if count > 30000 {
++			return
++		}
++		if kind == html.StartTagToken && t.Data == "nav" {
++			navDepth++
++			if tocDepth == 0 {
++				for _, value := range strings.Fields(htmlAttribute(t, "epub:type")) {
++					if value == "toc" {
++						tocDepth = navDepth
++					}
++				}
++			}
++		}
++		if kind == html.EndTagToken && t.Data == "nav" {
++			if navDepth == tocDepth {
++				tocDepth = 0
++				href = ""
++			}
++			if navDepth > 0 {
++				navDepth--
++			}
++		}
++		if tocDepth == 0 {
++			continue
++		}
++		if kind == html.StartTagToken && t.Data == "a" {
++			href = htmlAttribute(t, "href")
++			label = ""
++		}
++		if kind == html.TextToken && href != "" {
++			label += t.Data
++		}
++		if kind == html.EndTagToken && t.Data == "a" {
++			if target, fragment, e := epubPath(base, href); e == nil {
++				b.label(target, fragment, label, 0)
++			}
++			href = ""
++		}
++	}
++}
++func (b *epubBook) ncx(raw []byte, base string) {
++	data, e := epubText(raw)
++	if e != nil {
++		return
++	}
++	d := xml.NewDecoder(bytes.NewReader(data))
++	type entry struct{ src, label string }
++	stack := []entry{}
++	inText := false
++	count := 0
++	for {
++		token, e := d.Token()
++		if e != nil {
++			return
++		}
++		count++
++		if count > 100000 {
++			return
++		}
++		switch t := token.(type) {
++		case xml.StartElement:
++			if t.Name.Local == "navPoint" {
++				if len(stack) > 64 {
++					return
++				}
++				stack = append(stack, entry{})
++			}
++			if len(stack) == 0 {
++				continue
++			}
++			if t.Name.Local == "content" {
++				for _, a := range t.Attr {
++					if a.Name.Local == "src" {
++						stack[len(stack)-1].src = a.Value
++					}
++				}
++			}
++			if t.Name.Local == "text" {
++				inText = true
++			}
++		case xml.CharData:
++			if inText && len(stack) > 0 {
++				stack[len(stack)-1].label += string(t)
++			}
++		case xml.EndElement:
++			if t.Name.Local == "text" {
++				inText = false
++			}
++			if t.Name.Local == "navPoint" && len(stack) > 0 {
++				v := stack[len(stack)-1]
++				stack = stack[:len(stack)-1]
++				if target, fragment, e := epubPath(base, v.src); e == nil {
++					b.label(target, fragment, v.label, len(stack))
++				}
++			}
++		}
++	}
++}
++
++func (b *epubBook) label(name, fragment, text string, depth int) {
++	index, ok := b.chapterByPath[name]
++	text = epubLabel(text)
++	if !ok || text == "" {
++		return
++	}
++	priority := depth * 2
++	if fragment != "" {
++		priority++
++	}
++	if b.labelPriority == nil {
++		b.labelPriority = map[int]int{}
++	}
++	if old, exists := b.labelPriority[index]; !exists || priority < old {
++		b.labelPriority[index] = priority
++		b.chapters[index].Title = text
++	}
++}
+diff --git a/internal/nas/epub_test.go b/internal/nas/epub_test.go
+new file mode 100644
+index 0000000..47a981d
+--- /dev/null
++++ b/internal/nas/epub_test.go
+@@ -0,0 +1,311 @@
++package nas
++
++import (
++	"archive/zip"
++	"bytes"
++	"encoding/binary"
++	"encoding/json"
++	"io"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++)
++
++func epubFixture(t *testing.T, name string) *os.File {
++	t.Helper()
++	f, e := os.Open(filepath.Join("testdata", name))
++	if e != nil {
++		t.Fatal(e)
++	}
++	t.Cleanup(func() { f.Close() })
++	return f
++}
++func epubOpen(t *testing.T, name string) *epubBook {
++	t.Helper()
++	f := epubFixture(t, name)
++	info, _ := f.Stat()
++	b, e := readEPUB(f, info.Size())
++	if e != nil {
++		t.Fatal(name, e)
++	}
++	return b
++}
++func epubFlatten(nodes []*epubNode) []*epubNode {
++	out := []*epubNode{}
++	for _, n := range nodes {
++		out = append(out, n)
++		out = append(out, epubFlatten(n.Children)...)
++	}
++	return out
++}
++func TestResourceEPUB2And3SpineMarkupFontsAndUTF16(t *testing.T) {
++	for _, name := range []string{"resource-epub2.epub", "resource-epub3.epub", "resource-epub-font.epub", "resource-epub-utf16.epub", "resource-epub-scripted.epub"} {
++		t.Run(name, func(t *testing.T) {
++			b := epubOpen(t, name)
++			if len(b.chapters) != 3 || b.chapters[0].Title != "海岸" || b.chapters[2].Title != "山路" || !b.chapters[0].Linear || b.chapters[1].Linear || !b.chapters[2].Linear {
++				t.Fatal(b.chapters)
++			}
++			raw, e := b.read(b.chapters[0].Name, epubMaxXML)
++			if e != nil {
++				t.Fatal(e)
++			}
++			nodes, title, e := b.markup(raw, 0)
++			if e != nil || title != "海岸" {
++				t.Fatal(title, e)
++			}
++			image, link, nbsp := false, false, false
++			for _, node := range epubFlatten(nodes) {
++				if node.Image != nil {
++					image = true
++				}
++				if node.Chapter != nil && *node.Chapter == 2 && node.Fragment == "ridge" {
++					link = true
++				}
++				if strings.Contains(node.Text, "\u00a0") {
++					nbsp = true
++				}
++				if epubDropTags[node.Tag] {
++					t.Fatal("active element crossed IR")
++				}
++			}
++			encoded, _ := json.Marshal(nodes)
++			for _, bad := range []string{"https://example.invalid", "javascript:", "onload", "display:none", "@import"} {
++				if bytes.Contains(encoded, []byte(bad)) {
++					t.Fatal("unsafe markup crossed IR", bad)
++				}
++			}
++			if !image || !link || !nbsp {
++				t.Fatal("missing normal EPUB image/link/entity", image, link, nbsp)
++			}
++			raw, e = b.read(b.chapters[2].Name, epubMaxXML)
++			if e != nil {
++				t.Fatal(e)
++			}
++			nodes, title, e = b.markup(raw, 2)
++			if e != nil || title != "山路" {
++				t.Fatal(title, e)
++			}
++			encoded, _ = json.Marshal(nodes)
++			if !bytes.Contains(encoded, []byte("第二个线性章节")) {
++				t.Fatal("UTF16/Unicode content missing")
++			}
++		})
++	}
++	t.Log("EPUB2 NCX and EPUB3 nav follow spine, not manifest; root label wins nested anchor; non-linear chapter retained; local PNG/internal fragment preserved; named entities/UTF16 and ignored font obfuscation work without scripts/CSS/remote fetch")
++}
++func TestResourceEPUBHTTPAuthorityImagesProgressAndRevocation(t *testing.T) {
++	s := testServer(t, "")
++	installResourceFileFixture(t, s, "alice")
++	file := prepareOwnedResourceFile(t, s, 19)
++	if file["preview"] != "epub" {
++		t.Fatal(file)
++	}
++	base := strings.TrimPrefix(file["url"].(string), "./")
++	meta := unpack[map[string]any](t, request(t, s, "alice", "GET", base+"/epub", nil))
++	if len(meta["fingerprint"].(string)) != 64 || meta["title"] != "海岸与山路" || len(meta["chapters"].([]any)) != 3 {
++		t.Fatal(meta)
++	}
++	chapter := unpack[map[string]any](t, request(t, s, "alice", "GET", base+"/epub/chapter/0", nil))
++	if chapter["title"] != "海岸" {
++		t.Fatal(chapter)
++	}
++	raw, _ := json.Marshal(chapter)
++	if bytes.Contains(raw, []byte(s.cfg.DataDir)) || bytes.Contains(raw, []byte("https://")) {
++		t.Fatal("path or externalURL exposed")
++	}
++	image := request(t, s, "alice", "GET", base+"/epub/image/0", nil)
++	if image.Code != 200 || image.Header().Get("Content-Type") != "image/png" {
++		t.Fatal(image.Code, image.Header())
++	}
++	r := httptest.NewRequest("GET", "http://nas.test/apps/shanhai/"+base+"/epub/image/0", nil)
++	r.RemoteAddr = "127.0.0.1:3333"
++	r.Header.Set("X-NAS-App-Token", testToken)
++	r.Header.Set("X-NAS-User", "alice")
++	r.Header.Set("Range", "bytes=10-29")
++	out := httptest.NewRecorder()
++	s.ServeHTTP(out, r)
++	if out.Code != 206 || !bytes.Equal(out.Body.Bytes(), image.Body.Bytes()[10:30]) {
++		t.Fatal("image range", out.Code)
++	}
++	for _, suffix := range []string{"/epub", "/epub/chapter/0", "/epub/image/0"} {
++		if request(t, s, "bob", "GET", base+suffix, nil).Code != 404 || request(t, s, "", "GET", base+suffix, nil).Code != 401 {
++			t.Fatal("cross user/anon book access", suffix)
++		}
++	}
++	for _, suffix := range []string{"/epub/chapter/-1", "/epub/chapter/10000", "/epub/image/10000", "/epub/chapter/0/../../private", "/unknown"} {
++		if request(t, s, "alice", "GET", base+suffix, nil).Code != 404 {
++			t.Fatal("bad suffix accepted", suffix)
++		}
++	}
++	encrypted := prepareOwnedResourceFile(t, s, 22)
++	if request(t, s, "alice", "GET", strings.TrimPrefix(encrypted["url"].(string), "./")+"/epub", nil).Code != 422 {
++		t.Fatal("unsupported EPUB DRM not rejected")
++	}
++	pref := `[{"fingerprint":"` + meta["fingerprint"].(string) + `","chapter":2,"ratio":0.5,"fontSize":24}]`
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "settings", "settings": map[string]string{"epubPositions": pref}}))
++	dir := s.cfg.DataDir
++	s.Close()
++	s = testServer(t, dir)
++	s.cfg.TorrentEnabled = true
++	boot := unpack[map[string]any](t, request(t, s, "alice", "GET", "api/bootstrap", nil))
++	if boot["state"].(map[string]any)["settings"].(map[string]any)["epubPositions"] != pref {
++		t.Fatal("reader preferences lost at Server.Close/New")
++	}
++	renewed := prepareOwnedResourceFile(t, s, 19)
++	newbase := strings.TrimPrefix(renewed["url"].(string), "./")
++	newmeta := unpack[map[string]any](t, request(t, s, "alice", "GET", newbase+"/epub", nil))
++	if newmeta["fingerprint"] != meta["fingerprint"] {
++		t.Fatal("same book fingerprint not stable")
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": "resource-files", "enabled": false}))
++	if request(t, s, "alice", "GET", newbase+"/epub/chapter/0", nil).Code != 403 {
++		t.Fatal("disabled book still readable")
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": "resource-files", "enabled": true}))
++	if request(t, s, "alice", "GET", newbase+"/epub/image/0", nil).Code != 403 {
++		t.Fatal("old image capability revived")
++	}
++	t.Log("real ZIP/JS file grant -> EPUB metadata/chapter/PNG+Range, subject404/anon401, bad suffix404, DRM422, reader position persists in existing settings across server-object restart, old generation revoked403")
++}
++func epubRewrite(t *testing.T, entries map[string][]byte, extra string, symlink bool) []byte {
++	t.Helper()
++	var buf bytes.Buffer
++	w := zip.NewWriter(&buf)
++	for n, v := range entries {
++		f, e := w.Create(n)
++		if e != nil {
++			t.Fatal(e)
++		}
++		if _, e = f.Write(v); e != nil {
++			t.Fatal(e)
++		}
++	}
++	if extra != "" {
++		h := &zip.FileHeader{Name: extra, Method: zip.Store}
++		if symlink {
++			h.SetMode(os.ModeSymlink | 0600)
++		}
++		f, e := w.CreateHeader(h)
++		if e != nil {
++			t.Fatal(e)
++		}
++		f.Write([]byte("owned"))
++	}
++	if e := w.Close(); e != nil {
++		t.Fatal(e)
++	}
++	return buf.Bytes()
++}
++func epubEntries(t *testing.T) map[string][]byte {
++	t.Helper()
++	raw, e := os.ReadFile("testdata/resource-epub3.epub")
++	if e != nil {
++		t.Fatal(e)
++	}
++	z, e := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
++	if e != nil {
++		t.Fatal(e)
++	}
++	out := map[string][]byte{}
++	for _, f := range z.File {
++		r, _ := f.Open()
++		out[f.Name], _ = io.ReadAll(r)
++		r.Close()
++	}
++	return out
++}
++func epubBytes(t *testing.T, data []byte) (*epubBook, error) {
++	t.Helper()
++	p := filepath.Join(t.TempDir(), "owned.epub")
++	if e := os.WriteFile(p, data, 0600); e != nil {
++		t.Fatal(e)
++	}
++	f, e := os.Open(p)
++	if e != nil {
++		t.Fatal(e)
++	}
++	defer f.Close()
++	return readEPUB(f, int64(len(data)))
++}
++func TestResourceEPUBArchiveBoundsAndUnsafeMarkup(t *testing.T) {
++	original := epubEntries(t)
++	for _, name := range []string{"../outside", "/absolute", "a\\b", "C:drive", "OEBPS/content.opf"} {
++		if _, e := epubBytes(t, epubRewrite(t, original, name, false)); e == nil {
++			t.Fatal("unsafe/duplicate archive accepted", name)
++		}
++	}
++	if _, e := epubBytes(t, epubRewrite(t, original, "link", true)); e == nil {
++		t.Fatal("symlink archive accepted")
++	}
++	bad := epubEntries(t)
++	bad["META-INF/container.xml"] = []byte(`<container><rootfiles><rootfile full-path="../outside"/></rootfiles></container>`)
++	if _, e := epubBytes(t, epubRewrite(t, bad, "", false)); e == nil {
++		t.Fatal("package escape accepted")
++	}
++	bad = epubEntries(t)
++	bad["META-INF/container.xml"] = []byte(`<!DOCTYPE container [<!ENTITY x "boom">]><container>&x;</container>`)
++	if _, e := epubBytes(t, epubRewrite(t, bad, "", false)); e == nil {
++		t.Fatal("entity subset accepted")
++	}
++	raw := epubRewrite(t, original, "", false)
++	for i := 0; i+46 < len(raw); i++ {
++		if bytes.Equal(raw[i:i+4], []byte{'P', 'K', 1, 2}) {
++			binary.LittleEndian.PutUint32(raw[i+24:i+28], 1<<30)
++			break
++		}
++	}
++	if _, e := epubBytes(t, raw); e == nil {
++		t.Fatal("declared expansion bomb accepted")
++	}
++	many := map[string][]byte{}
++	for n := 0; n <= epubMaxEntries; n++ {
++		many["entry-"+string(rune(0x4e00+n))] = nil
++	}
++	if _, e := epubBytes(t, epubRewrite(t, many, "", false)); e == nil {
++		t.Fatal("entry count limit bypassed")
++	}
++	b := epubOpen(t, "resource-epub3.epub")
++	if _, _, e := b.markup([]byte("<html><body>"+strings.Repeat("<div>", 70)+"too deep"), 0); e == nil {
++		t.Fatal("deep chapter accepted")
++	}
++	nodes, _, e := b.markup([]byte(`<html><body><a id="anchor"/><p>after</br>still readable</p><svg><image xlink:href="../Images/coast.png"/></svg><a href="https://example.invalid">external</a></body></html>`), 0)
++	if e != nil {
++		t.Fatal(e)
++	}
++	encoded, _ := json.Marshal(nodes)
++	if bytes.Contains(encoded, []byte("https://")) || !bytes.Contains(encoded, []byte("still readable")) {
++		t.Fatal(string(encoded))
++	}
++	t.Log("archive traversal/duplicate/symlink/unsafe rootfile/entities/declared expansion/entry count/depth rejected; unmatched void end ignored, SVG wrapper yields only safe raster and external links become text")
++}
++
++func TestResourceEPUBNavigationScopeAndXMLIntegrity(t *testing.T) {
++	for _, properties := range []string{"nav", " scripted\tnav\n", "nav remote-resources"} {
++		if !epubProperty(properties, "nav") {
++			t.Fatal("valid XML list whitespace lost nav", properties)
++		}
++	}
++	if epubProperty("navigation", "nav") {
++		t.Fatal("partial property incorrectly accepted")
++	}
++	b := epubOpen(t, "resource-epub3.epub")
++	b.labelPriority = map[int]int{}
++	b.navigation([]byte(`<html><body><nav epub:type="landmarks"><a href="../Text/one.xhtml">错误的地标名</a></nav><nav epub:type="page-list"><a href="../Text/one.xhtml">1</a></nav><nav epub:type="toc"><a href="../Text/one.xhtml">正确章节</a></nav></body></html>`), "OEBPS/Nav/toc.xhtml")
++	if b.chapters[0].Title != "正确章节" {
++		t.Fatal("landmarks/page-list replaced the table of contents", b.chapters[0])
++	}
++	for _, raw := range []string{"", "<container/><container/>", "<container>", `<!DOCTYPE x [<!ENTITY y "expanded">]><x/>`, strings.Repeat("<a>", 70) + strings.Repeat("</a>", 70)} {
++		var v any
++		if epubXML([]byte(raw), &v) == nil {
++			t.Fatal("invalid or unbounded XML accepted", raw)
++		}
++	}
++	for _, reference := range []string{"../../outside", "%2e%2e/%2e%2e/outside", "https://example.invalid/x", "//example.invalid/x", "/absolute", "file:///private/x", "data:text/plain,x", "a?key=private", `a\b`} {
++		if _, _, err := epubPath("OEBPS/chapter.xhtml", reference); err == nil {
++			t.Fatal("unsafe member reference accepted", reference)
++		}
++	}
++	t.Log("EPUB3 only toc supplies chapter labels, not landmarks/page-list; multiple roots/truncation/entities/depth and escaping/remote member references rejected")
++}
 diff --git a/internal/nas/fusion_library.go b/internal/nas/fusion_library.go
 new file mode 100644
 index 0000000..2b64413
@@ -13830,7 +14947,7 @@ index 0000000..48ea178
 +	}
 +}
 diff --git a/internal/nas/media.go b/internal/nas/media.go
-index 62f28ab..e04b10e 100644
+index 62f28ab..e36f837 100644
 --- a/internal/nas/media.go
 +++ b/internal/nas/media.go
 @@ -1,10 +1,13 @@
@@ -14109,7 +15226,7 @@ index 62f28ab..e04b10e 100644
 +			return
 +		}
 +		grant = expanded
-+	} else if suffix != "" {
++	} else if suffix != "" && grant.kind != "resource-file" {
 +		problem(w, 404, "unknown media suffix")
 +		return
 +	}
@@ -14120,7 +15237,7 @@ index 62f28ab..e04b10e 100644
  		return
  	}
 +	if grant.kind == "resource-file" {
-+		s.serveResourceFile(w, r, u, grant)
++		s.serveResourceFile(w, r, u, grant, suffix)
 +		return
 +	}
  	if s.authorize(u, grant) != nil {
@@ -15568,10 +16685,10 @@ index 0000000..6bcfbba
 +}
 diff --git a/internal/nas/resource_file.go b/internal/nas/resource_file.go
 new file mode 100644
-index 0000000..d028ba5
+index 0000000..1c6a501
 --- /dev/null
 +++ b/internal/nas/resource_file.go
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,196 @@
 +package nas
 +
 +import (
@@ -15679,6 +16796,8 @@ index 0000000..d028ba5
 +	switch strings.ToLower(filepath.Ext(path)) {
 +	case ".txt", ".md", ".csv", ".log", ".json", ".yaml", ".yml", ".srt", ".vtt":
 +		return "text", 1 << 20, "text/plain; charset=utf-8"
++	case ".epub":
++		return "epub", 32 << 20, "application/epub+zip"
 +	case ".pdf":
 +		return "pdf", 32 << 20, "application/pdf"
 +	case ".png":
@@ -15727,7 +16846,7 @@ index 0000000..d028ba5
 +	return f, nil
 +}
 +
-+func (s *Server) serveResourceFile(w http.ResponseWriter, r *http.Request, u *user, g mediaGrant) {
++func (s *Server) serveResourceFile(w http.ResponseWriter, r *http.Request, u *user, g mediaGrant, suffix string) {
 +	if !u.catalogMatches(g.source, g.resourceContext) {
 +		problem(w, 403, "resource source or account changed")
 +		return
@@ -15749,6 +16868,14 @@ index 0000000..d028ba5
 +		return
 +	}
 +	address, _ := url.Parse(g.address)
++	if suffix != "" {
++		if strings.ToLower(filepath.Ext(address.Path)) != ".epub" {
++			problem(w, 404, "file has no reader subresource")
++			return
++		}
++		s.serveEPUB(w, r, f, suffix)
++		return
++	}
 +	_, _, typ := resourceFileFormat(address.Path)
 +	w.Header().Set("Content-Type", typ)
 +	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": g.downloadName}))
@@ -15760,10 +16887,10 @@ index 0000000..d028ba5
 +}
 diff --git a/internal/nas/resource_file_test.go b/internal/nas/resource_file_test.go
 new file mode 100644
-index 0000000..79b27c9
+index 0000000..3029045
 --- /dev/null
 +++ b/internal/nas/resource_file_test.go
-@@ -0,0 +1,287 @@
+@@ -0,0 +1,294 @@
 +package nas
 +
 +import (
@@ -15796,8 +16923,15 @@ index 0000000..79b27c9
 +		t.Fatal(err)
 +	}
 +	files := []music.ResourceFile{}
-+	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf"} {
++	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub"} {
 +		data := []byte("<script>window.ownedFileMustNotRun=true</script>\n自有文件\n")
++		if name == "novel.epub" || name == "legacy.epub" || name == "scripted.epub" || name == "encrypted.epub" {
++			fixture := map[string]string{"novel.epub": "resource-epub3.epub", "legacy.epub": "resource-epub2.epub", "scripted.epub": "resource-epub-scripted.epub", "encrypted.epub": "resource-epub-encrypted.epub"}[name]
++			data, err = os.ReadFile("testdata/" + fixture)
++			if err != nil {
++				t.Fatal(err)
++			}
++		}
 +		if name == "encrypted.pdf" || name == "scripted.pdf" {
 +			data, err = os.ReadFile("testdata/resource-" + strings.TrimSuffix(name, ".pdf") + ".pdf")
 +			if err != nil {
@@ -17331,6 +18465,440 @@ Iy6V)w0cIvnQvd(}
 literal 0
 HcmV?d00001
 
+diff --git a/internal/nas/testdata/resource-epub-encrypted.epub b/internal/nas/testdata/resource-epub-encrypted.epub
+new file mode 100644
+index 0000000000000000000000000000000000000000..aceb50dd29574d387ab6db0be739396923c2b338
+GIT binary patch
+literal 3850
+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
+ZbRK82k?v`l!x!nvrw;jtzXTlK{R_u}ctHRF
+
+literal 0
+HcmV?d00001
+
+diff --git a/internal/nas/testdata/resource-epub-font.epub b/internal/nas/testdata/resource-epub-font.epub
+new file mode 100644
+index 0000000000000000000000000000000000000000..f626357834bac32685222a8e2fe6b52b30650142
+GIT binary patch
+literal 4100
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/internal/nas/testdata/resource-epub-scripted.epub b/internal/nas/testdata/resource-epub-scripted.epub
+new file mode 100644
+index 0000000000000000000000000000000000000000..958dfce4a69670be959c2f3aa1a60f5b2d587b0d
+GIT binary patch
+literal 3754
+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
+F{{iIYXzTz0
+
+literal 0
+HcmV?d00001
+
+diff --git a/internal/nas/testdata/resource-epub-utf16.epub b/internal/nas/testdata/resource-epub-utf16.epub
+new file mode 100644
+index 0000000000000000000000000000000000000000..7e0b9032f113f8577522b8c781418d6b645e450a
+GIT binary patch
+literal 3760
+zcmZ`+2UJtp7NseKj`ZS3R6s-$DbkA|RgjMG6{H!OK!SwO12Pl~O**1M7!(mO(m|T^
+zgkFQxAT3G>h9U$4{4o9*NB;b~?pgQVwcgq5o%hb!cOO$jS~@POA49|x;#hd;=yYTZ
+z6!UWT0>c8KU`Hs_)7{w-<__@&fuVj*l0oiJ)Bk!NJtt!N=}J8~ld_wl7!Sp6=vZn>
+z85rw=oFU#YM|W@VePDo>r&YWrYx5a)9n|3aD^eds!yi4mcSE&FKmU3pKh5x$RUKX{
+z|77yvv~YcBYyXrqZ{OWk7n>)=Bk=_h;@x(J1$@%3=FDxpI_xEHmbk?8o=yopeY-n6
+z9PudZ_mRvRV|51-a!M|yU;K^rIo7=?;(1&^GRt$Z0UaT=&8^IS27QSD`U-&PoKk9Z
+zji4=b1Rhm>>tJVLJt~y?*I)qZ({bIDAnd8Bs5mLBiH?@31<2SD4uV0PfdOtXFVDCH
+zL)M7P?9nK#rG`0Y$1|_;ztOzW(NC1Wd}~s`+S@jmcCOtz_6|dCRif6gn{9Qbkql1Z
+zkeLZ8^zSjn#}?^y4?C&*Z&^&`$na}+ReGVBuX&(3JO&TXwB)QyR!(`sHQ%N{vFR=R
+zt|bZ;%!C;uK>ACelym$(JW<aBZzeL}L{qd(?lQ>ml(WvZk&=W_%yk-HqJ_mIZW{Yc
+zFYb+aDWQxm3-C2AA*3{=vY(PZLu*&2XF;lIJIcg{J6!oa{-z}8znAe%;pAh%-zFwy
+zuTuhdI7vmt@mKIizY**W145uK^_B+4Emzr#c)y+OvQAN?2IO5(q(6Tis1$V@C|0Ob
+z*9zC4VI#-b6KP+5P$MSYuzgrW?6!oAOv!F+OzE%*(%F1$mK4)ZY}Sip_kTa2%PG~%
+zBPycX+L02SQLqW1Reh;hEJz4~4(Ko^1cAtXZqEETk^0ANLi~+<rxnTA-78;xj66H7
+zT6bixzvHWjy8Z5K>L>a!JKmL>+98*eOwf8{04}yrBIeVhhMCGz=7->U#l^&$&a!JT
+zSh$zb8o=**S}wkSDB|2@4vVwq74mr1G&jE#!`IJ%*e3k9+(scpC@e1hL&!bf3v7l1
+z9`YRb_{`;97CFJBZmZ^s{O<sNr}~`i)LHQGHIB|5rl7<-C?f^Cx-v1A$=~gXB`DF-
+zDMq~2cDac~r+IFK0oJ@;2E|beQhOmeTHr+cF0!$u#HIZPAx~vcc7R1LEc-xE8)p;s
+zXgtuiZJ79VWa!euiX!*2;ZR`K7islX&XBXk`%0w9a*h?n{Nnb&Lat1~4_(V<d+I|-
+zmA82J?W|Y{{34fZ<9k2G)j2;R+Cd@6-b_h>!}(B8=aPrmuCc-Q%<0_ncC-Yc^?+pJ
+zj$h_4W$u`~uYCxY8dA+y#mO|1Vaj3sMaZnEM_)73&F+S6B;k6!bVc_<?8El$$TYuJ
+zhfBEr>2XSe+@kqG6hErN5*z>nLA=2~%EQZSz=KPgYd@7wb38_jHPmOq=py0fB}*w8
+zolqnH!Lg4<GDc4Ryc~~V1?D9;J;ASXZ6arX^G+R1y|^d+LAK1~AR_tngt$oJWN@F-
+zHdJfzmKg&!AU7%r2<rzkR2NCwqd!J<O>Y%QLgSN|DkiMf4hB`-GH4pgL%e))7-zWJ
+z{qqa?M(YHs{ab2l7=-2>RKu8PK3x_=HdT*#<}S*a8-&-ZRD-|9I|E!H^Mb<WGFYi1
+z{ndk*CCiJcNe(&BNhy4eTE;_j$)88no4`8d?!2Q`9Bmh+XEaY4+eq0xB=S6&O*|(u
+zYI7k(RX6toHn~i)6QZ#h6@Lwje0qIdFHguKqRWnlI)#~g!w#*5%mBC!D*J?AP%b<>
+za1t5pu9(s)x9UGgaQyD#4Ev_4GSy3;wLl)-oin_z(@_?wC$~=u4Cpsh5q>Niw5Kk-
+z!fsoBNDfF_g@<id4c6buNvxmlp~o?uZITu}%NTCF1k`2#X<wQV808*1*(MVn9@QR2
+zTFi$Xy4QfF5SjJLQJ;d&GRvK6SkfA@bQ8k2Y41?S$Y~H*>{pl*;@6Wwbh685LQB(8
+z{)7I)W&6dxxt7tthY3qBdFSC+rFOdoDmBN3A1m!M{hA9yO2oDklsr&n{GVKa`9pr>
+zLUEeOJx)!&c42Lkw1`n;T7c<!7Zr=*o7m089;uPHT#rk}&$GZ4++_qR`qQRcHG<8E
+zDgiv3=aE6Bcj_1}BB+V958GX*i@=3?_R)87VH;VQ{=#toZ<5V&gfmTyG?Tig?Kb<h
+z1SNWN>3(Bu4`j(O@cE4>>S7@$8VvANjF~HXmZuPR@$99Rg>sQAqJ5*g)z|1<+3#<H
+zEqAhJ!m<kG`LARoaoi^e8%yM4OVAbdtJSm}MlYt9nz!{hmY+zk@h+pf-mNVPwY;eK
+zvZv<P=22Q{=|B>&pTIavj=_1bx+k+s_czvNv$N>;AZy#np>rH2i)c4Pjkh})QE}_z
+zEju=3mwj{vYP+&B<i?J5Y61*S;$07A4HnQBPn!qQ4X#GQ6X4ev08-+vOnj^8BIV9a
+za~C_2ti)$BxI|LC+H|dVYsklO;0DWAo!d64T6i|up;Ky#U;AQKx)u=Y9!<$She`&4
+zJu?eEB~3XCBjav$8zJHd;*Q^UM5u}&zfi#Uxh7I3Yz{N>q~dq$pfVgXzBd$^*?48e
+z<f$V!A17lhWhOJm8k}gCIMMEYqCJJC<(qq+=0N}32hq1!<TgEC=Gf4(^z2qWIH_~3
+z>ZCyD)|zOXYgRP8`0+o_)i4i*$&Gz30^+nKQSjHa(MbH5cBB@HDaQTR9rFi;ctc?S
+z<&ZMW1x%0G8*~pwveK&af`r8T!BG$hG%Bfp?E+mNRVXhnA4X9Xn3a}c^luoIlu2MN
+zVGJsQmC6>z7P;kj*^zPT+CT}7SEt_evIAM}j&psg|D>^jiI2t?@~Vyv?0L5Drq{aG
+z*;LJw-tG4Zq%}St*mc?`q%--eO^qCe++;Ex>ssVCQ5pZ2g51~_UMiMoz5=%U5vQqs
+zjU`8U3@JrRMU_giBjxjh4h_5<UBSK-_2cLZ146xBmzlr$;un%;og5rywl<*v$_k?@
+zl~l|KKi~IE?FBP)w=@zMFT(9RJzcT&1fJr?#AVD9KX1WZ9GW`RZ&mK~mXJhukgE06
+z*a(6U40~4#!AzAb&aW{?@36(-Ch$)rZKn|y*^V9LlWqJdx#-#ilSYJWXp8dqT|wXc
+z6rsbAz`m^;0<q0tVUzug5$O7M5xV72$<;Q{exLzyqOcEiFyg%yO!yZAiDQS<Rusqb
+zEPE5^GCA4*l4L~)ZI?T9sMl5!i@Cb%-!u{n5EQ(5@F=i!b~-vb^-xV6l~G^vc|qK}
+zx6Pm<BW+~W<I2JJ4{dixwr`l!K~B$Z)vVyLHOjMBG0#@juYT>ed##J}WFa(67nU}n
+zCmp29Iu3wXS;qoYNT0S)b(y-ib<X+i*d<BCqU0(5Ckln3eue`E=-QXT+l3_=n&goe
+z+vX28$(S{HqBjZ&wecjdR3Y}aP@_fF=)Ko9-JVFg?Rw`AMu(@AfrqZh%FXHBF%=#)
+zC$d_8UuNU>tGkN01obvM&UXa$-Hq+*7#6(!Epp>!XY<e4==F?NQq?(l&F#F2beXY*
+z3hyn};KuhRy^R&0*SZfa`nGvq3pHRAaR)C4zQ<XODKEWdgC7voc}wms$vI-!t~aZ@
+zUK9iN_6C=Q_C`l9`_I}LyL7ebii0$QBf))*VUGBV2X_!JGJX3xK3|=mbDQe8cePH?
+z6)3H~)|LIqqPx-YGo-ACpWZw_6NPYUMa&Jy-<ldKlGaK6>Motlmn&L@GO(LSoH}fH
+zC4O67bI%73&s(Cc9l{DEtcH7p&3{3-AgX*#iix$I@;HI40$F}n+`hcK_bk4~RS{Ar
+zp%U2ge#Q4ikaDmwk&vQr3Oo22o3;xmgWMA@%qBakV=^$F9d}Tr2GWE0{fP%2Z!K_d
+zEE_cXKX#37uR`=f(Libpi|Aur0O*A|tF4FH!26WoSLB!qpVPqt>Gw_UZt_?=Az$O0
+zUvo}0aZ;P@Ua?*%9OAt55FN?OmXMu*6Y8`5c8{1sD{ABg;5xVFw^viR2+f9*m^#Cm
+zk?#<|<>#lKQ3{NjhKu(9w<VM+`(uPZI9mQ}Qhs{<b4&8Whl(ovfih+L&kf3PjN_fa
+zPYimB0{Vx(;5fi>HT@HSj&g1O0Qj4>KJI>8YyET=rTf$USLJma;rI>x6G56H@c*XW
+z{<^P^BOE8|p9pT05B)cUpVWOE;y6eCgpdRL32~e;O$|>_Uht?7WuQ8e7^%!hr~d%C
+C6o3%`
+
+literal 0
+HcmV?d00001
+
+diff --git a/internal/nas/testdata/resource-epub2.epub b/internal/nas/testdata/resource-epub2.epub
+new file mode 100644
+index 0000000000000000000000000000000000000000..99b5c7f341567cd5c994b4b143338664f17716f7
+GIT binary patch
+literal 3575
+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
+Vb1v@feZ1^@i~X;r*p`8V<KO+09w-0+
+
+literal 0
+HcmV?d00001
+
+diff --git a/internal/nas/testdata/resource-epub3.epub b/internal/nas/testdata/resource-epub3.epub
+new file mode 100644
+index 0000000000000000000000000000000000000000..55cf0bf08c5342448bd35477ee77c4b77ffce716
+GIT binary patch
+literal 3600
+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
+Gqx(1bq8?cQ
+
+literal 0
+HcmV?d00001
+
 diff --git a/internal/nas/testdata/resource-scripted.pdf b/internal/nas/testdata/resource-scripted.pdf
 new file mode 100644
 index 0000000000000000000000000000000000000000..e26203082bc7efac43e1e2314436230d404b98ee
@@ -18712,6 +20280,75 @@ index 72312e6..1df6c7e 100644
    const save=button("保存栏目",async()=>{
      if (busy||closed) return;
      busy=true;save.disabled=true;reset.disabled=true;save.textContent="正在保存…";render();
+diff --git a/internal/nas/web/epub-reader.mjs b/internal/nas/web/epub-reader.mjs
+new file mode 100644
+index 0000000..c5429bd
+--- /dev/null
++++ b/internal/nas/web/epub-reader.mjs
+@@ -0,0 +1,63 @@
++/** 授权 EPUB 的安全结构阅读；只创建固定标签，图片走同一文件能力，位置不含书文或账号。 */
++import {el,button} from './api.mjs';
++const allowed=new Set(['p','div','section','article','aside','h1','h2','h3','h4','h5','h6','ul','ol','li','dl','dt','dd','blockquote','pre','code','em','strong','b','i','u','s','small','sup','sub','br','hr','table','thead','tbody','tfoot','tr','th','td','caption','span','figure','figcaption','ruby','rt','rp']);
++export const createEPUBReader=(target,base,{current=()=>true,positions=[],onPosition=()=>{}}={})=>{
++ if(!/^\.\/media\/[A-Za-z0-9_-]+\/epub$/.test(base))throw Error('EPUB入口无效');
++ const root=el('section','epub-reader'),tools=el('div','epub-tools'),chapterSelect=el('select'),paper=el('article','epub-paper'),status=el('div','epub-status'),font=el('span');
++ root.setAttribute('aria-label','EPUB阅读');chapterSelect.setAttribute('aria-label','EPUB章节');paper.tabIndex=0;paper.setAttribute('role','region');paper.setAttribute('aria-label','EPUB正文');font.setAttribute('aria-label','EPUB字号');
++ const lifetime=new AbortController();let request,meta,index=0,fontSize=20,ratio=0,dead=false,sequence=0,timer;
++ const live=()=>!dead&&current();
++ const json=async(suffix,signal)=>{const response=await fetch(new URL(base+suffix,document.baseURI),{credentials:'same-origin',signal});const data=await response.json();if(!response.ok)throw Error(data.error||'EPUB读取失败（'+response.status+'）');return data;};
++ const step=direction=>{if(!meta)return;let next=index+direction;while(next>=0&&next<meta.chapters.length&&meta.chapters[next].linear===false)next+=direction;if(next>=0&&next<meta.chapters.length)void show(next);};
++ const prev=button('上一章',()=>step(-1)),next=button('下一章',()=>step(1));
++ const capture=()=>{const distance=paper.scrollHeight-paper.clientHeight;if(distance>0)ratio=Math.max(0,Math.min(1,paper.scrollTop/distance));};
++ const save=()=>{if(meta&&live())onPosition({fingerprint:meta.fingerprint,chapter:index,ratio,fontSize});};
++ const controls=()=>{let a=index-1,b=index+1;while(a>=0&&meta.chapters[a].linear===false)a--;while(b<meta.chapters.length&&meta.chapters[b].linear===false)b++;prev.disabled=a<0;next.disabled=b>=meta.chapters.length;chapterSelect.value=String(index);font.textContent=String(fontSize);paper.style.fontSize=fontSize+'px';};
++ const drawNodes=(nodes,host,go)=>{
++  let count=0;
++  const append=(node,parent,depth)=>{
++   if(++count>30000||depth>64||!node||typeof node!=='object')throw Error('EPUB章节结构超过限制');
++   if(!node.tag){if(typeof node.text!=='string')throw Error('EPUB文本无效');parent.append(el('span','',node.text));return;}
++   let n;
++   if(node.tag==='img'){
++    if(!Number.isSafeInteger(node.image)||node.image<0||node.image>4096)throw Error('EPUB图片入口无效');n=el('img');n.src=base+'/image/'+node.image;n.alt=typeof node.alt==='string'?node.alt:'';n.loading='lazy';n.referrerPolicy='no-referrer';n.addEventListener('load',()=>{if(live()&&go===sequence)paper.scrollTop=ratio*Math.max(0,paper.scrollHeight-paper.clientHeight);});n.addEventListener('error',()=>{if(live()&&go===sequence){const fallback=el('span','error',n.alt||'图片无法读取');n.replaceWith?.(fallback);}});
++   }else if(node.tag==='a'){
++    if(!Number.isSafeInteger(node.chapter)||node.chapter<0||node.chapter>=meta.chapters.length)throw Error('EPUB章节链接无效');n=button('',()=>show(node.chapter,0,typeof node.fragment==='string'?node.fragment:''),'epub-link');
++   }else {if(!allowed.has(node.tag))throw Error('EPUB包含不支持的标签');n=el(node.tag);}
++   if(typeof node.id==='string'&&node.id.length<=256)n.setAttribute('data-epub-id',node.id);
++   if(['rtl','ltr','auto'].includes(node.dir))n.dir=node.dir;
++   parent.append(n);for(const child of node.children||[])append(child,n,depth+1);
++   if(typeof node.text==='string')n.append(el('span','',node.text));
++  };
++  for(const node of nodes)append(node,host,0);
++ };
++ const show=async(wanted,position=0,fragment='')=>{
++  if(!live()||!meta||!Number.isSafeInteger(wanted)||wanted<0||wanted>=meta.chapters.length)return;
++  if(root.getAttribute('data-chapter')!==null){capture();save();}
++  request?.abort();request=new AbortController();const go=++sequence;status.replaceChildren();paper.setAttribute('aria-busy','true');
++  try{
++   const data=await json('/chapter/'+wanted,request.signal);if(!live()||go!==sequence)return;
++   if(data.index!==wanted||!Array.isArray(data.nodes))throw Error('EPUB章节响应无效');
++   const body=el('div','epub-body');drawNodes(data.nodes,body,go);index=wanted;ratio=Math.max(0,Math.min(1,position));paper.replaceChildren(body);
++   if(typeof data.title==='string'&&data.title.trim()){chapterSelect.children[index].textContent=data.title;}
++   controls();paper.scrollTop=ratio*Math.max(0,paper.scrollHeight-paper.clientHeight);
++   if(fragment){const marker=[...paper.querySelectorAll('[data-epub-id]')].find(n=>n.getAttribute('data-epub-id')===fragment);marker?.scrollIntoView({block:'start'});capture();}
++   root.setAttribute('data-chapter',String(index));save();
++  }catch(error){if(live()&&go===sequence&&error.name!=='AbortError'){controls();status.replaceChildren(el('div','error',error.message));}}
++  finally{if(live()&&go===sequence)paper.setAttribute('aria-busy','false');}
++ };
++ chapterSelect.addEventListener('change',()=>{void show(Number(chapterSelect.value));});
++ const changeFont=delta=>{if(!meta)return;capture();fontSize=Math.max(14,Math.min(32,fontSize+delta));controls();paper.scrollTop=ratio*Math.max(0,paper.scrollHeight-paper.clientHeight);save();};
++ tools.append(prev,chapterSelect,next,button('A−',()=>changeFont(-2)),font,button('A+',()=>changeFont(2)));root.append(tools,status,paper);target.replaceChildren(root);prev.disabled=next.disabled=chapterSelect.disabled=true;
++ paper.addEventListener('scroll',()=>{if(!meta||!live()||paper.getAttribute('aria-busy')==='true')return;capture();clearTimeout(timer);timer=setTimeout(save,200);});
++ paper.addEventListener('keydown',event=>{if(event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();const direction=event.key==='ArrowRight'?1:-1;step(meta?.direction==='rtl'?-direction:direction);}});
++ const ready=(async()=>{
++  meta=await json('',lifetime.signal);if(!live())return;
++  if(!/^[0-9a-f]{64}$/.test(meta.fingerprint)||!Array.isArray(meta.chapters)||!meta.chapters.length||meta.chapters.length>4096)throw Error('EPUB目录无效');
++  if(meta.direction==='rtl')paper.dir='rtl';
++  meta.chapters.forEach((c,n)=>{const option=el('option','',typeof c.title==='string'?c.title:String(n+1));option.value=String(n);chapterSelect.append(option);});chapterSelect.disabled=false;
++  const saved=positions.find(p=>p?.fingerprint===meta.fingerprint&&Number.isSafeInteger(p.chapter)&&p.chapter>=0&&p.chapter<meta.chapters.length&&Number.isFinite(p.ratio)&&p.ratio>=0&&p.ratio<=1&&Number.isSafeInteger(p.fontSize)&&p.fontSize>=14&&p.fontSize<=32);
++  fontSize=saved?.fontSize||20;index=saved?.chapter??Math.max(0,meta.chapters.findIndex(c=>c.linear!==false));controls();await show(index,saved?.ratio||0);
++ })();
++ return{ready,destroy(){if(dead)return;clearTimeout(timer);if(meta&&root.getAttribute('data-chapter')!==null){capture();save();}dead=true;sequence++;lifetime.abort();request?.abort();paper.replaceChildren();}};
++};
 diff --git a/internal/nas/web/history.mjs b/internal/nas/web/history.mjs
 new file mode 100644
 index 0000000..5fa36d5
@@ -20354,12 +21991,12 @@ index 0000000..ab43c40
 +};
 diff --git a/internal/nas/web/resource-file.mjs b/internal/nas/web/resource-file.mjs
 new file mode 100644
-index 0000000..f1fcd49
+index 0000000..98261a7
 --- /dev/null
 +++ b/internal/nas/web/resource-file.mjs
-@@ -0,0 +1,41 @@
-+/** 仅取回后端核准的插件下载文件；文本/位图有限预览，其他类型只作为附件保存。 */
-+import {requestApi,el,button,showModal,onModalEnd} from './api.mjs';
+@@ -0,0 +1,45 @@
++/** 仅取回后端核准的插件下载文件；文本、位图、PDF与EPUB有界阅读，其余只作为附件。 */
++import {requestApi,el,button,showModal,onModalEnd,stateApi,toast} from './api.mjs';
 +
 +export const openResourceFile = async (ctx,epoch,source,id,index) => {
 + const file=await requestApi('resource-file',{source,id,index});
@@ -20368,12 +22005,16 @@ index 0000000..f1fcd49
 + const panel=el('section','resource-file-dialog'),actions=el('div','resource-actions'),content=el('div','resource-preview');
 + panel.append(el('h2','',file.name),actions,content);
 + const save=el('a','button','保存文件');save.href=file.url;save.download=file.name;save.referrerPolicy='no-referrer';actions.append(save);
-+ let ended=false,objectURL,controller,pdf;
++ let ended=false,objectURL,controller,pdf,epub;
 + const current=()=>!ended&&ctx.epoch===epoch;
 + const preview=async()=>{
 +  if(!current()||controller)return;
-+  controller=new AbortController();view.disabled=true;pdf?.destroy();pdf=undefined;content.replaceChildren();
++  controller=new AbortController();view.disabled=true;pdf?.destroy();pdf=undefined;epub?.destroy();epub=undefined;content.replaceChildren();
 +  try {
++   if(file.preview==='epub'){
++    const {createEPUBReader}=await import('./epub-reader.mjs');if(!current())return;let positions=[];try{const value=JSON.parse(ctx.state?.settings?.epubPositions||'[]');if(Array.isArray(value))positions=value.slice(0,16);}catch{}
++    let writes=Promise.resolve();epub=createEPUBReader(content,file.url+'/epub',{current,positions,onPosition:value=>{const entries=[value,...positions.filter(p=>p?.fingerprint!==value.fingerprint)].slice(0,16);positions=entries;const json=JSON.stringify(entries);if(ctx.state?.settings)ctx.state.settings.epubPositions=json;writes=writes.catch(()=>{}).then(()=>stateApi({operation:'settings',settings:{epubPositions:json}},{keepalive:true}));void writes.catch(error=>toast('阅读位置未保存：'+error.message));}});await epub.ready;return;
++   }
 +   const response=await fetch(new URL(file.url,document.baseURI),{credentials:'same-origin',signal:controller.signal});
 +   if(!response.ok)throw Error('读取文件失败（'+response.status+'）');
 +   const limit=file.preview==='pdf'?32<<20:file.preview==='text'?1<<20:16<<20;
@@ -20391,13 +22032,13 @@ index 0000000..f1fcd49
 +    objectURL=URL.createObjectURL(blob);save.href=objectURL;const image=el('img');image.alt=file.name;image.src=objectURL;
 +    image.addEventListener('error',()=>{if(current())content.replaceChildren(el('div','error','图片无法解码'));});content.append(image);
 +   }
-+  }catch(error){pdf?.destroy();pdf=undefined;if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}
++  }catch(error){pdf?.destroy();pdf=undefined;epub?.destroy();epub=undefined;if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}
 +  finally{controller=undefined;if(current())view.disabled=false;}
 + };
 + const view=button('预览',preview);
-+ if(['text','image','pdf'].includes(file.preview))actions.append(view);
++ if(['text','image','pdf','epub'].includes(file.preview))actions.append(view);
 + showModal(panel);
-+ onModalEnd(()=>{ended=true;controller?.abort();pdf?.destroy();if(objectURL)URL.revokeObjectURL(objectURL);});
++ onModalEnd(()=>{epub?.destroy();ended=true;controller?.abort();pdf?.destroy();if(objectURL)URL.revokeObjectURL(objectURL);});
 +};
 diff --git a/internal/nas/web/resources.mjs b/internal/nas/web/resources.mjs
 new file mode 100644
@@ -20585,10 +22226,10 @@ index 0000000..b0912a9
 +  };
 +};
 diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
-index 5214226..353d867 100644
+index 5214226..a5d5f44 100644
 --- a/internal/nas/web/style.css
 +++ b/internal/nas/web/style.css
-@@ -1,895 +1,309 @@
+@@ -1,895 +1,313 @@
 +/* 与桌面 paletteFor 共用中性底色、珊瑚红强调色和 232px 侧栏。 */
  :root {
 -  font-family:
@@ -20947,8 +22588,7 @@ index 5214226..353d867 100644
 -  flex: 1;
 -}
 -.track-text strong {
-+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
-   font-size: 13px;
+-  font-size: 13px;
 -  font-weight: 500;
 -  display: block;
 -  overflow: hidden;
@@ -21025,7 +22665,8 @@ index 5214226..353d867 100644
 -  white-space: nowrap;
 -  overflow: hidden;
 -  text-overflow: ellipsis;
--  font-size: 13px;
++  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+   font-size: 13px;
 -}
 -.now-title small {
 -  display: block;
@@ -21789,6 +23430,10 @@ index 5214226..353d867 100644
 +
 +/* 只让纸张滚动，关闭和分页始终留在弹窗内；隐藏文本不制造外层溢出。 */
 +dialog[open]:has(.pdf-reader){height:86dvh;display:flex;flex-direction:column;overflow:hidden}#modal-content:has(.pdf-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.pdf-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.pdf-reader)>h2,.resource-file-dialog:has(.pdf-reader)>.resource-actions{flex-shrink:0}.resource-preview:has(.pdf-reader){flex:1;min-height:0}.pdf-reader{height:100%;display:flex;flex-direction:column}.pdf-tools,.pdf-status{flex-shrink:0}.pdf-paper{position:relative;flex:1;min-height:0;max-height:none}.pdf-paper .visually-hidden{top:0;left:0}
++
++/* EPUB只呈现安全正文；正文单独滚动，导航和关闭保持可见。 */
++dialog:has(.epub-reader){width:min(960px,calc(100vw - 32px))}dialog[open]:has(.epub-reader){height:86dvh;display:flex;flex-direction:column;overflow:hidden}#modal-content:has(.epub-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.epub-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.epub-reader)>h2,.resource-file-dialog:has(.epub-reader)>.resource-actions{flex-shrink:0}.resource-preview:has(.epub-reader){flex:1;min-height:0}.epub-reader{height:100%;display:flex;flex-direction:column;min-width:0}.epub-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;flex-shrink:0}.epub-tools select{min-width:100px;max-width:100%;flex:1 1 160px}.epub-paper{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;line-height:1.8;overflow-wrap:anywhere}.epub-body{max-width:68ch;margin:0 auto;padding:8px 12px 32px}.epub-body img{display:block;max-width:100%;height:auto;margin:12px auto}.epub-body table{max-width:100%;border-collapse:collapse}.epub-body td,.epub-body th{border:1px solid var(--line);padding:4px}.epub-body pre{white-space:pre-wrap;font-size:inherit}.epub-body h1,.epub-body h2{margin:16px 0;font-size:1.35em}.epub-link{display:inline;padding:0;background:none;color:var(--accent);font-size:inherit;text-align:inherit}.epub-status:empty{display:none}
++@media(max-width:600px){.epub-tools select{flex-basis:calc(100% - 150px)}}
 diff --git a/internal/nas/web/suggestions.mjs b/internal/nas/web/suggestions.mjs
 new file mode 100644
 index 0000000..1863a6f
@@ -56881,7 +58526,7 @@ index 0000000..05204e3
 +	}
 +}
 diff --git a/nas/README.md b/nas/README.md
-index 4ac57f0..18ae082 100644
+index 4ac57f0..33b2d79 100644
 --- a/nas/README.md
 +++ b/nas/README.md
 @@ -33,13 +33,13 @@ bin/shanhai-nas --listen 127.0.0.1:18790 --base-path /apps/shanhai/ \
@@ -56900,7 +58545,7 @@ index 4ac57f0..18ae082 100644
  
  ## 复验入口
  
-@@ -52,3 +52,32 @@ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作
+@@ -52,3 +52,38 @@ Web 层实现：真实来源能力导航、首页/目录/搜索与分页、作
  ### 首页栏目
  
  插件中心和来源首页的“首页栏目”复用桌面 `internal/discoveryprefs` 文档/存储与差异编辑机制。独立栏目只读取清单声明，不先执行来源首页；关闭的独立入口不调用、不向浏览器返回封面地址。栏目顺序、显隐保存在用户独立 discovery-preferences，不属于插件代码，升级/重启/移除重装保留。保存明确配置后，插件新加的栏目默认关闭，用户恢复默认或明确开启后才调用。旧插件未声明独立栏目时，来源首页作为一个整体加载，不能承诺拆开其内部请求。
@@ -56915,7 +58560,7 @@ index 4ac57f0..18ae082 100644
 +
 +网页用 `POST api/resource-file` 提交 `source`、资源 `id`、必填整数 `index`；不接收路径或 URL。后台重新执行现有 `ResourceAction(id, "inspect")` 和 `ResourcePreviewPath`，仅给当前用户、当前插件独立下载根内的完整普通文件签发相对 `./media/<opaque>` 附件入口。每次读取重查来源启用状态、账号/代码代际、目录能力和文件大小；重启不保留授权。
 +
-+附件保留 GET、HEAD、Range，不将文件内容整份读入网页内存。文本可预览最多 1 MiB，PNG/JPEG/GIF/WebP 最多 16 MiB；文本只写入文本节点、位图用可撤销 blob。PDF 最多 32 MiB 使用随包 PDF.js 只读分页画布；HTML、SVG、EPUB 等仍只提供附件，不作为应用文档执行。关闭/替换预览时取消读取并释放 blob，迟到结果不打开旧页面。
++附件保留 GET、HEAD、Range，不将文件内容整份读入网页内存。文本可预览最多 1 MiB，PNG/JPEG/GIF/WebP 最多 16 MiB；文本只写入文本节点、位图用可撤销 blob。PDF 最多 32 MiB 使用随包 PDF.js 只读分页画布；EPUB 最多 32 MiB，后台按需生成安全章节结构及校验后的位图，不返回可执行文档。HTML、独立 SVG 等仍只提供附件，不作为应用文档执行。关闭/替换预览时取消读取并释放资源，迟到结果不打开旧页面。
 +
 +当前实际 IAB 文本显示、1×1 PNG 解码和 HTML 无预览入口已验证；附件 HTTP 字节/Range/权限测试已过，但 IAB 的附件点击与下载事件均超时，尚未证明浏览器最终保存落盘。此项不算完整验收；0.1.14 冻结包及生产不改。
 +
@@ -56932,7 +58577,13 @@ index 4ac57f0..18ae082 100644
 +
 +当前提供分页、指定页码、宽度适配/缩放、键盘翻页、可访问文本和错误反馈。上限 32 MiB、2,000 页、单页画布/单图 16M 像素；这是受限浏览器阅读替代，不宣称原生 PDF 工具、注释编辑、全部编码或性能等价。官方主线程回退会产生已记录的 `Setting up fake worker` 警告；没有为消掉它降低隔离。
 +
-+自有双页、AES-256 密码、脚本/URI 和坏文件已通过实际 Codex opaque iframe；正常与完整 `_session/…/` 子路径均渲染成功。窄屏纸张单独滚动、关闭按钮常驻，修前的双重滚动证据保留。31 组回归、196 资产逐 SHA/MIME/auth 检查和原四角色回退通过。015 仍未封包，附件最终保存落盘和 EPUB/HEIC 替代仍待完成。
++自有双页、AES-256 密码、脚本/URI 和坏文件已通过实际 Codex opaque iframe；正常与完整 `_session/…/` 子路径均渲染成功。窄屏纸张单独滚动、关闭按钮常驻，修前的双重滚动证据保留。31 组回归、196 资产逐 SHA/MIME/auth 检查和原四角色回退通过。015 仍未封包；附件最终保存落盘和 HEIC 替代仍待完成。
++
++### EPUB 阅读（0.1.15 源码候选）
++
++沿用 `resource-file` 的同用户、同来源、同文件能力，不新增插件接口。支持 EPUB 2 NCX / EPUB 3 nav 目录、OPF spine 阅读顺序、非线性章节选择、书内跳转、PNG/JPEG/GIF/WebP、UTF-8/UTF-16 正文、14–32px 字号及按文件 SHA-256 保存最近 16 本书的章节/比例位置。阅读偏好存入既有私有设置；不把书文、原路径、Cookie 或 grant 保存到偏好。
++
++ZIP 最多 4,096 项、128 MiB 声明展开总量、16 MiB 单项，章节/XML 最多 2 MiB，节点/深度另有上限；逐成员校验大小和 CRC，不解压落盘、不读取远程资源、不执行书内 JavaScript/CSS/表单/嵌入文档。图片只返回已验证格式、最多 16M 像素的位图。已知字体混淆仅忽略未使用字体；不解密 DRM。固定版式、SVG 矢量、MathML、多媒体叠加、自定义字体与完整出版物 CSS 暂不等同原生阅读器，不把文字可读冒充版式满血。
 diff --git a/nas/app.json b/nas/app.json
 index c828553..7beea45 100644
 --- a/nas/app.json
@@ -57296,6 +58947,62 @@ index 0000000..951f8e7
 +mode='false';await assert.rejects(()=>mod.namespace.copyText('失败不能报成功'),/复制失败/);assert.equal(body.length,0);assert.equal(document.activeElement,active);
 +mode='throw';await assert.rejects(()=>mod.namespace.copyText('native failure'),/native copy failed/);assert.equal(body.length,0);assert.equal(document.activeElement,active);assert.equal(removed,4);
 +console.log('PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored');
+diff --git a/scripts/test-nas-epub-reader.mjs b/scripts/test-nas-epub-reader.mjs
+new file mode 100644
+index 0000000..08071e8
+--- /dev/null
++++ b/scripts/test-nas-epub-reader.mjs
+@@ -0,0 +1,50 @@
++/** 实际 EPUB 阅读器的章节、内链、字号、位置、取消和安全结构行为回归；不读取用户图书。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import vm from 'node:vm';
++import {fileURLToPath} from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++const file=path.join(root,'internal/nas/web/epub-reader.mjs');
++if(process.argv.includes('--probe')&&!await fs.stat(file).catch(()=>null)){console.log('EPUB_READER=false');process.exit(0);}
++class Node{
++ constructor(tag='',className='',textContent=''){Object.assign(this,{tag,className,textContent,children:[],style:{},listeners:{},attrs:{},scrollTop:0,scrollHeight:1600,clientHeight:400});}
++ append(...nodes){this.children.push(...nodes);}replaceChildren(...nodes){this.children=nodes;}setAttribute(k,v){this.attrs[k]=String(v);}getAttribute(k){return this.attrs[k]??null;}
++ addEventListener(k,f){this.listeners[k]=f;}async fire(k,value={}){return this.listeners[k]?.({preventDefault(){},...value});}
++ querySelectorAll(selector){return flat(this).filter(n=>selector==='[data-epub-id]'&&n.attrs['data-epub-id']);}
++ scrollIntoView(){this.scrolled=true;}
++}
++const flat=node=>[node,...node.children.flatMap(flat)],el=(...args)=>new Node(...args);
++let fetcher,calls,saved,meta,chapter,active;
++const context=vm.createContext({console,URL,AbortController,setTimeout,clearTimeout,document:{baseURI:'http://localhost/apps/shanhai/_session/owned/'},fetch:async(url,options)=>{calls.push({url:url.href,options});return fetcher(url,options);}});
++const api={el,button:(label,action,className='')=>{const n=el('button',className,label);n.click=action;return n;}};
++const m=new vm.SourceTextModule(await fs.readFile(file,'utf8'),{context});await m.link(()=>new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}));await m.evaluate();
++const tick=async()=>{for(let n=0;n<40;n++)await Promise.resolve();};
++const reset=()=>{active=true;calls=[];saved=[];meta={fingerprint:'a'.repeat(64),chapters:[{title:'海岸',linear:true},{title:'附注',linear:false},{title:'山路',linear:true}]};chapter=i=>({index:i,title:meta.chapters[i].title,nodes:[{tag:'h1',id:'ridge',children:[{text:'正文'+i}]},{tag:'p',children:[{text:'<script>text only</script>'}]},{tag:'a',chapter:2,fragment:'ridge',children:[{text:'内链'}]},{tag:'img',image:0,alt:'自有插画'}]});fetcher=async url=>{const match=url.pathname.match(/\/chapter\/(\d+)$/);return new Response(JSON.stringify(match?chapter(Number(match[1])):meta));};};
++let target,r;
++const start=options=>{target=el('main');r=m.namespace.createEPUBReader(target,'./media/owned-file/epub',{current:()=>active,onPosition:value=>saved.push(JSON.parse(JSON.stringify(value))),...options});return r.ready;};
++const find=label=>flat(target).find(n=>n.getAttribute('aria-label')===label||n.textContent===label);
++reset();await start();
++if(process.argv.includes('--probe')){console.log('EPUB_READER='+flat(target).some(n=>n.textContent==='正文0'));r.destroy();}
++else{
++ assert.equal(find('EPUB阅读').getAttribute('data-chapter'),'0');assert.ok(find('<script>text only</script>'));assert.equal(find('上一章').disabled,true);assert.equal(find('下一章').disabled,false);assert.ok(calls.every(c=>c.url.startsWith('http://localhost/apps/shanhai/_session/owned/media/owned-file/epub')));assert.equal(find('EPUB正文').getAttribute('aria-busy'),'false');
++ const image=flat(target).find(n=>n.tag==='img');assert.equal(image.src,'./media/owned-file/epub/image/0');assert.equal(image.referrerPolicy,'no-referrer');assert.equal(flat(target).filter(n=>n.tag==='script').length,0);
++ await find('下一章').click();await tick();assert.equal(find('EPUB阅读').getAttribute('data-chapter'),'2','linear reading skips note');assert.equal(find('下一章').disabled,true);
++ await find('上一章').click();await tick();assert.equal(find('EPUB阅读').getAttribute('data-chapter'),'0');
++ const link=flat(target).find(n=>n.className==='epub-link');await link.click();assert.equal(find('EPUB阅读').getAttribute('data-chapter'),'2');assert.equal(find('正文2')?.textContent,'正文2');assert.ok(flat(target).some(n=>n.scrolled));
++ const select=find('EPUB章节');select.value='1';await select.fire('change');await tick();assert.equal(find('EPUB阅读').getAttribute('data-chapter'),'1','nonlinear content remains selectable');
++ await find('EPUB正文').fire('keydown',{key:'ArrowRight'});await tick();assert.equal(find('EPUB阅读').getAttribute('data-chapter'),'2');
++ const paper=find('EPUB正文');paper.scrollTop=600;await paper.fire('scroll');await find('A+').click();assert.equal(find('EPUB字号').textContent,'22');assert.equal(saved.at(-1).ratio,0.5);assert.equal(saved.at(-1).chapter,2);
++ for(let i=0;i<10;i++)await find('A+').click();assert.equal(saved.at(-1).fontSize,32);for(let i=0;i<20;i++)await find('A−').click();assert.equal(saved.at(-1).fontSize,14);r.destroy();r.destroy();assert.equal(paper.children.length,0);
++ const position={fingerprint:meta.fingerprint,chapter:2,ratio:0.5,fontSize:24};reset();await start({positions:[position]});assert.equal(find('EPUB阅读').getAttribute('data-chapter'),'2');assert.equal(find('EPUB正文').scrollTop,600);assert.equal(find('EPUB正文').style.fontSize,'24px');r.destroy();
++ reset();meta.direction='rtl';await start();await find('EPUB正文').fire('keydown',{key:'ArrowLeft'});await tick();assert.equal(find('EPUB阅读').getAttribute('data-chapter'),'2');assert.equal(find('EPUB正文').dir,'rtl');r.destroy();
++ reset();await start({positions:[{...position,fingerprint:'b'.repeat(64)}]});assert.equal(find('EPUB阅读').getAttribute('data-chapter'),'0');r.destroy();
++ reset();await start();let release;fetcher=async()=>new Promise(resolve=>release=resolve);await find('下一章').click();await tick();const pending=calls.at(-1);r.destroy();assert.equal(pending.options.signal.aborted,true);release(new Response(JSON.stringify(chapter(2))));await tick();assert.equal(find('EPUB正文').children.length,0,'closed chapter cannot publish late content');
++ reset();await start();active=false;const before=saved.length;r.destroy();assert.equal(saved.length,before,'retired context never writes progress');
++ reset();await start();fetcher=async()=>new Response(JSON.stringify({error:'source changed'}),{status:403});await find('下一章').click();await tick();assert.equal(find('EPUB阅读').getAttribute('data-chapter'),'0');assert.equal(find('EPUB正文').getAttribute('aria-busy'),'false');assert.ok(find('source changed'));r.destroy();
++ reset();chapter=i=>({index:i,nodes:[{tag:'iframe',children:[]}]});await start();assert.ok(flat(target).some(n=>n.className==='error'));assert.ok(!flat(target).some(n=>n.tag==='iframe'));r.destroy();
++ reset();meta.fingerprint='invalid';await assert.rejects(start(),/目录无效/);r.destroy();
++ reset();let releaseMeta;fetcher=async()=>new Promise(resolve=>releaseMeta=resolve);const loading=start();r.destroy();releaseMeta(new Response(JSON.stringify(meta)));await loading;assert.equal(find('EPUB正文').children.length,0);
++ for(const value of ['/media/owned/epub','./media/../api/epub','https://other.test/epub','./media/id/epub?token=x'])assert.throws(()=>m.namespace.createEPUBReader(el(),value),/入口无效/);
++ console.log('PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL');
++}
 diff --git a/scripts/test-nas-modal-lifetime.mjs b/scripts/test-nas-modal-lifetime.mjs
 new file mode 100644
 index 0000000..d4b9562
@@ -57763,7 +59470,7 @@ index 0000000..783b0e2
 +}finally{player.dispose();}
 diff --git a/scripts/test-nas-resource-file.mjs b/scripts/test-nas-resource-file.mjs
 new file mode 100644
-index 0000000..933694c
+index 0000000..6457ff3
 --- /dev/null
 +++ b/scripts/test-nas-resource-file.mjs
 @@ -0,0 +1,27 @@
@@ -57777,7 +59484,7 @@ index 0000000..933694c
 +}
 +let modal,end,reply,request,fetcher,fetchCalls,created=[],revoked=[];
 +const el=(...a)=>new Node(...a);
-+const api={el,button:(label,action)=>{const n=el('button','',label);n.click=action;return n;},showModal:n=>modal=n,onModalEnd:f=>end=f,requestApi:async(route,input)=>{request={route,input};return typeof reply==='function'?await reply():reply;}};
++const api={stateApi:async()=>({}),toast(){},el,button:(label,action)=>{const n=el('button','',label);n.click=action;return n;},showModal:n=>modal=n,onModalEnd:f=>end=f,requestApi:async(route,input)=>{request={route,input};return typeof reply==='function'?await reply():reply;}};
 +class TestURL extends URL{static createObjectURL(b){created.push(b);return'blob:owned';}static revokeObjectURL(u){revoked.push(u);}}
 +const context=vm.createContext({console,URL:TestURL,AbortController,Blob,fetch:(...args)=>{fetchCalls.push(args);return fetcher(...args);},document:{baseURI:'http://localhost/apps/shanhai/_session/scoped/'}});
 +const m=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/resource-file.mjs',import.meta.url),'utf8'),{context});
@@ -58225,12 +59932,12 @@ index 0000000..9c2815b
 +const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
 new file mode 100644
-index 0000000..8ec8ef0
+index 0000000..4307858
 --- /dev/null
 +++ b/scripts/verify-nas-cenc.py
-@@ -0,0 +1,357 @@
+@@ -0,0 +1,363 @@
 +#!/usr/bin/env python3
-+"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio or --session; native binary patches.
++"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio, --session, --pdf-reader or --epub-reader; native binary patches.
 +
 +Every rollback is executed on a disposable source copy. Installed accounts,
 +production and the live NAS instance are never read or written by this script.
@@ -58260,9 +59967,10 @@ index 0000000..8ec8ef0
 +          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
 +          "scripts/verify-nas-cenc.py"]
 +INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
++EPUB = "--epub-reader" in sys.argv
 +PDF = "--pdf-reader" in sys.argv
 +SELECTION = "--source-selection" in sys.argv
-+FILES = "--resource-files" in sys.argv or SELECTION or PDF
++FILES = "--resource-files" in sys.argv or SELECTION or PDF or EPUB
 +RESOURCES = "--resources" in sys.argv or FILES
 +SESSION = "--session" in sys.argv
 +RADIO = "--radio" in sys.argv
@@ -58342,9 +60050,14 @@ index 0000000..8ec8ef0
 +    REV = OUT / "revisions/pdf-reader-0.1.15"
 +    INPUTS += ["scripts/test-nas-pdf-reader.mjs", "scripts/test-nas-modal-lifetime.mjs"]
 +    INPUTS += ["internal/nas/testdata/"+name for name in ["resource-two-pages.pdf", "resource-encrypted.pdf", "resource-scripted.pdf"]]
-+BEFORE = "PDF_READER=false" if PDF else "RESTORED_SOURCE=local" if SELECTION else "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-+AFTER = "PDF_READER=true" if PDF else "RESTORED_SOURCE=owned" if SELECTION else "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-+PATCH_NAME = "pdf-reader.patch" if PDF else "source-selection.patch" if SELECTION else "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if EPUB:
++    BASE = "3ff64795a36b429dadf7abcc203c613116f94b63"
++    REV = OUT / "revisions/epub-reader-0.1.15"
++    INPUTS += ["internal/nas/epub.go", "internal/nas/epub_markup.go", "internal/nas/epub_test.go", "scripts/test-nas-epub-reader.mjs"]
++    INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/nas/testdata").glob("resource-epub*.epub"))]
++BEFORE = "EPUB_READER=false" if EPUB else "PDF_READER=false" if PDF else "RESTORED_SOURCE=local" if SELECTION else "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "EPUB_READER=true" if EPUB else "PDF_READER=true" if PDF else "RESTORED_SOURCE=owned" if SELECTION else "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "epub-reader.patch" if EPUB else "pdf-reader.patch" if PDF else "source-selection.patch" if SELECTION else "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 +sha = lambda b: hashlib.sha256(b).hexdigest()
 +
 +
@@ -58370,7 +60083,7 @@ index 0000000..8ec8ef0
 +
 +def command(args, label, cwd=ROOT, env=None):
 +    if RESOURCES:
-+        label = label.replace("CENC", "PDF_READER" if PDF else "SOURCE_SELECTION" if SELECTION else "RESOURCE_FILES" if FILES else "RESOURCES")
++        label = label.replace("CENC", "EPUB_READER" if EPUB else "PDF_READER" if PDF else "SOURCE_SELECTION" if SELECTION else "RESOURCE_FILES" if FILES else "RESOURCES")
 +    elif SESSION:
 +        label = label.replace("CENC", "SESSION")
 +    elif RADIO:
@@ -58494,7 +60207,7 @@ index 0000000..8ec8ef0
 +fi
 +'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
 +if RESOURCES:
-+    mode = mode.replace("--cenc-previous", "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine 0.1.15 selected-source baseline" if PDF else "pristine 0.1.15 source baseline" if SELECTION else "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
++    mode = mode.replace("--cenc-previous", "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine 0.1.15 PDF baseline" if EPUB else "pristine 0.1.15 selected-source baseline" if PDF else "pristine 0.1.15 source baseline" if SELECTION else "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
 +elif SESSION:
 +    mode = mode.replace("--cenc-previous", "--session-previous").replace("pristine 0.1.11", "pristine 0.1.13 radio baseline").replace("shanhai-cenc-rollback", "shanhai-session-rollback")
 +elif RADIO:
@@ -58520,7 +60233,7 @@ index 0000000..8ec8ef0
 +    overlay = copy / "overlay.json"
 +    def probe(label):
 +        if RESOURCES:
-+            return command(["node", ROOT / ("scripts/test-nas-pdf-reader.mjs" if PDF else "scripts/test-nas-source-selection.mjs" if SELECTION else "scripts/test-nas-resources.mjs"), "--probe" if PDF or SELECTION else "--file-probe" if FILES else "--probe"], label,
++            return command(["node", ROOT / ("scripts/test-nas-epub-reader.mjs" if EPUB else "scripts/test-nas-pdf-reader.mjs" if PDF else "scripts/test-nas-source-selection.mjs" if SELECTION else "scripts/test-nas-resources.mjs"), "--probe" if EPUB or PDF or SELECTION else "--file-probe" if FILES else "--probe"], label,
 +                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
 +        if SESSION:
 +            return command(["node", ROOT / "scripts/test-nas-session-flush.mjs", "--probe"], label,
@@ -58558,7 +60271,7 @@ index 0000000..8ec8ef0
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +    modified = probe("MODIFIED_CENC")
 +    assert AFTER in modified["stdout"]
-+    command([rollback, "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
 +    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
 +    restored_probe = probe("ROLLBACK_CENC")
 +    assert BEFORE in restored_probe["stdout"]
@@ -58572,8 +60285,8 @@ index 0000000..8ec8ef0
 +    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in payload.items())
 +    assert all(not (copy / name).exists() for name in set(original) - set(payload))
-+report = dict(target=str(ROOT), branch="nas", changedSymbol="resourceFileFormat.pdf + createPDFReader safe canvas lifecycle + modal replacement cleanup" if PDF else "initialSource/settings.source + serial createSourceSelection + restored-history origin" if SELECTION else "prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-+              scope="actual PDF controller constructs rendered page before=false/after=true; real decoder and browser separately verified" if PDF else "actual main bootstrap with identical saved owned-source input; selected local before, owned after; no actual platform API" if SELECTION else "actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="resourceFileFormat.epub + serveEPUB bounded archive IR + createEPUBReader chapters/positions" if EPUB else "resourceFileFormat.pdf + createPDFReader safe canvas lifecycle + modal replacement cleanup" if PDF else "initialSource/settings.source + serial createSourceSelection + restored-history origin" if SELECTION else "prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="actual EPUB controller reads authored structural chapter IR before=false/after=true; real archive/JS/HTTP/opaque-browser separately verified" if EPUB else "actual PDF controller constructs rendered page before=false/after=true; real decoder and browser separately verified" if PDF else "actual main bootstrap with identical saved owned-source input; selected local before, owned after; no actual platform API" if SELECTION else "actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
 +              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
 +              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
 +              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -58585,7 +60298,7 @@ index 0000000..8ec8ef0
 +    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
 +    report["roles"].append(entry)
 +    print(json.dumps(entry))
-+(OUT / ("pdf-0.1.15-transaction.json" if PDF else "source-selection-0.1.15-transaction.json" if SELECTION else "resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("epub-0.1.15-transaction.json" if EPUB else "pdf-0.1.15-transaction.json" if PDF else "source-selection-0.1.15-transaction.json" if SELECTION else "resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 diff --git a/scripts/verify-nas-parity.py b/scripts/verify-nas-parity.py
 new file mode 100644
 index 0000000..538f869
