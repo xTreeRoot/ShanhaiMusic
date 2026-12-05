@@ -59,7 +59,7 @@ try{
   const video=$('#video');video.loads=0;
   await player.toggleVideo();
   if(process.argv.includes('--video-probe'))console.log('VIDEO_LOADS='+video.loads+' METADATA_ARMED='+video.metadataAttachedAtLoad);
-  else {
+  else if(!process.argv.includes('--restore-probe')) {
     assert.equal(video.loads,1,'mountMedia owns media loading; a second video.load resets the active transport');
     assert.equal(video.metadataAttachedAtLoad,true,'restore listener must be installed before the transport starts');
     await video.fire('loadedmetadata');assert.equal(video.currentTime,9);
@@ -69,6 +69,33 @@ try{
     ctx.state.settings.videoQuality='standard';api.events.dispatchEvent(new context.CustomEvent('quality-change',{detail:{key:'videoQuality'}}));await wait();
     assert.equal(calls.filter(c=>c.input?.video).at(-1).input.quality,'standard');
     console.log('PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded');
+  }
+  if(!process.argv.includes('--video-probe')){
+    await player.toggleVideo();player.dispose();dom.clear();
+    ctx.state={...state,queue:[{source:'local',id:'restored',name:'Restored'}],index:0,position:17};
+    let resolveRestore;deferredRequest=new Promise(resolve=>{resolveRestore=resolve;});
+    player=mod.namespace.createPlayer(ctx);const beforeRestore=calls.filter(c=>c.route==='play').length;
+    const restoring=player.restore();await wait();
+    const earlyClick=$('#play-pause').fire('click');await wait();
+    if(process.argv.includes('--restore-probe')){
+      console.log('RESTORE_REQUESTS='+(calls.filter(c=>c.route==='play').length-beforeRestore));
+      resolveRestore({url:'./media/restored'});await restoring;await earlyClick;
+    }else{
+      assert.equal(calls.filter(c=>c.route==='play').length-beforeRestore,1,'play during pending restore must join the same source resolution');
+      resolveRestore({url:'./media/restored'});await restoring;await earlyClick;await $('#audio').fire('loadedmetadata');
+      assert.equal($('#audio').currentTime,17,'early play preserves restored position');assert.equal($('#audio').paused,false);
+      console.log('PASS pending restored playback: early click joins one source request and resumes the saved position');
+      await player.play([{source:'local',id:'newer',name:'Newer'}]);
+      let finishOld;deferredRequest=new Promise(resolve=>{finishOld=resolve;});
+      ctx.state.position=6;const oldRestore=player.restore();await wait();const oldClick=$('#play-pause').fire('click');await wait();
+      await player.play([{source:'local',id:'latest',name:'Latest'}]);$('#audio').pause();finishOld({url:'./media/old'});await oldRestore;await oldClick;
+      assert.equal(player.current().id,'latest');assert.equal($('#audio').paused,true,'late restore play intent must not autoplay a newer selection');
+      let rejectRestore;deferredRequest=new Promise((_,reject)=>{rejectRestore=reject;});
+      const failing=player.restore().catch(error=>error.message);await wait();const failedClick=$('#play-pause').fire('click');await wait();
+      rejectRestore(Error('restore-source-unavailable'));assert.equal(await failing,'restore-source-unavailable');await failedClick;assert.equal(messages.at(-1),'restore-source-unavailable');
+      await $('#play-pause').fire('click');assert.equal($('#audio').paused,false,'a rejected restore must release the loading job for an explicit retry');
+      console.log('PASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds');
+    }
   }
  }
 }finally{player.dispose?.();}

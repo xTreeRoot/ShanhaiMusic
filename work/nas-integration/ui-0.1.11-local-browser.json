@@ -1,0 +1,24 @@
+{
+  "version": "0.1.11",
+  "scope": "exact frozen arm64 executable; own synthetic delayed source only",
+  "delayMs": 1500,
+  "steps": [
+    "select owned WAV once",
+    "pause+save seek",
+    "reload and click play immediately",
+    "observe true decoded24s WAV and pause"
+  ],
+  "actualPluginResolveCount": 2,
+  "expectedCount": 2,
+  "explanation": "one initial selection + one restored resolution; immediate play did not create a third request",
+  "audio": {
+    "time": 6.147394,
+    "duration": 24,
+    "readyState": 4,
+    "paused": false,
+    "error": null
+  },
+  "console": [],
+  "final": "paused",
+  "productionTouched": false
+}

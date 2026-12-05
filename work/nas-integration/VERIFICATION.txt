@@ -12922,3 +12922,1124 @@ FINAL_VALIDATION
 
 STDERR
 
+
+BASELINE_UI
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestFusionLibraryTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=0 MERGED_TRACKS=0\n--- PASS: TestFusionLibraryTransactionProbe (0.05s)\nPASS\nok  \tmygo-music/internal/nas\t1.630s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_CDN
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-cdn.mjs"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MEDIA_FALLBACK=untrusted.edge.mountaintoys.cn\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_HTML_POLICY
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestHTMLPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=false\n--- PASS: TestHTMLPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.619s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_NOW
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-now.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NOW_WITHOUT_LYRICS=false\n",
+  "stderr": "(node:52831) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+BASELINE_VIDEO
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+    "--video-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nVIDEO_LOADS=2 METADATA_ARMED=true\n",
+  "stderr": "(node:52836) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+BASELINE_RESTORE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+    "--restore-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nRESTORE_REQUESTS=2\n",
+  "stderr": "(node:52837) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+APPLY_UI_PATCH
+{
+  "command": [
+    "patch",
+    "-p1",
+    "--batch",
+    "-i",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/ui-0.1.8/ui.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21",
+  "stdout": "patching file 'external-plugin-candidates/bilibili/index.js'\npatching file 'external-plugin-candidates/bilibili/package.json'\npatching file 'external-plugin-candidates/bilibili/plugin.json'\npatching file 'external-plugin-candidates/bilibili/test/mobile.test.mjs'\npatching file 'internal/nas/api.go'\npatching file 'internal/nas/fusion_library.go'\npatching file 'internal/nas/fusion_library_test.go'\npatching file 'internal/nas/html_policy_probe_test.go'\npatching file 'internal/nas/login_browser.go'\npatching file 'internal/nas/nodes_test.go'\npatching file 'internal/nas/server.go'\npatching file 'internal/nas/universal_plugins_test.go'\npatching file 'internal/nas/web/api.mjs'\npatching file 'internal/nas/web/device-settings.mjs'\npatching file 'internal/nas/web/discovery.mjs'\npatching file 'internal/nas/web/history.mjs'\npatching file 'internal/nas/web/icons.mjs'\npatching file 'internal/nas/web/index.html'\npatching file 'internal/nas/web/main.mjs'\npatching file 'internal/nas/web/navigation.mjs'\npatching file 'internal/nas/web/player.mjs'\npatching file 'internal/nas/web/plugins.mjs'\npatching file 'internal/nas/web/style.css'\npatching file 'internal/nas/web/suggestions.mjs'\npatching file 'internal/nas/web/views.mjs'\npatching file 'internal/nas/websignin.go'\npatching file 'internal/nas/websignin_test.go'\npatching file 'internal/plugin/host.go'\npatching file 'internal/plugin/plugin.go'\npatching file 'internal/plugin/websignin_handler.go'\npatching file 'internal/plugin/websignin_html_test.go'\npatching file 'nas/app.json'\npatching file 'plugins/README.md'\npatching file 'scripts/build-nas.sh'\npatching file 'scripts/test-nas-browser.mjs'\npatching file 'scripts/test-nas-cdn.mjs'\npatching file 'scripts/test-nas-now.mjs'\npatching file 'scripts/test-nas-player.mjs'\npatching file 'scripts/test-nas-plugins.mjs'\npatching file 'scripts/test-nas-shell.mjs'\npatching file 'scripts/test-universal-plugin-bootstrap.mjs'\npatching file 'scripts/verify-nas-ui.py'\npatching file 'scripts/verify-universal-plugin-roles.py'\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_UI
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestFusionLibraryTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=1 MERGED_TRACKS=2\n--- PASS: TestFusionLibraryTransactionProbe (0.06s)\nPASS\nok  \tmygo-music/internal/nas\t0.737s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_CDN
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-cdn.mjs"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MEDIA_FALLBACK=media.bilivideo.com\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_HTML_POLICY
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestHTMLPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=true\n--- PASS: TestHTMLPolicyTransactionProbe (0.09s)\nPASS\nok  \tmygo-music/internal/nas\t0.680s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_NOW
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-now.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NOW_WITHOUT_LYRICS=true\n",
+  "stderr": "(node:52866) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+MODIFIED_VIDEO
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+    "--video-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nVIDEO_LOADS=1 METADATA_ARMED=true\n",
+  "stderr": "(node:52872) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+MODIFIED_RESTORE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+    "--restore-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nRESTORE_REQUESTS=1\n",
+  "stderr": "(node:52873) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_UI_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--ui-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: frozen 0.1.7 source restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_UI
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestFusionLibraryTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=0 MERGED_TRACKS=0\n--- PASS: TestFusionLibraryTransactionProbe (0.06s)\nPASS\nok  \tmygo-music/internal/nas\t0.639s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_CDN
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-cdn.mjs"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MEDIA_FALLBACK=untrusted.edge.mountaintoys.cn\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_HTML_POLICY
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestHTMLPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=false\n--- PASS: TestHTMLPolicyTransactionProbe (0.03s)\nPASS\nok  \tmygo-music/internal/nas\t0.950s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_NOW
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-now.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NOW_WITHOUT_LYRICS=false\n",
+  "stderr": "(node:53282) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_VIDEO
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+    "--video-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nVIDEO_LOADS=2 METADATA_ARMED=true\n",
+  "stderr": "(node:53283) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_RESTORE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+    "--restore-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nRESTORE_REQUESTS=2\n",
+  "stderr": "(node:53284) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLY_UI_PATCH
+{
+  "command": [
+    "patch",
+    "-p1",
+    "--batch",
+    "-i",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/ui-0.1.8/ui.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21",
+  "stdout": "patching file 'external-plugin-candidates/bilibili/index.js'\npatching file 'external-plugin-candidates/bilibili/package.json'\npatching file 'external-plugin-candidates/bilibili/plugin.json'\npatching file 'external-plugin-candidates/bilibili/test/mobile.test.mjs'\npatching file 'internal/nas/api.go'\npatching file 'internal/nas/fusion_library.go'\npatching file 'internal/nas/fusion_library_test.go'\npatching file 'internal/nas/html_policy_probe_test.go'\npatching file 'internal/nas/login_browser.go'\npatching file 'internal/nas/nodes_test.go'\npatching file 'internal/nas/server.go'\npatching file 'internal/nas/universal_plugins_test.go'\npatching file 'internal/nas/web/api.mjs'\npatching file 'internal/nas/web/device-settings.mjs'\npatching file 'internal/nas/web/discovery.mjs'\npatching file 'internal/nas/web/history.mjs'\npatching file 'internal/nas/web/icons.mjs'\npatching file 'internal/nas/web/index.html'\npatching file 'internal/nas/web/main.mjs'\npatching file 'internal/nas/web/navigation.mjs'\npatching file 'internal/nas/web/player.mjs'\npatching file 'internal/nas/web/plugins.mjs'\npatching file 'internal/nas/web/style.css'\npatching file 'internal/nas/web/suggestions.mjs'\npatching file 'internal/nas/web/views.mjs'\npatching file 'internal/nas/websignin.go'\npatching file 'internal/nas/websignin_test.go'\npatching file 'internal/plugin/host.go'\npatching file 'internal/plugin/plugin.go'\npatching file 'internal/plugin/websignin_handler.go'\npatching file 'internal/plugin/websignin_html_test.go'\npatching file 'nas/app.json'\npatching file 'plugins/README.md'\npatching file 'scripts/build-nas.sh'\npatching file 'scripts/test-nas-browser.mjs'\npatching file 'scripts/test-nas-cdn.mjs'\npatching file 'scripts/test-nas-now.mjs'\npatching file 'scripts/test-nas-player.mjs'\npatching file 'scripts/test-nas-plugins.mjs'\npatching file 'scripts/test-nas-shell.mjs'\npatching file 'scripts/test-universal-plugin-bootstrap.mjs'\npatching file 'scripts/verify-nas-ui.py'\npatching file 'scripts/verify-universal-plugin-roles.py'\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_UI
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestFusionLibraryTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=1 MERGED_TRACKS=2\n--- PASS: TestFusionLibraryTransactionProbe (0.06s)\nPASS\nok  \tmygo-music/internal/nas\t0.643s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_CDN
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-cdn.mjs"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "MEDIA_FALLBACK=media.bilivideo.com\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_HTML_POLICY
+{
+  "command": [
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestHTMLPolicyTransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=true\n--- PASS: TestHTMLPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.632s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_NOW
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-now.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NOW_WITHOUT_LYRICS=true\n",
+  "stderr": "(node:53309) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_VIDEO
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+    "--video-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nVIDEO_LOADS=1 METADATA_ARMED=true\n",
+  "stderr": "(node:53312) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_RESTORE
+{
+  "command": [
+    "node",
+    "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+    "--restore-probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nRESTORE_REQUESTS=1\n",
+  "stderr": "(node:53316) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_UI_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+FULL_UI_PATCH_RECONSTRUCTION
+{
+  "command": [
+    "patch",
+    "-p1",
+    "--batch",
+    "-i",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.ui-patch-3rov426a",
+  "stdout": "patching file .gitignore\npatching file 'cmd/shanhai-nas/main.go'\npatching file 'external-plugin-candidates/bilibili/LICENSE'\npatching file 'external-plugin-candidates/bilibili/NOTICE.md'\npatching file 'external-plugin-candidates/bilibili/index.js'\npatching file 'external-plugin-candidates/bilibili/locales/zh-CN.json'\npatching file 'external-plugin-candidates/bilibili/package.json'\npatching file 'external-plugin-candidates/bilibili/plugin.json'\npatching file 'external-plugin-candidates/bilibili/test/home.test.mjs'\npatching file 'external-plugin-candidates/bilibili/test/mobile.test.mjs'\npatching file 'external-plugin-candidates/bilibili/test/sign-in.test.mjs'\npatching file 'external-plugin-candidates/bilibili/test/writes.test.mjs'\npatching file 'external-plugin-candidates/netease/LICENSE'\npatching file 'external-plugin-candidates/netease/THIRD_PARTY_NOTICES.md'\npatching file 'external-plugin-candidates/netease/index.js'\npatching file 'external-plugin-candidates/netease/index.test.mjs'\npatching file 'external-plugin-candidates/netease/package.json'\npatching file 'external-plugin-candidates/netease/plugin.json'\npatching file 'internal/local/data_move.go'\npatching file 'internal/local/quiesce.go'\npatching file 'internal/lyrics/vtt.go'\npatching file 'internal/lyrics/vtt_test.go'\npatching file 'internal/music/music.go'\npatching file 'internal/nas/adaptive_test.go'\npatching file 'internal/nas/api.go'\npatching file 'internal/nas/backup_swap.go'\npatching file 'internal/nas/backup_swap_test.go'\npatching file 'internal/nas/backups.go'\npatching file 'internal/nas/backups_test.go'\npatching file 'internal/nas/cloud_backup.go'\npatching file 'internal/nas/dash.go'\npatching file 'internal/nas/dash_test.go'\npatching file 'internal/nas/disk_other.go'\npatching file 'internal/nas/disk_unix.go'\npatching file 'internal/nas/fusion_library.go'\npatching file 'internal/nas/fusion_library_test.go'\npatching file 'internal/nas/fusion_media.go'\npatching file 'internal/nas/html_policy_probe_test.go'\npatching file 'internal/nas/login_browser.go'\npatching file 'internal/nas/login_process_other.go'\npatching file 'internal/nas/login_process_unix.go'\npatching file 'internal/nas/media.go'\npatching file 'internal/nas/network.go'\npatching file 'internal/nas/network_test.go'\npatching file 'internal/nas/nodes.go'\npatching file 'internal/nas/nodes_test.go'\npatching file 'internal/nas/parity_probe_test.go'\npatching file 'internal/nas/plugins.go'\npatching file 'internal/nas/runtimebundle.go'\npatching file 'internal/nas/runtimebundle_test.go'\npatching file 'internal/nas/server.go'\npatching file 'internal/nas/server_test.go'\npatching file 'internal/nas/signin.go'\npatching file 'internal/nas/source.go'\npatching file 'internal/nas/state.go'\npatching file 'internal/nas/subtitles.go'\npatching file 'internal/nas/torrent_integration_test.go'\npatching file 'internal/nas/transcode.go'\npatching file 'internal/nas/universal_plugins_test.go'\npatching file 'internal/nas/vlc_integration_test.go'\npatching file 'internal/nas/vlc_worker_darwin.go'\npatching file 'internal/nas/vlc_worker_other.go'\npatching file 'internal/nas/web/api.mjs'\npatching file 'internal/nas/web/device-settings.mjs'\npatching file 'internal/nas/web/discovery.mjs'\npatching file 'internal/nas/web/history.mjs'\npatching file 'internal/nas/web/icons.mjs'\npatching file 'internal/nas/web/index.html'\npatching file 'internal/nas/web/main.mjs'\npatching file 'internal/nas/web/media-engine.mjs'\npatching file 'internal/nas/web/navigation.mjs'\npatching file 'internal/nas/web/player.mjs'\npatching file 'internal/nas/web/plugins.mjs'\npatching file 'internal/nas/web/style.css'\npatching file 'internal/nas/web/suggestions.mjs'\npatching file 'internal/nas/web/vendor/PROVENANCE.json'\npatching file 'internal/nas/web/vendor/dash.all.min.mjs'\npatching file 'internal/nas/web/vendor/dash.all.min.mjs.LICENSE'\npatching file 'internal/nas/web/vendor/hls.min.mjs'\npatching file 'internal/nas/web/vendor/hls.min.mjs.LICENSE'\npatching file 'internal/nas/web/views.mjs'\npatching file 'internal/nas/web/web-login.mjs'\npatching file 'internal/nas/websignin.go'\npatching file 'internal/nas/websignin_test.go'\npatching file 'internal/network/explicit.go'\npatching file 'internal/network/explicit_test.go'\npatching file 'internal/network/proxy.go'\npatching file 'internal/plugin/community.go'\npatching file 'internal/plugin/host.go'\npatching file 'internal/plugin/http_transport.go'\npatching file 'internal/plugin/install.go'\npatching file 'internal/plugin/plugin.go'\npatching file 'internal/plugin/stars.go'\npatching file 'internal/plugin/torrent_stream.go'\npatching file 'internal/plugin/websignin_handler.go'\npatching file 'internal/plugin/websignin_html_test.go'\npatching file 'nas/app.json'\npatching file 'plugins/README.md'\npatching file 'scripts/build-nas.sh'\npatching file 'scripts/prepare-nas-runtime.py'\npatching file 'scripts/test-nas-browser.mjs'\npatching file 'scripts/test-nas-cdn.mjs'\npatching file 'scripts/test-nas-now.mjs'\npatching file 'scripts/test-nas-player.mjs'\npatching file 'scripts/test-nas-plugins.mjs'\npatching file 'scripts/test-nas-shell.mjs'\npatching file 'scripts/test-universal-plugin-bootstrap.mjs'\npatching file 'scripts/verify-nas-parity.py'\npatching file 'scripts/verify-nas-ui.py'\npatching file 'scripts/verify-nas.py'\npatching file 'scripts/verify-universal-plugin-roles.py'\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+UNIVERSAL_ROLLBACK_SYNTAX
+{
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+BASELINE_UNIVERSAL_mygo-music-qqmusic
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-qqmusic",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-qqmusic/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+BASELINE_UNIVERSAL_mygo-music-youtube-music
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-youtube-music",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-youtube-music/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+BASELINE_UNIVERSAL_mygo-music-soda
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-soda",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-soda/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+BASELINE_UNIVERSAL_mygo-music-bodian
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bodian",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bodian/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+BASELINE_UNIVERSAL_mygo-music-netease
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-netease",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-netease/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+BASELINE_UNIVERSAL_mygo-music-bilibili
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bilibili",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bilibili/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+BASELINE_UNIVERSAL_mygo-ximalaya
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-ximalaya",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-ximalaya/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+BASELINE_UNIVERSAL_mygo-resource-bittorrent
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-resource-bittorrent",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-resource-bittorrent/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+APPLY_UNIVERSAL_PATCH
+{
+  "command": [
+    "patch",
+    "-p1",
+    "--batch",
+    "-i",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/plugin-four-in-one/universal.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway",
+  "stdout": "patching file 'external-maintained-plugins/mygo-music-bilibili/.gitignore'\npatching file 'external-maintained-plugins/mygo-music-bilibili/NOTICE.md'\npatching file 'external-maintained-plugins/mygo-music-bilibili/README.md'\npatching file 'external-maintained-plugins/mygo-music-bilibili/index.js'\npatching file 'external-maintained-plugins/mygo-music-bilibili/package.json'\npatching file 'external-maintained-plugins/mygo-music-bilibili/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-bilibili/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-bilibili/scripts/test-desktop-runtime.sh'\npatching file 'external-maintained-plugins/mygo-music-bilibili/test/home.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-bilibili/test/mobile.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-bilibili/test/writes.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-bodian/NOTICE.md'\npatching file 'external-maintained-plugins/mygo-music-bodian/README.md'\npatching file 'external-maintained-plugins/mygo-music-bodian/package.json'\npatching file 'external-maintained-plugins/mygo-music-bodian/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-bodian/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-netease/README.md'\npatching file 'external-maintained-plugins/mygo-music-netease/THIRD_PARTY_NOTICES.md'\npatching file 'external-maintained-plugins/mygo-music-netease/index.js'\npatching file 'external-maintained-plugins/mygo-music-netease/index.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-netease/package.json'\npatching file 'external-maintained-plugins/mygo-music-netease/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-netease/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/.gitignore'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/CHANGELOG.md'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/README.md'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/dist/README.md'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/dist/index.js'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/dist/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/index.js'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/library.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/package-lock.json'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/package.json'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-soda/README.md'\npatching file 'external-maintained-plugins/mygo-music-soda/index.js'\npatching file 'external-maintained-plugins/mygo-music-soda/index.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-soda/package.json'\npatching file 'external-maintained-plugins/mygo-music-soda/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-soda/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/README.md'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/index.js'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/package.json'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/youtube.test.mjs'\npatching file 'external-maintained-plugins/mygo-resource-bittorrent/README.md'\npatching file 'external-maintained-plugins/mygo-resource-bittorrent/package.json'\npatching file 'external-maintained-plugins/mygo-resource-bittorrent/plugin.json'\npatching file 'external-maintained-plugins/mygo-resource-bittorrent/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-ximalaya/README.md'\npatching file 'external-maintained-plugins/mygo-ximalaya/THIRD_PARTY_NOTICES.md'\npatching file 'external-maintained-plugins/mygo-ximalaya/index.js'\npatching file 'external-maintained-plugins/mygo-ximalaya/package-lock.json'\npatching file 'external-maintained-plugins/mygo-ximalaya/package.json'\npatching file 'external-maintained-plugins/mygo-ximalaya/plugin.json'\npatching file 'external-maintained-plugins/mygo-ximalaya/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-ximalaya/src/client.js'\npatching file 'external-maintained-plugins/mygo-ximalaya/src/index.js'\npatching file 'external-maintained-plugins/mygo-ximalaya/src/playlists.js'\npatching file 'external-maintained-plugins/mygo-ximalaya/tests/playlists.test.mjs'\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+MODIFIED_UNIVERSAL_mygo-music-qqmusic
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-qqmusic",
+  "stdout": "{\n  \"id\": \"qqmusic\",\n  \"version\": \"0.3.13\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-qqmusic/dist/plugin-universal.zip\",\n  \"bytes\": 162493,\n  \"sha256\": \"ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"3e31c5abbf0ab7ca6220f373ef73336a0b7d9bae6477d9f1e5860b8ef6d75414\",\n    \"index.js\": \"ed6bf9feabfd3b199de147bc714e58b83fa6b52259927ddfc04faa3ab2138af8\",\n    \"README.md\": \"acca33bfaff5e19c8d62a1551d6258bf8418504426bf2cdd0956617d1422d3a3\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"NOTICE.md\": \"7583b0123b6105b0d06bee1da3cf2c5bc3ab0a9cc7d215a7a0df02cff148968d\",\n    \"web-reference.LICENSE\": \"bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136\",\n    \"qrc-des.LICENSE\": \"69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9\",\n    \"qrc-pako.LICENSE\": \"dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de\",\n    \"locales/zh-CN.json\": \"c27eab8d30a4d2949d9fb4dbb49f024632fabf0f9d2a14eee187e8b6af029ef3\",\n    \"licenses/dist/LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"licenses/dist/jpeg-js.LICENSE\": \"c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8\",\n    \"licenses/dist/jsqr.LICENSE\": \"c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08\",\n    \"licenses/dist/pako.LICENSE\": \"a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539\",\n    \"licenses/dist/qrc-des.LICENSE\": \"69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9\",\n    \"licenses/dist/qrc-pako.LICENSE\": \"dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de\",\n    \"licenses/dist/web-reference.LICENSE\": \"bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-pydj5s4u/index.js  564.4kb\n\n⚡ Done in 29ms\n",
+  "exitStatus": 0
+}
+
+MODIFIED_UNIVERSAL_mygo-music-youtube-music
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-youtube-music",
+  "stdout": "{\n  \"id\": \"youtube-music\",\n  \"version\": \"0.2.11\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-youtube-music/dist/plugin-universal.zip\",\n  \"bytes\": 32141,\n  \"sha256\": \"4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"30d4f83d8ac2fa7342ddb00e4b9694150d8813b892a12bd2149bf5faa15937b7\",\n    \"index.js\": \"b2a8e58edc3e2980b8652a2560f64ea40778f937ec051a0f013952e86902d6eb\",\n    \"README.md\": \"d602f6e6debfd932516ba70aacf3a32e198105eb392b282d9eae9a22d2ffea1d\",\n    \"locales/zh-CN.json\": \"b09cd31dab6f1f5b3d94e42c45bf6415c3d5cfda45f9cafffe35dd39ec880b50\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-lgfyhp_g/index.js  91.1kb\n\n⚡ Done in 4ms\n",
+  "exitStatus": 0
+}
+
+MODIFIED_UNIVERSAL_mygo-music-soda
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-soda",
+  "stdout": "{\n  \"id\": \"soda\",\n  \"version\": \"0.4.8\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-soda/dist/plugin-universal.zip\",\n  \"bytes\": 84847,\n  \"sha256\": \"f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"00731ee14df105a47254c7c45dd8787824ffe09eee7e0e8b329a35ff1e6c97f6\",\n    \"index.js\": \"aa6c31be9d9b4e16b727bc9fa4f45cd9e098d86300f60fd19040db426ac9fc76\",\n    \"README.md\": \"6d4b00749eb09f7f2aedd573578dbe2ad7d6a2584ea823e46db7f30270184ae4\",\n    \"LICENSE\": \"e59323678181feb36de7a89e5778787404e416261b04313c205dda48a990ab36\",\n    \"THIRD_PARTY_NOTICES.md\": \"004a3f9e4c60d6ab4acc46075b8e9ee07a090e2e5db97dca714cdf07758467cd\",\n    \"licenses/vendor/LICENSE-react\": \"52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-4jdw36se/index.js  259.8kb\n\n⚡ Done in 5ms\n",
+  "exitStatus": 0
+}
+
+MODIFIED_UNIVERSAL_mygo-music-bodian
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bodian",
+  "stdout": "{\n  \"id\": \"bodian\",\n  \"version\": \"0.3.7\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bodian/dist/plugin-universal.zip\",\n  \"bytes\": 25490,\n  \"sha256\": \"06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"0c23f5ce08d9f37351fcc590691cba1d4c2760a7708f4f5c1d10df7ae01b1bad\",\n    \"index.js\": \"9f09782c0175351e9351d284cca673efabe8792c320a2d7eb04b0961b1e1526d\",\n    \"README.md\": \"5de81afdb35e8e37791e418418dbc49846760071e863833ef9ef9c420102880b\",\n    \"LICENSE\": \"b69ff7c8ac9904ae1a83732601f5db9f9fa1366fca0c62d1c359e74d709c1776\",\n    \"NOTICE.md\": \"ded4819d62eb0add4b982936486cce4ec4361ab6bcfae4bdcfdb6dc3fb9c130a\",\n    \"PyBodian-reference.LICENSE\": \"d99d0c7fc01a73f1fe973da203fdcbe047e6f94de8dbd2177822cdb402214bd0\",\n    \"locales/zh-CN.json\": \"744501cab36a9de22ca9dba7423c20a6846367fc0bd0c46ce632b8734916f8d8\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-t3qfwapk/index.js  60.8kb\n\n⚡ Done in 4ms\n",
+  "exitStatus": 0
+}
+
+MODIFIED_UNIVERSAL_mygo-music-netease
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-netease",
+  "stdout": "{\n  \"id\": \"netease\",\n  \"version\": \"0.1.21\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-netease/dist/plugin-universal.zip\",\n  \"bytes\": 34465,\n  \"sha256\": \"3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"8a7bb68d535ef4b468ef4e01c36cd7274ec4ade0934c1806a5f5b91fe3fc653e\",\n    \"index.js\": \"c4f198d4dda4f565b9b34bffb0cc22855f1973ec3b1c48328da39aad375836e2\",\n    \"README.md\": \"4f9348d6186a8d7b743a3e3e4bd624175ec3e0284d60692ef02603e40b87644e\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"THIRD_PARTY_NOTICES.md\": \"c4aa59cd01b291e78b59ef429e7ecf99b09e93ff14ee772e9cb26f3d416bb2ae\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-1sf7ihm7/index.js  60.3kb\n\n⚡ Done in 4ms\n",
+  "exitStatus": 0
+}
+
+MODIFIED_UNIVERSAL_mygo-music-bilibili
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bilibili",
+  "stdout": "{\n  \"id\": \"bilibili\",\n  \"version\": \"1.1.7\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bilibili/dist/plugin-universal.zip\",\n  \"bytes\": 32404,\n  \"sha256\": \"1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"7ba312631cd57bcec580c15eb48639e32cc20d489047e9d055b13227d4458f00\",\n    \"index.js\": \"23a8a529a9a774471b974c618a9cc3d0cf209784162b177ffbce8876dcc9e97d\",\n    \"README.md\": \"26b306e7e470a099d531ac34465dffb6b6be2563e19c000fbcc0df35fde7971f\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"NOTICE.md\": \"7e7857a422857198fbe808c8a7a1349b82b5d2718ff65b32535167e0d7b3743e\",\n    \"locales/zh-CN.json\": \"aad7df1d450d1bb4392896562c3daff17fdedb6cb22bc6c99b3ddf76c343e826\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-ktkd55fb/index.js  49.0kb\n\n⚡ Done in 3ms\n",
+  "exitStatus": 0
+}
+
+MODIFIED_UNIVERSAL_mygo-ximalaya
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-ximalaya",
+  "stdout": "{\n  \"id\": \"ximalaya\",\n  \"version\": \"0.1.11\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-ximalaya/dist/plugin-universal.zip\",\n  \"bytes\": 33896,\n  \"sha256\": \"bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"a4f2c16d53a7f4be41b306ba847a80355adce54d6fd2fef723ff816f4dd9b6d2\",\n    \"index.js\": \"9da53aae590e68fcad074e0ad4d5016f662d5aa72c76b70ae9202cd963a0ccc6\",\n    \"README.md\": \"04316e2358197ad2e518a7704704f6545cc390bc695891af2cd88f8010d37cfe\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"THIRD_PARTY_NOTICES.md\": \"ad4e896d80414441add11f1932c0ea0de79e56f564dd92767badd2cc4a8073fd\",\n    \"licenses/noble-ciphers.txt\": \"f36671a5487c9c5050efacb58011c37c24c55a889803cb036cf9d9a6347c1e2d\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-cjg0birn/index.js  51.0kb\n\n⚡ Done in 3ms\n",
+  "exitStatus": 0
+}
+
+MODIFIED_UNIVERSAL_mygo-resource-bittorrent
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-resource-bittorrent",
+  "stdout": "{\n  \"id\": \"bittorrent\",\n  \"version\": \"0.2.6\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-resource-bittorrent/dist/plugin-universal.zip\",\n  \"bytes\": 25970,\n  \"sha256\": \"7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"1ff230118d7e1fb02ac1c8c048f3a87aa33aed8f501288b1997435e3fe48837d\",\n    \"index.js\": \"5218312fbec7dab20e865bf45cbd3cca0cb67efe9c6597018d6951fe8ffd49c0\",\n    \"README.md\": \"b9d5cb21c25d4b0831f09e559e8b57bc271f521234d0d9f8aae8d6af51736e56\",\n    \"LICENSE\": \"3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986\",\n    \"NOTICE\": \"8bf345b3ced06098e215661dbf8dab8a73b762d64cd6bd3ac15a1f90899c2a94\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-_bxse72a/index.js  35.6kb\n\n⚡ Done in 3ms\n",
+  "exitStatus": 0
+}
+
+ROLLBACK_UNIVERSAL_BYTES
+{
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--universal-plugins-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: eight public plugin source baselines restored; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+ROLLBACK_UNIVERSAL_mygo-music-qqmusic
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-qqmusic",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-qqmusic/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+ROLLBACK_UNIVERSAL_mygo-music-youtube-music
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-youtube-music",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-youtube-music/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+ROLLBACK_UNIVERSAL_mygo-music-soda
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-soda",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-soda/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+ROLLBACK_UNIVERSAL_mygo-music-bodian
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bodian",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bodian/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+ROLLBACK_UNIVERSAL_mygo-music-netease
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-netease",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-netease/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+ROLLBACK_UNIVERSAL_mygo-music-bilibili
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bilibili",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bilibili/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+ROLLBACK_UNIVERSAL_mygo-ximalaya
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-ximalaya",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-ximalaya/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+ROLLBACK_UNIVERSAL_mygo-resource-bittorrent
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-resource-bittorrent",
+  "stdout": "",
+  "stderr": "/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-resource-bittorrent/scripts/package-universal.py': [Errno 2] No such file or directory\n",
+  "exitStatus": 2
+}
+
+REAPPLY_UNIVERSAL_PATCH
+{
+  "command": [
+    "patch",
+    "-p1",
+    "--batch",
+    "-i",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/plugin-four-in-one/universal.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway",
+  "stdout": "patching file 'external-maintained-plugins/mygo-music-bilibili/.gitignore'\npatching file 'external-maintained-plugins/mygo-music-bilibili/NOTICE.md'\npatching file 'external-maintained-plugins/mygo-music-bilibili/README.md'\npatching file 'external-maintained-plugins/mygo-music-bilibili/index.js'\npatching file 'external-maintained-plugins/mygo-music-bilibili/package.json'\npatching file 'external-maintained-plugins/mygo-music-bilibili/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-bilibili/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-bilibili/scripts/test-desktop-runtime.sh'\npatching file 'external-maintained-plugins/mygo-music-bilibili/test/home.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-bilibili/test/mobile.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-bilibili/test/writes.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-bodian/NOTICE.md'\npatching file 'external-maintained-plugins/mygo-music-bodian/README.md'\npatching file 'external-maintained-plugins/mygo-music-bodian/package.json'\npatching file 'external-maintained-plugins/mygo-music-bodian/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-bodian/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-netease/README.md'\npatching file 'external-maintained-plugins/mygo-music-netease/THIRD_PARTY_NOTICES.md'\npatching file 'external-maintained-plugins/mygo-music-netease/index.js'\npatching file 'external-maintained-plugins/mygo-music-netease/index.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-netease/package.json'\npatching file 'external-maintained-plugins/mygo-music-netease/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-netease/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/.gitignore'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/CHANGELOG.md'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/README.md'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/dist/README.md'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/dist/index.js'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/dist/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/index.js'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/library.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/package-lock.json'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/package.json'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-qqmusic/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-soda/README.md'\npatching file 'external-maintained-plugins/mygo-music-soda/index.js'\npatching file 'external-maintained-plugins/mygo-music-soda/index.test.mjs'\npatching file 'external-maintained-plugins/mygo-music-soda/package.json'\npatching file 'external-maintained-plugins/mygo-music-soda/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-soda/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/README.md'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/index.js'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/package.json'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/plugin.json'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-music-youtube-music/youtube.test.mjs'\npatching file 'external-maintained-plugins/mygo-resource-bittorrent/README.md'\npatching file 'external-maintained-plugins/mygo-resource-bittorrent/package.json'\npatching file 'external-maintained-plugins/mygo-resource-bittorrent/plugin.json'\npatching file 'external-maintained-plugins/mygo-resource-bittorrent/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-ximalaya/README.md'\npatching file 'external-maintained-plugins/mygo-ximalaya/THIRD_PARTY_NOTICES.md'\npatching file 'external-maintained-plugins/mygo-ximalaya/index.js'\npatching file 'external-maintained-plugins/mygo-ximalaya/package-lock.json'\npatching file 'external-maintained-plugins/mygo-ximalaya/package.json'\npatching file 'external-maintained-plugins/mygo-ximalaya/plugin.json'\npatching file 'external-maintained-plugins/mygo-ximalaya/scripts/package-universal.py'\npatching file 'external-maintained-plugins/mygo-ximalaya/src/client.js'\npatching file 'external-maintained-plugins/mygo-ximalaya/src/index.js'\npatching file 'external-maintained-plugins/mygo-ximalaya/src/playlists.js'\npatching file 'external-maintained-plugins/mygo-ximalaya/tests/playlists.test.mjs'\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+REAPPLIED_UNIVERSAL_mygo-music-qqmusic
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-qqmusic",
+  "stdout": "{\n  \"id\": \"qqmusic\",\n  \"version\": \"0.3.13\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-qqmusic/dist/plugin-universal.zip\",\n  \"bytes\": 162493,\n  \"sha256\": \"ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"3e31c5abbf0ab7ca6220f373ef73336a0b7d9bae6477d9f1e5860b8ef6d75414\",\n    \"index.js\": \"ed6bf9feabfd3b199de147bc714e58b83fa6b52259927ddfc04faa3ab2138af8\",\n    \"README.md\": \"acca33bfaff5e19c8d62a1551d6258bf8418504426bf2cdd0956617d1422d3a3\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"NOTICE.md\": \"7583b0123b6105b0d06bee1da3cf2c5bc3ab0a9cc7d215a7a0df02cff148968d\",\n    \"web-reference.LICENSE\": \"bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136\",\n    \"qrc-des.LICENSE\": \"69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9\",\n    \"qrc-pako.LICENSE\": \"dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de\",\n    \"locales/zh-CN.json\": \"c27eab8d30a4d2949d9fb4dbb49f024632fabf0f9d2a14eee187e8b6af029ef3\",\n    \"licenses/dist/LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"licenses/dist/jpeg-js.LICENSE\": \"c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8\",\n    \"licenses/dist/jsqr.LICENSE\": \"c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08\",\n    \"licenses/dist/pako.LICENSE\": \"a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539\",\n    \"licenses/dist/qrc-des.LICENSE\": \"69e13d4b96b7fa55d3210d3f27fd7b70239f74298c891549874067d5ef4750d9\",\n    \"licenses/dist/qrc-pako.LICENSE\": \"dddef88c0ce146ee96c3b5ff7290b609b162d508b03db01d99c3dc34779dd7de\",\n    \"licenses/dist/web-reference.LICENSE\": \"bc8040d168a1fb7c4a9d95866fbcf51679af694bcbbd7f0a65e4341f5e6de136\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-_v2rrm9u/index.js  564.4kb\n\n⚡ Done in 17ms\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_UNIVERSAL_mygo-music-youtube-music
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-youtube-music",
+  "stdout": "{\n  \"id\": \"youtube-music\",\n  \"version\": \"0.2.11\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-youtube-music/dist/plugin-universal.zip\",\n  \"bytes\": 32141,\n  \"sha256\": \"4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"30d4f83d8ac2fa7342ddb00e4b9694150d8813b892a12bd2149bf5faa15937b7\",\n    \"index.js\": \"b2a8e58edc3e2980b8652a2560f64ea40778f937ec051a0f013952e86902d6eb\",\n    \"README.md\": \"d602f6e6debfd932516ba70aacf3a32e198105eb392b282d9eae9a22d2ffea1d\",\n    \"locales/zh-CN.json\": \"b09cd31dab6f1f5b3d94e42c45bf6415c3d5cfda45f9cafffe35dd39ec880b50\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-evnwwwgu/index.js  91.1kb\n\n⚡ Done in 4ms\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_UNIVERSAL_mygo-music-soda
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-soda",
+  "stdout": "{\n  \"id\": \"soda\",\n  \"version\": \"0.4.8\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-soda/dist/plugin-universal.zip\",\n  \"bytes\": 84847,\n  \"sha256\": \"f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"00731ee14df105a47254c7c45dd8787824ffe09eee7e0e8b329a35ff1e6c97f6\",\n    \"index.js\": \"aa6c31be9d9b4e16b727bc9fa4f45cd9e098d86300f60fd19040db426ac9fc76\",\n    \"README.md\": \"6d4b00749eb09f7f2aedd573578dbe2ad7d6a2584ea823e46db7f30270184ae4\",\n    \"LICENSE\": \"e59323678181feb36de7a89e5778787404e416261b04313c205dda48a990ab36\",\n    \"THIRD_PARTY_NOTICES.md\": \"004a3f9e4c60d6ab4acc46075b8e9ee07a090e2e5db97dca714cdf07758467cd\",\n    \"licenses/vendor/LICENSE-react\": \"52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-u2laxw1v/index.js  259.8kb\n\n⚡ Done in 5ms\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_UNIVERSAL_mygo-music-bodian
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bodian",
+  "stdout": "{\n  \"id\": \"bodian\",\n  \"version\": \"0.3.7\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bodian/dist/plugin-universal.zip\",\n  \"bytes\": 25490,\n  \"sha256\": \"06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"0c23f5ce08d9f37351fcc590691cba1d4c2760a7708f4f5c1d10df7ae01b1bad\",\n    \"index.js\": \"9f09782c0175351e9351d284cca673efabe8792c320a2d7eb04b0961b1e1526d\",\n    \"README.md\": \"5de81afdb35e8e37791e418418dbc49846760071e863833ef9ef9c420102880b\",\n    \"LICENSE\": \"b69ff7c8ac9904ae1a83732601f5db9f9fa1366fca0c62d1c359e74d709c1776\",\n    \"NOTICE.md\": \"ded4819d62eb0add4b982936486cce4ec4361ab6bcfae4bdcfdb6dc3fb9c130a\",\n    \"PyBodian-reference.LICENSE\": \"d99d0c7fc01a73f1fe973da203fdcbe047e6f94de8dbd2177822cdb402214bd0\",\n    \"locales/zh-CN.json\": \"744501cab36a9de22ca9dba7423c20a6846367fc0bd0c46ce632b8734916f8d8\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-ntmk_1ck/index.js  60.8kb\n\n⚡ Done in 4ms\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_UNIVERSAL_mygo-music-netease
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-netease",
+  "stdout": "{\n  \"id\": \"netease\",\n  \"version\": \"0.1.21\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-netease/dist/plugin-universal.zip\",\n  \"bytes\": 34465,\n  \"sha256\": \"3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"8a7bb68d535ef4b468ef4e01c36cd7274ec4ade0934c1806a5f5b91fe3fc653e\",\n    \"index.js\": \"c4f198d4dda4f565b9b34bffb0cc22855f1973ec3b1c48328da39aad375836e2\",\n    \"README.md\": \"4f9348d6186a8d7b743a3e3e4bd624175ec3e0284d60692ef02603e40b87644e\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"THIRD_PARTY_NOTICES.md\": \"c4aa59cd01b291e78b59ef429e7ecf99b09e93ff14ee772e9cb26f3d416bb2ae\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-0na9682y/index.js  60.3kb\n\n⚡ Done in 4ms\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_UNIVERSAL_mygo-music-bilibili
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bilibili",
+  "stdout": "{\n  \"id\": \"bilibili\",\n  \"version\": \"1.1.7\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-music-bilibili/dist/plugin-universal.zip\",\n  \"bytes\": 32404,\n  \"sha256\": \"1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"7ba312631cd57bcec580c15eb48639e32cc20d489047e9d055b13227d4458f00\",\n    \"index.js\": \"23a8a529a9a774471b974c618a9cc3d0cf209784162b177ffbce8876dcc9e97d\",\n    \"README.md\": \"26b306e7e470a099d531ac34465dffb6b6be2563e19c000fbcc0df35fde7971f\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"NOTICE.md\": \"7e7857a422857198fbe808c8a7a1349b82b5d2718ff65b32535167e0d7b3743e\",\n    \"locales/zh-CN.json\": \"aad7df1d450d1bb4392896562c3daff17fdedb6cb22bc6c99b3ddf76c343e826\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-xna1gyut/index.js  49.0kb\n\n⚡ Done in 3ms\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_UNIVERSAL_mygo-ximalaya
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-ximalaya",
+  "stdout": "{\n  \"id\": \"ximalaya\",\n  \"version\": \"0.1.11\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-ximalaya/dist/plugin-universal.zip\",\n  \"bytes\": 33896,\n  \"sha256\": \"bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"a4f2c16d53a7f4be41b306ba847a80355adce54d6fd2fef723ff816f4dd9b6d2\",\n    \"index.js\": \"9da53aae590e68fcad074e0ad4d5016f662d5aa72c76b70ae9202cd963a0ccc6\",\n    \"README.md\": \"04316e2358197ad2e518a7704704f6545cc390bc695891af2cd88f8010d37cfe\",\n    \"LICENSE\": \"0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0\",\n    \"THIRD_PARTY_NOTICES.md\": \"ad4e896d80414441add11f1932c0ea0de79e56f564dd92767badd2cc4a8073fd\",\n    \"licenses/noble-ciphers.txt\": \"f36671a5487c9c5050efacb58011c37c24c55a889803cb036cf9d9a6347c1e2d\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-_x7k70nr/index.js  51.0kb\n\n⚡ Done in 3ms\n",
+  "exitStatus": 0
+}
+
+REAPPLIED_UNIVERSAL_mygo-resource-bittorrent
+{
+  "command": [
+    "python3",
+    "scripts/package-universal.py",
+    "--esbuild",
+    "/Users/xugenyin/file/mygo-music-qqmusic/node_modules/.bin/esbuild"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-resource-bittorrent",
+  "stdout": "{\n  \"id\": \"bittorrent\",\n  \"version\": \"0.2.6\",\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/.universal-role-oz5plway/external-maintained-plugins/mygo-resource-bittorrent/dist/plugin-universal.zip\",\n  \"bytes\": 25970,\n  \"sha256\": \"7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594\",\n  \"targets\": [\n    \"desktop\",\n    \"ios\",\n    \"android\",\n    \"nas\"\n  ],\n  \"files\": {\n    \"plugin.json\": \"1ff230118d7e1fb02ac1c8c048f3a87aa33aed8f501288b1997435e3fe48837d\",\n    \"index.js\": \"5218312fbec7dab20e865bf45cbd3cca0cb67efe9c6597018d6951fe8ffd49c0\",\n    \"README.md\": \"b9d5cb21c25d4b0831f09e559e8b57bc271f521234d0d9f8aae8d6af51736e56\",\n    \"LICENSE\": \"3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986\",\n    \"NOTICE\": \"8bf345b3ced06098e215661dbf8dab8a73b762d64cd6bd3ac15a1f90899c2a94\"\n  }\n}\n",
+  "stderr": "\n  dist/.universal-f__vs16r/index.js  35.6kb\n\n⚡ Done in 3ms\n",
+  "exitStatus": 0
+}
+
+RESTORE_EARLY_BASELINE_EXIT=1
+(node:52409) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+node:internal/process/esm_loader:108
+    internalBinding('errors').triggerUncaughtException(
+                              ^
+
+AssertionError [ERR_ASSERTION]: play during pending restore must join the same source resolution
+    at file:///Users/xugenyin/file/MB/scripts/test-nas-player.mjs:84:14 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 1,
+  operator: 'strictEqual'
+}
+
+Node.js v18.18.1
+
+RESTORE_EARLY_MODIFIED_EXIT=0
+(node:52430) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay
+PASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection
+PASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded
+PASS pending restored playback: early click joins one source request and resumes the saved position
+
+
+RESTORE_COUNT5
+{
+  "round": 1,
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+  "stderr": "(node:52544) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+RESTORE_COUNT5
+{
+  "round": 2,
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+  "stderr": "(node:52545) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+RESTORE_COUNT5
+{
+  "round": 3,
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+  "stderr": "(node:52546) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+RESTORE_COUNT5
+{
+  "round": 4,
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+  "stderr": "(node:52547) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+RESTORE_COUNT5
+{
+  "round": 5,
+  "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+  "stderr": "(node:52548) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+FINAL_011_VALIDATION
+{"command": ["go", "test", "./..."], "env": {"CGO_ENABLED": "0"}, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-0.log", "exitStatus": 0, "seconds": 8.718}
+?   	mygo-music	[no test files]
+?   	mygo-music/cmd/shanhai-nas	[no test files]
+?   	mygo-music/icon	[no test files]
+?   	mygo-music/icon/tray	[no test files]
+ok  	mygo-music/internal/app	(cached)
+ok  	mygo-music/internal/desktopmcp	(cached)
+ok  	mygo-music/internal/devicebackup	(cached)
+ok  	mygo-music/internal/discoveryprefs	(cached)
+ok  	mygo-music/internal/edge	(cached)
+?   	mygo-music/internal/fusion	[no test files]
+ok  	mygo-music/internal/i18n	0.656s
+ok  	mygo-music/internal/local	(cached)
+ok  	mygo-music/internal/lyrics	(cached)
+ok  	mygo-music/internal/music	(cached)
+ok  	mygo-music/internal/nas	4.944s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/player	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+ok  	mygo-music/internal/pluginprefs	(cached)
+ok  	mygo-music/internal/speech	(cached)
+?   	mygo-music/internal/torrent	[no test files]
+ok  	mygo-music/internal/vlc	(cached)
+?   	mygo-music/scripts/sherpa	[no test files]
+
+STDERR
+
+
+FINAL_011_VALIDATION
+{"command": ["npm", "run", "test:plugins"], "env": {}, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-1.log", "exitStatus": 0, "seconds": 0.461}
+
+> test:plugins
+> go test ./internal/plugin
+
+ok  	mygo-music/internal/plugin	(cached)
+
+STDERR
+
+
+FINAL_011_VALIDATION
+{"command": ["go", "tool", "mygo", "vet", "."], "env": {}, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-2.log", "exitStatus": 0, "seconds": 2.228}
+
+STDERR
+
+
+FINAL_011_VALIDATION
+{"command": ["go", "test", "-race", "-ldflags=-linkmode=external", "./internal/nas", "./internal/network", "./internal/plugin"], "env": {"CGO_ENABLED": "1", "SHANHAI_UNIVERSAL_PACKAGE_INDEX": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-packages.json"}, "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-3.log", "exitStatus": 0, "seconds": 13.082}
+ok  	mygo-music/internal/nas	7.254s
+ok  	mygo-music/internal/network	(cached)
+ok  	mygo-music/internal/plugin	(cached)
+
+STDERR
+
+
+CODEX_IAB_011_REAL_INTEL
+{
+  "version": "0.1.11",
+  "packageSHA256": "372af042747d0dd3ffff4ec4c1a399efc304b2904f7b23a5959a4f299003cf4f",
+  "scope": "Codex IAB on same actual Intel isolated18796 instance; no production; no Cookie copied",
+  "test": "navigate new scoped launch and immediately click play while restore pending",
+  "previousSavedPosition": 56.96731,
+  "restoredAudioPlaying": {
+    "time": 64.482935,
+    "duration": 1212.053333,
+    "readyState": 4,
+    "paused": false,
+    "error": null
+  },
+  "subsequentAV": {
+    "audioTime": 78.486893,
+    "videoTime": 78.3632,
+    "audioDuration": 1212.053333,
+    "videoDuration": 1212.04,
+    "videoSize": [
+      1920,
+      1080
+    ],
+    "audioReady": 4,
+    "videoReady": 4,
+    "paused": false,
+    "error": null
+  },
+  "final": "both paused through actual UI",
+  "console": [],
+  "firstRestoreErrorRecurred": false,
+  "platformMutations": "none except expected app queue/position/history; no playlist/comment/follow changes",
+  "notProven": [
+    "every intermittent network failure",
+    "actual platform HTML website login",
+    "independent VIP/DRM rights",
+    "native mobile UI and device-engine parity"
+  ]
+}
+CODEX_IAB_011_AUTHORED_DELAYED_SOURCE
+{
+  "version": "0.1.11",
+  "scope": "exact frozen arm64 executable; own synthetic delayed source only",
+  "delayMs": 1500,
+  "steps": [
+    "select owned WAV once",
+    "pause+save seek",
+    "reload and click play immediately",
+    "observe true decoded24s WAV and pause"
+  ],
+  "actualPluginResolveCount": 2,
+  "expectedCount": 2,
+  "explanation": "one initial selection + one restored resolution; immediate play did not create a third request",
+  "audio": {
+    "time": 6.147394,
+    "duration": 24,
+    "readyState": 4,
+    "paused": false,
+    "error": null
+  },
+  "console": [],
+  "final": "paused",
+  "productionTouched": false
+}

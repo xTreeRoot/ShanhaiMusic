@@ -103,27 +103,32 @@ with tempfile.TemporaryDirectory(prefix='.ui-role-',dir=OUT) as directory:
  baseline_html=command(html_args,'BASELINE_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=false' in baseline_html['stdout']
  baseline_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'BASELINE_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'NOW_WITHOUT_LYRICS=false' in baseline_now['stdout']
  baseline_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'BASELINE_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'VIDEO_LOADS=2' in baseline_video['stdout']
+ baseline_restore=command(['node',ROOT/'scripts/test-nas-player.mjs','--restore-probe'],'BASELINE_RESTORE',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'RESTORE_REQUESTS=2' in baseline_restore['stdout']
  command(['patch','-p1','--batch','-i',ui_patch],'APPLY_UI_PATCH',cwd=copy)
  assert all((copy/n).read_bytes()==data for n,data in current.items())
  make_overlay();modified=command(args,'MODIFIED_UI',{'CGO_ENABLED':'0'});modified_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'MODIFIED_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert 'MEDIA_FALLBACK=media.bilivideo.com' in modified_cdn['stdout'];assert 'LINKED=1 MERGED_TRACKS=2' in modified['stdout']
  modified_html=command(html_args,'MODIFIED_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=true' in modified_html['stdout']
  modified_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'MODIFIED_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'NOW_WITHOUT_LYRICS=true' in modified_now['stdout']
  modified_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'MODIFIED_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'VIDEO_LOADS=1 METADATA_ARMED=true' in modified_video['stdout']
+ modified_restore=command(['node',ROOT/'scripts/test-nas-player.mjs','--restore-probe'],'MODIFIED_RESTORE',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert 'RESTORE_REQUESTS=1' in modified_restore['stdout']
  command([rollback,'--ui-previous',copy],'ROLLBACK_UI_BYTES')
  assert all((copy/n).read_bytes()==old if old is not None else not(copy/n).exists() for n,old in delta.items())
  make_overlay();restored=command(args,'ROLLBACK_UI',{'CGO_ENABLED':'0'});restored_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'ROLLBACK_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert restored_cdn['stdout']==baseline_cdn['stdout'];assert 'LINKED=0 MERGED_TRACKS=0' in restored['stdout']
  restored_html=command(html_args,'ROLLBACK_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=false' in restored_html['stdout']
  restored_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'ROLLBACK_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert restored_now['stdout']==baseline_now['stdout']
  restored_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'ROLLBACK_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert restored_video['stdout']==baseline_video['stdout']
+ restored_restore=command(['node',ROOT/'scripts/test-nas-player.mjs','--restore-probe'],'ROLLBACK_RESTORE',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert restored_restore['stdout']==baseline_restore['stdout']
  command(['patch','-p1','--batch','-i',ui_patch],'REAPPLY_UI_PATCH',cwd=copy)
  make_overlay();reapplied=command(args,'REAPPLIED_UI',{'CGO_ENABLED':'0'});reapplied_cdn=command(['node',ROOT/'scripts/test-nas-cdn.mjs'],'REAPPLIED_CDN',{'NAS_PLUGIN_ROOT':str(copy/'external-plugin-candidates')});assert reapplied_cdn['stdout']==modified_cdn['stdout'];assert 'LINKED=1 MERGED_TRACKS=2' in reapplied['stdout']
  reapplied_html=command(html_args,'REAPPLIED_HTML_POLICY',{'CGO_ENABLED':'0'});assert 'HTML_POLICY=true' in reapplied_html['stdout']
  reapplied_now=command(['node',ROOT/'scripts/test-nas-now.mjs','--probe'],'REAPPLIED_NOW',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert reapplied_now['stdout']==modified_now['stdout']
  reapplied_video=command(['node',ROOT/'scripts/test-nas-player.mjs','--video-probe'],'REAPPLIED_VIDEO',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert reapplied_video['stdout']==modified_video['stdout']
+ reapplied_restore=command(['node',ROOT/'scripts/test-nas-player.mjs','--restore-probe'],'REAPPLIED_RESTORE',{'NAS_SOURCE_ROOT':str(copy),'NODE_OPTIONS':'--experimental-vm-modules'});assert reapplied_restore['stdout']==modified_restore['stdout']
  assert all((copy/n).read_bytes()==data for n,data in current.items())
 report={'target':str(ROOT),'branch':'nas','BASELINE':baseline,'MODIFIED':modified,'ROLLBACK':restored,'REAPPLIED':reapplied,'CDN':{'BASELINE':baseline_cdn,'MODIFIED':modified_cdn,'ROLLBACK':restored_cdn,'REAPPLIED':reapplied_cdn},'restoredHashesEqualBaseline':True,'changedFiles':list(delta),'baselineSHA256':{n:sha(v) if v is not None else None for n,v in delta.items()},'modifiedSHA256':{n:sha(current[n]) for n in delta}}
-report.update(version='0.1.10-unfrozen',HTML_POLICY={'BASELINE':baseline_html,'MODIFIED':modified_html,'ROLLBACK':restored_html,'REAPPLIED':reapplied_html},NOW={'BASELINE':baseline_now,'MODIFIED':modified_now,'ROLLBACK':restored_now,'REAPPLIED':reapplied_now})
+report.update(version='0.1.11-unfrozen',HTML_POLICY={'BASELINE':baseline_html,'MODIFIED':modified_html,'ROLLBACK':restored_html,'REAPPLIED':reapplied_html},NOW={'BASELINE':baseline_now,'MODIFIED':modified_now,'ROLLBACK':restored_now,'REAPPLIED':reapplied_now})
 report['VIDEO']={'BASELINE':baseline_video,'MODIFIED':modified_video,'ROLLBACK':restored_video,'REAPPLIED':reapplied_video}
+report['RESTORE']={'BASELINE':baseline_restore,'MODIFIED':modified_restore,'ROLLBACK':restored_restore,'REAPPLIED':reapplied_restore}
 (OUT/'ui-0.1.8-transaction.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
 command(['sh','-n',rollback],'ROLLBACK_UI_SYNTAX')
 # Verify the cumulative patch reconstructs every source from its original base.

@@ -1,0 +1,38 @@
+{
+  "version": "0.1.11",
+  "packageSHA256": "372af042747d0dd3ffff4ec4c1a399efc304b2904f7b23a5959a4f299003cf4f",
+  "scope": "Codex IAB on same actual Intel isolated18796 instance; no production; no Cookie copied",
+  "test": "navigate new scoped launch and immediately click play while restore pending",
+  "previousSavedPosition": 56.96731,
+  "restoredAudioPlaying": {
+    "time": 64.482935,
+    "duration": 1212.053333,
+    "readyState": 4,
+    "paused": false,
+    "error": null
+  },
+  "subsequentAV": {
+    "audioTime": 78.486893,
+    "videoTime": 78.3632,
+    "audioDuration": 1212.053333,
+    "videoDuration": 1212.04,
+    "videoSize": [
+      1920,
+      1080
+    ],
+    "audioReady": 4,
+    "videoReady": 4,
+    "paused": false,
+    "error": null
+  },
+  "final": "both paused through actual UI",
+  "console": [],
+  "firstRestoreErrorRecurred": false,
+  "platformMutations": "none except expected app queue/position/history; no playlist/comment/follow changes",
+  "notProven": [
+    "every intermittent network failure",
+    "actual platform HTML website login",
+    "independent VIP/DRM rights",
+    "native mobile UI and device-engine parity"
+  ]
+}

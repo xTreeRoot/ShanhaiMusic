@@ -1,0 +1,132 @@
+{
+  "version": "0.1.11",
+  "status": "frozen tested candidate; no production deploy; overall parity unfinished",
+  "sourceCommitBeforeBuild": "a8aaf343134393e570036c9714b84c56e9aa48f6",
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.11-darwin-arm64.tar.gz",
+      "sha256": "9ecfe700d2bded765cd71ae6acf9337e089c539165fead4431a7fc7c1898cd88",
+      "bytes": 163091385,
+      "arch": "arm64",
+      "version": "0.1.11",
+      "manifestFiles": 572,
+      "sourceInputsVerified": 111
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.11-darwin-amd64.tar.gz",
+      "sha256": "372af042747d0dd3ffff4ec4c1a399efc304b2904f7b23a5959a4f299003cf4f",
+      "bytes": 177348958,
+      "arch": "amd64",
+      "version": "0.1.11",
+      "manifestFiles": 578,
+      "sourceInputsVerified": 111
+    }
+  ],
+  "verification": [
+    {
+      "command": [
+        "go",
+        "test",
+        "./..."
+      ],
+      "env": {
+        "CGO_ENABLED": "0"
+      },
+      "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-0.log",
+      "exitStatus": 0,
+      "seconds": 8.718
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:plugins"
+      ],
+      "env": {},
+      "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-1.log",
+      "exitStatus": 0,
+      "seconds": 0.461
+    },
+    {
+      "command": [
+        "go",
+        "tool",
+        "mygo",
+        "vet",
+        "."
+      ],
+      "env": {},
+      "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-2.log",
+      "exitStatus": 0,
+      "seconds": 2.228
+    },
+    {
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-ldflags=-linkmode=external",
+        "./internal/nas",
+        "./internal/network",
+        "./internal/plugin"
+      ],
+      "env": {
+        "CGO_ENABLED": "1",
+        "SHANHAI_UNIVERSAL_PACKAGE_INDEX": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-packages.json"
+      },
+      "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-3.log",
+      "exitStatus": 0,
+      "seconds": 13.082
+    }
+  ],
+  "behaviorCount5": "/Users/xugenyin/file/MB/work/nas-integration/restore-player-count5.json",
+  "IAB": {
+    "actualIntel": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.11-intel-browser.json",
+    "syntheticDelayedSource": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.11-local-browser.json"
+  },
+  "threeState": {
+    "BASELINE": "RESTORE_REQUESTS=2",
+    "MODIFIED": "RESTORE_REQUESTS=1",
+    "ROLLBACK": "RESTORE_REQUESTS=2",
+    "REAPPLIED": "RESTORE_REQUESTS=1",
+    "originalHashesRestored": true
+  },
+  "fourRoles": {
+    "MODIFIED_FILE.tar.gz": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "sha256": "08f505139997d6a8f425b9d78390eb0912b27097cbbb97baeca255a4d6659296",
+      "bytes": 1463141
+    },
+    "DIFF_FILE.patch": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "sha256": "d60f0c6adb8cc3c3cdd9a87eb063b4fcfb3b9944aabcf45fb4b9062e6f87206b",
+      "bytes": 2319892
+    },
+    "VERIFICATION.txt": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "sha256": "91a3ec29cb9cf11fe6e9552c790b767647540dd04e4d56310523f520ec5d5046",
+      "bytes": 750249
+    },
+    "ROLLBACK.sh": {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "sha256": "23e980bd2700954ff660cc47579641c6ef8299d8a5aaa01a06c72e1a283b7075",
+      "bytes": 1416646
+    }
+  },
+  "previousFrozen": "0.1.10 preserved unmodified",
+  "accounts": "Intel original root cleanupAllowed=false; no copy/scan/cleanup; only own IAB position/history/preferences",
+  "remaining": [
+    "actual HTML platform login",
+    "CENC authorized content handling and independentVIP/DRM",
+    "native mobile same universal-package device/UI verification",
+    "YouTube license unresolved no redistribution release"
+  ],
+  "independentPluginCommits": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-commits.json",
+  "pluginPushRelease": "none",
+  "disk": {
+    "availableBytes": 3508899840,
+    "ownDiagnosticDeletedBytes": 6831504,
+    "newNativePackagesBytes": 680879692,
+    "retained": "frozen010/011 and referenced previous packages/runtime/evidence; no cleanup real accountDATA"
+  }
+}

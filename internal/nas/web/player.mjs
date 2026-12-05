@@ -24,7 +24,7 @@ export const createPlayer = (ctx) => {
     videoMode = false,
     lastSave = 0,
     lastRecorded = "",
-    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="";
+    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading;
   ctx.queue = ctx.state.queue || [];
   ctx.index = ctx.state.index ?? -1;
   volume.value = ctx.state.settings.volume ?? "70";
@@ -117,7 +117,14 @@ video.pause();
     video.removeAttribute("src");
     document.querySelector("#video-stage").classList.add("hidden");
   };
-  const playIndex = async (index, position = 0, autoplay = true, onFailure) => {
+  const playIndex = (index, position = 0, autoplay = true, onFailure) => {
+    const work = loadIndex(index, position, autoplay, onFailure);
+    const job = { epoch: generation, playRequested: false, promise: null };
+    job.promise = work.finally(() => { if (loading === job) loading = null; });
+    loading = job;
+    return job.promise;
+  };
+  const loadIndex = async (index, position = 0, autoplay = true, onFailure) => {
     if (index < 0 || index >= ctx.queue.length) return;
     const epoch = ++generation;
     pendingPosition = Math.max(0, position);
@@ -215,6 +222,13 @@ video.pause();
   };
   const toggle = async () => {
     if (!current()) return toast("先选一首内容");
+    if (loading) {
+      const job = loading;
+      if (job.playRequested) return;
+      job.playRequested = true;
+      await job.promise;
+      if (job.epoch !== generation) return;
+    }
     const info = ctx.boot.sources.find(
       (item) => item.info.id === current().source,
     );
@@ -223,7 +237,7 @@ video.pause();
       await save();
       return;
     }
-    if (!audio.src) return playIndex(ctx.index);
+    if (!audio.src || audio.error) return playIndex(ctx.index, ctx.state.position || 0);
     if (audio.paused) await audio.play();
     else audio.pause();
   };

@@ -1,3 +1,12 @@
+# 当前：0.1.11 已冻结并通过同包Intel复验，生产不变
+
+- 0.1.10已在真实Intel原实例验收：B站同一1212秒视频标准852×480、高1920×1080，音视频ready4连续播放，高画质键盘拖动后恢复；首次队列恢复失败单独保留。
+- 发现并复现首次恢复竞态：恢复取流尚未结束时点击播放发出第二次请求，打断第一次。新0.1.11将点击意图绑定现有请求，不再重复取流，保留17秒位置；替换曲目后旧请求不会自动播放新曲，失败后允许显式重试。5轮实际createPlayer行为回归通过，不覆写0.1.10。
+- 同输入三态：BASELINE RESTORE_REQUESTS=2 → MODIFIED=1 → ROLLBACK=2 → REAPPLY=1；副本原字节SHA恢复，同四角色重新扩展包含8插件已提交公开源。
+- 0.1.11全量Go/插件/MyGo vet/nas+network+plugin race通过；两架构冻结包111输入/manifest逐SHA核对。同Intel原实例升级账号hash四阶段不变、23静态过；Codex IAB新scope立即play，56.97秒原位置恢复到64.48秒ready4真播，1080p音视频78.49/78.36秒ready4，最终暂停、console[]。自有延迟1500ms真实JS fixture总resolveCount=2（初次+恢复，无早点击第3请求）。原首次失败证据保留，不能宣称任何网络失败都解决。
+- 8独立插件仓库已本地中文提交且clean，尚未push/release。YouTube原作者许可证仍缺，不发布候选。用户登录数据、原18796活root、production均保留。
+
+---
 # 当前：0.1.10 冻结候选，未部署生产
 
 - 沿用 `/Users/xugenyin/file/MB` 的 `nas` 工作区；0.1.9 两份冻结包与真实账号 Intel DATA 保留，不覆盖、不复制 Cookie。

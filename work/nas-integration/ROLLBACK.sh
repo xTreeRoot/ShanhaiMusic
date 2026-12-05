@@ -213,7 +213,7 @@ UNIVERSAL_CURRENT
  trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
  if [ "$(uname -s)" = Darwin ]; then flag=-D; else flag=-d; fi
  base64 "$flag" > "$tmp/baseline.tar.gz" <<'UNIVERSAL_PAYLOAD'
-H4sIAMhPFGsC/+y9aXcb15Uoms/1K47RvjFggyCpyTYVRZemKJsdTSElu30VhSoCBbIiAIWgAFKM
+H4sIAJ9RFGsC/+y9aXcb15Uoms/1K47RvjFggyCpyTYVRZemKJsdTSElu30VhSoCBbIiAIWgAFKM
 mm/JgyzZ1uRRHuRBnmPHkh1PGqxorfdTXgiQ+pS/8PZ0hioAFOWk02v1jbtjE1WnzrDPnvc++wRH
 m0Gj5lcGqn5Ya8L/gtJAvdKaDWvxYHVxNhqotuKwODATVkL832BhNmzOtWYGF6LGkXIlWogHi3NB
 8UhhsVr5Wb9/huCfLZs20X/hn/R/hzZt2WD+pucbNm3asOFnauhn/4R/WnHTb8DwP/u/85+aXw1G
@@ -11646,7 +11646,7 @@ c2cac84b6a595ba88c0d4bc08f73f825720c5f85db3e2c0c77437a55ad5bc159 internal/nas/fu
 c89cc04229bedd0f06588bd4810e32c7a68f30b5d2ff57627f40f7e267e4d549 internal/nas/html_policy_probe_test.go
 af2274e40d3a20a5942656940d266b3ff188a23e828059ea66c99cec4b3d9367 internal/nas/login_browser.go
 383197faa666f64c713daf157a370ca9994684c1f95feb47ebe08e2f705ebbfe internal/nas/nodes_test.go
-512ee5d50aaddb6eabbddac3b8e1fe66a1cf5c9f3ec9827e778b79ce5590265a internal/nas/server.go
+ee3aef12f8a26dfa5ec9286a9467ef43c82311e74160fb61504939273f69ad0a internal/nas/server.go
 5bf286f151f089ce6647e9643c37d0603605922d54854e9bbc112a11794e09c0 internal/nas/universal_plugins_test.go
 083fcb7699333a7acb2949c7cc17b94e3cf70269e309f93d2e04698462acb8f1 internal/nas/web/api.mjs
 2935e77a8eae75f189234ee94e5c16348803d0021d3554bf317b8a701b23a30a internal/nas/web/device-settings.mjs
@@ -11656,7 +11656,7 @@ f5db5e335a23fb19cfc8d3423bb1fa6e3e95c4d4629b0cc18f752a94b0ab5117 internal/nas/we
 92eb7b07d643fb13e13644d6a6b16c6e321a87019cbf79b5937ada6857780d66 internal/nas/web/index.html
 81be8f4668cae07d23e6dc9c2b51f6da3907f17bc1278c0f8ef9f9f81b21644a internal/nas/web/main.mjs
 120ba7a22ab5f1313ca883f06f40af7eb5d2f49c885a55c419be09d8bfc13fb1 internal/nas/web/navigation.mjs
-4e66af3b6b657eb207cdc3f8144e0dc56e6518532ae2948cccc1b7a50c43cedf internal/nas/web/player.mjs
+f0d9b9456c45087419cb9b45962c2b67e64ba4281806f25e707256c2ae2e90f2 internal/nas/web/player.mjs
 1f4b7fb2b679a831595478b8964e0c82d5a7f9987e134c48e3b6f553cdf30d05 internal/nas/web/plugins.mjs
 f25a8303bb6ed7ff9a5bc628ff680148f2208baa39472aa36af236cc67327cd0 internal/nas/web/style.css
 9eb8c9139e06cbf59a148134efaa5b790cf902c578f63ad0b8d3b57ce52d5226 internal/nas/web/suggestions.mjs
@@ -11667,17 +11667,17 @@ cbc7550a0124dc02082d201c47aa7f20f101d6707f97dff7f675750c0ce10d86 internal/nas/we
 e1c804477f87182f30eadfc5674fb175c0d2839cbdc8772e811aa33626c7fa6e internal/plugin/plugin.go
 79b0927cab2e5635564433d90da826422634a0fa953419bbf42666402f573022 internal/plugin/websignin_handler.go
 1c151bc0bb99ca185e96dccf189ca5ddb800785f8bcc41fef47f9d6d142aeb98 internal/plugin/websignin_html_test.go
-46b110a2d7a9e1fda814ee76b055dd7769a7afec79b0c79018de10ca043e734a nas/app.json
+a08134e8c54134c1421ec1cc830383d830a0b695eee6b81116de2997107dc74a nas/app.json
 7c360016d0e88b8e475f7fdb319721d269e9a4a262e42f8b790db79ec43579a5 plugins/README.md
 f8ffea2afb5ac37ea08acdfd509ad19dcf5a2134503c926f4a8b9e995bbf2efc scripts/build-nas.sh
 91b549bd6d824e0c65bfb9259523708a30ba562c6fb7012ce683d8e0ceac342e scripts/test-nas-browser.mjs
 cd83f1eaf158cd5404fada4c53948c8c152a1c2c59145bbfbc0ae9c056476dd8 scripts/test-nas-cdn.mjs
 3929b49d743bb73669bde875599a04008aaee04c0ed9d2d2aa73453d418881ee scripts/test-nas-now.mjs
-89409e120a0d99630defa29a000161fd7bc9176bab756ff472bd66333b6142e9 scripts/test-nas-player.mjs
+8a7c134cea0220533b52ffcde96976c61729d0a3dd664a117cc518b280aaf730 scripts/test-nas-player.mjs
 12bd8d71298effe8a0464063674f4d4e74214cf526618ba62e2e703b17c2173f scripts/test-nas-plugins.mjs
 36d7b39211badea9e3947f4217c86e4985eae85f90327aa35e51b5c24b762c08 scripts/test-nas-shell.mjs
 c8bbf7c3f737c6c96eb48a1a6b0a12b8cd393dba81b2514341f9e0aa161f08df scripts/test-universal-plugin-bootstrap.mjs
-5e93275ef3d486cdad2b9f7947e2cde7c60621a740f8c0f9d5ce0d23ad3a6477 scripts/verify-nas-ui.py
+91d81de5c6b6981b3a2dea4fa8d0c57e636aff843b5d52640d17fa60f994e2d8 scripts/verify-nas-ui.py
 cf3cffb6a5ea2c5d824a3c03dd87a5cc1bf0c252196a16ea465ea2254f06d4a6 scripts/verify-universal-plugin-roles.py
 UI_CURRENT
  part=$relative
@@ -11688,7 +11688,7 @@ UI_CURRENT
  trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
  if [ "$(uname -s)" = Darwin ]; then flag=-D; else flag=-d; fi
  base64 "$flag" > "$tmp/baseline.tar.gz" <<'UI_PAYLOAD'
-H4sIAJlNFGsC/+y9aXsjyXEgrK/NX1FdOxoC3WCBV3fPgMPpp09NW32p2TOjXQ7FLgBFsoYACqoq
+H4sIAI9RFGsC/+y9aXsjyXEgrK/NX1FdOxoC3WCBV3fPgMPpp09NW32p2TOjXQ7FLgBFsoYACqoq
 kE3ReB/Ja3u1lmXJtg5b1nqtXVnW60PyqdOyfsxOH/Np/8IbV15VBRDsGUnrd9W2hqi8MzIyMiIy
 IjJ6nEfpIOwtDHuj3Xiw0AkH3bgb5lHWbMe9GP/XjAfd6HHwbvaRF/y3CP8urq7SX/jn/l1aXbyw
 eFGlcfrSxdWl5Y94ix/5JfwbZXmYQvcf+b/zXycZZLkXDuN7aQzr7617/l6eD7NWswmJgcKBoJP0

@@ -1,0 +1,57 @@
+[
+  {
+    "command": [
+      "go",
+      "test",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-0.log",
+    "exitStatus": 0,
+    "seconds": 8.718
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-1.log",
+    "exitStatus": 0,
+    "seconds": 0.461
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "env": {},
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-2.log",
+    "exitStatus": 0,
+    "seconds": 2.228
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-ldflags=-linkmode=external",
+      "./internal/nas",
+      "./internal/network",
+      "./internal/plugin"
+    ],
+    "env": {
+      "CGO_ENABLED": "1",
+      "SHANHAI_UNIVERSAL_PACKAGE_INDEX": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-packages.json"
+    },
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/final-0.1.11-3.log",
+    "exitStatus": 0,
+    "seconds": 13.082
+  }
+]

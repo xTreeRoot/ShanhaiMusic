@@ -6,7 +6,7 @@
       "go",
       "test",
       "-overlay",
-      "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-fh4eqijl/overlay.json",
+      "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
       "./internal/nas",
       "-run",
       "^TestFusionLibraryTransactionProbe$",
@@ -14,7 +14,7 @@
       "-v"
     ],
     "cwd": "/Users/xugenyin/file/MB",
-    "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=0 MERGED_TRACKS=0\n--- PASS: TestFusionLibraryTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t1.615s\n",
+    "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=0 MERGED_TRACKS=0\n--- PASS: TestFusionLibraryTransactionProbe (0.05s)\nPASS\nok  \tmygo-music/internal/nas\t1.630s\n",
     "stderr": "",
     "exitStatus": 0
   },
@@ -23,7 +23,7 @@
       "go",
       "test",
       "-overlay",
-      "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-fh4eqijl/overlay.json",
+      "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
       "./internal/nas",
       "-run",
       "^TestFusionLibraryTransactionProbe$",
@@ -31,7 +31,7 @@
       "-v"
     ],
     "cwd": "/Users/xugenyin/file/MB",
-    "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=1 MERGED_TRACKS=2\n--- PASS: TestFusionLibraryTransactionProbe (0.05s)\nPASS\nok  \tmygo-music/internal/nas\t0.706s\n",
+    "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=1 MERGED_TRACKS=2\n--- PASS: TestFusionLibraryTransactionProbe (0.06s)\nPASS\nok  \tmygo-music/internal/nas\t0.737s\n",
     "stderr": "",
     "exitStatus": 0
   },
@@ -40,7 +40,7 @@
       "go",
       "test",
       "-overlay",
-      "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-fh4eqijl/overlay.json",
+      "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
       "./internal/nas",
       "-run",
       "^TestFusionLibraryTransactionProbe$",
@@ -48,7 +48,7 @@
       "-v"
     ],
     "cwd": "/Users/xugenyin/file/MB",
-    "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=0 MERGED_TRACKS=0\n--- PASS: TestFusionLibraryTransactionProbe (0.08s)\nPASS\nok  \tmygo-music/internal/nas\t0.665s\n",
+    "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=0 MERGED_TRACKS=0\n--- PASS: TestFusionLibraryTransactionProbe (0.06s)\nPASS\nok  \tmygo-music/internal/nas\t0.639s\n",
     "stderr": "",
     "exitStatus": 0
   },
@@ -57,7 +57,7 @@
       "go",
       "test",
       "-overlay",
-      "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-fh4eqijl/overlay.json",
+      "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
       "./internal/nas",
       "-run",
       "^TestFusionLibraryTransactionProbe$",
@@ -65,7 +65,7 @@
       "-v"
     ],
     "cwd": "/Users/xugenyin/file/MB",
-    "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=1 MERGED_TRACKS=2\n--- PASS: TestFusionLibraryTransactionProbe (0.06s)\nPASS\nok  \tmygo-music/internal/nas\t0.646s\n",
+    "stdout": "=== RUN   TestFusionLibraryTransactionProbe\nLINKED=1 MERGED_TRACKS=2\n--- PASS: TestFusionLibraryTransactionProbe (0.06s)\nPASS\nok  \tmygo-music/internal/nas\t0.643s\n",
     "stderr": "",
     "exitStatus": 0
   },
@@ -213,7 +213,7 @@
     "internal/nas/html_policy_probe_test.go": "c89cc04229bedd0f06588bd4810e32c7a68f30b5d2ff57627f40f7e267e4d549",
     "internal/nas/login_browser.go": "af2274e40d3a20a5942656940d266b3ff188a23e828059ea66c99cec4b3d9367",
     "internal/nas/nodes_test.go": "383197faa666f64c713daf157a370ca9994684c1f95feb47ebe08e2f705ebbfe",
-    "internal/nas/server.go": "512ee5d50aaddb6eabbddac3b8e1fe66a1cf5c9f3ec9827e778b79ce5590265a",
+    "internal/nas/server.go": "ee3aef12f8a26dfa5ec9286a9467ef43c82311e74160fb61504939273f69ad0a",
     "internal/nas/universal_plugins_test.go": "5bf286f151f089ce6647e9643c37d0603605922d54854e9bbc112a11794e09c0",
     "internal/nas/web/api.mjs": "083fcb7699333a7acb2949c7cc17b94e3cf70269e309f93d2e04698462acb8f1",
     "internal/nas/web/device-settings.mjs": "2935e77a8eae75f189234ee94e5c16348803d0021d3554bf317b8a701b23a30a",
@@ -223,7 +223,7 @@
     "internal/nas/web/index.html": "92eb7b07d643fb13e13644d6a6b16c6e321a87019cbf79b5937ada6857780d66",
     "internal/nas/web/main.mjs": "81be8f4668cae07d23e6dc9c2b51f6da3907f17bc1278c0f8ef9f9f81b21644a",
     "internal/nas/web/navigation.mjs": "120ba7a22ab5f1313ca883f06f40af7eb5d2f49c885a55c419be09d8bfc13fb1",
-    "internal/nas/web/player.mjs": "4e66af3b6b657eb207cdc3f8144e0dc56e6518532ae2948cccc1b7a50c43cedf",
+    "internal/nas/web/player.mjs": "f0d9b9456c45087419cb9b45962c2b67e64ba4281806f25e707256c2ae2e90f2",
     "internal/nas/web/plugins.mjs": "1f4b7fb2b679a831595478b8964e0c82d5a7f9987e134c48e3b6f553cdf30d05",
     "internal/nas/web/style.css": "f25a8303bb6ed7ff9a5bc628ff680148f2208baa39472aa36af236cc67327cd0",
     "internal/nas/web/suggestions.mjs": "9eb8c9139e06cbf59a148134efaa5b790cf902c578f63ad0b8d3b57ce52d5226",
@@ -234,27 +234,27 @@
     "internal/plugin/plugin.go": "e1c804477f87182f30eadfc5674fb175c0d2839cbdc8772e811aa33626c7fa6e",
     "internal/plugin/websignin_handler.go": "79b0927cab2e5635564433d90da826422634a0fa953419bbf42666402f573022",
     "internal/plugin/websignin_html_test.go": "1c151bc0bb99ca185e96dccf189ca5ddb800785f8bcc41fef47f9d6d142aeb98",
-    "nas/app.json": "46b110a2d7a9e1fda814ee76b055dd7769a7afec79b0c79018de10ca043e734a",
+    "nas/app.json": "a08134e8c54134c1421ec1cc830383d830a0b695eee6b81116de2997107dc74a",
     "plugins/README.md": "7c360016d0e88b8e475f7fdb319721d269e9a4a262e42f8b790db79ec43579a5",
     "scripts/build-nas.sh": "f8ffea2afb5ac37ea08acdfd509ad19dcf5a2134503c926f4a8b9e995bbf2efc",
     "scripts/test-nas-browser.mjs": "91b549bd6d824e0c65bfb9259523708a30ba562c6fb7012ce683d8e0ceac342e",
     "scripts/test-nas-cdn.mjs": "cd83f1eaf158cd5404fada4c53948c8c152a1c2c59145bbfbc0ae9c056476dd8",
     "scripts/test-nas-now.mjs": "3929b49d743bb73669bde875599a04008aaee04c0ed9d2d2aa73453d418881ee",
-    "scripts/test-nas-player.mjs": "89409e120a0d99630defa29a000161fd7bc9176bab756ff472bd66333b6142e9",
+    "scripts/test-nas-player.mjs": "8a7c134cea0220533b52ffcde96976c61729d0a3dd664a117cc518b280aaf730",
     "scripts/test-nas-plugins.mjs": "12bd8d71298effe8a0464063674f4d4e74214cf526618ba62e2e703b17c2173f",
     "scripts/test-nas-shell.mjs": "36d7b39211badea9e3947f4217c86e4985eae85f90327aa35e51b5c24b762c08",
     "scripts/test-universal-plugin-bootstrap.mjs": "c8bbf7c3f737c6c96eb48a1a6b0a12b8cd393dba81b2514341f9e0aa161f08df",
-    "scripts/verify-nas-ui.py": "5e93275ef3d486cdad2b9f7947e2cde7c60621a740f8c0f9d5ce0d23ad3a6477",
+    "scripts/verify-nas-ui.py": "91d81de5c6b6981b3a2dea4fa8d0c57e636aff843b5d52640d17fa60f994e2d8",
     "scripts/verify-universal-plugin-roles.py": "cf3cffb6a5ea2c5d824a3c03dd87a5cc1bf0c252196a16ea465ea2254f06d4a6"
   },
-  "version": "0.1.10-unfrozen",
+  "version": "0.1.11-unfrozen",
   "HTML_POLICY": {
     "BASELINE": {
       "command": [
         "go",
         "test",
         "-overlay",
-        "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-fh4eqijl/overlay.json",
+        "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
         "./internal/nas",
         "-run",
         "^TestHTMLPolicyTransactionProbe$",
@@ -262,7 +262,7 @@
         "-v"
       ],
       "cwd": "/Users/xugenyin/file/MB",
-      "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=false\n--- PASS: TestHTMLPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.622s\n",
+      "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=false\n--- PASS: TestHTMLPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.619s\n",
       "stderr": "",
       "exitStatus": 0
     },
@@ -271,7 +271,7 @@
         "go",
         "test",
         "-overlay",
-        "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-fh4eqijl/overlay.json",
+        "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
         "./internal/nas",
         "-run",
         "^TestHTMLPolicyTransactionProbe$",
@@ -279,7 +279,7 @@
         "-v"
       ],
       "cwd": "/Users/xugenyin/file/MB",
-      "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=true\n--- PASS: TestHTMLPolicyTransactionProbe (0.07s)\nPASS\nok  \tmygo-music/internal/nas\t0.659s\n",
+      "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=true\n--- PASS: TestHTMLPolicyTransactionProbe (0.09s)\nPASS\nok  \tmygo-music/internal/nas\t0.680s\n",
       "stderr": "",
       "exitStatus": 0
     },
@@ -288,7 +288,7 @@
         "go",
         "test",
         "-overlay",
-        "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-fh4eqijl/overlay.json",
+        "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
         "./internal/nas",
         "-run",
         "^TestHTMLPolicyTransactionProbe$",
@@ -296,7 +296,7 @@
         "-v"
       ],
       "cwd": "/Users/xugenyin/file/MB",
-      "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=false\n--- PASS: TestHTMLPolicyTransactionProbe (0.08s)\nPASS\nok  \tmygo-music/internal/nas\t0.666s\n",
+      "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=false\n--- PASS: TestHTMLPolicyTransactionProbe (0.03s)\nPASS\nok  \tmygo-music/internal/nas\t0.950s\n",
       "stderr": "",
       "exitStatus": 0
     },
@@ -305,7 +305,7 @@
         "go",
         "test",
         "-overlay",
-        "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-fh4eqijl/overlay.json",
+        "/Users/xugenyin/file/MB/work/nas-integration/.ui-role-wbbkap21/overlay.json",
         "./internal/nas",
         "-run",
         "^TestHTMLPolicyTransactionProbe$",
@@ -313,7 +313,7 @@
         "-v"
       ],
       "cwd": "/Users/xugenyin/file/MB",
-      "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=true\n--- PASS: TestHTMLPolicyTransactionProbe (0.05s)\nPASS\nok  \tmygo-music/internal/nas\t0.636s\n",
+      "stdout": "=== RUN   TestHTMLPolicyTransactionProbe\n    html_policy_probe_test.go:37: HTML_POLICY=true\n--- PASS: TestHTMLPolicyTransactionProbe (0.04s)\nPASS\nok  \tmygo-music/internal/nas\t0.632s\n",
       "stderr": "",
       "exitStatus": 0
     }
@@ -327,7 +327,7 @@
       ],
       "cwd": "/Users/xugenyin/file/MB",
       "stdout": "NOW_WITHOUT_LYRICS=false\n",
-      "stderr": "(node:44544) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "stderr": "(node:52831) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
       "exitStatus": 0
     },
     "MODIFIED": {
@@ -338,7 +338,7 @@
       ],
       "cwd": "/Users/xugenyin/file/MB",
       "stdout": "NOW_WITHOUT_LYRICS=true\n",
-      "stderr": "(node:44585) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "stderr": "(node:52866) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
       "exitStatus": 0
     },
     "ROLLBACK": {
@@ -349,7 +349,7 @@
       ],
       "cwd": "/Users/xugenyin/file/MB",
       "stdout": "NOW_WITHOUT_LYRICS=false\n",
-      "stderr": "(node:45068) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "stderr": "(node:53282) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
       "exitStatus": 0
     },
     "REAPPLIED": {
@@ -360,7 +360,7 @@
       ],
       "cwd": "/Users/xugenyin/file/MB",
       "stdout": "NOW_WITHOUT_LYRICS=true\n",
-      "stderr": "(node:45100) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "stderr": "(node:53309) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
       "exitStatus": 0
     }
   },
@@ -373,7 +373,7 @@
       ],
       "cwd": "/Users/xugenyin/file/MB",
       "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nVIDEO_LOADS=2 METADATA_ARMED=true\n",
-      "stderr": "(node:44547) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "stderr": "(node:52836) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
       "exitStatus": 0
     },
     "MODIFIED": {
@@ -384,7 +384,7 @@
       ],
       "cwd": "/Users/xugenyin/file/MB",
       "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nVIDEO_LOADS=1 METADATA_ARMED=true\n",
-      "stderr": "(node:44586) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "stderr": "(node:52872) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
       "exitStatus": 0
     },
     "ROLLBACK": {
@@ -395,7 +395,7 @@
       ],
       "cwd": "/Users/xugenyin/file/MB",
       "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nVIDEO_LOADS=2 METADATA_ARMED=true\n",
-      "stderr": "(node:45074) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "stderr": "(node:53283) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
       "exitStatus": 0
     },
     "REAPPLIED": {
@@ -406,7 +406,53 @@
       ],
       "cwd": "/Users/xugenyin/file/MB",
       "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nVIDEO_LOADS=1 METADATA_ARMED=true\n",
-      "stderr": "(node:45101) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "stderr": "(node:53312) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    }
+  },
+  "RESTORE": {
+    "BASELINE": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+        "--restore-probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nRESTORE_REQUESTS=2\n",
+      "stderr": "(node:52837) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "MODIFIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+        "--restore-probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nRESTORE_REQUESTS=1\n",
+      "stderr": "(node:52873) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "ROLLBACK": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+        "--restore-probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nRESTORE_REQUESTS=2\n",
+      "stderr": "(node:53284) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    "REAPPLIED": {
+      "command": [
+        "node",
+        "/Users/xugenyin/file/MB/scripts/test-nas-player.mjs",
+        "--restore-probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nRESTORE_REQUESTS=1\n",
+      "stderr": "(node:53316) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
       "exitStatus": 0
     }
   }

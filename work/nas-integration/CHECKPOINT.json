@@ -1,9 +1,9 @@
 {
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
-  "version": "0.1.10-frozen",
-  "LAST_CONFIRMED_RESULT": "0.1.10 two actual native packages built/manifest+111source hashes verified. Actual arm64 Codex IAB authored DASH audio/video ready4 at6.568/6.558s, seek/quality reload decoded. Exact video lifecycle baseline2loads->modified1->rollback2->reapply1; HTML false->true->false->true.8 actual universal packages NAS JS/isolation/restart count5 and16mobile bootstrap pairs count5 passed; source role reconstruction/rollback/reapply passed. FullGo/plugins/vet/race passed. Production and real account DATA untouched this turn. Actual Intel original18796 upgraded0.1.10 with4-stage state/storage hashes unchanged before UI,23asset checks. Codex IAB sameBili1212s video actual480/1080 ready4playing+seek passed; first restore attempt no-supported-source retained.8 independent source repos locally committed, not pushed/released.",
-  "NEXT_EXECUTABLE_ACTION": "Investigate initial restored queue playback error on same frozen0.1.10 without account copying; preserve successful480/1080/seek evidence. Finish source provenance/commits/push only authorized repos, no production. Real HTML login/VIP/mobile-device gaps remain explicit.",
+  "version": "0.1.11-frozen",
+  "LAST_CONFIRMED_RESULT": "0.1.10 two actual native packages built/manifest+111source hashes verified. Actual arm64 Codex IAB authored DASH audio/video ready4 at6.568/6.558s, seek/quality reload decoded. Exact video lifecycle baseline2loads->modified1->rollback2->reapply1; HTML false->true->false->true.8 actual universal packages NAS JS/isolation/restart count5 and16mobile bootstrap pairs count5 passed; source role reconstruction/rollback/reapply passed. FullGo/plugins/vet/race passed. Production and real account DATA untouched this turn. Actual Intel original18796 upgraded0.1.10 with4-stage state/storage hashes unchanged before UI,23asset checks. Codex IAB sameBili1212s video actual480/1080 ready4playing+seek passed; first restore attempt no-supported-source retained.8 independent source repos locally committed, not pushed/released. Initial restore race reproduced offline2source requests; fixed join same job1request, retained17sposition, stale newer selection/rejection retry count5 passed. Same4 roles baseline2->modified1->rollback2->reapply1 with byte hashes restored. FullGo/plugins/vet/allrace0.1.11 passed. Frozen011arm64/amd64 complete exact111source hashes. OriginalIntel18796 upgraded011 with four-stage state/storage hashes equal and23static passed. ActualCodexIAB newlaunch+immediateplay restored56.967s->64.483ready4, AV1080p78.487/78.363ready4playing thenpaused console[]. Own synthetic delay1500ms actualJS resolveCount2(initial+restore), no thirdrequest.",
+  "NEXT_EXECUTABLE_ACTION": "Remaining implementation gaps: generic authorized CENC audio handling for capable sources, desktop HTML login parity where actual host lacks support, and mobile native-device same-package acceptance. Preserve frozen011/live real-account DATA; no production or user prompts. Initial restore fix already passed actual IAB; do not repeat completed upgrades.",
   "INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",
@@ -20,7 +20,10 @@
     "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.10-packages.json",
     "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.10-browser.json",
     "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-transaction.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.10-intel-browser.json"
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.10-intel-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.11-packages.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.11-intel-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.11-local-browser.json"
   ],
   "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
   "ROLE_PATHS": {

@@ -1,0 +1,15 @@
+{
+  "version": "0.1.11",
+  "pid": 56173,
+  "health": {
+    "id": "shanhai",
+    "status": "ok",
+    "version": "0.1.11"
+  },
+  "syntheticOnly": true,
+  "sameDataDirectory": "/Users/xugenyin/file/MB/work/nas-integration/private/ui-0.1.8/DATA",
+  "binarySHA256": "ddd6c37a215e5f092fd5a417f4aa2d654f832d63d60eba8e6c783b00f3b14189",
+  "delayedFixtureSHA256": "1687ebefbc400f34be5523702525b82c2958897c274dc1bbb7a819733451ada7",
+  "delayMs": 1500,
+  "productionTouched": false
+}
