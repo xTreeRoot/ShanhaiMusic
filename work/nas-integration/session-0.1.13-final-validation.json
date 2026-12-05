@@ -1,0 +1,497 @@
+[
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-session-writer.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-0.log",
+    "seconds": 0.414,
+    "sha256": "3e100f8d69f0969a5cab3463872092005ceaea7fb1f5f43abdefc9d8ee3ccf96"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-session-flush.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-1.log",
+    "seconds": 0.227,
+    "sha256": "906047033d650a01e4f765fcfa15d2a82c1bec237b220ed8541a30ea591b0864"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-radio.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-2.log",
+    "seconds": 0.342,
+    "sha256": "b6988bac27a53fbafa7b02cd98ff956325239f18c2003eec168ea257acffba32"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-3.log",
+    "seconds": 0.197,
+    "sha256": "3cbf2878c5b6fe053e92f0af7956dece759739a9cbabf5f8ca36f7ce02865e84"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-queue.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-4.log",
+    "seconds": 0.267,
+    "sha256": "978f7f905a39362a98590f242fa41d358084c43d8f2ae24084a6a7b00212efce"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-browse-views.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-5.log",
+    "seconds": 0.215,
+    "sha256": "12a4e05314282ce41218fe1ea08844c64cf2506cd3bac0eae70eb7a82a3baa61"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-6.log",
+    "seconds": 0.315,
+    "sha256": "d2726be11b6cbb463059e21953c2cfb21651ad95ef9fb77386d72eaaa9b8e96b"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-7.log",
+    "seconds": 0.288,
+    "sha256": "38ecf3b648dd6b8eebe593f201aee5de652ecee486a2722855a2fae080b578fb"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-8.log",
+    "seconds": 0.411,
+    "sha256": "b554defc826d04506af1865f536c92e5a968c8a14c32eeef6ab8b761b079b060"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-9.log",
+    "seconds": 0.184,
+    "sha256": "445e44594a64e5b391c1bcaf092eeb7185d19f6f9832b1899c9e4e156b5b4ed0"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-10.log",
+    "seconds": 0.187,
+    "sha256": "4cd9917ad8d2f5ff8a606a7b93d2a3e1df6d322f2c3debfde47f43e4bafbabdb"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-player.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-11.log",
+    "seconds": 0.306,
+    "sha256": "2976bca8b761a8c3c975380dee7b93114b5255e1475cae5b9a6a99575ef1df4d"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-now.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-12.log",
+    "seconds": 0.2,
+    "sha256": "77c2a4bb1525dbbc59319550d2e8f6efad6ce51c94cf46e52df316442b3f74a9"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-13.log",
+    "seconds": 0.188,
+    "sha256": "c6ace72af40485e203c613620ae6d2a875660c5c6e708af294c7aa8252976dd1"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-14.log",
+    "seconds": 0.177,
+    "sha256": "97a2e410001416d40faef8787337505af9aa382449819898daf5dbef022de917"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-15.log",
+    "seconds": 0.176,
+    "sha256": "83e9d0c6d66532db20a55fab384b0d74cd8b7360ee3f05e346e5849738528ae0"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-16.log",
+    "seconds": 0.234,
+    "sha256": "3a079293bdca969d35a6d162890fb6f93917c8fe243ed8c13d848026a8c197e1"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-17.log",
+    "seconds": 0.182,
+    "sha256": "2521175db1837e783003bd244faac002755d520e3c55004d02f93cae15419af7"
+  },
+  {
+    "command": [
+      "node",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "env": {
+      "NODE_OPTIONS": "--experimental-vm-modules"
+    },
+    "count": 5,
+    "roundExitStatuses": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-18.log",
+    "seconds": 0.185,
+    "sha256": "862fd6214d179660c039c590b5183670cc1a823b4ac50fbcca3c61c33ba26e1f"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./internal/nas",
+      "-run",
+      "^(TestSession|TestRadio|TestBrowse|TestCatalog)",
+      "-count=5",
+      "-v"
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-19.log",
+    "seconds": 9.917,
+    "sha256": "e040183854b0bbcb78197325d801b1f1a3fa2c82fa59a5ed59381083141bdc51"
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-20.log",
+    "seconds": 0.456,
+    "sha256": "895afec483130d3a53899aef770d5af4395547b0e73dae464cc483a056388a25"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-21.log",
+    "seconds": 8.865,
+    "sha256": "e6d91707c5bd8fc1b8fb5897438af6042ed8159c2fa53d2f211a4f114060933a"
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "env": {},
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-22.log",
+    "seconds": 1.811,
+    "sha256": "d3573f03811d21dd97f6599b709f2f4e743d6937e64c4d545c4ab26aa55a457d"
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-ldflags=-linkmode=external",
+      "./internal/nas",
+      "./internal/plugin",
+      "./internal/network"
+    ],
+    "env": {
+      "CGO_ENABLED": "1"
+    },
+    "count": 1,
+    "roundExitStatuses": [
+      0
+    ],
+    "exitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/session-final-23.log",
+    "seconds": 13.522,
+    "sha256": "e4bad58d1d96d74f20be5f205434415c3724303c10b80daf8b1abd3ed98f83af"
+  }
+]

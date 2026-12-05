@@ -1,3 +1,14 @@
+# 0.1.13离页检查点与跨页面写入排序（源码验收完成，下一步封包）
+
+- createSessionWriter监听visibilitychange(hidden)/pagehide，使用有界keepalive；普通保存串行，所有写入单调sequence，后端sessionWrite revision拒绝旧页面重夺会话。备份恢复轮换revision。
+- 已确认结构的2000曲大队列只发约205B sessionProgress；校验当前index/source/id/device，不可修改队列或偏好。新大队列未确认时仍普通保存，不保证极速强关前落盘；离线/OS强杀也不承诺无损。
+- 同输入真实createPlayer：BASELINE HIDDEN_SAVED_POSITION=7 → MODIFIED=13 → 副本ROLLBACK=7 → REAPPLIED=13，原字节hash恢复，累计补丁重建通过。真实HTTP乱序full/progress、新页面接管、30并发、重启与跨用户隔离count5通过。
+- Codex opaque iframe自有WAV播放后不pause直接点父页离开：0.127496→保存0.165845；第二次1.34662→1.381822，返回paused/ready4/精确1.381822，console=[]。stateWrites已保留，两次离页写入均200。
+- 19组前端各5轮、Session/Radio/Browse/Catalog Go count5、完整Go/插件/MyGo vet/race，24组均exit0。初次测试await gate错误exit13和旧已停端口connection refused原样记账，不冒充首次通过。
+- 自有临时DATA388438B已移除、62191监听关闭。真人DATA/18796/生产完全未访问。原四角色路径不变。下一步冻结两架构013，仍保留012回退；系统剪贴板最终读回、真实HTML平台登录/VIP/四端真机完整等价仍未证。
+
+---
+
 # 0.1.13电台恢复与不中断退出（源码候选，未封包）
 
 - 复用Source.StationNext和main实际PlayRadio/AttachRadio/EndRadio语义：保存来源/站点/显示名/opaque账号代际；电台顺序不乱抽，但保留用户随机偏好供下一普通队列使用。恢复原曲和暂停位置，不重新起播首批。

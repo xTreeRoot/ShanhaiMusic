@@ -17,6 +17,7 @@ import { createRemoteController } from "./remote.mjs";
 import { createPlayOrder } from "./play-order.mjs";
 import { restoreTrackPageFeed } from "./catalog-pages.mjs";
 import { createRadioFeed } from "./radio.mjs";
+import { createSessionWriter } from "./session.mjs";
 export const createPlayer = (ctx) => {
   const audio = document.querySelector("#audio"),
     video = document.querySelector("#video");
@@ -28,7 +29,7 @@ export const createPlayer = (ctx) => {
     videoMode = false,
     lastSave = 0,
     lastRecorded = "",
-    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, radioStart = null, waitingPage = null, saveRevision = 0, saveChain = Promise.resolve();
+    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, radioStart = null, waitingPage = null;
   ctx.queue = ctx.state.queue || [];
   ctx.index = ctx.state.index ?? -1;
   volume.value = ctx.state.settings.volume ?? "70";
@@ -44,18 +45,16 @@ export const createPlayer = (ctx) => {
     document.querySelector("#repeat-one").classList.toggle("hidden", repeat !== "one");
   };
   const current = () => ctx.queue[ctx.index];
-  const save = () => {
-    const revision = ++saveRevision;
-    const input = {operation: "session", queue: [...ctx.queue], order: order.entries(), continuation: feed?.snapshot?.() || null, settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0};
-    const work = saveChain.catch(() => {}).then(() => stateApi(input)).catch(error => {
-      if (error.details?.code !== "catalog_context_changed" || !input.continuation) throw error;
-      const active = feed?.snapshot?.();
-      if (active?.context === input.continuation.context && active.source === input.continuation.source) { cancelFeed(); renderQueue(); }
-      if (revision !== saveRevision) return null;
-      return stateApi({...input, continuation: null});
-    }).then(next => { if (next && revision === saveRevision) ctx.state = next; });
-    saveChain = work; return work;
-  };
+  const writer = createSessionWriter({initial: ctx.state,
+    snapshot: () => ({operation: "session", queue: [...ctx.queue], order: order.entries(), continuation: feed?.snapshot?.() || null, settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0}),
+    send: stateApi, publish: next => { ctx.state = next; },
+    retireCatalog: page => { const active = feed?.snapshot?.(); if (active?.context === page.context && active.source === page.source) { cancelFeed(); renderQueue(); } },
+  });
+  const save = () => writer.save();
+  const flushSession = () => { void writer.flush().catch(error => { if (document.visibilityState !== "hidden") toast(error.message); }); };
+  const hidden = () => { if (document.visibilityState === "hidden") flushSession(); };
+  document.addEventListener?.("visibilitychange", hidden);
+  globalThis.addEventListener?.("pagehide", flushSession);
   const cancelFeed = (notify = true) => { ++pageEpoch; ++orderEpoch; feed = null; pageJob = null; pageError = ""; radioStart = null; waitingPage = null; const wasRadio = ctx.radio; ctx.radio = null; if (notify && wasRadio) events.dispatchEvent(new Event("radio")); };
   const contextCurrent = page => {
     if (!page) return true;
@@ -630,7 +629,7 @@ video.pause();
     seekTo,
     toggleVideo,
     save,
-    dispose: () => {cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
+    dispose: () => {writer.dispose();document.removeEventListener?.("visibilitychange",hidden);globalThis.removeEventListener?.("pagehide",flushSession);cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
     restore: () => {
       if (current())
         return playIndex(ctx.index, ctx.state.position || 0, false);

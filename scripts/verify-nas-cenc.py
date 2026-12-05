@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages or --radio; native binary patches.
+"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio or --session; native binary patches.
 
 Every rollback is executed on a disposable source copy. Installed accounts,
 production and the live NAS instance are never read or written by this script.
@@ -29,6 +29,7 @@ INPUTS = ["internal/music/music.go", "internal/nas/backups.go", "internal/nas/me
           "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
           "scripts/verify-nas-cenc.py"]
 INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
+SESSION = "--session" in sys.argv
 RADIO = "--radio" in sys.argv
 BROWSE = "--browse-pages" in sys.argv
 RESUME = "--resume-pages" in sys.argv
@@ -81,9 +82,16 @@ if RADIO:
               "internal/nas/web/radio.mjs", "internal/nas/web/catalog-pages.mjs", "internal/nas/web/player.mjs", "internal/nas/web/main.mjs", "internal/nas/web/views.mjs", "internal/nas/web/style.css",
               "internal/nas/web/browse-pages.mjs", "internal/nas/web/play-order.mjs", "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs",
               "scripts/test-nas-radio.mjs", "scripts/test-nas-browse-views.mjs", "scripts/test-nas-now.mjs", "scripts/verify-nas-cenc.py"]
-BEFORE = "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-AFTER = "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-PATCH_NAME = "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
+if SESSION:
+    BASE = "da9d72116177aed59825aac5339002779609c96c"
+    REV = OUT / "revisions/session-0.1.13"
+    INPUTS = ["internal/nas/session.go", "internal/nas/session_test.go", "internal/nas/api.go", "internal/nas/state.go", "internal/nas/backups.go", "internal/nas/queue_browser_test.go",
+              "internal/nas/web/session.mjs", "internal/nas/web/player.mjs", "internal/nas/web/api.mjs", "internal/nas/web/catalog-pages.mjs", "internal/nas/web/radio.mjs", "internal/nas/web/browse-pages.mjs",
+              "internal/nas/web/play-order.mjs", "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs",
+              "scripts/test-nas-session-flush.mjs", "scripts/test-nas-session-writer.mjs", "scripts/verify-nas-cenc.py"]
+BEFORE = "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
+AFTER = "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
+PATCH_NAME = "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 sha = lambda b: hashlib.sha256(b).hexdigest()
 
 
@@ -108,7 +116,9 @@ def git_bytes(ref, name):
 
 
 def command(args, label, cwd=ROOT, env=None):
-    if RADIO:
+    if SESSION:
+        label = label.replace("CENC", "SESSION")
+    elif RADIO:
         label = label.replace("CENC", "RADIO")
     elif BROWSE:
         label = label.replace("CENC", "BROWSE_PAGES")
@@ -214,7 +224,9 @@ CENC_PAYLOAD
  exit 0
 fi
 '''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
-if RADIO:
+if SESSION:
+    mode = mode.replace("--cenc-previous", "--session-previous").replace("pristine 0.1.11", "pristine 0.1.13 radio baseline").replace("shanhai-cenc-rollback", "shanhai-session-rollback")
+elif RADIO:
     mode = mode.replace("--cenc-previous", "--radio-previous").replace("pristine 0.1.11", "pristine 0.1.13 browse-catalog baseline").replace("shanhai-cenc-rollback", "shanhai-radio-rollback")
 elif BROWSE:
     mode = mode.replace("--cenc-previous", "--browse-pages-previous").replace("pristine 0.1.11", "pristine 0.1.13 offset-catalog baseline").replace("shanhai-cenc-rollback", "shanhai-browse-pages-rollback")
@@ -236,6 +248,9 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
     write_files(copy, old)
     overlay = copy / "overlay.json"
     def probe(label):
+        if SESSION:
+            return command(["node", ROOT / "scripts/test-nas-session-flush.mjs", "--probe"], label,
+                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
         if RADIO:
             return command(["node", ROOT / "scripts/test-nas-radio.mjs", "--probe"], label,
                            env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
@@ -269,7 +284,7 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
     assert all((copy / name).read_bytes() == data for name, data in new.items())
     modified = probe("MODIFIED_CENC")
     assert AFTER in modified["stdout"]
-    command([rollback, "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
+    command([rollback, "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
     assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
     restored_probe = probe("ROLLBACK_CENC")
     assert BEFORE in restored_probe["stdout"]
@@ -283,8 +298,8 @@ with tempfile.TemporaryDirectory(prefix=".cenc-full-patch-", dir=OUT) as directo
     command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
     assert all((copy / name).read_bytes() == data for name, data in payload.items())
     assert all(not (copy / name).exists() for name in set(original) - set(payload))
-report = dict(target=str(ROOT), branch="nas", changedSymbol="createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-              scope="actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
+report = dict(target=str(ROOT), branch="nas", changedSymbol="createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
+              scope="actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
               BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
               restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
               baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -296,4 +311,4 @@ for name in ROLES:
     entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
     report["roles"].append(entry)
     print(json.dumps(entry))
-(OUT / ("radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+(OUT / ("session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

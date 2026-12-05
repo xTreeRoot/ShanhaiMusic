@@ -514,6 +514,7 @@ func (s *Server) restoreBackup(ctx context.Context, u *user, b *backupStage) err
 		invalidateCatalog(&state, p.ID)
 	}
 	state.Continuation = nil
+	state.SessionWrite = &sessionLease{Revision: randomID()}
 	if err = atomicJSON(filepath.Join(candidate, "state.json"), state); err != nil {
 		return err
 	}

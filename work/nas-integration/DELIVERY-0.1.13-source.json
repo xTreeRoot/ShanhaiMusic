@@ -1,6 +1,6 @@
 {
   "version": "0.1.13-source-candidate",
-  "status": "source candidate: menu/queue/fixed order/offset+Browse pagination and radio resume/exit actual IAB verified; clipboard readback unproven; no frozen013 package/deployment",
+  "status": "source complete through session lifecycle; frozen0.1.13 build next",
   "baselineCommit": "323740ce6e34ca9bb9036a542d24719a5ac8799f",
   "changedSymbols": [
     "createViews.moreTrack",
@@ -21,7 +21,10 @@
     "createViews.browseDetail pagination + control focus preservation",
     "createRadioFeed + createPlayer.startRadio/endRadio/waitingPage",
     "QueueContinuation.stationNext/Label with existing source revision guard",
-    "radio status/exit controls in queue and now + radio state event"
+    "radio status/exit controls in queue and now + radio state event",
+    "createSessionWriter visibilitychange/pagehide",
+    "State.SessionWrite + sessionProgress fencing",
+    "restoreBackup session revision rotation"
   ],
   "verified": [
     "Actual opaque iframe right-click opens same menu, Shift+F10 opens same menu, podcast/artist/album render correct owned fixture pages.",
@@ -46,36 +49,39 @@
     "Real ZIP/JS Browse next/last, server-restart exact token/state bytes, invalid descriptor400 unchanged file, old account late-page409;16frontend groups count5 + Browse/Catalog Go5 + fullGo/plugins/MyGo vet/race passed. Same4roles restoredBrowseQueue3->4->rollback3->reapply4 with bytehash/nativebinarypatch reconstruction.",
     "Radio session restores station+opaque revision, sequential order and paused7s with shuffle preference; batch playable filtering/dedup and3attempt bound; same-station resume/shared start/Next/pause/exit/new selection/late account rejection behavior5rounds.",
     "Actual opaque IAB authored24sWAV: radio3->4->samepausedreload0.198965ready4->5; exit while actual audio advances0.449509->0.795681 same src/playingready4 trims5->3; reload stays3/no futurefeed; console[]. Actual JS3stationcalls only.",
-    "Real JS station batch/metadata exactserverrestart + malformed400 unchangedbytes/crossuser and lateaccount409/backupkeepsloadednotfeed count5.17frontend groups5/fullGo/plugins/vet/race passed. Same4roles restoredRadioQueue3->4->rollback3->reapply4 originalSHA/binarypatch exact."
+    "Real JS station batch/metadata exactserverrestart + malformed400 unchangedbytes/crossuser and lateaccount409/backupkeepsloadednotfeed count5.17frontend groups5/fullGo/plugins/vet/race passed. Same4roles restoredRadioQueue3->4->rollback3->reapply4 originalSHA/binarypatch exact.",
+    "Session lifecycle baseline7 -> modified13 -> rollback7 -> reapply13; exact source restoration/patch rebuild.",
+    "Actual opaque IAB direct navigation checkpoint0.165845 and1.381822 restored pausedready4; console[].",
+    "24 validation groups pass,19 frontend groups each5rounds; Go behavior count5/fullGo/plugins/vet/race."
   ],
   "notProven": [
     "End-to-end system clipboard write/readback; tool/native paste still sees old calibration.",
     "True platform HTML account login, independent VIP/DRM entitlement and all four native-device complete parity.",
     "No fresh desktop/native NAS package built this iteration; low disk and existing frozen012 unchanged.",
-    "Rapid page-unload before an HTTP state save completes is not proven lossless; browser checks observed exact completed saves, not unload stress.",
-    "Browse traversal remains bounded4096UTF8bytes/token/2000visited/128KiB visited data and2000queue entries; no unbounded library virtualization or all-real-platform catalog proof."
+    "Browse traversal remains bounded4096UTF8bytes/token/2000visited/128KiB visited data and2000queue entries; no unbounded library virtualization or all-real-platform catalog proof.",
+    "Unconfirmed structurally new large queues remain regular save; immediate forced close/offline/OS kill not guaranteed lossless."
   ],
   "lastFrozenAccepted": "0.1.12",
   "roles": [
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
-      "bytes": 1527016,
-      "sha256": "5cbeeed40b49b1ffd54d11431d929d1161858982d8a588642e71cb7fcc196a6d"
+      "bytes": 1532824,
+      "sha256": "3a81ef4d1884e802faf046f3a94abe53f0c9d280735f0e091cba51c3c0f59d14"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
-      "bytes": 2605674,
-      "sha256": "86779e57c44bcd7ff32c276ddcfc28a01e9ce15479d748a79abf1119df3a0539"
+      "bytes": 2631802,
+      "sha256": "118a963e06a8e59825e90a31bb7cfd1516bd38e9a784327b03cc9876b19f5c0e"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
-      "bytes": 1173891,
-      "sha256": "dbb37b3781ca70993eb5603ea3a78789ae0a7af2e1c226baa3c321429df6fb0b"
+      "bytes": 1192571,
+      "sha256": "8a81af715e1dee343481645e11124aee3bdfd72eea88cb01a95eadf20fbffc82"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
-      "bytes": 1798351,
-      "sha256": "2cf908a1a633cda204815cb521cac1b16e8740858c556ab150de5aea661eac42"
+      "bytes": 1842804,
+      "sha256": "b05e2a58d3728e823f9a64735ee9640e7ccf81b2c0e4ae3a9d451adb5f6c329f"
     }
   ],
   "browserEvidence": "/Users/xugenyin/file/MB/work/nas-integration/song-menu-browser-navigation.json",
@@ -103,5 +109,7 @@
   "browsePagesEvidence": "/Users/xugenyin/file/MB/work/nas-integration/browse-pages-0.1.13-browser.json",
   "browsePagesTransaction": "/Users/xugenyin/file/MB/work/nas-integration/browse-pages-0.1.13-transaction.json",
   "radioEvidence": "/Users/xugenyin/file/MB/work/nas-integration/radio-0.1.13-browser.json",
-  "radioTransaction": "/Users/xugenyin/file/MB/work/nas-integration/radio-0.1.13-transaction.json"
+  "radioTransaction": "/Users/xugenyin/file/MB/work/nas-integration/radio-0.1.13-transaction.json",
+  "sessionEvidence": "/Users/xugenyin/file/MB/work/nas-integration/session-0.1.13-browser.json",
+  "sessionTransaction": "/Users/xugenyin/file/MB/work/nas-integration/session-0.1.13-transaction.json"
 }

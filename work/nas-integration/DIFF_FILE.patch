@@ -10048,7 +10048,7 @@ index 0000000..96310f9
 +	}
 +}
 diff --git a/internal/nas/api.go b/internal/nas/api.go
-index dc98c5b..9e46d33 100644
+index dc98c5b..285cd75 100644
 --- a/internal/nas/api.go
 +++ b/internal/nas/api.go
 @@ -31,6 +31,8 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
@@ -10100,7 +10100,7 @@ index dc98c5b..9e46d33 100644
  	case strings.HasPrefix(rel, "api/signin"):
  		s.signInAPI(w, r, u, rel)
  		return
-@@ -106,17 +123,21 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
+@@ -106,17 +123,22 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *user, rel stri
  }
  
  type stateEdit struct {
@@ -10117,6 +10117,7 @@ index dc98c5b..9e46d33 100644
 +	Queue        []music.Track      `json:"queue,omitempty"`
 +	Order        []int              `json:"order,omitempty"`
 +	Continuation *queueContinuation `json:"continuation,omitempty"`
++	Write        *sessionWrite      `json:"write,omitempty"`
 +	Index        int                `json:"index,omitempty"`
 +	Position     float64            `json:"position,omitempty"`
 +	Track        music.Track        `json:"track,omitempty"`
@@ -10130,7 +10131,7 @@ index dc98c5b..9e46d33 100644
  	u.mu.RLock()
  	defer u.mu.RUnlock()
  	var req stateEdit
-@@ -128,6 +149,67 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -128,6 +150,67 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
  	for i := range req.Queue {
  		req.Queue[i] = s.restoreTrack(u, req.Queue[i])
  	}
@@ -10198,12 +10199,19 @@ index dc98c5b..9e46d33 100644
  	err := u.change(func(state *State) error {
  		switch req.Operation {
  		case "settings":
-@@ -144,7 +226,22 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -144,9 +227,46 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
  			if len(req.Queue) > 2000 || req.Index < -1 || req.Index >= len(req.Queue) || math.IsNaN(req.Position) || math.IsInf(req.Position, 0) || req.Position < 0 {
  				return errors.New("invalid session")
  			}
 +			if req.Order != nil && !validQueueOrder(req.Order, len(req.Queue)) {
 +				return errors.New("invalid play order")
++			}
++			stale, err := acceptSessionWrite(state, req.Write, false)
++			if err != nil {
++				return err
++			}
++			if stale {
++				return nil
 +			}
 +			if req.Continuation != nil && !catalogMatches(state, req.Continuation.Source, req.Continuation.Context) {
 +				return errCatalogChanged
@@ -10220,8 +10228,25 @@ index dc98c5b..9e46d33 100644
 +			state.Continuation = req.Continuation
  			state.Index = req.Index
  			state.Position = req.Position
++		case "sessionProgress":
++			if len(req.Queue) != 0 || len(req.Order) != 0 || len(req.Settings) != 0 || req.Continuation != nil {
++				return errors.New("progress cannot replace playback session")
++			}
++			stale, err := acceptSessionWrite(state, req.Write, true)
++			if err != nil {
++				return err
++			}
++			if stale {
++				return nil
++			}
++			if req.Index < 0 || req.Index >= len(state.Queue) || req.Index != state.Index || !sameSessionTrack(state.Queue[req.Index], req.Track) || math.IsNaN(req.Position) || math.IsInf(req.Position, 0) || req.Position < 0 {
++				return errSessionChanged
++			}
++			state.Position = req.Position
  		case "favorite":
-@@ -161,7 +258,7 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+ 			if req.Track.ID == "" || req.Track.Source == "" {
+ 				return errors.New("missing track identity")
+@@ -161,7 +281,7 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
  		case "clearHistory":
  			state.History = []music.Track{}
  		case "fusion":
@@ -10230,10 +10255,16 @@ index dc98c5b..9e46d33 100644
  			if err != nil {
  				return err
  			}
-@@ -172,6 +269,10 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
+@@ -172,6 +292,16 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
  		return nil
  	})
  	if err != nil {
++		if errors.Is(err, errSessionChanged) {
++			w.Header().Set("Content-Type", "application/json; charset=utf-8")
++			w.WriteHeader(409)
++			reply(w, map[string]string{"code": "playback_session_changed", "error": err.Error()})
++			return
++		}
 +		if errors.Is(err, errCatalogChanged) {
 +			catalogConflict(w)
 +			return
@@ -10383,10 +10414,10 @@ index 0000000..acbca3d
 +}
 diff --git a/internal/nas/backups.go b/internal/nas/backups.go
 new file mode 100644
-index 0000000..ac1ba43
+index 0000000..c96dc6d
 --- /dev/null
 +++ b/internal/nas/backups.go
-@@ -0,0 +1,665 @@
+@@ -0,0 +1,666 @@
 +package nas
 +
 +import (
@@ -10903,6 +10934,7 @@ index 0000000..ac1ba43
 +		invalidateCatalog(&state, p.ID)
 +	}
 +	state.Continuation = nil
++	state.SessionWrite = &sessionLease{Revision: randomID()}
 +	if err = atomicJSON(filepath.Join(candidate, "state.json"), state); err != nil {
 +		return err
 +	}
@@ -15103,10 +15135,10 @@ index 2eeeed0..403ba0c 100644
  }
 diff --git a/internal/nas/queue_browser_test.go b/internal/nas/queue_browser_test.go
 new file mode 100644
-index 0000000..83f4dee
+index 0000000..4708a3f
 --- /dev/null
 +++ b/internal/nas/queue_browser_test.go
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,185 @@
 +package nas
 +
 +import (
@@ -15119,6 +15151,7 @@ index 0000000..83f4dee
 +	"net/http/httptest"
 +	"os"
 +	"path/filepath"
++	"sync"
 +	"sync/atomic"
 +	"testing"
 +	"time"
@@ -15167,14 +15200,23 @@ index 0000000..83f4dee
 +	pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
 +	unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
 +	var completed, pages atomic.Int32
++	var writesMu sync.Mutex
++	writes := []map[string]any{}
 +	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 +		if r.URL.Path == "/probe/status" {
-+			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load()})
++			u, _ := s.user("queue-browser")
++			state := u.snapshot()
++			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load(), "position": state.Position})
++			return
++		}
++		if r.URL.Path == "/probe/after" {
++			w.Header().Set("Content-Type", "text/html; charset=utf-8")
++			_, _ = io.WriteString(w, `<!doctype html><title>离页检查点</title><h1>离页检查点</h1><output id="saved" data-position="-1"></output><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const n=document.querySelector('#saved');n.dataset.position=String(s.position);n.textContent=String(s.position)}),100)</script>`)
 +			return
 +		}
 +		if r.URL.Path == "/" {
 +			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-+			_, _ = io.WriteString(w, `<!doctype html><title>山海队列验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/apps/shanhai/" style="width:100%;height:90vh;border:0"></iframe><output id="completed" data-count="0"></output><output id="source-pages" data-count="0"></output><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const o=document.querySelector('#completed');o.dataset.count=String(s.completed);o.textContent=String(s.completed);const p=document.querySelector('#source-pages');p.dataset.count=String(s.pages);p.textContent=String(s.pages)}),100)</script>`)
++			_, _ = io.WriteString(w, `<!doctype html><title>山海队列验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/apps/shanhai/" style="width:100%;height:90vh;border:0"></iframe><output id="completed" data-count="0"></output><output id="source-pages" data-count="0"></output><a href="/probe/after">离开验收页</a><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const o=document.querySelector('#completed');o.dataset.count=String(s.completed);o.textContent=String(s.completed);const p=document.querySelector('#source-pages');p.dataset.count=String(s.pages);p.textContent=String(s.pages)}),100)</script>`)
 +			return
 +		}
 +		origin := r.Header.Get("Origin")
@@ -15196,12 +15238,19 @@ index 0000000..83f4dee
 +		r.Header.Set("X-NAS-App-Token", testToken)
 +		r.Header.Set("X-NAS-User", "queue-browser")
 +		catalogRead := false
++		var inputState *stateEdit
 +		if r.URL.Path == "/apps/shanhai/api/source" {
 +			body, _ := io.ReadAll(r.Body)
 +			r.Body = io.NopCloser(bytes.NewReader(body))
 +			var input sourceCall
 +			_ = json.Unmarshal(body, &input)
 +			catalogRead = input.Method == "search" || input.Method == "browse"
++		}
++		if r.URL.Path == "/apps/shanhai/api/state" && r.Method == "POST" {
++			body, _ := io.ReadAll(r.Body)
++			r.Body = io.NopCloser(bytes.NewReader(body))
++			inputState = &stateEdit{}
++			_ = json.Unmarshal(body, inputState)
 +		}
 +		recorder := httptest.NewRecorder()
 +		s.ServeHTTP(recorder, r)
@@ -15219,6 +15268,15 @@ index 0000000..83f4dee
 +		}
 +		if catalogRead && recorder.Code == 200 {
 +			pages.Add(1)
++		}
++		if inputState != nil {
++			entry := map[string]any{"operation": inputState.Operation, "position": inputState.Position, "status": recorder.Code}
++			if inputState.Write != nil {
++				entry["sequence"] = inputState.Write.Sequence
++			}
++			writesMu.Lock()
++			writes = append(writes, entry)
++			writesMu.Unlock()
 +		}
 +	}))
 +	defer local.Close()
@@ -15251,7 +15309,10 @@ index 0000000..83f4dee
 +				offsets, _ := os.ReadFile(filepath.Join(u.dir, "plugin-data", "queue-owned", "storage.json"))
 +				var storage map[string]any
 +				_ = json.Unmarshal(offsets, &storage)
-+				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
++				writesMu.Lock()
++				recorded := append([]map[string]any(nil), writes...)
++				writesMu.Unlock()
++				result, _ := json.MarshalIndent(map[string]any{"stateWrites": recorded, "completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
 +				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
 +					t.Fatal(err)
 +				}
@@ -15727,6 +15788,210 @@ index 260ae36..19ffc2c 100644
  		gotQuery, gotPage = query, page
  		return &plugin.CommunityPage{Listings: []plugin.Listing{{Repo: "xTreeRoot/nas-page-fixture", Name: "nas-page-fixture"}}, More: page == 2}, nil
  	}
+diff --git a/internal/nas/session.go b/internal/nas/session.go
+new file mode 100644
+index 0000000..d53a857
+--- /dev/null
++++ b/internal/nas/session.go
+@@ -0,0 +1,61 @@
++package nas
++
++import (
++	"errors"
++	"regexp"
++
++	"mygo-music/internal/music"
++)
++
++var (
++	errSessionChanged = errors.New("playback session changed in another page")
++	writerID          = regexp.MustCompile(`^[a-zA-Z0-9_-]{8,96}$`)
++)
++
++// Writer revisions fence an old page after a newer page claims playback.
++// They order state writes only; authentication remains the existing app grant.
++type sessionLease struct {
++	ID       string `json:"id,omitempty"`
++	Revision string `json:"revision"`
++	Sequence uint64 `json:"sequence"`
++}
++
++type sessionWrite struct {
++	ID       string `json:"id"`
++	Base     string `json:"base"`
++	Sequence uint64 `json:"sequence"`
++}
++
++func acceptSessionWrite(state *State, write *sessionWrite, progress bool) (stale bool, err error) {
++	if write == nil {
++		if progress {
++			return false, errors.New("progress writer required")
++		}
++		state.SessionWrite = &sessionLease{Revision: randomID()}
++		return false, nil
++	}
++	if !writerID.MatchString(write.ID) || write.Sequence == 0 || write.Sequence > 1<<53-1 || write.Base != "" && !validCatalogContext(write.Base) {
++		return false, errors.New("invalid playback writer")
++	}
++	current := state.SessionWrite
++	if current != nil && current.ID == write.ID {
++		if write.Sequence <= current.Sequence {
++			return true, nil
++		}
++		current.Sequence = write.Sequence
++		return false, nil
++	}
++	revision := ""
++	if current != nil {
++		revision = current.Revision
++	}
++	if progress || write.Base != revision {
++		return false, errSessionChanged
++	}
++	state.SessionWrite = &sessionLease{ID: write.ID, Revision: randomID(), Sequence: write.Sequence}
++	return false, nil
++}
++
++func sameSessionTrack(a, b music.Track) bool {
++	return a.Source == b.Source && a.ID == b.ID && a.Device == b.Device
++}
+diff --git a/internal/nas/session_test.go b/internal/nas/session_test.go
+new file mode 100644
+index 0000000..6dcbef3
+--- /dev/null
++++ b/internal/nas/session_test.go
+@@ -0,0 +1,131 @@
++package nas
++
++import (
++	"bytes"
++	"encoding/json"
++	"os"
++	"path/filepath"
++	"sync"
++	"testing"
++
++	"mygo-music/internal/music"
++)
++
++func TestSessionCheckpointSequenceAndNewPageFence(t *testing.T) {
++	s := testServer(t, "")
++	q := orderFixture()
++	write := sessionWrite{ID: "owned-page-a", Sequence: 1}
++	input := map[string]any{"operation": "session", "queue": q, "order": []int{0, 1, 2, 3}, "index": 1, "position": 7, "write": write}
++	state := unpack[State](t, request(t, s, "alice", "POST", "api/state", input))
++	lease := state.SessionWrite
++	if lease == nil || lease.ID != write.ID || lease.Sequence != 1 || !validCatalogContext(lease.Revision) {
++		t.Fatal(state)
++	}
++	write.Sequence = 3
++	progress := map[string]any{"operation": "sessionProgress", "write": write, "index": 1, "position": 13, "track": q[1]}
++	state = unpack[State](t, request(t, s, "alice", "POST", "api/state", progress))
++	if state.Position != 13 || len(state.Queue) != 4 {
++		t.Fatal(state)
++	}
++	u, _ := s.user("alice")
++	baseline, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++	write.Sequence = 2
++	input["write"] = write
++	input["position"] = 7
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", input))
++	raw, _ := os.ReadFile(filepath.Join(u.dir, "state.json"))
++	if !bytes.Equal(raw, baseline) {
++		t.Fatal("late lower-sequence save overwrote checkpoint")
++	}
++	write.Sequence = 4
++	progress["write"] = write
++	progress["track"] = q[2]
++	if result := request(t, s, "alice", "POST", "api/state", progress); result.Code != 409 {
++		t.Fatal("progress updated wrong selected identity", result.Code)
++	}
++	raw, _ = os.ReadFile(filepath.Join(u.dir, "state.json"))
++	if !bytes.Equal(raw, baseline) {
++		t.Fatal("rejected identity changed sequence or state")
++	}
++	writeB := sessionWrite{ID: "owned-page-b", Base: lease.Revision, Sequence: 1}
++	input["write"] = writeB
++	input["position"] = 20
++	state = unpack[State](t, request(t, s, "alice", "POST", "api/state", input))
++	if state.SessionWrite.Revision == lease.Revision {
++		t.Fatal("new page did not fence old writer")
++	}
++	baseline, _ = os.ReadFile(filepath.Join(u.dir, "state.json"))
++	input["write"] = write
++	input["position"] = 1
++	if result := request(t, s, "alice", "POST", "api/state", input); result.Code != 409 {
++		t.Fatal("old page reclaimed newer writer", result.Code)
++	}
++	raw, _ = os.ReadFile(filepath.Join(u.dir, "state.json"))
++	if !bytes.Equal(raw, baseline) {
++		t.Fatal("old page changed new session")
++	}
++	progress["write"] = sessionWrite{ID: writeB.ID, Sequence: 2, Base: lease.Revision}
++	progress["track"] = q[1]
++	progress["queue"] = q
++	if result := request(t, s, "alice", "POST", "api/state", progress); result.Code != 400 {
++		t.Fatal("compact progress replaced queue", result.Code)
++	}
++	for _, invalid := range []sessionWrite{{ID: "bad", Sequence: 1}, {ID: "owned-valid", Sequence: 0}, {ID: "owned-valid", Sequence: 1 << 53}, {ID: "owned-valid", Base: "bad", Sequence: 1}} {
++		input["write"] = invalid
++		if result := request(t, s, "alice", "POST", "api/state", input); result.Code != 400 {
++			t.Fatal("invalid writer accepted", invalid, result.Code)
++		}
++	}
++	t.Log("actual state HTTP full1/progress3/latefull2 keeps13s exactbytes; wrong identity409 no sequence mutation; new page claim fences old page; malformed/queue-changing progress rejected")
++}
++func TestSessionLargeQueueCompactProgressRestartAndSubjectIsolation(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	q := make([]music.Track, 2000)
++	order := make([]int, 2000)
++	for i := range q {
++		q[i] = music.Track{Source: "owned", ID: string(rune(1000 + i)), Name: string(bytes.Repeat([]byte{'N'}, 200))}
++		order[i] = i
++	}
++	write := sessionWrite{ID: "owned-large-page", Sequence: 1}
++	initial := unpack[State](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "session", "queue": q, "order": order, "index": 400, "position": 7, "write": write}))
++	write.Sequence = 2
++	progress := map[string]any{"operation": "sessionProgress", "index": 400, "position": 17.75, "track": music.Track{Source: q[400].Source, ID: q[400].ID}, "write": write}
++	body, _ := json.Marshal(progress)
++	if len(body) > 1024 {
++		t.Fatal("compact checkpoint oversized", len(body))
++	}
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", progress))
++	s.Close()
++	s = testServer(t, dir)
++	restored := catalogState(t, s, "alice")
++	if len(restored.Queue) != 2000 || restored.Index != 400 || restored.Position != 17.75 || restored.SessionWrite.ID != write.ID || restored.SessionWrite.Revision != initial.SessionWrite.Revision || restored.SessionWrite.Sequence != 2 {
++		t.Fatal("checkpoint lost across server restart")
++	}
++	if result := request(t, s, "bob", "POST", "api/state", progress); result.Code != 409 {
++		t.Fatal("checkpoint crossed subjects", result.Code)
++	}
++	t.Logf("actual2000entry queue compactHTTP%dB and17.75s survive server restart; subject boundary409", len(body))
++}
++func TestSessionConcurrentSequenceAlwaysKeepsNewest(t *testing.T) {
++	s := testServer(t, "")
++	q := orderFixture()
++	unpack[State](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "session", "queue": q, "index": 0, "position": 0, "write": sessionWrite{ID: "owned-concurrent", Sequence: 1}}))
++	var group sync.WaitGroup
++	for i := 2; i < 32; i++ {
++		group.Add(1)
++		go func(i int) {
++			defer group.Done()
++			response := request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "sessionProgress", "index": 0, "position": i, "track": q[0], "write": sessionWrite{ID: "owned-concurrent", Sequence: uint64(i)}})
++			if response.Code != 200 {
++				t.Errorf("parallel checkpoint %d HTTP%d", i, response.Code)
++			}
++		}(i)
++	}
++	group.Wait()
++	state := catalogState(t, s, "alice")
++	if state.Position != 31 || state.SessionWrite.Sequence != 31 {
++		t.Fatal("late checkpoint reset newer progress", state.Position, state.SessionWrite)
++	}
++	t.Log("30actual concurrent authenticated HTTP progress requests keep greatestsequence31/position31, independent of arrival order")
++}
 diff --git a/internal/nas/signin.go b/internal/nas/signin.go
 index 8ab0eac..cf2d76d 100644
 --- a/internal/nas/signin.go
@@ -16057,7 +16322,7 @@ index f3c60a2..fa28e7a 100644
  		s.sourceError(w, err)
  		return
 diff --git a/internal/nas/state.go b/internal/nas/state.go
-index 966a5e5..226b9c7 100644
+index 966a5e5..20cf7a9 100644
 --- a/internal/nas/state.go
 +++ b/internal/nas/state.go
 @@ -9,8 +9,10 @@ import (
@@ -16071,7 +16336,7 @@ index 966a5e5..226b9c7 100644
  	"mygo-music/internal/fusion"
  	"mygo-music/internal/local"
  	"mygo-music/internal/music"
-@@ -19,18 +21,33 @@ import (
+@@ -19,18 +21,34 @@ import (
  )
  
  type State struct {
@@ -16090,6 +16355,7 @@ index 966a5e5..226b9c7 100644
 +	Order          []int              `json:"order,omitempty"`
 +	Continuation   *queueContinuation `json:"continuation,omitempty"`
 +	SourceContexts map[string]string  `json:"sourceContexts,omitempty"`
++	SessionWrite   *sessionLease      `json:"sessionWrite,omitempty"`
 +	Index          int                `json:"index"`
 +	Position       float64            `json:"position"`
 +	Favorites      []music.Track      `json:"favorites"`
@@ -16114,7 +16380,7 @@ index 966a5e5..226b9c7 100644
  	discoveryPrefs *discoveryprefs.Store
  	discoveryDoc   discoveryprefs.Document
  	discoveryMu    sync.RWMutex
-@@ -53,6 +70,34 @@ type user struct {
+@@ -53,6 +71,34 @@ type user struct {
  func emptyState() State {
  	return State{Version: 1, Settings: map[string]string{}, Queue: []music.Track{}, Index: -1, Favorites: []music.Track{}, History: []music.Track{}, Fusion: fusion.Empty(), Disabled: map[string]bool{}}
  }
@@ -16149,7 +16415,7 @@ index 966a5e5..226b9c7 100644
  func (s *Server) user(subject string) (*user, error) {
  	s.mu.Lock()
  	defer s.mu.Unlock()
-@@ -72,7 +117,20 @@ func (s *Server) user(subject string) (*user, error) {
+@@ -72,7 +118,20 @@ func (s *Server) user(subject string) (*user, error) {
  			return nil, err
  		}
  	}
@@ -16171,7 +16437,7 @@ index 966a5e5..226b9c7 100644
  	data, err := os.ReadFile(filepath.Join(dir, "state.json"))
  	if err == nil {
  		if err = json.Unmarshal(data, &u.state); err != nil {
-@@ -90,6 +148,12 @@ func (s *Server) user(subject string) (*user, error) {
+@@ -90,6 +149,12 @@ func (s *Server) user(subject string) (*user, error) {
  	if err := u.loadDiscoveryPreferences(); err != nil {
  		return nil, err
  	}
@@ -16184,7 +16450,7 @@ index 966a5e5..226b9c7 100644
  	u.local = local.New(filepath.Join(dir, "local"))
  	u.local.AddFolders(filepath.Join(dir, "uploads"))
  	for _, p := range plugin.Discover(filepath.Join(dir, "plugins"), filepath.Join(dir, "plugin-data")) {
-@@ -97,8 +161,17 @@ func (s *Server) user(subject string) (*user, error) {
+@@ -97,8 +162,17 @@ func (s *Server) user(subject string) (*user, error) {
  			p.Close()
  			continue
  		}
@@ -17129,7 +17395,7 @@ index 0000000..9919c37
 +	return errors.New("VLC bridge runtime is not available on this platform")
 +}
 diff --git a/internal/nas/web/api.mjs b/internal/nas/web/api.mjs
-index 55aec2a..18c9a63 100644
+index 55aec2a..0cff829 100644
 --- a/internal/nas/web/api.mjs
 +++ b/internal/nas/web/api.mjs
 @@ -11,9 +11,11 @@ export const el = (tag, className = "", text = "") => {
@@ -17192,17 +17458,24 @@ index 55aec2a..18c9a63 100644
  /** 请求真实后台；媒体和平台凭据绝不通过这里回传。 */
  export const requestApi = async (route, input, options = {}) => {
    const headers = { "X-Shanhai-Request": "1", ...(options.headers || {}) };
-@@ -70,8 +110,8 @@ export const requestApi = async (route, input, options = {}) => {
+@@ -70,14 +110,14 @@ export const requestApi = async (route, input, options = {}) => {
      .catch(() => ({ error: `HTTP ${response.status}` }));
    if (!response.ok) {
      if (response.status === 401)
 -      toast("NAS 授权已失效，请从 NAS 重新打开山海。");
 -    throw new Error(result.error || `HTTP ${response.status}`);
 +      toast("授权已失效");
-+    const error=new Error(result.code === "catalog_context_changed" ? "列表来源或账号已变更" : result.error || `HTTP ${response.status}`);error.status=response.status;error.details=result;throw error;
++    const error=new Error(result.code === "catalog_context_changed" ? "列表来源或账号已变更" : result.code === "playback_session_changed" ? "播放会话已在其他页面更新，请刷新" : result.error || `HTTP ${response.status}`);error.status=response.status;error.details=result;throw error;
    }
    return result;
  };
+ export const sourceApi = (source, method, params = {}) =>
+   requestApi("source", { source, method, ...params });
+-export const stateApi = (input) => requestApi("state", input);
++export const stateApi = (input, options) => requestApi("state", input, options);
+ export const image = (href, className = "") => {
+   const img = el("img", className);
+   if (href) {
 diff --git a/internal/nas/web/browse-pages.mjs b/internal/nas/web/browse-pages.mjs
 new file mode 100644
 index 0000000..1f39894
@@ -18077,10 +18350,10 @@ index 0000000..ef57469
 +  };
 +};
 diff --git a/internal/nas/web/player.mjs b/internal/nas/web/player.mjs
-index 229d55d..789d4ad 100644
+index 229d55d..f210c19 100644
 --- a/internal/nas/web/player.mjs
 +++ b/internal/nas/web/player.mjs
-@@ -12,32 +12,91 @@ import {
+@@ -12,32 +12,90 @@ import {
    image,
    navigate,
  } from "./api.mjs";
@@ -18089,6 +18362,7 @@ index 229d55d..789d4ad 100644
 +import { createPlayOrder } from "./play-order.mjs";
 +import { restoreTrackPageFeed } from "./catalog-pages.mjs";
 +import { createRadioFeed } from "./radio.mjs";
++import { createSessionWriter } from "./session.mjs";
  export const createPlayer = (ctx) => {
    const audio = document.querySelector("#audio"),
      video = document.querySelector("#video");
@@ -18102,7 +18376,7 @@ index 229d55d..789d4ad 100644
      lastSave = 0,
      lastRecorded = "",
 -    videoGeneration = 0, remoteState = null;
-+    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, radioStart = null, waitingPage = null, saveRevision = 0, saveChain = Promise.resolve();
++    videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, radioStart = null, waitingPage = null;
    ctx.queue = ctx.state.queue || [];
    ctx.index = ctx.state.index ?? -1;
    volume.value = ctx.state.settings.volume ?? "70";
@@ -18125,18 +18399,16 @@ index 229d55d..789d4ad 100644
 -      queue: ctx.queue,
 -      index: ctx.index,
 -      position: isRemote() ? Math.max(0,Number(remoteState?.position || 0)/1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
-+  const save = () => {
-+    const revision = ++saveRevision;
-+    const input = {operation: "session", queue: [...ctx.queue], order: order.entries(), continuation: feed?.snapshot?.() || null, settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0};
-+    const work = saveChain.catch(() => {}).then(() => stateApi(input)).catch(error => {
-+      if (error.details?.code !== "catalog_context_changed" || !input.continuation) throw error;
-+      const active = feed?.snapshot?.();
-+      if (active?.context === input.continuation.context && active.source === input.continuation.source) { cancelFeed(); renderQueue(); }
-+      if (revision !== saveRevision) return null;
-+      return stateApi({...input, continuation: null});
-+    }).then(next => { if (next && revision === saveRevision) ctx.state = next; });
-+    saveChain = work; return work;
-+  };
++  const writer = createSessionWriter({initial: ctx.state,
++    snapshot: () => ({operation: "session", queue: [...ctx.queue], order: order.entries(), continuation: feed?.snapshot?.() || null, settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0}),
++    send: stateApi, publish: next => { ctx.state = next; },
++    retireCatalog: page => { const active = feed?.snapshot?.(); if (active?.context === page.context && active.source === page.source) { cancelFeed(); renderQueue(); } },
++  });
++  const save = () => writer.save();
++  const flushSession = () => { void writer.flush().catch(error => { if (document.visibilityState !== "hidden") toast(error.message); }); };
++  const hidden = () => { if (document.visibilityState === "hidden") flushSession(); };
++  document.addEventListener?.("visibilitychange", hidden);
++  globalThis.addEventListener?.("pagehide", flushSession);
 +  const cancelFeed = (notify = true) => { ++pageEpoch; ++orderEpoch; feed = null; pageJob = null; pageError = ""; radioStart = null; waitingPage = null; const wasRadio = ctx.radio; ctx.radio = null; if (notify && wasRadio) events.dispatchEvent(new Event("radio")); };
 +  const contextCurrent = page => {
 +    if (!page) return true;
@@ -18182,7 +18454,7 @@ index 229d55d..789d4ad 100644
    };
    const renderQueue = () => {
      document.querySelector("#queue-count").textContent = String(
-@@ -45,45 +104,73 @@ export const createPlayer = (ctx) => {
+@@ -45,45 +103,73 @@ export const createPlayer = (ctx) => {
      );
      const list = document.querySelector("#queue-list");
      list.replaceChildren();
@@ -18278,7 +18550,7 @@ index 229d55d..789d4ad 100644
      const cover = document.querySelector("#now-cover");
      cover.replaceChildren();
      if (track?.album?.imageUrl) cover.append(image(track.album.imageUrl));
-@@ -94,8 +181,8 @@ export const createPlayer = (ctx) => {
+@@ -94,8 +180,8 @@ export const createPlayer = (ctx) => {
    const remote = createRemoteController(sourceApi, (source, state) => {
      if (!isRemote() || current()?.source !== source) return;
      remoteState = state;
@@ -18289,7 +18561,7 @@ index 229d55d..789d4ad 100644
      if (state.trackId && matched < 0) { document.querySelector("#track-name").textContent="远程设备正在播放其他内容"; document.querySelector("#track-artist").textContent=state.device || state.trackId; }
      const playing = Boolean(state.playing);
      const control = document.querySelector("#play-pause");
-@@ -111,19 +198,31 @@ export const createPlayer = (ctx) => {
+@@ -111,19 +197,31 @@ export const createPlayer = (ctx) => {
    const stopVideo = () => {
      videoGeneration++;
      videoMode = false;
@@ -18324,7 +18596,7 @@ index 229d55d..789d4ad 100644
      audio.load();
      if (track.unavailable) {
        toast(track.unavailableReason || "该内容不可播放");
-@@ -132,6 +231,7 @@ export const createPlayer = (ctx) => {
+@@ -132,6 +230,7 @@ export const createPlayer = (ctx) => {
      const info = ctx.boot.sources.find((item) => item.info.id === track.source);
      if (info?.info.playback === "remote") {
        await remote.play(track.source, ctx.queue, index, position, autoplay);
@@ -18332,7 +18604,7 @@ index 229d55d..789d4ad 100644
        await save();
        return;
      }
-@@ -141,67 +241,121 @@ export const createPlayer = (ctx) => {
+@@ -141,67 +240,121 @@ export const createPlayer = (ctx) => {
      const media = await requestApi("play", {
        source: track.source,
        id: track.id,
@@ -18486,7 +18758,7 @@ index 229d55d..789d4ad 100644
      const info = ctx.boot.sources.find(
        (item) => item.info.id === current().source,
      );
-@@ -210,7 +364,7 @@ export const createPlayer = (ctx) => {
+@@ -210,7 +363,7 @@ export const createPlayer = (ctx) => {
        await save();
        return;
      }
@@ -18495,7 +18767,7 @@ index 229d55d..789d4ad 100644
      if (audio.paused) await audio.play();
      else audio.pause();
    };
-@@ -218,6 +372,7 @@ export const createPlayer = (ctx) => {
+@@ -218,6 +371,7 @@ export const createPlayer = (ctx) => {
      if (!Number.isFinite(seconds)) return;
      if (isRemote()) return remote.seek(seconds).then(save);
      if (!audio.src) return;
@@ -18503,7 +18775,7 @@ index 229d55d..789d4ad 100644
      audio.currentTime = Math.max(0, seconds);
      if (videoMode) video.currentTime = audio.currentTime;
      void save().catch((error) => toast(error.message));
-@@ -234,13 +389,12 @@ export const createPlayer = (ctx) => {
+@@ -234,13 +388,12 @@ export const createPlayer = (ctx) => {
      const media = await requestApi("play", {
        source: track.source,
        id: track.id,
@@ -18519,7 +18791,7 @@ index 229d55d..789d4ad 100644
      video.addEventListener(
        "loadedmetadata",
        () => {
-@@ -252,9 +406,16 @@ export const createPlayer = (ctx) => {
+@@ -252,9 +405,16 @@ export const createPlayer = (ctx) => {
        },
        { once: true },
      );
@@ -18537,7 +18809,7 @@ index 229d55d..789d4ad 100644
      document.querySelector("#play-pause").textContent = "Ⅱ";
      document.querySelector("#play-pause").setAttribute("aria-label", "暂停");
      if (videoMode) void video.play().catch((error) => toast(error.message));
-@@ -282,7 +443,8 @@ export const createPlayer = (ctx) => {
+@@ -282,7 +442,8 @@ export const createPlayer = (ctx) => {
      }
    });
    audio.addEventListener("pause", () => {
@@ -18547,7 +18819,7 @@ index 229d55d..789d4ad 100644
      document.querySelector("#play-pause").textContent = "▶";
      document.querySelector("#play-pause").setAttribute("aria-label", "播放");
      video.pause();
-@@ -290,22 +452,13 @@ export const createPlayer = (ctx) => {
+@@ -290,22 +451,13 @@ export const createPlayer = (ctx) => {
      void save().catch((error) => toast(error.message));
    });
    audio.addEventListener("ended", () => {
@@ -18573,7 +18845,7 @@ index 229d55d..789d4ad 100644
      const duration = audio.duration || 0;
      seek.value = String(duration ? (audio.currentTime / duration) * 1000 : 0);
      document.querySelector("#elapsed").textContent = formatTime(
-@@ -315,6 +468,7 @@ export const createPlayer = (ctx) => {
+@@ -315,6 +467,7 @@ export const createPlayer = (ctx) => {
      if (
        videoMode &&
        video.readyState >= 2 &&
@@ -18581,7 +18853,7 @@ index 229d55d..789d4ad 100644
        Math.abs(video.currentTime - audio.currentTime) > 0.5
      )
        video.currentTime = audio.currentTime;
-@@ -339,11 +493,17 @@ export const createPlayer = (ctx) => {
+@@ -339,11 +492,17 @@ export const createPlayer = (ctx) => {
        settings: { volume: volume.value },
      });
    });
@@ -18604,7 +18876,7 @@ index 229d55d..789d4ad 100644
    });
    document
      .querySelector("#play-pause")
-@@ -371,6 +531,10 @@ export const createPlayer = (ctx) => {
+@@ -371,6 +530,10 @@ export const createPlayer = (ctx) => {
      .addEventListener("click", () =>
        document.querySelector("#queue-panel").classList.toggle("hidden"),
      );
@@ -18615,7 +18887,7 @@ index 229d55d..789d4ad 100644
    document
      .querySelector("#queue-close")
      .addEventListener("click", () =>
-@@ -406,16 +570,67 @@ export const createPlayer = (ctx) => {
+@@ -406,16 +569,67 @@ export const createPlayer = (ctx) => {
        }
      }
    }
@@ -18681,7 +18953,7 @@ index 229d55d..789d4ad 100644
      toggleVideo,
      save,
 -    dispose: () => remote.dispose(),
-+    dispose: () => {cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
++    dispose: () => {writer.dispose();document.removeEventListener?.("visibilitychange",hidden);globalThis.removeEventListener?.("pagehide",flushSession);cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
      restore: () => {
        if (current())
          return playIndex(ctx.index, ctx.state.position || 0, false);
@@ -19065,6 +19337,60 @@ index 0000000..ab43c40
 +  };
 +  read.snapshot = () => ({...radio}); read.radio = true;
 +  return read;
++};
+diff --git a/internal/nas/web/session.mjs b/internal/nas/web/session.mjs
+new file mode 100644
+index 0000000..b0912a9
+--- /dev/null
++++ b/internal/nas/web/session.mjs
+@@ -0,0 +1,48 @@
++/** 会话串行写入及有界keepalive检查点；旧页面/迟到请求由后台writer序号隔离。 */
++const shape = state => JSON.stringify([
++  (state.queue || []).map(track => [track.source, track.id, track.device || '', track.name || '', track.duration || 0, track.url || '', track.album?.id || '', track.album?.name || '', (track.artists || []).map(artist => [artist.id || '', artist.name || '']), Boolean(track.unavailable)]),
++  state.order || [], state.index ?? -1, state.continuation ? ['source','context','method','id','query','kind','page','label'].map(key => state.continuation[key] || '').concat([state.continuation.offset || 0,state.continuation.visited || []]) : null,
++  state.settings?.shuffle || 'false', state.settings?.repeat || 'off',
++]);
++export const createSessionWriter = ({initial, snapshot, send, publish, retireCatalog}) => {
++  const id = globalThis.crypto?.randomUUID?.() || 'page_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
++  const base = initial.sessionWrite?.revision || '';
++  let sequence = 0, chain = Promise.resolve(), confirmedShape = null, inFlightBytes = 0, disposed = false;
++  const input = () => ({...snapshot(), write: {id, base, sequence: ++sequence}});
++  const persist = async (request, options) => {
++    const next = await send(request, options).catch(error => {
++      if (error.details?.code !== 'catalog_context_changed' || !request.continuation) throw error;
++      retireCatalog(request.continuation);
++      if (request.write.sequence !== sequence || disposed) return null;
++      return send({...request, continuation: null}, options);
++    });
++    if (disposed || !next) return next;
++    if (next.sessionWrite?.id === id) confirmedShape = shape(next);
++    if (request.write.sequence === sequence) publish(next);
++    return next;
++  };
++  const queue = request => {
++    const result = chain.catch(() => {}).then(() => persist(request)); chain = result; return result;
++  };
++  return {
++    save: () => disposed ? Promise.resolve(null) : queue(input()),
++    flush() {
++      if (disposed) return Promise.resolve(null);
++      let request = input();
++      const bytes = new TextEncoder().encode(JSON.stringify(request)).length;
++      // Fetch shares a64KiB keepalive budget across requests. Leave headroom
++      // and fall back to a compact progress-only checkpoint for large queues.
++      if (bytes > 49152 || inFlightBytes + bytes > 61440) {
++        const track = request.queue[request.index];
++        if (!track || confirmedShape !== shape(request)) return queue(request);
++        request = {operation:'sessionProgress', write:request.write, index:request.index, position:request.position,
++          track:{source:track.source,id:track.id,...(track.device ? {device:track.device} : {})}};
++      }
++      const size = new TextEncoder().encode(JSON.stringify(request)).length;
++      if (size + inFlightBytes > 61440) return queue(input());
++      inFlightBytes += size;
++      return persist(request, {keepalive:true}).finally(() => { inFlightBytes -= size; });
++    },
++    dispose: () => { disposed = true; },
++  };
 +};
 diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
 index 5214226..97c40cf 100644
@@ -22895,6 +23221,78 @@ index 0000000..b72d6be
 +  console.log('PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist');
 + }
 +}finally{player.dispose();}
+diff --git a/scripts/test-nas-session-flush.mjs b/scripts/test-nas-session-flush.mjs
+new file mode 100644
+index 0000000..4ae845f
+--- /dev/null
++++ b/scripts/test-nas-session-flush.mjs
+@@ -0,0 +1,31 @@
++/** 真实播放器隐藏/卸载时保存进度、请求顺序与keepalive边界；不使用真实账号。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import vm from 'node:vm';
++import {fileURLToPath} from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++class Node{
++ constructor(){Object.assign(this,{children:[],handlers:{},value:'',src:'',currentTime:0,duration:24,paused:true});this.classList={add(){},remove(){},toggle(){}};}
++ append(...nodes){this.children.push(...nodes);}replaceChildren(...nodes){this.children=nodes;}setAttribute(k,v){this[k]=v;}removeAttribute(k){if(k==='src')this.src='';else delete this[k];}
++ addEventListener(k,fn,options){(this.handlers[k]||=[]).push({fn,once:options?.once});}removeEventListener(k,fn){this.handlers[k]=(this.handlers[k]||[]).filter(n=>n.fn!==fn);}async fire(k,event={}){for(const n of [...this.handlers[k]||[]]){if(n.once)this.removeEventListener(k,n.fn);await n.fn(event);}}
++ pause(){if(!this.paused){this.paused=true;void this.fire('pause');}}load(){this.currentTime=0;}async play(){this.paused=false;await this.fire('playing');}
++}
++const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
++const dom=new Map(),$=key=>{if(!dom.has(key))dom.set(key,new Node());return dom.get(key);};
++const flat=node=>[node,...node.children.flatMap(flat)];
++let state={settings:{},queue:[],index:-1,position:0},deferred,saveGate,requests=[],saved=[],notices=[],sourceReply,rejectCursorSave=false;
++const api={requestApi:async(route,input)=>{requests.push({route,input});if(deferred){const result=deferred;deferred=undefined;return result;}return{url:'./media/owned-'+input.id};},sourceApi:async(source,method,args)=>{requests.push({source,method,args});if(sourceReply&&method==='search')return sourceReply(source,method,args);return {tracks:[track("resumed")],more:false};},stateApi:async input=>{saved.push(input);if(rejectCursorSave&&input.continuation){rejectCursorSave=false;const e=Error('source revision retired');e.details={code:'catalog_context_changed'};throw e;}if(saveGate){const gate=saveGate;saveGate=null;await gate;}if(input.operation==='session')state={...state,queue:input.queue,index:input.index,position:input.position,order:input.order,continuation:input.continuation,settings:{...state.settings,...input.settings}};state=structuredClone(state);return structuredClone(state);},events:new EventTarget(),el:()=>new Node(),button:(label,fn)=>{const n=new Node();n.textContent=label;n.addEventListener('click',fn);return n;},toast:text=>notices.push(text),artists:t=>t.artists?.map(a=>a.name).join(', ')||'',formatTime:s=>String(s),image:()=>new Node(),navigate(){}};
++const documentEvents=new EventTarget(),windowEvents=new EventTarget();
++const context=vm.createContext({console,TextEncoder,URL,Date,Math,Number,Promise,Event,setTimeout,clearTimeout,CustomEvent:class extends Event{constructor(k,o){super(k);this.detail=o.detail;}},document:{addEventListener:documentEvents.addEventListener.bind(documentEvents),removeEventListener:documentEvents.removeEventListener.bind(documentEvents),visibilityState:'visible',querySelector:$,baseURI:'https://fixture.test/apps/shanhai/',activeElement:null},addEventListener:windowEvents.addEventListener.bind(windowEvents),removeEventListener:windowEvents.removeEventListener.bind(windowEvents),navigator:{mediaSession:{setActionHandler(){}}},MediaMetadata:class{}});
++const modules=new Map();
++async function load(name){if(modules.has(name))return modules.get(name);const mod=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web',name),'utf8'),{context});modules.set(name,mod);await mod.link(spec=>{if(spec==='./api.mjs'){if(!modules.has('api'))modules.set('api',new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}));return modules.get('api');}return load(spec.slice(2));});return mod;}
++const mod=await load('player.mjs');await mod.evaluate();const ctx={state,boot:{sources:[{info:{id:'owned',playback:'stream'},context:'a'.repeat(64),enabled:true,can:['search']}]}};
++const track=id=>({id,source:'owned',name:id,duration:24000});let player=mod.namespace.createPlayer(ctx);
++const remove=(at)=>{const row=$('#queue-list').children[at];return flat(row).find(n=>n.textContent==='×'||String(n['aria-label']||'').startsWith('移除队列'))?.fire('click');};
++try{
++ await player.play([track('steady')]);await $('#audio').fire('loadedmetadata');await player.seekTo(7);await player.save();$('#audio').currentTime=13;
++ context.document.visibilityState='hidden';documentEvents.dispatchEvent(new Event('visibilitychange'));windowEvents.dispatchEvent(new Event('pagehide'));await wait();await wait();
++ if(process.argv.includes('--probe'))console.log('HIDDEN_SAVED_POSITION='+state.position);
++ else{assert.equal(state.position,13);console.log('PASS hidden player checkpoint');}
++}finally{player.dispose();}
+diff --git a/scripts/test-nas-session-writer.mjs b/scripts/test-nas-session-writer.mjs
+new file mode 100644
+index 0000000..4a5f100
+--- /dev/null
++++ b/scripts/test-nas-session-writer.mjs
+@@ -0,0 +1,29 @@
++/** 用真实session writer覆盖卸载检查点、64KiB预算、乱序落盘与跨页面栅栏。 */
++import assert from 'node:assert/strict';
++import {createSessionWriter} from '../internal/nas/web/session.mjs';
++const until=async check=>{for(let i=0;i<20&&!check();i++)await new Promise(resolve=>setImmediate(resolve));assert.ok(check(),'expected controlled send entered');};
++const copy=value=>structuredClone(value),error=code=>Object.assign(Error(code),{details:{code}});
++let state={queue:[],index:-1,order:[],position:0,settings:{}},records=[],held,released,revision=0,published=[],retired=[];
++const send=async(input,options)=>{
++ records.push({input:copy(input),options:copy(options)});
++ if(held&&!options?.keepalive){held=false;await new Promise(resolve=>released=resolve);}
++ const write=input.write,lease=state.sessionWrite;
++ if(lease?.id===write.id){if(write.sequence<=lease.sequence)return copy(state);}
++ else if(input.operation==='sessionProgress'||write.base!==(lease?.revision||''))throw error('playback_session_changed');
++ if(input.operation==='sessionProgress'){
++  assert.equal(input.index,state.index);assert.equal(input.track.id,state.queue[state.index].id);state.position=input.position;
++ }else{state={...state,queue:copy(input.queue),order:copy(input.order),index:input.index,position:input.position,settings:{...state.settings,...input.settings},continuation:input.continuation};}
++ state.sessionWrite={id:write.id,revision:lease?.id===write.id?lease.revision:String(++revision).padStart(64,'a'),sequence:write.sequence};return copy(state);
++};
++let snapshot={operation:'session',queue:[{id:'a',source:'owned'}],order:[0],index:0,position:7,settings:{shuffle:'false',repeat:'off'},continuation:null};
++const make=initial=>createSessionWriter({initial:copy(initial),snapshot:()=>copy(snapshot),send,publish:s=>published.push(s),retireCatalog:p=>retired.push(p)});
++let writer=make(state);await writer.save();snapshot.position=13;await writer.flush();assert.equal(state.position,13);assert.equal(records.at(-1).options.keepalive,true);assert.equal(records.at(-1).input.operation,'session');
++held=true;released=null;snapshot.position=14;const old=writer.save();await until(()=>released);snapshot.position=19;await writer.flush();released();await old;assert.equal(state.position,19,'late older full save must not overwrite newer unload checkpoint');assert.equal(published.at(-1).position,19);
++const queue=Array.from({length:2000},(_,i)=>({source:'owned',id:String(i),name:'n'.repeat(160)}));snapshot={...snapshot,queue,order:queue.map((_,i)=>i),index:400,position:3};await writer.save();snapshot.position=21;await writer.flush();const compact=records.at(-1);assert.equal(compact.input.operation,'sessionProgress');assert.equal(compact.options.keepalive,true);assert.ok(new TextEncoder().encode(JSON.stringify(compact.input)).length<1024);assert.equal(state.position,21);assert.equal(state.queue.length,2000);
++// A structurally new large queue cannot safely use a progress-only patch until acknowledged.
++snapshot={...snapshot,queue:[...queue,{source:'owned',id:'extra'}],order:Array.from({length:2001},(_,i)=>i),position:5};await writer.flush();assert.equal(records.at(-1).options,undefined);assert.equal(records.at(-1).input.operation,'session');
++// Another page claims the same saved revision; old page writes cannot reclaim it.
++const nextWriter=make(state);snapshot.position=30;await nextWriter.save();const before=copy(state);snapshot.position=1;await assert.rejects(writer.flush(),e=>e.details.code==='playback_session_changed');assert.deepEqual(state,before);writer.dispose();writer=nextWriter;
++// Disposing a page never publishes late responses or sends more checkpoint writes.
++held=true;released=null;const pending=writer.save();await until(()=>released);writer.dispose();released();await pending;const count=records.length;await writer.flush();await writer.save();assert.equal(records.length,count);
++console.log('PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write');
 diff --git a/scripts/test-nas-shell.mjs b/scripts/test-nas-shell.mjs
 new file mode 100644
 index 0000000..2e16db7
@@ -23068,12 +23466,12 @@ index 0000000..9c2815b
 +const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
 new file mode 100644
-index 0000000..3cf7df4
+index 0000000..24a3a89
 --- /dev/null
 +++ b/scripts/verify-nas-cenc.py
-@@ -0,0 +1,299 @@
+@@ -0,0 +1,314 @@
 +#!/usr/bin/env python3
-+"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages or --radio; native binary patches.
++"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio or --session; native binary patches.
 +
 +Every rollback is executed on a disposable source copy. Installed accounts,
 +production and the live NAS instance are never read or written by this script.
@@ -23103,6 +23501,7 @@ index 0000000..3cf7df4
 +          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
 +          "scripts/verify-nas-cenc.py"]
 +INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
++SESSION = "--session" in sys.argv
 +RADIO = "--radio" in sys.argv
 +BROWSE = "--browse-pages" in sys.argv
 +RESUME = "--resume-pages" in sys.argv
@@ -23155,9 +23554,16 @@ index 0000000..3cf7df4
 +              "internal/nas/web/radio.mjs", "internal/nas/web/catalog-pages.mjs", "internal/nas/web/player.mjs", "internal/nas/web/main.mjs", "internal/nas/web/views.mjs", "internal/nas/web/style.css",
 +              "internal/nas/web/browse-pages.mjs", "internal/nas/web/play-order.mjs", "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs",
 +              "scripts/test-nas-radio.mjs", "scripts/test-nas-browse-views.mjs", "scripts/test-nas-now.mjs", "scripts/verify-nas-cenc.py"]
-+BEFORE = "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-+AFTER = "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-+PATCH_NAME = "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if SESSION:
++    BASE = "da9d72116177aed59825aac5339002779609c96c"
++    REV = OUT / "revisions/session-0.1.13"
++    INPUTS = ["internal/nas/session.go", "internal/nas/session_test.go", "internal/nas/api.go", "internal/nas/state.go", "internal/nas/backups.go", "internal/nas/queue_browser_test.go",
++              "internal/nas/web/session.mjs", "internal/nas/web/player.mjs", "internal/nas/web/api.mjs", "internal/nas/web/catalog-pages.mjs", "internal/nas/web/radio.mjs", "internal/nas/web/browse-pages.mjs",
++              "internal/nas/web/play-order.mjs", "internal/nas/web/media-engine.mjs", "internal/nas/web/remote.mjs",
++              "scripts/test-nas-session-flush.mjs", "scripts/test-nas-session-writer.mjs", "scripts/verify-nas-cenc.py"]
++BEFORE = "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 +sha = lambda b: hashlib.sha256(b).hexdigest()
 +
 +
@@ -23182,7 +23588,9 @@ index 0000000..3cf7df4
 +
 +
 +def command(args, label, cwd=ROOT, env=None):
-+    if RADIO:
++    if SESSION:
++        label = label.replace("CENC", "SESSION")
++    elif RADIO:
 +        label = label.replace("CENC", "RADIO")
 +    elif BROWSE:
 +        label = label.replace("CENC", "BROWSE_PAGES")
@@ -23288,7 +23696,9 @@ index 0000000..3cf7df4
 + exit 0
 +fi
 +'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
-+if RADIO:
++if SESSION:
++    mode = mode.replace("--cenc-previous", "--session-previous").replace("pristine 0.1.11", "pristine 0.1.13 radio baseline").replace("shanhai-cenc-rollback", "shanhai-session-rollback")
++elif RADIO:
 +    mode = mode.replace("--cenc-previous", "--radio-previous").replace("pristine 0.1.11", "pristine 0.1.13 browse-catalog baseline").replace("shanhai-cenc-rollback", "shanhai-radio-rollback")
 +elif BROWSE:
 +    mode = mode.replace("--cenc-previous", "--browse-pages-previous").replace("pristine 0.1.11", "pristine 0.1.13 offset-catalog baseline").replace("shanhai-cenc-rollback", "shanhai-browse-pages-rollback")
@@ -23310,6 +23720,9 @@ index 0000000..3cf7df4
 +    write_files(copy, old)
 +    overlay = copy / "overlay.json"
 +    def probe(label):
++        if SESSION:
++            return command(["node", ROOT / "scripts/test-nas-session-flush.mjs", "--probe"], label,
++                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
 +        if RADIO:
 +            return command(["node", ROOT / "scripts/test-nas-radio.mjs", "--probe"], label,
 +                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
@@ -23343,7 +23756,7 @@ index 0000000..3cf7df4
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +    modified = probe("MODIFIED_CENC")
 +    assert AFTER in modified["stdout"]
-+    command([rollback, "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
 +    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
 +    restored_probe = probe("ROLLBACK_CENC")
 +    assert BEFORE in restored_probe["stdout"]
@@ -23357,8 +23770,8 @@ index 0000000..3cf7df4
 +    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in payload.items())
 +    assert all(not (copy / name).exists() for name in set(original) - set(payload))
-+report = dict(target=str(ROOT), branch="nas", changedSymbol="createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-+              scope="actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
 +              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
 +              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
 +              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -23370,7 +23783,7 @@ index 0000000..3cf7df4
 +    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
 +    report["roles"].append(entry)
 +    print(json.dumps(entry))
-+(OUT / ("radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 diff --git a/scripts/verify-nas-parity.py b/scripts/verify-nas-parity.py
 new file mode 100644
 index 0000000..538f869

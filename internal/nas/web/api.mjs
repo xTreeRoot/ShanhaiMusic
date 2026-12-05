@@ -111,13 +111,13 @@ export const requestApi = async (route, input, options = {}) => {
   if (!response.ok) {
     if (response.status === 401)
       toast("授权已失效");
-    const error=new Error(result.code === "catalog_context_changed" ? "列表来源或账号已变更" : result.error || `HTTP ${response.status}`);error.status=response.status;error.details=result;throw error;
+    const error=new Error(result.code === "catalog_context_changed" ? "列表来源或账号已变更" : result.code === "playback_session_changed" ? "播放会话已在其他页面更新，请刷新" : result.error || `HTTP ${response.status}`);error.status=response.status;error.details=result;throw error;
   }
   return result;
 };
 export const sourceApi = (source, method, params = {}) =>
   requestApi("source", { source, method, ...params });
-export const stateApi = (input) => requestApi("state", input);
+export const stateApi = (input, options) => requestApi("state", input, options);
 export const image = (href, className = "") => {
   const img = el("img", className);
   if (href) {

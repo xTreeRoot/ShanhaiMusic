@@ -27,6 +27,7 @@ type State struct {
 	Order          []int              `json:"order,omitempty"`
 	Continuation   *queueContinuation `json:"continuation,omitempty"`
 	SourceContexts map[string]string  `json:"sourceContexts,omitempty"`
+	SessionWrite   *sessionLease      `json:"sessionWrite,omitempty"`
 	Index          int                `json:"index"`
 	Position       float64            `json:"position"`
 	Favorites      []music.Track      `json:"favorites"`

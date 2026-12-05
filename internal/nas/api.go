@@ -128,6 +128,7 @@ type stateEdit struct {
 	Queue        []music.Track      `json:"queue,omitempty"`
 	Order        []int              `json:"order,omitempty"`
 	Continuation *queueContinuation `json:"continuation,omitempty"`
+	Write        *sessionWrite      `json:"write,omitempty"`
 	Index        int                `json:"index,omitempty"`
 	Position     float64            `json:"position,omitempty"`
 	Track        music.Track        `json:"track,omitempty"`
@@ -229,6 +230,13 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
 			if req.Order != nil && !validQueueOrder(req.Order, len(req.Queue)) {
 				return errors.New("invalid play order")
 			}
+			stale, err := acceptSessionWrite(state, req.Write, false)
+			if err != nil {
+				return err
+			}
+			if stale {
+				return nil
+			}
 			if req.Continuation != nil && !catalogMatches(state, req.Continuation.Source, req.Continuation.Context) {
 				return errCatalogChanged
 			}
@@ -243,6 +251,21 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
 			state.Order = req.Order
 			state.Continuation = req.Continuation
 			state.Index = req.Index
+			state.Position = req.Position
+		case "sessionProgress":
+			if len(req.Queue) != 0 || len(req.Order) != 0 || len(req.Settings) != 0 || req.Continuation != nil {
+				return errors.New("progress cannot replace playback session")
+			}
+			stale, err := acceptSessionWrite(state, req.Write, true)
+			if err != nil {
+				return err
+			}
+			if stale {
+				return nil
+			}
+			if req.Index < 0 || req.Index >= len(state.Queue) || req.Index != state.Index || !sameSessionTrack(state.Queue[req.Index], req.Track) || math.IsNaN(req.Position) || math.IsInf(req.Position, 0) || req.Position < 0 {
+				return errSessionChanged
+			}
 			state.Position = req.Position
 		case "favorite":
 			if req.Track.ID == "" || req.Track.Source == "" {
@@ -269,6 +292,12 @@ func (s *Server) editState(w http.ResponseWriter, r *http.Request, u *user) {
 		return nil
 	})
 	if err != nil {
+		if errors.Is(err, errSessionChanged) {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.WriteHeader(409)
+			reply(w, map[string]string{"code": "playback_session_changed", "error": err.Error()})
+			return
+		}
 		if errors.Is(err, errCatalogChanged) {
 			catalogConflict(w)
 			return

@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -58,14 +59,23 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
 	unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
 	var completed, pages atomic.Int32
+	var writesMu sync.Mutex
+	writes := []map[string]any{}
 	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/probe/status" {
-			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load()})
+			u, _ := s.user("queue-browser")
+			state := u.snapshot()
+			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load(), "position": state.Position})
+			return
+		}
+		if r.URL.Path == "/probe/after" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = io.WriteString(w, `<!doctype html><title>离页检查点</title><h1>离页检查点</h1><output id="saved" data-position="-1"></output><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const n=document.querySelector('#saved');n.dataset.position=String(s.position);n.textContent=String(s.position)}),100)</script>`)
 			return
 		}
 		if r.URL.Path == "/" {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = io.WriteString(w, `<!doctype html><title>山海队列验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/apps/shanhai/" style="width:100%;height:90vh;border:0"></iframe><output id="completed" data-count="0"></output><output id="source-pages" data-count="0"></output><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const o=document.querySelector('#completed');o.dataset.count=String(s.completed);o.textContent=String(s.completed);const p=document.querySelector('#source-pages');p.dataset.count=String(s.pages);p.textContent=String(s.pages)}),100)</script>`)
+			_, _ = io.WriteString(w, `<!doctype html><title>山海队列验收</title><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/apps/shanhai/" style="width:100%;height:90vh;border:0"></iframe><output id="completed" data-count="0"></output><output id="source-pages" data-count="0"></output><a href="/probe/after">离开验收页</a><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const o=document.querySelector('#completed');o.dataset.count=String(s.completed);o.textContent=String(s.completed);const p=document.querySelector('#source-pages');p.dataset.count=String(s.pages);p.textContent=String(s.pages)}),100)</script>`)
 			return
 		}
 		origin := r.Header.Get("Origin")
@@ -87,12 +97,19 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		r.Header.Set("X-NAS-App-Token", testToken)
 		r.Header.Set("X-NAS-User", "queue-browser")
 		catalogRead := false
+		var inputState *stateEdit
 		if r.URL.Path == "/apps/shanhai/api/source" {
 			body, _ := io.ReadAll(r.Body)
 			r.Body = io.NopCloser(bytes.NewReader(body))
 			var input sourceCall
 			_ = json.Unmarshal(body, &input)
 			catalogRead = input.Method == "search" || input.Method == "browse"
+		}
+		if r.URL.Path == "/apps/shanhai/api/state" && r.Method == "POST" {
+			body, _ := io.ReadAll(r.Body)
+			r.Body = io.NopCloser(bytes.NewReader(body))
+			inputState = &stateEdit{}
+			_ = json.Unmarshal(body, inputState)
 		}
 		recorder := httptest.NewRecorder()
 		s.ServeHTTP(recorder, r)
@@ -110,6 +127,15 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		}
 		if catalogRead && recorder.Code == 200 {
 			pages.Add(1)
+		}
+		if inputState != nil {
+			entry := map[string]any{"operation": inputState.Operation, "position": inputState.Position, "status": recorder.Code}
+			if inputState.Write != nil {
+				entry["sequence"] = inputState.Write.Sequence
+			}
+			writesMu.Lock()
+			writes = append(writes, entry)
+			writesMu.Unlock()
 		}
 	}))
 	defer local.Close()
@@ -142,7 +168,10 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 				offsets, _ := os.ReadFile(filepath.Join(u.dir, "plugin-data", "queue-owned", "storage.json"))
 				var storage map[string]any
 				_ = json.Unmarshal(offsets, &storage)
-				result, _ := json.MarshalIndent(map[string]any{"completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
+				writesMu.Lock()
+				recorded := append([]map[string]any(nil), writes...)
+				writesMu.Unlock()
+				result, _ := json.MarshalIndent(map[string]any{"stateWrites": recorded, "completedPlaybackRequests": completed.Load(), "sourcePageRequests": pages.Load(), "actualSourceOffsets": storage["offsets"], "actualBrowseTokens": storage["browsePages"], "actualRadioCalls": storage["radioCalls"], "actualRadioStation": storage["radioStation"], "savedContinuation": state.Continuation, "savedQueueIDs": ids, "savedOrder": state.Order, "savedShuffle": state.Settings["shuffle"], "savedRepeat": state.Settings["repeat"], "savedIndex": state.Index, "savedPosition": state.Position, "temporaryDataBytesBeforeCleanup": dataBytes}, "", "  ")
 				if err := os.WriteFile(filepath.Join(directory, "after.json"), result, 0600); err != nil {
 					t.Fatal(err)
 				}

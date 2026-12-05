@@ -1,0 +1,31 @@
+{
+  "scope": "Actual Codex IAB opaque iframe; current uncommitted 0.1.13 source; authored WAV only",
+  "url": "http://127.0.0.1:62191/",
+  "navigation": "click parent link to /probe/after without pause; back restores paused",
+  "firstBefore": {
+    "time": 0.127496,
+    "paused": false,
+    "ready": 4
+  },
+  "firstSaved": 0.165845,
+  "secondBefore": {
+    "time": 1.34662,
+    "paused": false,
+    "ready": 4
+  },
+  "secondSaved": 1.381822,
+  "restored": {
+    "time": 1.381822,
+    "paused": true,
+    "ready": 4
+  },
+  "console": [],
+  "errorsRetained": [
+    "Attempted old stopped probe URL port61364: ERR_CONNECTION_REFUSED. Read current server.json then used62191; no product retry."
+  ],
+  "limits": [
+    "Not an OS force-kill guarantee",
+    "Large new unconfirmed queues use regular save; fast tab close may interrupt them",
+    "No real account DATA touched"
+  ]
+}
