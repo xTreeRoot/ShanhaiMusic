@@ -1,0 +1,101 @@
+{
+  "scope": "actual frozen015arm64 full native tar unpacked0600, exact package executable serves all app UI/API/decoders via synthetic loopback fixture; real frozen parent default confirmation/navigation; not source-linked Server nor NAS production",
+  "packageSHA256": "cbc94cac8018f9068e950b9279fcd4feb6be45dfc654599f3ff6fd6c0c13f1ed",
+  "versionObserved": "0.1.15",
+  "appPID": 31510,
+  "pdf": {
+    "page1Text": "Coastline Authored page 1 of 2",
+    "page2Text": "Mountain Authored page 2 of 2",
+    "page2Canvas": {
+      "width": 895,
+      "height": 1266,
+      "label": "PDF第2页"
+    }
+  },
+  "epub": {
+    "initialChapter": "海岸",
+    "clickedInternalLink": "走向山路",
+    "selectedChapterAfter": "山路",
+    "chapterText": "这是第二个线性章节。"
+  },
+  "heif": {
+    "actualBrowserPNGDecoded": {
+      "naturalWidth": 180,
+      "naturalHeight": 320,
+      "complete": true
+    },
+    "originalSavedPath": "/Users/xugenyin/Downloads/oriented.heif",
+    "originalSavedBytes": 735,
+    "sha256": "6df00a448596895fc23781f06cf6a549e16efceccddae3f0ba72cefc2e885805",
+    "exactOriginal735BNotPreviewPNG": true,
+    "parentDefaultDOMConfirmed": true,
+    "nativeDownloadEventObserved": true
+  },
+  "errors": [],
+  "warnings": [
+    {
+      "message": "Warning: Setting up fake worker.",
+      "source": "vendor/pdfjs/pdf.min.mjs"
+    }
+  ],
+  "mediaResponses": [
+    {
+      "attachment": true,
+      "contentType": "application/pdf",
+      "length": 2386,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": false,
+      "contentType": "application/json; charset=utf-8",
+      "length": 237,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": false,
+      "contentType": "application/json; charset=utf-8",
+      "length": 507,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": false,
+      "contentType": "image/png",
+      "length": 917,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": false,
+      "contentType": "application/json; charset=utf-8",
+      "length": -1,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": false,
+      "contentType": "image/png",
+      "length": 2783,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": true,
+      "contentType": "application/octet-stream",
+      "length": 735,
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "limits": {
+    "nativeVLC": true,
+    "nativeWebSignIn": true,
+    "torrentEnginePackaged": true
+  },
+  "bootstrapVersion": "0.1.15",
+  "nativePayloadsIncluded": 567,
+  "runtimeOrPlatformLoginNotRetested": true,
+  "noProductionOrRealDataAccess": true
+}

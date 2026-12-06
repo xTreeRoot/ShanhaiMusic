@@ -6,6 +6,7 @@ if [ "$#" -eq 2 ] && [ "$1" = --nas-cache-previous ]; then
 b89221d13f37d637c424e94a34bbca7a450743e50162bcdd6685bba8dc1ea88d scripts/artifacts.py
 4b53d29cf229139ecfe779b4adb2ba67ac1f6de50962d09375a44581bef10110 scripts/test_nas_cache.py
 8b3b742f6c2dcbadb4c01ade1f626a24600a065997269b3e9595ee3d2b11c233 scripts/test_artifacts.py
+474391bd763f66b2f13f8972a8f9a22b366db3d10b6cf34c95840cc982e659f4 internal/nas/frozen_resource_browser_test.go
 CACHE_CURRENT
  part=$relative; while [ "$part" != . ]; do [ ! -L "$root/$part" ] || exit 3; part=$(dirname "$part"); done
  [ -f "$root/$relative" ] && [ "$(hash "$root/$relative")" = "$expected" ] || exit 4
@@ -14,7 +15,7 @@ CACHE_CURRENT
  trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
  if [ "$(uname -s)" = Darwin ]; then flag=-D; else flag=-d; fi
  base64 "$flag" > "$tmp/baseline.tar.gz" <<'CACHE_PAYLOAD'
-H4sIAKunFGsC/+08aXfUVpb57F+hVGdaEl2bbSAdTyqnWRzCBDAHTGfmOD515CqVrVglVSSVjeP4
+H4sIALapFGsC/+08aXfUVpb57F+hVGdaEl2bbSAdTyqnWRzCBDAHTGfmOD515CqVrVglVSSVjeP4
 HMiEAIlZGpKQAFlYEhiamHS6DxDM8mNilcuf8hfm3rdIT0uV7e4k82HqfbC1vHffvffd/T2VW3GM
 hucWNMczalrFc/ONued+4VaEtn3rVvIfWuz/YP/g9hf5M/q8fwD/ScXnfoPWdD3Ngemf+//Zfvd8
 oek6hQnDKujWjNSY86Zsa7Avk8msLl1bPf+BtH+n1PryfX/5kX/iG//cjdXL7688/Efr0n3/9L3W
@@ -133,6 +134,7 @@ Xuu1Xuu1Xuu1Xuu1Xuu1Xvt12v8CSbUb4AB4AAA=
 CACHE_PAYLOAD
  tar -xzf "$tmp/baseline.tar.gz" -C "$root"
  rm -f -- "$root/scripts/test_nas_cache.py"
+ rm -f -- "$root/internal/nas/frozen_resource_browser_test.go"
  cat <<'CACHE_RESTORED' | while read -r expected relative; do
 19f1adb760a14019eda6da2fa1b5bd68701f0c9da228f83250a0254c2f6c1f29 scripts/artifacts.py
 4e445df267f7d7b03ad9129eff55afd61a9de7d83e03f8a5215affbc3b855191 scripts/test_artifacts.py

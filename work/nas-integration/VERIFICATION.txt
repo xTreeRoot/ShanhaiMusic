@@ -35175,3 +35175,416 @@ NAS_TEST_CACHE_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/fre
   "scope": "content-addressed old NAS test input indexes only"
 }
 
+
+NAS_TEST_CACHE_SYNTAX
+{
+  "label": "SYNTAX",
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_BASELINE
+{
+  "label": "BASELINE",
+  "command": [
+    "python3",
+    "scripts/artifacts.py",
+    "--nas-test-input-cache"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-dc0bzadu",
+  "stdout": "",
+  "stderr": "usage: artifacts.py [-h] [--apply]\nartifacts.py: error: unrecognized arguments: --nas-test-input-cache\n",
+  "exitStatus": 2
+}
+
+NAS_TEST_CACHE_APPLY
+{
+  "label": "APPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/nas-test-input-cache-0.1.15/cache.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-dc0bzadu",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_MODIFIED
+{
+  "label": "MODIFIED",
+  "command": [
+    "python3",
+    "scripts/artifacts.py",
+    "--nas-test-input-cache"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-dc0bzadu",
+  "stdout": "磁盘可用 0.98 GiB。\n低于 15 GiB：只运行有预算的固定目录构建；不要新增大型下载或多套构建。\n仅山海 NAS 旧测试访问索引；编译缓存、最新两小时索引与正式验收日志均保留。\n预览 32779483 B /Users/xugenyin/Library/Caches/go-build/bb/bb5b31ab2afb1932931180871281059f5f92a8c26f7ede572c28b8cbc1477854-d SHA256=bb5b31ab2afb1932931180871281059f5f92a8c26f7ede572c28b8cbc1477854\n预览 32643272 B /Users/xugenyin/Library/Caches/go-build/bf/bfff174ccfeefe81d1d33b3bab85701fbad123092dfe724e649328ba4b51171e-d SHA256=bfff174ccfeefe81d1d33b3bab85701fbad123092dfe724e649328ba4b51171e\n计划 2 项，65422755 B。\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_ROLLBACK_BYTES
+{
+  "label": "ROLLBACK_BYTES",
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--nas-cache-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-dc0bzadu"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine cache maintenance source restored; no live cache or account DATA rollback\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_ROLLBACK
+{
+  "label": "ROLLBACK",
+  "command": [
+    "python3",
+    "scripts/artifacts.py",
+    "--nas-test-input-cache"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-dc0bzadu",
+  "stdout": "",
+  "stderr": "usage: artifacts.py [-h] [--apply]\nartifacts.py: error: unrecognized arguments: --nas-test-input-cache\n",
+  "exitStatus": 2
+}
+
+NAS_TEST_CACHE_REAPPLY
+{
+  "label": "REAPPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/nas-test-input-cache-0.1.15/cache.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-dc0bzadu",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_REAPPLIED
+{
+  "label": "REAPPLIED",
+  "command": [
+    "python3",
+    "scripts/artifacts.py",
+    "--nas-test-input-cache"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-dc0bzadu",
+  "stdout": "磁盘可用 0.98 GiB。\n低于 15 GiB：只运行有预算的固定目录构建；不要新增大型下载或多套构建。\n仅山海 NAS 旧测试访问索引；编译缓存、最新两小时索引与正式验收日志均保留。\n预览 32779483 B /Users/xugenyin/Library/Caches/go-build/bb/bb5b31ab2afb1932931180871281059f5f92a8c26f7ede572c28b8cbc1477854-d SHA256=bb5b31ab2afb1932931180871281059f5f92a8c26f7ede572c28b8cbc1477854\n预览 32643272 B /Users/xugenyin/Library/Caches/go-build/bf/bfff174ccfeefe81d1d33b3bab85701fbad123092dfe724e649328ba4b51171e-d SHA256=bfff174ccfeefe81d1d33b3bab85701fbad123092dfe724e649328ba4b51171e\n计划 2 项，65422755 B。\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_FULL_PATCH
+{
+  "label": "FULL_PATCH",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-fullpatch-_2mg7tt6",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24580: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24587: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31584: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31589: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:49855: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+FROZEN015_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/freeze015/package-builds.json
+[
+  {
+    "command": [
+      "sh",
+      "scripts/build-nas.sh",
+      "darwin",
+      "arm64"
+    ],
+    "env": {
+      "SHANHAI_NAS_RUNTIME_PACKAGE": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.14-darwin-arm64.tar.gz"
+    },
+    "beforeFreeBytes": 1544138752,
+    "budgetBytes": 1139509043,
+    "stdout": "{\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.15-darwin-arm64.tar.gz\",\n  \"sha256\": \"cbc94cac8018f9068e950b9279fcd4feb6be45dfc654599f3ff6fd6c0c13f1ed\",\n  \"bytes\": 165509892,\n  \"platform\": \"darwin\",\n  \"arch\": \"arm64\",\n  \"version\": \"0.1.15\",\n  \"source\": \"3a2456fe112369b8a3fe3d30775a9c600ae07554\"\n}\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 26.283,
+    "afterFreeBytes": 1376890880
+  },
+  {
+    "command": [
+      "sh",
+      "scripts/build-nas.sh",
+      "darwin",
+      "amd64"
+    ],
+    "env": {
+      "SHANHAI_NAS_RUNTIME_PACKAGE": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.14-darwin-amd64.tar.gz"
+    },
+    "beforeFreeBytes": 1376874496,
+    "budgetBytes": 1178775194,
+    "stdout": "{\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.15-darwin-amd64.tar.gz\",\n  \"sha256\": \"28856677c9ebfdcfd2fb4966a0c905e5dea8d14cd24b2b1d3bd2c12b4591eb90\",\n  \"bytes\": 179750058,\n  \"platform\": \"darwin\",\n  \"arch\": \"amd64\",\n  \"version\": \"0.1.15\",\n  \"source\": \"3a2456fe112369b8a3fe3d30775a9c600ae07554\"\n}\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 34.215,
+    "afterFreeBytes": 1194950656
+  }
+]
+
+
+FROZEN015_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/freeze015/freeze-final-validation.json
+[
+  {
+    "command": [
+      "go",
+      "test",
+      "-p=1",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "stdout": "?   \tmygo-music\t[no test files]\n?   \tmygo-music/cmd/shanhai-nas\t[no test files]\n?   \tmygo-music/icon\t[no test files]\n?   \tmygo-music/icon/tray\t[no test files]\nok  \tmygo-music/internal/app\t(cached)\nok  \tmygo-music/internal/cenc\t(cached)\nok  \tmygo-music/internal/desktopmcp\t(cached)\nok  \tmygo-music/internal/devicebackup\t(cached)\nok  \tmygo-music/internal/discoveryprefs\t(cached)\nok  \tmygo-music/internal/edge\t(cached)\n?   \tmygo-music/internal/fusion\t[no test files]\nok  \tmygo-music/internal/i18n\t0.642s\nok  \tmygo-music/internal/local\t(cached)\nok  \tmygo-music/internal/lyrics\t(cached)\nok  \tmygo-music/internal/music\t(cached)\nok  \tmygo-music/internal/nas\t6.422s\nok  \tmygo-music/internal/network\t(cached)\nok  \tmygo-music/internal/player\t(cached)\nok  \tmygo-music/internal/plugin\t(cached)\nok  \tmygo-music/internal/pluginprefs\t(cached)\nok  \tmygo-music/internal/speech\t(cached)\n?   \tmygo-music/internal/torrent\t[no test files]\nok  \tmygo-music/internal/vlc\t(cached)\n?   \tmygo-music/scripts/sherpa\t[no test files]\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 14.653
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-p=1",
+      "-race",
+      "-ldflags=-linkmode=external",
+      "./internal/nas",
+      "./internal/plugin",
+      "./internal/network"
+    ],
+    "env": {
+      "CGO_ENABLED": "1"
+    },
+    "stdout": "ok  \tmygo-music/internal/nas\t16.123s\nok  \tmygo-music/internal/plugin\t(cached)\nok  \tmygo-music/internal/network\t(cached)\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 24.218
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "stdout": "\n> test:plugins\n> go test ./internal/plugin\n\nok  \tmygo-music/internal/plugin\t(cached)\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 0.928
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "env": {},
+    "stdout": "",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 1.948
+  }
+]
+
+
+FROZEN015_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/freeze015/frozen-arm64-image-worker.json
+[
+  {
+    "command": [
+      "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/arm64/bin/shanhai-nas",
+      "--image-worker"
+    ],
+    "stdinFixture": "resource-photo.heic",
+    "stdinBytes": 621,
+    "stdoutPNG": "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/resource-photo.heic.png",
+    "stdoutSHA256": "7ef597c4769692320af08f5e1e65994cbb041a08049e2982dccdd48f14cf036b",
+    "stderr": "",
+    "exitStatus": 0,
+    "independentlyDecodedSize": [
+      320,
+      180
+    ]
+  },
+  {
+    "command": [
+      "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/arm64/bin/shanhai-nas",
+      "--image-worker"
+    ],
+    "stdinFixture": "resource-photo-oriented.heic",
+    "stdinBytes": 735,
+    "stdoutPNG": "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/resource-photo-oriented.heic.png",
+    "stdoutSHA256": "c756727e4464aa920fd9a264fd0c7adbfc570902ed071d6b242e52c0bc63757c",
+    "stderr": "",
+    "exitStatus": 0,
+    "independentlyDecodedSize": [
+      180,
+      320
+    ]
+  }
+]
+
+
+FROZEN015_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/freeze015/frozen-local-cleanup.json
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/arm64",
+  "temporaryExpandedBytesRemoved": 395191151,
+  "ownedDataRootRemoved": true,
+  "frozenAppAndHarnessPIDsAbsent": true,
+  "sourceAuthoredFixturesAndPackagesRetained": true,
+  "beforeFreeBytes": 663969792,
+  "afterFreeBytes": 1059250176
+}
+
+
+FROZEN015_ARM64_IAB
+{
+  "scope": "actual frozen015arm64 full native tar unpacked0600, exact package executable serves all app UI/API/decoders via synthetic loopback fixture; real frozen parent default confirmation/navigation; not source-linked Server nor NAS production",
+  "packageSHA256": "cbc94cac8018f9068e950b9279fcd4feb6be45dfc654599f3ff6fd6c0c13f1ed",
+  "versionObserved": "0.1.15",
+  "appPID": 31510,
+  "pdf": {
+    "page1Text": "Coastline Authored page 1 of 2",
+    "page2Text": "Mountain Authored page 2 of 2",
+    "page2Canvas": {
+      "width": 895,
+      "height": 1266,
+      "label": "PDF第2页"
+    }
+  },
+  "epub": {
+    "initialChapter": "海岸",
+    "clickedInternalLink": "走向山路",
+    "selectedChapterAfter": "山路",
+    "chapterText": "这是第二个线性章节。"
+  },
+  "heif": {
+    "actualBrowserPNGDecoded": {
+      "naturalWidth": 180,
+      "naturalHeight": 320,
+      "complete": true
+    },
+    "originalSavedPath": "/Users/xugenyin/Downloads/oriented.heif",
+    "originalSavedBytes": 735,
+    "sha256": "6df00a448596895fc23781f06cf6a549e16efceccddae3f0ba72cefc2e885805",
+    "exactOriginal735BNotPreviewPNG": true,
+    "parentDefaultDOMConfirmed": true,
+    "nativeDownloadEventObserved": true
+  },
+  "errors": [],
+  "warnings": [
+    {
+      "message": "Warning: Setting up fake worker.",
+      "source": "vendor/pdfjs/pdf.min.mjs"
+    }
+  ],
+  "mediaResponses": [
+    {
+      "attachment": true,
+      "contentType": "application/pdf",
+      "length": 2386,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": false,
+      "contentType": "application/json; charset=utf-8",
+      "length": 237,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": false,
+      "contentType": "application/json; charset=utf-8",
+      "length": 507,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": false,
+      "contentType": "image/png",
+      "length": 917,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": false,
+      "contentType": "application/json; charset=utf-8",
+      "length": -1,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": false,
+      "contentType": "image/png",
+      "length": 2783,
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "attachment": true,
+      "contentType": "application/octet-stream",
+      "length": 735,
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "limits": {
+    "nativeVLC": true,
+    "nativeWebSignIn": true,
+    "torrentEnginePackaged": true
+  },
+  "bootstrapVersion": "0.1.15",
+  "nativePayloadsIncluded": 567,
+  "runtimeOrPlatformLoginNotRetested": true,
+  "noProductionOrRealDataAccess": true
+}
+
+FROZEN015_PEER_STATIC_FAILURE
+{
+  "target": "/Users/xugenyin/file/MB",
+  "version": "0.1.15",
+  "frozenPackageIndex": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.15-packages.json",
+  "sourceCommit": "3a2456fe112369b8a3fe3d30775a9c600ae07554",
+  "allPayloadAndSourceSHA256Passed": true,
+  "overallAcceptancePassed": false,
+  "failedAcceptance": "2 bundled fallback .js scripts served text/plain, must fix generic.js MIME and build new016; no overwrite015",
+  "failedAssets": [
+    "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js",
+    "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js"
+  ],
+  "peerStaticReport": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/static-mime-source.json",
+  "peerStaticReportSHA256": "9e4d380340d961a7f20ed8c352b138682d1838246eb8bc1e5b90948baa1a1e71",
+  "peerEmbeddedAssetsChecked": 230,
+  "arm64ActualFrozenUI": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.15-frozen-arm64-browser.json",
+  "arm64NativeWorkerReport": "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/frozen-arm64-image-worker.json",
+  "localCleanup": "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/frozen-local-cleanup.json",
+  "sourceValidation": "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/freeze-final-validation.json",
+  "noProductionDeployment": true,
+  "historical015SourceChecksNotReclassifiedAsFullPackagePass": true,
+  "nativeIntelHEIFPendingPeerHandoff": true,
+  "roles": []
+}

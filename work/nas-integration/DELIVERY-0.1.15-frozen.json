@@ -1,0 +1,45 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "version": "0.1.15",
+  "frozenPackageIndex": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.15-packages.json",
+  "sourceCommit": "3a2456fe112369b8a3fe3d30775a9c600ae07554",
+  "allPayloadAndSourceSHA256Passed": true,
+  "overallAcceptancePassed": false,
+  "failedAcceptance": "2 bundled fallback .js scripts served text/plain, must fix generic.js MIME and build new016; no overwrite015",
+  "failedAssets": [
+    "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js",
+    "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js"
+  ],
+  "peerStaticReport": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/static-mime-source.json",
+  "peerStaticReportSHA256": "9e4d380340d961a7f20ed8c352b138682d1838246eb8bc1e5b90948baa1a1e71",
+  "peerEmbeddedAssetsChecked": 230,
+  "arm64ActualFrozenUI": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.15-frozen-arm64-browser.json",
+  "arm64NativeWorkerReport": "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/frozen-arm64-image-worker.json",
+  "localCleanup": "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/frozen-local-cleanup.json",
+  "sourceValidation": "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/freeze-final-validation.json",
+  "noProductionDeployment": true,
+  "historical015SourceChecksNotReclassifiedAsFullPackagePass": true,
+  "nativeIntelHEIFPendingPeerHandoff": true,
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3754261,
+      "sha256": "5158f22be39ef35d04f76f9dcfc4a2c05b7014f87f41c5ea03dfa2a17528ae69"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7380782,
+      "sha256": "76f98f4e469b631ab58c533a3871adb14ef4fbcf4854c338f1753137a6060193"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1905175,
+      "sha256": "ca2188eeec01f5a064d47b74be6df2bd648e763e6a52572e1866f826a21be569"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2248780,
+      "sha256": "e81cb4f687dfcf835e554aa71c2cb28c6d1db59e68a31bd89f2d93a8507d277a"
+    }
+  ]
+}

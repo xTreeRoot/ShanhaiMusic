@@ -1,0 +1,40 @@
+[
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.15-darwin-arm64.tar.gz",
+    "arch": "arm64",
+    "platform": "darwin",
+    "version": "0.1.15",
+    "bytes": 165509892,
+    "sha256": "cbc94cac8018f9068e950b9279fcd4feb6be45dfc654599f3ff6fd6c0c13f1ed",
+    "sourceCommit": "3a2456fe112369b8a3fe3d30775a9c600ae07554",
+    "payloadFileCount": 572,
+    "expandedBytes": 395190952,
+    "sourceInputCount": 328,
+    "sourceInputsEqualCommitAndCurrentTree": true,
+    "nativePayloads": 567,
+    "nativeEveryPayloadSHAEqual014": true,
+    "runtimeManifestSemanticallyEqual014": true,
+    "allPayloadSHA256Verified": true,
+    "noLinksOrUndeclaredOrTraversal": true,
+    "freshFrozenExecutionPending": true
+  },
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.15-darwin-amd64.tar.gz",
+    "arch": "amd64",
+    "platform": "darwin",
+    "version": "0.1.15",
+    "bytes": 179750058,
+    "sha256": "28856677c9ebfdcfd2fb4966a0c905e5dea8d14cd24b2b1d3bd2c12b4591eb90",
+    "sourceCommit": "3a2456fe112369b8a3fe3d30775a9c600ae07554",
+    "payloadFileCount": 578,
+    "expandedBytes": 421410335,
+    "sourceInputCount": 328,
+    "sourceInputsEqualCommitAndCurrentTree": true,
+    "nativePayloads": 573,
+    "nativeEveryPayloadSHAEqual014": true,
+    "runtimeManifestSemanticallyEqual014": true,
+    "allPayloadSHA256Verified": true,
+    "noLinksOrUndeclaredOrTraversal": true,
+    "freshFrozenExecutionPending": true
+  }
+]

@@ -1,3 +1,11 @@
+# 0.1.15 完整冻结验收：发现两个脚本 MIME 缺陷，未通过整体验收
+
+两架构真实包已冻结，328项编译/嵌入源码及全部payload SHA核完，567/573 native载荷逐SHA同014。空间不足经仅本项目旧Go测试访问索引定向清理解决，编译依赖/正式日志/原包/真人DATA未删。真实arm64冻结exe+完整runtime在opaque IAB渲染PDF两页、EPUB内链到山路、HEIF180×320；父确认真实保存735B原HEIF而非PNG，独立SHA同原件；PDFfake-worker警告保留。临时展开395MB、probe/DATA/PID均清。
+
+Intel原实例015 peer测完230嵌入资源，jbig2_nowasm_fallback.js与openjpeg_nowasm_fallback.js实际200但text/plain，来源是通用静态服务仅认.mjs。这是真缺陷，旧Go vendor测试只检查.mjs故未覆盖。015保留冻结包与失败，overallAcceptancePassed=false；下一步修通用.js MIME并出016，绝不覆盖015或把普通PDF成功当所有codec通过。IntelHEIF等细分后端结果待正式交接，不部署生产。清单DELIVERY-0.1.15-frozen.json。
+
+---
+
 # 0.1.15 附件原件保存已真实落盘（源码候选，未封包）
 
 - 没把预览冒充保存：同来源顶层可保存，普通iframe可保存，opaque iframe直接链接和blob失败；保留所有旧失败。修法是原文件能力的 `/download` 专用叶子及受限父层委托，绝不拆sandbox/CSP，也不父层fetch或搬文件字节。
