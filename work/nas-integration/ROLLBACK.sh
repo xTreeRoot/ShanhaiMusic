@@ -1,5 +1,6 @@
 #!/bin/sh
 if [ "$#" -eq 2 ] && [ "$1" = --closeout-020 ]; then
+ set -eu
  root=$(CDPATH='' cd -- "$2" && pwd -P); [ "$root" != / ] || exit 2
  hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
  cat <<'CLOSE_CURRENT' | while read -r expected relative; do
@@ -41,7 +42,7 @@ CLOSE_CURRENT
  trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
  if [ "$(uname -s)" = Darwin ]; then flag=-D; else flag=-d; fi
  base64 "$flag" > "$tmp/baseline.tar.gz" <<'CLOSE_PAYLOAD'
-H4sIADXZFGsC/+y9a3MkWVYgyFfpV3gFUOmRGXI9Miu7O7JUmCofVaLzoZYyq2DUmkpXhIfkKOQe
+H4sIADzbFGsC/+y9a3MkWVYgyFfpV3gFUOmRGXI9Miu7O7JUmCofVaLzoZYyq2DUmkpXhIfkKOQe
 5e4hpUolszZsYZgFthkbhoEFBrBdWKx3gWVtG3pmmuHHbGdV96f5C3te9+V+PRTKyu5moNKgS+H3
 fe+55573SbMqKbJ4vHw8LdMB/290kP/M6/y3Av9u37pF/4V/tf++dXPl9pr6xt9X126+dftngpWf
 +Qn8m5ZVXMDwP/Mv89/ycrAVD47igySgsw/SMjg9jKugOkyCyTg+S4ogzoZBWpXBSZqclsFRlp8G

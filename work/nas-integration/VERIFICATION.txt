@@ -51943,3 +51943,244 @@ CLOSEOUT_OBSERVED_EVIDENCE
 
 CLOSEOUT_OBSERVED_EVIDENCE
 {"path": "/Users/xugenyin/file/MB/work/nas-integration/private/close021/plugins-eight-final-tests.json", "bytes": 57066, "sha256": "5af67a8adbe38c271c0f6df7766ae523fc0bea692c69806e0e0b67ca7e1a1f39"}
+
+CLOSEOUT_SYNTAX
+{
+  "label": "SYNTAX",
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CLOSEOUT_BASELINE_MEDIA
+{
+  "label": "BASELINE_MEDIA",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestMediaBackupProbe$",
+    "-v",
+    "-count=1"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestMediaBackupProbe\n    media_backups_probe_test.go:70: BACKUP_VIDEO=false HTTP=502 BYTES=39\n    media_backups_probe_test.go:70: BACKUP_VIDEO=true HTTP=502 BYTES=39\n    media_backups_probe_test.go:85: UPSTREAM_REQUESTS=2\n--- PASS: TestMediaBackupProbe (0.09s)\nPASS\nok  \tmygo-music/internal/nas\t0.432s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CLOSEOUT_BASELINE_UI
+{
+  "label": "BASELINE_UI",
+  "command": [
+    "env",
+    "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb",
+    "node",
+    "--experimental-vm-modules",
+    "/Users/xugenyin/file/MB/scripts/test-nas-collections.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "COLLECTION_HEADERS=0 DRAG_COMMITS=0 ROW_DRAGGABLE=false\n",
+  "stderr": "(node:7367) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+CLOSEOUT_APPLY
+{
+  "label": "APPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/media-backups-0.1.21/closeout.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CLOSEOUT_MODIFIED_MEDIA
+{
+  "label": "MODIFIED_MEDIA",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestMediaBackupProbe$",
+    "-v",
+    "-count=1"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestMediaBackupProbe\n    media_backups_probe_test.go:70: BACKUP_VIDEO=false HTTP=200 BYTES=16044\n    media_backups_probe_test.go:70: BACKUP_VIDEO=true HTTP=200 BYTES=16044\n    media_backups_probe_test.go:85: UPSTREAM_REQUESTS=4\n--- PASS: TestMediaBackupProbe (0.08s)\nPASS\nok  \tmygo-music/internal/nas\t0.400s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CLOSEOUT_MODIFIED_UI
+{
+  "label": "MODIFIED_UI",
+  "command": [
+    "env",
+    "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb",
+    "node",
+    "--experimental-vm-modules",
+    "/Users/xugenyin/file/MB/scripts/test-nas-collections.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "COLLECTION_HEADERS=2 DRAG_COMMITS=1 ROW_DRAGGABLE=true\n",
+  "stderr": "(node:7378) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+CLOSEOUT_ROLLBACK_BYTES
+{
+  "label": "ROLLBACK_BYTES",
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--closeout-020",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine020 source bytes restored; no live DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CLOSEOUT_ROLLBACK_MEDIA
+{
+  "label": "ROLLBACK_MEDIA",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestMediaBackupProbe$",
+    "-v",
+    "-count=1"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestMediaBackupProbe\n    media_backups_probe_test.go:70: BACKUP_VIDEO=false HTTP=502 BYTES=39\n    media_backups_probe_test.go:70: BACKUP_VIDEO=true HTTP=502 BYTES=39\n    media_backups_probe_test.go:85: UPSTREAM_REQUESTS=2\n--- PASS: TestMediaBackupProbe (0.07s)\nPASS\nok  \tmygo-music/internal/nas\t0.723s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CLOSEOUT_ROLLBACK_UI
+{
+  "label": "ROLLBACK_UI",
+  "command": [
+    "env",
+    "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb",
+    "node",
+    "--experimental-vm-modules",
+    "/Users/xugenyin/file/MB/scripts/test-nas-collections.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "COLLECTION_HEADERS=0 DRAG_COMMITS=0 ROW_DRAGGABLE=false\n",
+  "stderr": "(node:7678) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+CLOSEOUT_REAPPLY
+{
+  "label": "REAPPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/media-backups-0.1.21/closeout.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CLOSEOUT_REAPPLIED_MEDIA
+{
+  "label": "REAPPLIED_MEDIA",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestMediaBackupProbe$",
+    "-v",
+    "-count=1"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestMediaBackupProbe\n    media_backups_probe_test.go:70: BACKUP_VIDEO=false HTTP=200 BYTES=16044\n    media_backups_probe_test.go:70: BACKUP_VIDEO=true HTTP=200 BYTES=16044\n    media_backups_probe_test.go:85: UPSTREAM_REQUESTS=4\n--- PASS: TestMediaBackupProbe (0.11s)\nPASS\nok  \tmygo-music/internal/nas\t1.076s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CLOSEOUT_REAPPLIED_UI
+{
+  "label": "REAPPLIED_UI",
+  "command": [
+    "env",
+    "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-source-i4dhokeb",
+    "node",
+    "--experimental-vm-modules",
+    "/Users/xugenyin/file/MB/scripts/test-nas-collections.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "COLLECTION_HEADERS=2 DRAG_COMMITS=1 ROW_DRAGGABLE=true\n",
+  "stderr": "(node:7706) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+CLOSEOUT_FULL_PATCH
+{
+  "label": "FULL_PATCH",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-closeout-fullpatch-xu4fxghm",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:26334: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:26341: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:33338: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:33343: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:51609: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+FINAL022_PRODUCTION_AND_ROLLBACK_EVIDENCE
+{"path": "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-production.json", "bytes": 2407, "sha256": "b5843cf18fc406d4fbde25962c22e7a5718ed7f3d326d18009db4a5162a953c6"}
+
+FINAL022_PRODUCTION_AND_ROLLBACK_EVIDENCE
+{"path": "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-production-browser.json", "bytes": 2156, "sha256": "04023002fbf3dfe06b83d88e5c4076d578d24833c6aca97ea5ea4698278706b1"}
+
+FINAL022_PRODUCTION_AND_ROLLBACK_EVIDENCE
+{"path": "/Users/xugenyin/file/MB/work/nas-integration/private/close021/rollback-tamper-rejection.json", "bytes": 223, "sha256": "baa032b98667a1cacc7029438c0f22ffcc404529dc55785da2ed18b61353da66"}
+
+FIRST_TOOL_ERROR_PRESERVATION
+{"source": "initial TestMediaBackupProbe guessed api/prepare returned404; tee wrapper exit0 despite Go FAIL output; corrected to inspected api/play with captured subprocess exit0 baseline and modified", "originalOutput": "work/nas-integration/revisions/media-backups-0.1.21/baseline-first-route-error.txt", "laterAPISymbolError": "s.dashResource undefined; real symbol dashAddress inspected and corrected, compile command exit1 preserved in tool transcript", "fileLifetimeError": "native final reopen first command attempted SOURCE read after TarFile closed, exit1; corrected extraction inside archive lifetime, both package SHA exact. Frozen archives unmodified."}

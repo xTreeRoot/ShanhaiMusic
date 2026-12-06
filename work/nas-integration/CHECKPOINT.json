@@ -1,22 +1,16 @@
 {
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
-  "version": "0.1.22-intel-final-UI-accepted-production-dispatched",
-  "LAST_CONFIRMED_RESULT": "Both022 full archives verified/native unchanged; sourcea797875 ordinarypush. OriginalIntel022235static/datahash/anonymous passed+peerFINAL4d5ca9...; actualsamepackage cardblankarea mouse reorder/reload accepted, keyboard restored. Actual021 source-identical album/playlist head+play and side/home sorting IAB pass.7of8 plugin formal releases/downloadSHA verified;YouTube license404 held. Same4roles reconstructed/rollback/reapply tested. Production app-only022+attachment minimalmodule upgrade now authorized/dispatched existingNASpeer; not accepted as deployed yet. TrueplatformHTML login remains unproven/unavailable without human auth; no new questions/cookie transplant.",
-  "NEXT_EXECUTABLE_ACTION": "Wait existingNASpeer production022+minimal attachment module exact upgrade/rollback evidence; do not access production concurrently. Then same public origin readonlyIAB launch/session/bootstrap/newassets and no-userdata writes. Finalize only latest five selected scope; preserve YouTube license/auth blockers, exclude other work. Original18796 and realDATA cleanupAllowed=false. Commit/push finalized scope evidence after actual production acceptance.",
+  "version": "0.1.22-production-delivered-selected-scope-auth-license-remain",
+  "LAST_CONFIRMED_RESULT": "Production actualIntel022 package23a2520c... delivered with minimal attachmentmodule4ce4f...; hostbinary/plist/tunnel/config/HLS/sync preserved. PeerFINALc833cb... all235publicSHA/MIME/CORS+anonymous401/health200; original account code/storage exact and oldstatefields semantic same, additive sourceContexts/newderivedfiles recorded. Independent publicCodex directscoped appUI022/plugincenter originalBili1.1.6 console[], actualHTTPS policy+newreorderJS SHA pass; production parentlogin->iframe not performed due no current password, no token injection/user prompt. Native221=>022 originalIntel235static/hash and real cardmouse+reload passed;021 realalbum/list+audio+side/homeDnD pass;7pluginformalreleasesSHAverified,YouTubeheld. Samefourrole sourcebaseline502/header0/drag0->modified200/header2/drag1->rollback502/0/0->reapply200/2/1, tamperedcopyrollback exits4 and allbytes preserved. Allcodecommits xTreeRoot ordinarypush. Broad prior scope reduced to latestfive; no excluded work will be resumed.",
+  "NEXT_EXECUTABLE_ACTION": "Finalize evidence commit/push only if not yet reflected in final-source-reopen.json. Do not redeploy, modify production/18796, repeat full tests, expand excluded features or ask user to act. Remaining exact blockers: fresh real-platform webpage authentication requires unavailable human credentials/action; YouTube source redistribution license unresolved; fresh production portal login->iframe requires current NAS login. Preserve real DATA/root/forward cleanupAllowed=false. At next automatic goal continuation audit repeated blocking condition honestly; no tests/plans constitute completion and do not fabricate successful auth/publication.",
   "INPUT_PATHS": [
-    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.20.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.20-packages.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-transaction.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-browser.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-frozen-arm64-browser.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/cross-repository-0.1.20.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-current-state-0.1.20.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/private/close021/OWNER.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.21-browser-source.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.21-transaction.json",
     "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.22.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-production.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-production-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-intel-browser.json",
     "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.22-packages.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-publication-0.1.21.json",
     "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-transaction.json"
   ],
   "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
@@ -127,5 +121,15 @@
     "plugin-home-sidebar-drag",
     "real-web-cookie",
     "publish-deploy-closeout"
-  ]
+  ],
+  "REMAINING_BLOCKERS": {
+    "realWebCookie": "Browser bridge/automatic cookie capture mechanism exists, but real fresh platform website authentication -> Cookie -> account loop not proven; user unavailable and no permitted password/OTP, do not use QR or transplant cookies as substitute. No new user operation requested.",
+    "youtubePublication": "8 maintained packages/code tested; 7 published. Original/upstream license still unresolved and GitHub/license404; YouTube candidate held, not retagged/published.",
+    "productionPortalFullJourney": "Deployment+public backend/all235static and direct scoped appIAB passed. Fresh portal login->appcenter->realiframe not rerun because current NAS password unavailable; no token injection/browser policy bypass. Earlier real fixture parent DOM/download interop proof remains separately scoped."
+  },
+  "BLOCKED_AUDIT": {
+    "consecutiveGoalTurnsVerifiedFromThisCheckpoint": 1,
+    "notYetMarkedBlocked": true,
+    "requiresExternalChange": true
+  }
 }

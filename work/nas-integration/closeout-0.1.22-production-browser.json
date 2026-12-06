@@ -1,0 +1,61 @@
+{
+  "scope": "production exact022 public HTTPS, Codex browser existing scoped app session; no new source authentication, plugin install, uploads, platform list/play actions or business setting edits",
+  "version": "0.1.22",
+  "portal": {
+    "title": "macbook Nac",
+    "loginRequired": true,
+    "desktopModuleURL": "/static/desktop-v1/desktop.js?v=1f71fd696cb7",
+    "newParentCenterIframeJourneyProven": false,
+    "why": "fresh Codex page needs normal NAS login, password not provided; did not inject token into browser storage or ask sleeping user"
+  },
+  "actualApp": {
+    "versionVisible": "0.1.22",
+    "sources": [
+      "local",
+      "bilibili"
+    ],
+    "pluginManagerVisible": true,
+    "productionBilibiliVersion": "1.1.6",
+    "noIndependentTestPluginsOrCookiesCopied": true,
+    "queueRestoredFromProduction": true,
+    "noManualPlaybackStarted": true,
+    "browserContext": "top-level scoped launch, not a production iframe journey",
+    "normalStartupMayResolvePausedQueueAndWriteOwnSessionState": true,
+    "consoleErrorsWarnings": []
+  },
+  "independentHTTP": [
+    {
+      "route": "document",
+      "exitStatus": 0,
+      "mime": "text/html; charset=utf-8",
+      "bytes": 7391,
+      "sha256": "ea012f3d47bacbdc43674b0f3f9c150dfce2fc584645fde7ba8d174bff61b44b",
+      "CSPsandboxNoSameOrigin": true,
+      "CSPdefaultNone": true,
+      "referrerPolicy": "no-referrer",
+      "cors": "null",
+      "credentialHeadersOrURLLogged": false
+    },
+    {
+      "route": "reorder.mjs",
+      "exitStatus": 0,
+      "mime": "text/javascript; charset=utf-8",
+      "bytes": 2651,
+      "sha256": "e1b0c00b1a022409ec73792aed6452161d96aa0d0b6e188393a74e0d3997333b",
+      "CSPsandboxNoSameOrigin": true,
+      "CSPdefaultNone": true,
+      "referrerPolicy": "no-referrer",
+      "cors": "null",
+      "credentialHeadersOrURLLogged": false
+    }
+  ],
+  "nativeSamePackageSHA256": "23a2520c0957d9cf519e2fb9041a5a087858d5714dcad32873eff9f522828f80",
+  "productionUIActions": [
+    "open existing scoped URL",
+    "read DOM/version",
+    "open plugin manager",
+    "read console",
+    "close owned tab"
+  ],
+  "noNetworkOrIsolationBypass": true
+}

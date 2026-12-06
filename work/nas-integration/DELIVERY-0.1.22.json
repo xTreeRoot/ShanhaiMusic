@@ -352,10 +352,9 @@
     ]
   },
   "remaining": {
-    "Intel022UI": "Accepted actual frozen Intel card blank-area mouse drag, whole reload, keyboard restore; see closeout-0.1.22-intel-browser.json",
-    "trueWebCookie": "No complete real website authentication proof; QR session/owned synthetic HTML forbidden as substitute; no credential/Cookie migration and no new user action requested",
-    "youtubePublication": "Original/upstream license unresolved, actual repository /license HTTP404; verified candidate retained local; seven other formal releases delivered",
-    "production": "Authorized exact022 application upgrade and minimal frozen attachment-module wiring dispatched to NAS peer; not yet accepted/deployed in this report"
+    "realWebCookie": "Browser bridge/automatic cookie capture mechanism exists, but real fresh platform website authentication -> Cookie -> account loop not proven; user unavailable and no permitted password/OTP, do not use QR or transplant cookies as substitute. No new user operation requested.",
+    "youtubePublication": "8 maintained packages/code tested; 7 published. Original/upstream license still unresolved and GitHub/license404; YouTube candidate held, not retagged/published.",
+    "productionPortalFullJourney": "Deployment+public backend/all235static and direct scoped appIAB passed. Fresh portal login->appcenter->realiframe not rerun because current NAS password unavailable; no token injection/browser policy bypass. Earlier real fixture parent DOM/download interop proof remains separately scoped."
   },
   "knownFailuresKept": [
     "020 actual video HTTP502",
@@ -388,7 +387,7 @@
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
       "bytes": 3789177,
-      "sha256": "e433a99b2a9e68ee35b7585be72b427278307224981a39cc5939047ca344dce5"
+      "sha256": "bff62153b4fa3b6847ac91ddfcaf3614c56735d45736e0478c09a60b149cb0c3"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
@@ -397,13 +396,13 @@
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
-      "bytes": 2780133,
-      "sha256": "de75ca70daeae6af65bf120a777e7a08d23f955172df93273bfac57f0e9f8fac"
+      "bytes": 2789598,
+      "sha256": "2e9c7d849343dc40042e5773fae50e053ba5406bebb28d72bf8ce4de990eb8f3"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
-      "bytes": 2547129,
-      "sha256": "ee01eb4ee939cee75e07287c850fd9f2d211f6fbd01f4a1ceb77388e1c7947c5"
+      "bytes": 2547138,
+      "sha256": "e3958137c4b63cf81c0c6712148b0f969c5547ef3da9187f47d0a144633259eb"
     }
   ],
   "disk": {
@@ -411,7 +410,121 @@
     "fullNativeStagesRemovedAtExit": true,
     "newNativeMirrorBytes": 0,
     "ownedGoFixtureRootsRemoved": true,
-    "currentFreeBytes": 9466023936,
-    "kept": "latest022 + explicit021 rollback and all still-referenced historical evidence/real account roots; no user/cache broad deletion"
+    "currentFreeBytes": 9566904320,
+    "kept": "latest022 + explicit021 rollback and all still-referenced historical evidence/real account roots; no user/cache broad deletion",
+    "ownedEvidenceBytes": 18654818,
+    "lastOwnedFixtureBytesRemoved": 423379,
+    "freeSpaceChangeNotClaimedAsExactCleanupRecovery": true
+  },
+  "status": "production app0.1.22 and minimal attachment module delivered; seven plugins formally published; exact remaining authentication/license limitations retained",
+  "production": {
+    "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/deployment/upgrade-0.1.22-20261206/FINAL.json",
+    "sha256": "c833cb759cca92c4073261699ccd71993bc593eb9c3528d22ef31acf8bd18390",
+    "bytes": 29547,
+    "publicURL": "https://nas.treeroot.top/",
+    "appTo": "0.1.22",
+    "packageSHA256": "23a2520c0957d9cf519e2fb9041a5a087858d5714dcad32873eff9f522828f80",
+    "packageBytes": 179763372,
+    "sourceCommit": "a7978758514c54513dfd36fbe6050e5de62569b1",
+    "parentModuleSHA256": "4ce4f350274e9fc0427eb52e0b242460a64b406c3a993d8c2f282b6f7cf2e2b7",
+    "staticCount": 235,
+    "allStaticPassed": true,
+    "existingAccountCodeStoragePreserved": true,
+    "originalStateFieldsSemanticEquality": true,
+    "DATAallBytesUnchangedClaim": false,
+    "rollback": {
+      "localPath": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/deployment/upgrade-0.1.22-20261206/roles/ROLLBACK.sh",
+      "NASPath": "/Users/Shared/OpenList/.app-upgrade-022-20261206.rMogoI/ROLLBACK.sh",
+      "sha256": "347839e847b1c1992902080bd89643e29bd4362477a2ccc6471ab50ecce32228",
+      "mode": "0700",
+      "liveVerifyOnlyPassed": true,
+      "liveRollbackExecuted": false
+    },
+    "hostOrNetworkChanged": false,
+    "syncHealth": 200,
+    "productionRolesReopened": [
+      {
+        "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/deployment/upgrade-0.1.22-20261206/roles/MODIFIED_FILE.tar.gz",
+        "sha256": "a66ebfc4caa5a2bc00291079978b099338d0ca727e05ab19b2f37e7265119c31",
+        "bytes": 74630
+      },
+      {
+        "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/deployment/upgrade-0.1.22-20261206/roles/DIFF_FILE.patch",
+        "sha256": "e7398f48ba953f6a08c8fbdef3f821cbe07a5a55fa1f4c99fd81261baa42eda4",
+        "bytes": 95082
+      },
+      {
+        "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/deployment/upgrade-0.1.22-20261206/roles/VERIFICATION.txt",
+        "sha256": "4d91c16966c0d6a3474d4e30c2e4233a45b0afde77ea7ddd2338a3e1bcf1f68a",
+        "bytes": 344574
+      },
+      {
+        "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/deployment/upgrade-0.1.22-20261206/roles/ROLLBACK.sh",
+        "sha256": "347839e847b1c1992902080bd89643e29bd4362477a2ccc6471ab50ecce32228",
+        "bytes": 62071
+      }
+    ],
+    "independentBrowser": "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-production-browser.json"
+  },
+  "productionBrowser": {
+    "scope": "production exact022 public HTTPS, Codex browser existing scoped app session; no new source authentication, plugin install, uploads, platform list/play actions or business setting edits",
+    "version": "0.1.22",
+    "portal": {
+      "title": "macbook Nac",
+      "loginRequired": true,
+      "desktopModuleURL": "/static/desktop-v1/desktop.js?v=1f71fd696cb7",
+      "newParentCenterIframeJourneyProven": false,
+      "why": "fresh Codex page needs normal NAS login, password not provided; did not inject token into browser storage or ask sleeping user"
+    },
+    "actualApp": {
+      "versionVisible": "0.1.22",
+      "sources": [
+        "local",
+        "bilibili"
+      ],
+      "pluginManagerVisible": true,
+      "productionBilibiliVersion": "1.1.6",
+      "noIndependentTestPluginsOrCookiesCopied": true,
+      "queueRestoredFromProduction": true,
+      "noManualPlaybackStarted": true,
+      "browserContext": "top-level scoped launch, not a production iframe journey",
+      "normalStartupMayResolvePausedQueueAndWriteOwnSessionState": true,
+      "consoleErrorsWarnings": []
+    },
+    "independentHTTP": [
+      {
+        "route": "document",
+        "exitStatus": 0,
+        "mime": "text/html; charset=utf-8",
+        "bytes": 7391,
+        "sha256": "ea012f3d47bacbdc43674b0f3f9c150dfce2fc584645fde7ba8d174bff61b44b",
+        "CSPsandboxNoSameOrigin": true,
+        "CSPdefaultNone": true,
+        "referrerPolicy": "no-referrer",
+        "cors": "null",
+        "credentialHeadersOrURLLogged": false
+      },
+      {
+        "route": "reorder.mjs",
+        "exitStatus": 0,
+        "mime": "text/javascript; charset=utf-8",
+        "bytes": 2651,
+        "sha256": "e1b0c00b1a022409ec73792aed6452161d96aa0d0b6e188393a74e0d3997333b",
+        "CSPsandboxNoSameOrigin": true,
+        "CSPdefaultNone": true,
+        "referrerPolicy": "no-referrer",
+        "cors": "null",
+        "credentialHeadersOrURLLogged": false
+      }
+    ],
+    "nativeSamePackageSHA256": "23a2520c0957d9cf519e2fb9041a5a087858d5714dcad32873eff9f522828f80",
+    "productionUIActions": [
+      "open existing scoped URL",
+      "read DOM/version",
+      "open plugin manager",
+      "read console",
+      "close owned tab"
+    ],
+    "noNetworkOrIsolationBypass": true
   }
 }
