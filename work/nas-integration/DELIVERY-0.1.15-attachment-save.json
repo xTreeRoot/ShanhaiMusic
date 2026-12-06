@@ -470,7 +470,7 @@
     "sha256": "c62567c413bc7fc19cd920fa1dd5bf475e7f6eba474cce57bf1b98eaf391e60a"
   },
   "cleanupBytes": 103983592,
-  "freeBytes": 544157696,
+  "freeBytes": 541876224,
   "boundaries": [
     "015 not frozen or installed",
     "no18796/realDATA/production/environment access",
@@ -505,5 +505,6 @@
       "stderr": "",
       "exitStatus": 0
     }
-  ]
+  ],
+  "sourceCommit": "f2536f2064d0af56cbc0161e9958e4c87cf3e05e"
 }

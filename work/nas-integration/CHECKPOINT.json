@@ -2,8 +2,8 @@
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
   "version": "0.1.15-source-candidate",
-  "LAST_CONFIRMED_RESULT": "015sourceHEIF: OS ImageIO through existingpurego in sameexe isolated child,32MiB/64Mp source/2560preview/single10s, no path/URL/credential/extraDATA/native downloads. Real selfexec authored320x180, orientation6->180x320,2600x1300->2560x1280 quadrant proof; ZIPJS authorized original bytes/PNG+Range/anon401/user404/bad422/large413/disable403. Live PIDcancel then absent and slot freed5rounds. Exactcurrent opaque IAB centered632/632,390outer374innernooverflow/496=496closevisible/consoleempty. Firstvet unsafe-pointer exit1 preserved; typedCmemcpy fix,32groups allpass/26front5/fullGo/plugins/vet/race/8ZIP5. BothMachOcompile; realarm64CLIworkerPNG independentlydecoded; Intelruntimepending. Samefourroles HEIF_PREVIEWfalse->true->rollbackfalse->reapplytrue exacthash/patch.3ownprobeDATA+2CLIbins removed,015notpackaged,014/real18796/accounts/production untouched.",
-  "NEXT_EXECUTABLE_ACTION": "Finish the remaining original resource-file Save File operation, not another preview substitute. First inspect existing resource-files015 browser/save errors and supported Codex-only browser download APIs, then reproduce a trusted UI click in the existing opaque-frame file fixture. Inspect Codex native UI for a real Save dialog if present; operate only Codex, never other apps. Verify an actual saved authored file at an owned absolute path with exact bytes/hash and both simple grant and _session subpath. Keep permission/Origin/CSP/sandbox and original attachment identity; no clipboard bridge or invented download protocol. Do not count backend200, tool-only HTTP fetch or a preview as end-user save completion. If an embedding limitation is proven, preserve it and distinguish it from product failure, then pursue the next actual client gap without asking the sleeping user. Keep015 unfrozen/014 and realDATA untouched; no environment/production operations.",
+  "LAST_CONFIRMED_RESULT": "015 source attachment save done: actual opaque Go/ZIP/JS -> frozen real host0489791/4ce4f module default parent DOM confirmation+anchor -> trusted IAB native download62B SHA c62567c4... original bytes; scoped top and plain top native fallback also saved. cancel1800ms/leavepending1600ms noevents. sandbox/autoplay/no-referrer unchanged, nofetch/Blobtransport/secret or protocol extension. 33required behavior groups/27frontend5rounds; raw resource old href assertion and reserve-race failures preserved; corrected expectation5pass, same full race binaries3packages pass after external-link temporaries exit. twoNAScmdMachO builds,arm64help0. original4roles sameZIPJSdownload404->200->rollback404->reapply200, pristinehash/patch exact. 2ownprobes DATA/PIDs removed;103983592B owned superseded intermediates removed retaining exact packages/sources/logs. 015unfrozen, noNAS18796/realDATA/production/env access.",
+  "NEXT_EXECUTABLE_ACTION": "Finish the uncompleted015 release step: inspect current freeze script and measured disk/owned artifact retention budget; reuse existing verified native payloads and same source, never download/rebuild a new runtime or delete referenced accounts/evidence. Freeze arm64+Intel015 only with an explicit sufficient transient/persistent budget, then verify manifest/source/payload/static MIME and request the existing NAS peer to test that same hash on the preserved independent instance (not production). Keep native IntelHEIF runtime, opaque real saved file, and package-vs-source scopes distinct. Current disk around0.5GiB is insufficient for unbounded package expansion; if no safe owned reclaim is possible, retain a concrete disk execution error rather than skip reserve/tests or delete external task artifacts.",
   "INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",
@@ -89,7 +89,12 @@
     "/Users/xugenyin/file/MB/internal/nas/image_preview.go",
     "/Users/xugenyin/file/MB/internal/nas/image_worker_darwin.go",
     "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.15-heif.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/heif-0.1.15-transaction.json"
+    "/Users/xugenyin/file/MB/work/nas-integration/heif-0.1.15-transaction.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.15-attachment-save.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/attachment-save-0.1.15-validation-summary.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/app-attachment-download-contract-v1.json",
+    "/Users/xugenyin/file/MB/internal/nas/web/attachment-save.mjs",
+    "/Users/xugenyin/file/MB/work/nas-integration/private/save015/broker-iab-actual-save.json"
   ],
   "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
   "ROLE_PATHS": {
@@ -98,5 +103,5 @@
     "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
     "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
   },
-  "sourceCommit": "151de2ea5bd6e194978c1a9456b639862aa0a09a"
+  "sourceCommit": "f2536f2064d0af56cbc0161e9958e4c87cf3e05e"
 }
