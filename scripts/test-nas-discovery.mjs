@@ -3,8 +3,8 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 class Node {
- constructor(tag,cls='',text=''){Object.assign(this,{tag,className:cls,textContent:text,children:[],handlers:{},disabled:false,checked:false});}
- append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=nodes;} setAttribute(k,v){this[k]=v;} addEventListener(n,f){this.handlers[n]=f;} async fire(n='click'){return this.handlers[n]?.({});}
+ constructor(tag,cls='',text=''){Object.assign(this,{tag,className:cls,textContent:text,children:[],handlers:{},classList:{remove(){},add(){},toggle(){}},disabled:false,checked:false});}
+ prepend(...nodes){this.children.unshift(...nodes);} append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=nodes;} setAttribute(k,v){this[k]=v;} addEventListener(n,f){this.handlers[n]=f;} async fire(n='click'){return this.handlers[n]?.({});}
 }
 let modal,ends=[],calls=[],refreshes=0,respond=async()=>({ok:true});
 const walk=node=>[node,...node.children.flatMap(walk)];const el=(...args)=>new Node(...args);
@@ -13,7 +13,7 @@ const dialog={open:false,close(){this.open=false;const old=ends;ends=[];for(cons
 const api={requestApi:async(route,input)=>{calls.push({route,input});return respond(route,input);},events:{dispatchEvent(){refreshes++;}},el,button:(label,action)=>{const node=el('button','',label);node.addEventListener('click',action);return node;},showModal:(content)=>{if(dialog.open)dialog.close();dialog.open=true;modal=content;},onModalEnd:(fn)=>{ends.push(fn);},toast(){}};
 const context=vm.createContext({Event,document:{querySelector:()=>dialog}});
 const dependency=new vm.SyntheticModule(Object.keys(api),function(){for(const [k,v]of Object.entries(api))this.setExport(k,v);},{context});
-const module=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/discovery.mjs',import.meta.url),'utf8'),{context});await module.link(()=>dependency);await module.evaluate();
+const module=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/discovery.mjs',import.meta.url),'utf8'),{context});await module.link(async spec=>{if(spec==='./api.mjs')return dependency;const helper=new vm.SourceTextModule(await fs.readFile(new URL('../internal/nas/web/'+spec.slice(2),import.meta.url),'utf8'),{context});await helper.link(()=>dependency);return helper;});await module.evaluate();
 const source={info:{id:'fixture',name:'Fixture'},discovery:{sections:[{id:'one',title:'One'},{id:'two',title:'Two'},{id:'hidden',title:'Hidden'}],selection:{order:['one','two','hidden'],enabled:{one:true,two:true,hidden:false}},defaults:{order:['one','two','hidden'],enabled:{one:true,two:true,hidden:false}}}};
 const original=JSON.stringify(source);
 module.namespace.editDiscovery(source);assert.equal(calls.length,0);

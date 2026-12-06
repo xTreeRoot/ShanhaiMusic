@@ -18,6 +18,7 @@ type sourceCall struct {
 	Offset   int                          `json:"offset,omitempty"`
 	Page     string                       `json:"page,omitempty"`
 	Name     string                       `json:"name,omitempty"`
+	Target   string                       `json:"target,omitempty"`
 	Text     string                       `json:"text,omitempty"`
 	On       bool                         `json:"on,omitempty"`
 	IDs      []string                     `json:"ids,omitempty"`
@@ -40,7 +41,7 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 	}
 	if req.Context != "" {
 		switch req.Method {
-		case "search", "liked", "playlist", "artist", "show", "browse", "stationNext", "isLiked", "like", "likeEpisode":
+		case "search", "liked", "playlists", "sidebarPlaylistMove", "playlist", "album", "saveAlbum", "savePlaylist", "renamePlaylist", "deletePlaylist", "artist", "show", "browse", "stationNext", "isLiked", "like", "likeEpisode":
 			if req.Method == "stationNext" && (req.ID == "" || len(req.ID) > 4096) {
 				problem(w, 400, "invalid station identity")
 				return
@@ -87,7 +88,9 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 	case "suggest":
 		out, err = src.Suggest(req.Query)
 	case "playlists":
-		out, err = src.Playlists()
+		out, err = u.sidebarPlaylists(src)
+	case "sidebarPlaylistMove":
+		err = u.moveSidebar(src, req.Context, req.ID, req.Target)
 	case "playlist":
 		if pager, ok := src.(music.PlaylistPager); ok {
 			out, err = pager.PlaylistPage(req.ID, req.Offset)

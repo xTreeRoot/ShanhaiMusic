@@ -11,6 +11,7 @@ const sourceRoot = process.env.NAS_SOURCE_ROOT || root;
 const source = await fs.readFile(path.join(sourceRoot, 'internal/nas/web/plugins.mjs'), 'utf8');
 class Element {
   constructor(tag, cls='', text='') { this.classList={add(){},remove(){}}; this.tagName=tag; this.className=cls; this.textContent=text; this.children=[]; this.dataset={}; this.handlers={}; this.disabled=false; this.value=''; }
+  prepend(...nodes) { this.children.unshift(...nodes); }
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children=nodes; }
   setAttribute(name,value) { this[name]=value; }
@@ -30,10 +31,13 @@ const button=(label,fn,cls='')=>{const e=el('button',cls,label);e.addEventListen
 const exports={requestApi:async(route,input)=>{calls.push({route,input});return respond(route,input);},sourceApi:async()=>null,stateApi:async()=>({}),events:{dispatchEvent(){refreshes++;}},navigate(){},el,button,toast(){},showModal(n){if(dialog.open)closeModal();modal=n;dialog.open=true;},onModalEnd(fn){ends.push(fn);return()=>{ends=ends.filter(end=>end!==fn);};},ask:async()=>null,confirmAction:async()=>false};
 const context=vm.createContext({console,Event,FormData,URL,setTimeout,clearTimeout,document:{baseURI:'https://test/app/',querySelector(){return dialog;}}});
 const api=new vm.SyntheticModule(Object.keys(exports),function(){for(const [k,v]of Object.entries(exports))this.setExport(k,v);},{context});
-const mod=new vm.SourceTextModule(source,{context});await mod.link(async(spec)=>{
- if(["./discovery.mjs","./web-login.mjs","./device-settings.mjs","./settings-pages.mjs"].includes(spec)) {const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web',spec.slice(2)),'utf8'),{context});await helper.link(()=>api);return helper;}
- return api;
-});await mod.evaluate();
+const helpers=new Map();
+async function loadHelper(spec){
+ if(spec==='./api.mjs')return api;
+ if(helpers.has(spec))return helpers.get(spec);
+ const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web',spec.slice(2)),'utf8'),{context});helpers.set(spec,helper);await helper.link(loadHelper);return helper;
+}
+const mod=new vm.SourceTextModule(source,{context});await mod.link(loadHelper);await mod.evaluate();
 const {communityView,pluginView}=mod.namespace;
 if (process.argv.includes('--probe')) {
  if (!communityView) console.log('COMMUNITY_SEARCH_PAGING=missing');

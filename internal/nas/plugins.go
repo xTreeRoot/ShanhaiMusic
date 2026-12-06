@@ -131,6 +131,7 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 		Repo              string              `json:"repo,omitempty"`
 		Name              string              `json:"name,omitempty"`
 		Target            string              `json:"target,omitempty"`
+		Context           string              `json:"context,omitempty"`
 		Ticket            string              `json:"ticket,omitempty"`
 		PermissionsSHA256 string              `json:"permissionsSHA256,omitempty"`
 		ID                string              `json:"id,omitempty"`
@@ -153,6 +154,10 @@ func (s *Server) pluginsAPI(w http.ResponseWriter, r *http.Request, u *user, rou
 		p := u.plugins[req.ID]
 		if p == nil {
 			problem(w, 404, "plugin not found")
+			return
+		}
+		if req.Context != "" && !u.catalogMatches(req.ID, req.Context) {
+			catalogConflict(w)
 			return
 		}
 		if err := u.editDiscovery(p, *req.Before, *req.Draft); err != nil {

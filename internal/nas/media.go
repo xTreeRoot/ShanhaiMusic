@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +26,7 @@ import (
 
 type mediaGrant struct {
 	address         string
+	backupURLs      []string
 	headers         map[string]string
 	source          string
 	kind            string
@@ -37,6 +39,7 @@ type mediaGrant struct {
 }
 
 func (s *Server) grant(u *user, g mediaGrant) (string, error) {
+	g.backupURLs = mediaBackups(g.address, g.backupURLs)
 	// BT is a local capability, not an origin for platform authorization.
 	if p := u.plugins[g.source]; p != nil && p.OwnsTorrentStream(g.address) {
 		g.headers = nil
@@ -70,7 +73,7 @@ func (s *Server) grant(u *user, g mediaGrant) (string, error) {
 	defer u.grantsMu.Unlock()
 	u.pruneGrants()
 	for id, prior := range u.grants {
-		if g.kind != "image" && prior.address == g.address && prior.source == g.source && prior.kind == g.kind && prior.transcode == g.transcode && prior.dashTemplate == g.dashTemplate && prior.resourceContext == g.resourceContext && prior.downloadName == g.downloadName && prior.resourceSize == g.resourceSize && maps.Equal(prior.headers, g.headers) {
+		if g.kind != "image" && prior.address == g.address && slices.Equal(prior.backupURLs, g.backupURLs) && prior.source == g.source && prior.kind == g.kind && prior.transcode == g.transcode && prior.dashTemplate == g.dashTemplate && prior.resourceContext == g.resourceContext && prior.downloadName == g.downloadName && prior.resourceSize == g.resourceSize && maps.Equal(prior.headers, g.headers) {
 			prior.expires = time.Now().Add(6 * time.Hour)
 			u.grants[id] = prior
 			return "./media/" + id, nil
@@ -132,6 +135,7 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
 			return
 		}
 		g.address, g.headers, g.kind = out.URL, out.Headers, "video"
+		g.backupURLs = out.BackupURLs
 		kind, selectedQuality, width, height = out.Type, out.Quality, out.Width, out.Height
 	} else {
 		var out *music.Stream
@@ -147,6 +151,7 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, u *user) {
 			return
 		}
 		g.address, g.headers = out.URL, out.Headers
+		g.backupURLs = out.BackupURLs
 		kind, selectedQuality = out.Type, out.Quality
 	}
 	if err := s.authorize(u, g); err != nil {
@@ -422,48 +427,14 @@ func (s *Server) media(w http.ResponseWriter, r *http.Request, u *user, id strin
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 6*time.Hour)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, r.Method, grant.address, nil)
-	if err != nil {
-		problem(w, 502, "invalid upstream media")
-		return
-	}
-	req.Header.Set("User-Agent", music.Agent)
-	for name, value := range grant.headers {
-		switch strings.ToLower(name) {
-		case "host", "content-length", "connection", "transfer-encoding", "upgrade", "proxy-authorization", "proxy-authenticate", "trailer", "te":
-			continue
-		}
-		req.Header.Set(name, value)
-	}
-	for _, name := range []string{"Range", "If-Range", "If-Modified-Since", "If-None-Match"} {
-		if v := r.Header.Get(name); v != "" {
-			req.Header.Set(name, v)
-		}
-	}
-	transport := s.transport(u, grant)
-	defer transport.CloseIdleConnections()
-	client := music.HeadersStay(&http.Client{Transport: transport}, address.Hostname(), grant.headers)
-	prior := client.CheckRedirect
-	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
-		g := grant
-		g.address = next.URL.String()
-		if err := s.authorize(u, g); err != nil {
-			return err
-		}
-		if len(via) >= 8 {
-			return errors.New("too many media redirects")
-		}
-		if prior != nil {
-			return prior(next, via)
-		}
-		return nil
-	}
-	res, err := client.Do(req)
+	res, selected, closeUpstream, err := s.openRemoteMedia(ctx, r, u, grant)
 	if err != nil {
 		problem(w, 502, "upstream media request failed")
 		return
 	}
-	defer res.Body.Close()
+	defer closeUpstream()
+	grant = selected
+	address = res.Request.URL
 	typ := strings.ToLower(strings.Split(res.Header.Get("Content-Type"), ";")[0])
 	if typ == "text/html" || typ == "application/json" {
 		problem(w, 502, "upstream did not return media")
@@ -539,6 +510,8 @@ func (s *Server) playlist(u *user, parent mediaGrant, base *url.URL, body string
 			return ""
 		}
 		g := parent
+		// Manifest alternatives refer to the manifest, not to every segment.
+		g.backupURLs = nil
 		child := base.ResolveReference(relative)
 		g.address = child.String()
 		original, _ := url.Parse(parent.address)

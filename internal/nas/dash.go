@@ -134,6 +134,7 @@ func (s *Server) dashAddress(u *user, parent mediaGrant, base *url.URL, raw stri
 	}
 	g := parent
 	g.address = address.String()
+	g.backupURLs = nil
 	origin, _ := url.Parse(parent.address)
 	if !strings.EqualFold(address.Hostname(), origin.Hostname()) && !strings.HasSuffix(strings.ToLower(address.Hostname()), "."+strings.ToLower(origin.Hostname())) {
 		g.headers = nil

@@ -19,9 +19,11 @@ import {
 import { editDiscovery } from "./discovery.mjs";
 import { resourceView } from "./resources.mjs";
 import { createTrackPageFeed } from "./catalog-pages.mjs";
+import { collectionHeader } from "./collection-header.mjs";
 import { createBrowseCollection, createBrowseTrackPageFeed, browseTracks } from "./browse-pages.mjs";
 export const createViews = (ctx, target, epoch) => {
   let activeSource = ctx.source;
+  const viewContexts = new Map(ctx.boot.sources.map(source => [source.info.id, source.context || ""]));
   const info = (id) =>
     ctx.boot.sources.find((item) => item.info.id === (id || activeSource));
   const can = (name, id) => info(id)?.enabled !== false && info(id)?.can.includes(name);
@@ -123,7 +125,11 @@ export const createViews = (ctx, target, epoch) => {
     ctx.state.favorites = next.favorites;
     refresh();
   };
-  const call = (method, args = {}) => sourceApi(activeSource, method, args);
+  const call = (method, args = {}) => {
+    if (!pageCurrent() || (info()?.context || "") !== viewContexts.get(activeSource)) throw Error("来源或账号已变化");
+    return sourceApi(activeSource, method, {
+    ...(["playlists","playlist","album","saveAlbum","savePlaylist","renamePlaylist","deletePlaylist"].includes(method) && info()?.context ? {context:info().context} : {}), ...args });
+  };
   const heading = (title) => target.append(el("h1", "page-title", title));
   const section = (title, action, parent = target) => {
     const wrap = el("section", "section"),
@@ -820,10 +826,10 @@ export const createViews = (ctx, target, epoch) => {
       artist: data.artist?.name,
       show: data.show?.name,
     };
-    heading(
-      labels[method] || method,
-      data.description || data.artist?.description || "",
-    );
+    const collection = method === "album" || method === "playlist";
+    const detailActions = collection ? collectionHeader({kind:method,data,can,parent:target,
+      openArtist:id=>navigate({method:"artist",source:activeSource,id})}) : null;
+    if (!collection) heading(labels[method] || method);
     if (method === "playlists" && can("createPlaylist"))
       target.append(
         button(
@@ -838,11 +844,11 @@ export const createViews = (ctx, target, epoch) => {
           "primary",
         ),
       );
-    if (method === "playlist" && can("savePlaylist") && !data.mine) target.append(button(data.saved ? "取消收藏" : "收藏歌单", async () => {
+    if (method === "playlist" && can("savePlaylist") && !data.mine) detailActions.append(button(data.saved ? "取消收藏" : "收藏歌单", async () => {
       await call("savePlaylist", { id: route.id, on: !data.saved }); refresh();
     }));
     if (method === "playlist" && data.mine) {
-      const actions = el("div", "actions");
+      const actions = detailActions;
       if (can("renamePlaylist"))
         actions.append(
           button("改名", async () => {
@@ -866,10 +872,9 @@ export const createViews = (ctx, target, epoch) => {
             "danger",
           ),
         );
-      target.append(actions);
     }
     if (method === "album" && can("saveAlbum"))
-      target.append(
+      detailActions.append(
         button(data.album.saved ? "取消收藏专辑" : "收藏专辑", async () => {
           await call("saveAlbum", { id: route.id, on: !data.album.saved });
           refresh();
@@ -908,7 +913,7 @@ export const createViews = (ctx, target, epoch) => {
     if (data.tracks?.length) {
       const play = button("播放", () => ctx.player.play(data.tracks.map(track => ({ ...track, source: track.source || pageSource })), 0, pages), "primary");
       play.setAttribute("aria-label", "播放当前列表");
-      target.append(play);
+      if (detailActions) detailActions.prepend(play); else target.append(play);
     }
     if (method === "playlist")
       trackList(

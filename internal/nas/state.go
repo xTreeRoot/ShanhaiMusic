@@ -21,19 +21,20 @@ import (
 )
 
 type State struct {
-	Version        int                `json:"version"`
-	Settings       map[string]string  `json:"settings"`
-	Queue          []music.Track      `json:"queue"`
-	Order          []int              `json:"order,omitempty"`
-	Continuation   *queueContinuation `json:"continuation,omitempty"`
-	SourceContexts map[string]string  `json:"sourceContexts,omitempty"`
-	SessionWrite   *sessionLease      `json:"sessionWrite,omitempty"`
-	Index          int                `json:"index"`
-	Position       float64            `json:"position"`
-	Favorites      []music.Track      `json:"favorites"`
-	History        []music.Track      `json:"history"`
-	Fusion         fusion.Library     `json:"fusion"`
-	Disabled       map[string]bool    `json:"disabled"`
+	Version        int                 `json:"version"`
+	Settings       map[string]string   `json:"settings"`
+	Queue          []music.Track       `json:"queue"`
+	Order          []int               `json:"order,omitempty"`
+	Continuation   *queueContinuation  `json:"continuation,omitempty"`
+	SourceContexts map[string]string   `json:"sourceContexts,omitempty"`
+	PlaylistOrders map[string][]string `json:"playlistOrders,omitempty"`
+	SessionWrite   *sessionLease       `json:"sessionWrite,omitempty"`
+	Index          int                 `json:"index"`
+	Position       float64             `json:"position"`
+	Favorites      []music.Track       `json:"favorites"`
+	History        []music.Track       `json:"history"`
+	Fusion         fusion.Library      `json:"fusion"`
+	Disabled       map[string]bool     `json:"disabled"`
 }
 
 type user struct {

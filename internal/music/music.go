@@ -302,14 +302,17 @@ type NavItem struct {
 // Stream is audio the app plays itself: what a source of PlaybackStream
 // answers for a track.
 type Stream struct {
-	URL     string            `json:"url"`
-	Type    string            `json:"type"` // mp3, flac, ogg, wav, m4a or aac
-	Quality string            `json:"quality,omitempty"`
-	BitRate int               `json:"bitRate,omitempty"`
-	Size    int64             `json:"size,omitempty"`
-	Peak    float64           `json:"peak,omitempty"`
-	Gain    float64           `json:"gain,omitempty"`
-	Headers map[string]string `json:"headers,omitempty"`
+	URL string `json:"url"`
+	// BackupURLs are ordered alternatives for the same media representation.
+	// Hosts must apply the source's permissions and header scoping to each URL.
+	BackupURLs []string          `json:"backupUrls,omitempty"`
+	Type       string            `json:"type"` // mp3, flac, ogg, wav, m4a or aac
+	Quality    string            `json:"quality,omitempty"`
+	BitRate    int               `json:"bitRate,omitempty"`
+	Size       int64             `json:"size,omitempty"`
+	Peak       float64           `json:"peak,omitempty"`
+	Gain       float64           `json:"gain,omitempty"`
+	Headers    map[string]string `json:"headers,omitempty"`
 	// Encryption is a source-supplied authorization, consumed inside a capable
 	// host. It must never reach the browser, a log, or persistent media metadata.
 	Encryption *AudioEncryption `json:"encryption,omitempty"`
@@ -330,12 +333,13 @@ type ContextStreamer interface {
 // responsibility for its sound and playback position.
 type VideoStream struct {
 	// Type and chosen quality describe the actual source response, not a UI wish.
-	Type    string            `json:"type,omitempty"`
-	Quality string            `json:"quality,omitempty"`
-	Width   int               `json:"width,omitempty"`
-	Height  int               `json:"height,omitempty"`
-	URL     string            `json:"url"`
-	Headers map[string]string `json:"headers,omitempty"`
+	Type       string            `json:"type,omitempty"`
+	Quality    string            `json:"quality,omitempty"`
+	Width      int               `json:"width,omitempty"`
+	Height     int               `json:"height,omitempty"`
+	URL        string            `json:"url"`
+	BackupURLs []string          `json:"backupUrls,omitempty"`
+	Headers    map[string]string `json:"headers,omitempty"`
 }
 
 // VideoSource optionally supplies a track's MV when Can("video") is true.

@@ -17,6 +17,7 @@ import { deviceSettings } from "./device-settings.mjs";
 import { settingsShell, generalSettings } from "./settings-pages.mjs";
 import { showWebLogin } from "./web-login.mjs";
 import { editDiscovery } from "./discovery.mjs";
+import { bindReorder } from "./reorder.mjs";
 const section = (target, title) => {
   const node = el("section", "section");
   node.append(el("h2", "", title));
@@ -103,6 +104,7 @@ const openReview = async (ctx, fetchPending, installed) => {
   await review(pending, installed);
 };
 export const pluginView = async (ctx, target) => {
+  const epoch=ctx.epoch;
   const installed = ctx.boot.sources.filter((item) => item.info.id !== "local");
   const actions = el("div", "actions");
   const zip = el("input", "hidden");
@@ -124,8 +126,10 @@ export const pluginView = async (ctx, target) => {
     target.append(empty);
   }
   const grid = el("div", "settings-grid section");
+  const orderEntries=[];
   for (const [index,item] of installed.entries()) {
     const box = el("article", "panel plugin");
+    orderEntries.push({id:item.info.id,name:item.info.name,row:box});
     box.append(el("h2", "", item.info.name),
       el("span", "badge", (item.info.version || "—") + " · " + (item.enabled ? "已启用" : "已停用")));
     box.dataset.origin = item.origin?.repo || "ZIP";
@@ -184,6 +188,10 @@ export const pluginView = async (ctx, target) => {
     box.append(details);
     grid.append(box);
   }
+  bindReorder({entries:orderEntries,current:()=>ctx.epoch===epoch,move:async(id,targetId)=>{
+    await requestApi("plugins",{operation:"move",id,target:targetId});
+    if(ctx.epoch===epoch)events.dispatchEvent(new Event("refresh"));
+  }});
   if (installed.length) target.append(grid);
 };
 

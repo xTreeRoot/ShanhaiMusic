@@ -15,6 +15,7 @@ import { icon } from "./icons.mjs";
 import { sourceNavigation, sourceDefaultRoute, availableRoute, initialSource, createSourceSelection } from "./navigation.mjs";
 import { createPlayer } from "./player.mjs";
 import { createViews } from "./views.mjs";
+import { renderSidebarPlaylists } from "./sidebar.mjs";
 import { pluginView, communityView, settingsView } from "./plugins.mjs";
 import { applyAppearance } from "./settings-pages.mjs";
 const ctx = {
@@ -70,23 +71,18 @@ const navigation = () => {
   for (const selector of ["#query", "#search-kind", "#search-form button"]) document.querySelector(selector).disabled = !searchable;
 };
 let playlistGeneration = 0;
+let disposeSidebar;
 const refreshPlaylists = async () => {
   const epoch = ++playlistGeneration, source = ctx.source, target = document.querySelector("#sidebar-playlists");
+  const context = sourceInfo()?.context;
+  const current = () => epoch === playlistGeneration && source === ctx.source && context === sourceInfo()?.context;
+  disposeSidebar?.();
   target.replaceChildren();
   if (!sourceInfo()?.can.includes("playlists")) return;
   try {
-    const lists = await sourceApi(source, "playlists");
-    if (epoch !== playlistGeneration || source !== ctx.source) return;
-    for (const [name, selected] of [["我的歌单", (lists || []).filter(item => item.mine)], ["收藏歌单", (lists || []).filter(item => !item.mine)]]) {
-      if (!selected.length) continue;
-      const group = el("details", "sidebar-group"); group.open = true;
-      group.append(el("summary", "", name));
-      for (const item of selected) {
-        const entry = button(item.name, () => navigate({ source, method: "playlist", id: item.id }));
-        entry.setAttribute("title", item.name); group.append(entry);
-      }
-      target.append(group);
-    }
+    const lists = await sourceApi(source, "playlists", context ? {context} : {});
+    if (!current()) return;
+    disposeSidebar=renderSidebarPlaylists({target,source,context,lists,current,refresh:refreshPlaylists});
   } catch (error) { if (epoch === playlistGeneration) target.append(button("重新读取歌单", refreshPlaylists)); }
 };
 const refresh = async () => {

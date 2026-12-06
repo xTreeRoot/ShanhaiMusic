@@ -132,3 +132,7 @@ go tool mygo vet .
 - `stream/video` 可通过 `decoder: "universal"` 请求资源通用解码；三端资源库播放接入 libVLC/VLCKit。`file://` 只允许声明 torrent 权限的插件自己的下载目录，必须是常规文件，不能通过符号链接越界。
 
 播放器采用逐文件类型分流，不依赖用户手动切换全局音乐/视频模式。
+
+### HTTP 媒体备用地址
+
+`stream` 与 `video` 可返回 `backupUrls: string[]`，按顺序列出同一编码、画质和时间轴的官方备用 HTTP(S) 地址。NAS 宿主在主地址连接失败、非媒体响应或错误状态时，最多尝试四个备用地址；每跳仍检查插件网络权限、DNS 与用户出站策略。不同 origin 不继承主地址的 Cookie/Authorization/私有请求头，仅重新展开该目标已声明的 requestHeaders。Range、HEAD 与条件请求不变；响应开始后不跨来源拼接字节。地址只在进程内的用户媒体授权里保存，不向网页、备份或日志暴露。不支持该字段的旧客户端可忽略它。

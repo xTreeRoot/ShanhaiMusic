@@ -23,7 +23,12 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	directory := os.Getenv("SHANHAI_QUEUE_BROWSER_PROBE")
 	barMode := os.Getenv("SHANHAI_PLAYER_BAR_BROWSER_PROBE") != ""
 	rowsMode := os.Getenv("SHANHAI_CATALOG_ROWS_BROWSER_PROBE") != ""
-	if barMode {
+	collectionsMode := os.Getenv("SHANHAI_COLLECTION_BROWSER_PROBE") != ""
+	if collectionsMode {
+		directory = os.Getenv("SHANHAI_COLLECTION_BROWSER_PROBE")
+		barMode = true
+	}
+	if barMode && !collectionsMode {
 		directory = os.Getenv("SHANHAI_PLAYER_BAR_BROWSER_PROBE")
 	}
 	if rowsMode {
@@ -64,11 +69,19 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
  export function like({id,on}){const likes=host.storage.get('likes')||{};likes[id]=on;host.storage.set('likes',likes)};
  export function lyrics({id}){return{lines:[{start:0,text:'歌词-'+id}]}};
  export function artist(){return{artist:{id:'author',name:'自有测试'},tracks}};`
-		if rowsMode {
+		if rowsMode || collectionsMode {
 			script += `
  for(const item of directory){item.artists=[{id:'author',name:'自有测试'},{id:'second',name:'另一位作者'}];item.album={id:'album-owned',name:'自有专辑'}};
  directory[1].unavailable=true;directory[1].unavailableReason='不可用';
- export function album(){return {album:{id:'album-owned',name:'自有专辑'},tracks:directory.slice(0,3)}};`
+ export function album(){return {album:{id:'album-owned',name:'自有专辑',imageUrl:'file://'+host.dir+'/cover.svg',released:'2026-12-06',artists:[{id:'author',name:'自有测试'}],saved:!!host.storage.get('albumSaved')},tracks:directory.slice(0,3)}};
+ export function saveAlbum({on}){host.storage.set('albumSaved',on)};`
+		}
+		if collectionsMode {
+			script += `
+ export function account(){return {id:'owned-account'}};
+ export function playlists(){return [{id:'list-a',name:'晨光',mine:true,imageUrl:'file://'+host.dir+'/cover.svg'},{id:'list-b',name:'海岸',mine:true},{id:'list-c',name:'夜航',mine:true}]};
+ export function playlist({id,offset=0}){return {id,name:'晨光',owner:'自有测试',imageUrl:'file://'+host.dir+'/cover.svg',trackCount:20,mine:true,tracks:offset?directory.slice(5):directory.slice(0,5),more:!offset,nextOffset:offset?undefined:707}};
+ export function renamePlaylist(){};export function deletePlaylist(){};`
 		}
 		raw := wavBytes()
 		wave := append(append([]byte(nil), raw[:44]...), bytes.Repeat(raw[44:], 24)...)
@@ -76,7 +89,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		binary.LittleEndian.PutUint32(wave[40:], uint32(len(wave)-44))
 		var buffer bytes.Buffer
 		z := zip.NewWriter(&buffer)
-		for name, data := range map[string][]byte{"plugin.json": []byte(`{"id":"queue-owned","name":"分页验收","version":"1.0.0","navigation":[{"page":"browse-root","title":"目录验收"}],"permissions":{"network":[]}}`), "index.js": []byte(script), "owned.wav": wave} {
+		for name, data := range map[string][]byte{"plugin.json": []byte(`{"id":"queue-owned","name":"分页验收","version":"1.0.0","navigation":[{"page":"browse-root","title":"目录验收"}],"permissions":{"network":[]}}`), "index.js": []byte(script), "owned.wav": wave, "cover.svg": []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="212" height="212"><rect width="212" height="212" fill="#c65d49"/><circle cx="106" cy="106" r="58" fill="#f9da9b"/></svg>`)} {
 			f, err := z.Create(name)
 			if err != nil {
 				t.Fatal(err)
