@@ -1,4 +1,147 @@
 #!/bin/sh
+if [ "$#" -eq 2 ] && [ "$1" = --nas-cache-previous ]; then
+ root=$(CDPATH='' cd -- "$2" && pwd -P); [ "$root" != / ] || exit 2
+ hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
+ cat <<'CACHE_CURRENT' | while read -r expected relative; do
+b89221d13f37d637c424e94a34bbca7a450743e50162bcdd6685bba8dc1ea88d scripts/artifacts.py
+4b53d29cf229139ecfe779b4adb2ba67ac1f6de50962d09375a44581bef10110 scripts/test_nas_cache.py
+8b3b742f6c2dcbadb4c01ade1f626a24600a065997269b3e9595ee3d2b11c233 scripts/test_artifacts.py
+CACHE_CURRENT
+ part=$relative; while [ "$part" != . ]; do [ ! -L "$root/$part" ] || exit 3; part=$(dirname "$part"); done
+ [ -f "$root/$relative" ] && [ "$(hash "$root/$relative")" = "$expected" ] || exit 4
+ done
+ tmp=$(mktemp -d "${TMPDIR:-/tmp}/shanhai-cache-rollback.XXXXXX")
+ trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
+ if [ "$(uname -s)" = Darwin ]; then flag=-D; else flag=-d; fi
+ base64 "$flag" > "$tmp/baseline.tar.gz" <<'CACHE_PAYLOAD'
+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
+CACHE_PAYLOAD
+ tar -xzf "$tmp/baseline.tar.gz" -C "$root"
+ rm -f -- "$root/scripts/test_nas_cache.py"
+ cat <<'CACHE_RESTORED' | while read -r expected relative; do
+19f1adb760a14019eda6da2fa1b5bd68701f0c9da228f83250a0254c2f6c1f29 scripts/artifacts.py
+4e445df267f7d7b03ad9129eff55afd61a9de7d83e03f8a5215affbc3b855191 scripts/test_artifacts.py
+CACHE_RESTORED
+ [ "$(hash "$root/$relative")" = "$expected" ] || exit 5
+ done
+ printf 'ROLLBACK: pristine cache maintenance source restored; no live cache or account DATA rollback\n'
+ exit 0
+fi
 # Restores this additive NAS change on an explicitly supplied target COPY.
 # Original tracked bytes were never changed. User data is never part of this list.
 set -eu

@@ -132,6 +132,13 @@ class ArtifactTests(unittest.TestCase):
 
     def test_desktop_wrapper_cleans_up_and_preserves_last_success(self):
         shutil.copy(SOURCE / 'scripts/build-desktop.sh', self.root / 'scripts')
+        # Only exercise wrapper orchestration here. Native engine behavior has
+        # its own real-runtime tests; do not compile/download engines in a CLI fixture.
+        for name in ('build-torrent.py', 'build-vlc.py'):
+            (self.root / 'scripts' / name).write_text(
+                "import os,pathlib\n"
+                "p=pathlib.Path(os.environ['MB_EVIDENCE'])/'preparations.txt'\n"
+                f"with p.open('a') as f:f.write({name!r}+'\\n')\n")
         tools = self.root / 'tools'
         tools.mkdir()
         go = tools / 'go'
@@ -149,6 +156,7 @@ class ArtifactTests(unittest.TestCase):
         failed = subprocess.run([*command, '-fixture-fail'], cwd=self.root, env=env, capture_output=True, text=True)
         self.assertEqual(failed.returncode, 12, failed.stdout + failed.stderr)
         self.assertEqual(output.read_text(), 'verified\n')
+        self.assertEqual((output.parents[2] / 'preparations.txt').read_text(), 'build-torrent.py\nbuild-vlc.py\n')
         self.assertFalse(list(self.namespace.glob('work/*')))
         self.assertTrue(list(self.namespace.glob('failure/desktop/*/run.log')))
         self.assertFalse(list(self.namespace.glob('failure/desktop/*/output')))

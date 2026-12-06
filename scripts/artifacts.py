@@ -4,6 +4,7 @@
 import argparse
 from contextlib import contextmanager
 import fcntl
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -278,10 +279,113 @@ def run(job, command):
         return 128 + interrupted[0] if interrupted else status
 
 
+
+# Go writes these cache input indexes twice per successful NAS test run. They
+# contain dependency access events, not test stdout or project evidence. Keep
+# current indexes and all compiled dependencies; reclaim only exact old indexes.
+def nas_test_cache_candidates(cache, now, min_bytes=15 << 20):
+    markers = (b'TestAdaptiveRepeatedManifestReusesCapabilitiesAndVLCTarget',
+               b'../cenc/testdata/authored-cenc.m4a')
+    selected = []
+    for folder in sorted(cache.iterdir()):
+        if folder.is_symlink() or not folder.is_dir() or not re.fullmatch('[a-f0-9]{2}', folder.name):
+            continue
+        for path in sorted(folder.iterdir()):
+            if path.is_symlink() or not re.fullmatch('[a-f0-9]{64}-d', path.name):
+                continue
+            before = path.stat()
+            if (not path.is_file() or before.st_uid != os.getuid() or before.st_nlink != 1
+                    or not min_bytes <= before.st_size <= 64 << 20
+                    or now - before.st_mtime < 7200):
+                continue
+            with path.open('rb') as stream:
+                if stream.read(11) != b'# test log\n':
+                    continue
+                stream.seek(0)
+                data = stream.read()
+            if (len(data) != before.st_size or not data.endswith(b'\n')
+                    or not all(marker in data for marker in markers)
+                    or any(line.split(b' ', 1)[0] not in (b'getenv', b'open', b'stat', b'chdir')
+                           for line in data.splitlines()[1:])):
+                continue
+            digest = hashlib.sha256(data).hexdigest()
+            after = path.stat()
+            identity = lambda st: (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+            if digest != path.name[:-2] or folder.name != digest[:2] or identity(before) != identity(after):
+                continue
+            selected.append((path, identity(after), digest))
+    return selected
+
+
+def nas_test_cache_busy():
+    commands = subprocess.check_output(['ps', '-axo', 'comm='], text=True).splitlines()
+    return any(Path(command.strip()).name in ('go', 'compile', 'link', 'clang', 'gcc')
+               for command in commands)
+
+
+def remove_nas_test_cache_file(path, identity, digest, now):
+    # Bind the already checked shard, then refuse link/file replacement. Never
+    # follow a final symlink or unlink through a redirected shard pathname.
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        descriptor = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=directory)
+        with os.fdopen(descriptor, 'rb') as stream:
+            current = os.fstat(stream.fileno())
+            same = lambda st: (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns) == identity
+            if (not same(current) or current.st_nlink != 1 or current.st_uid != os.getuid()
+                    or now - current.st_mtime < 7200):
+                raise ValueError('缓存已变化，保留')
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                raise ValueError('内容已变化，保留')
+            named = os.stat(path.name, dir_fd=directory, follow_symlinks=False)
+            if not same(os.fstat(stream.fileno())) or not same(named) or named.st_nlink != 1:
+                raise ValueError('复核后文件已变化，保留')
+            os.unlink(path.name, dir_fd=directory)
+    finally:
+        os.close(directory)
+
+
+def prune_nas_test_cache(apply):
+    module = ROOT / 'go.mod'
+    if (not module.is_file() or not module.read_text().startswith('module mygo-music\n')
+            or not (ROOT / 'internal/nas/adaptive_test.go').is_file()
+            or not (ROOT / 'internal/nas/cenc_test.go').is_file()):
+        raise ValueError('当前工作树不是已知山海 NAS 测试项目')
+    configured = Path(subprocess.check_output(['go', 'env', 'GOCACHE'], text=True).strip())
+    allowed = Path.home() / ('Library/Caches/go-build' if sys.platform == 'darwin' else '.cache/go-build')
+    if configured != allowed or any(p.is_symlink() for p in (allowed, *allowed.parents)):
+        raise ValueError('仅支持当前用户标准 Go 缓存目录；拒绝重定向或自定义路径')
+    planned = nas_test_cache_candidates(allowed, time.time())
+    print('仅山海 NAS 旧测试访问索引；编译缓存、最新两小时索引与正式验收日志均保留。')
+    for path, identity, digest in planned:
+        print(f'{"待删除" if apply else "预览"} {identity[2]} B {path} SHA256={digest}')
+    print(f'计划 {len(planned)} 项，{sum(identity[2] for _, identity, _ in planned)} B。', flush=True)
+    if not apply:
+        return 0
+    if nas_test_cache_busy():
+        print('拒绝：Go 或编译器仍在运行；未清理任何缓存。', file=sys.stderr)
+        return 1
+    opened = set(open_paths())
+    removed = failures = 0
+    for path, identity, digest in planned:
+        try:
+            if str(path) in opened or nas_test_cache_busy():
+                raise ValueError('仍被占用或新构建已开始')
+            remove_nas_test_cache_file(path, identity, digest, time.time())
+            removed += identity[2]
+        except (OSError, ValueError) as error:
+            failures += 1
+            print(f'未清理 {path}：{error}', file=sys.stderr)
+    print(f'已删除索引 {removed} B；失败或占用 {failures} 项。')
+    disk_report()
+    return bool(failures)
+
+
 def main():
     parser = argparse.ArgumentParser(description='MB 产物治理：默认预览，--apply 才删除；不碰历史、交付归档或失败证据。',
                                      epilog='构建包装：run 任务 -- 命令；查询成功产物：latest 任务。')
     parser.add_argument('--apply', action='store_true', help='删除已列出的闲置受管产物')
+    parser.add_argument('--nas-test-input-cache', action='store_true', help='仅预览旧 NAS 测试访问索引；与 --apply 合用才删除，不清编译依赖')
     if sys.argv[1:2] == ['run']:
         runner = argparse.ArgumentParser(prog=f'{parser.prog} run', usage='%(prog)s 任务 -- 命令')
         runner.add_argument('job', choices=JOBS)
@@ -303,6 +407,8 @@ def main():
         if not acquired:
             print('跳过：MB 构建或清理正在使用受管目录。')
             return 1 if args.apply else 0
+        if args.nas_test_input_cache:
+            return prune_nas_test_cache(args.apply)
         project_usage()
         for relative, reason in (
                 ('ios/.build', '固定构建目录、SwiftPM 与历史验收/IPA'),

@@ -34883,3 +34883,295 @@ LITERAL_LOG_WHITESPACE_NOT_REWRITTEN
   }
 ]
 Reason: failure stdout contains literal eight-space blank lines; retain them, source/doc diff check excludes only this raw evidence ledger.
+
+NAS_TEST_CACHE_SYNTAX
+{
+  "label": "SYNTAX",
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_BASELINE
+{
+  "label": "BASELINE",
+  "command": [
+    "python3",
+    "scripts/artifacts.py",
+    "--nas-test-input-cache"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-3g95dkvb",
+  "stdout": "",
+  "stderr": "usage: artifacts.py [-h] [--apply]\nartifacts.py: error: unrecognized arguments: --nas-test-input-cache\n",
+  "exitStatus": 2
+}
+
+NAS_TEST_CACHE_APPLY
+{
+  "label": "APPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/nas-test-input-cache-0.1.15/cache.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-3g95dkvb",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_MODIFIED
+{
+  "label": "MODIFIED",
+  "command": [
+    "python3",
+    "scripts/artifacts.py",
+    "--nas-test-input-cache"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-3g95dkvb",
+  "stdout": "磁盘可用 0.49 GiB。\n低于 15 GiB：只运行有预算的固定目录构建；不要新增大型下载或多套构建。\n仅山海 NAS 旧测试访问索引；编译缓存、最新两小时索引与正式验收日志均保留。\n预览 32245201 B /Users/xugenyin/Library/Caches/go-build/02/0212c3aed506fb5700c73c0bf0b11f186f5e9a496818981d202eba3f3a0e77bf-d SHA256=0212c3aed506fb5700c73c0bf0b11f186f5e9a496818981d202eba3f3a0e77bf\n预览 31981687 B /Users/xugenyin/Library/Caches/go-build/03/03b26acd51d28dcab79f9b6ec17da4e73a562eb5a40ef2b9355d3243553a5868-d SHA256=03b26acd51d28dcab79f9b6ec17da4e73a562eb5a40ef2b9355d3243553a5868\n预览 32457483 B /Users/xugenyin/Library/Caches/go-build/0a/0a3b940cc22587e08cc7eaea4361bc3045a6128ba14240be16361cd5b4416ec3-d SHA256=0a3b940cc22587e08cc7eaea4361bc3045a6128ba14240be16361cd5b4416ec3\n预览 31800251 B /Users/xugenyin/Library/Caches/go-build/0b/0bbe00d79f6bca4aeeb02ace027a88d3f381449add3ea78b680f0f7dada7d562-d SHA256=0bbe00d79f6bca4aeeb02ace027a88d3f381449add3ea78b680f0f7dada7d562\n预览 31542850 B /Users/xugenyin/Library/Caches/go-build/16/16aaae32ee04ee083c7c6c02d3257dbd820613e9c1948ebd77dc452b37c87bc3-d SHA256=16aaae32ee04ee083c7c6c02d3257dbd820613e9c1948ebd77dc452b37c87bc3\n预览 31981901 B /Users/xugenyin/Library/Caches/go-build/17/170f637d8961fd62324dd7e649d84e02dcdcd408d0fc3e1dc5dc0f85fe34ae52-d SHA256=170f637d8961fd62324dd7e649d84e02dcdcd408d0fc3e1dc5dc0f85fe34ae52\n预览 32244258 B /Users/xugenyin/Library/Caches/go-build/36/36541f64196bc47a40f67651a4f9f3466c62213ad074d080d8abec972cac8fec-d SHA256=36541f64196bc47a40f67651a4f9f3466c62213ad074d080d8abec972cac8fec\n预览 32134465 B /Users/xugenyin/Library/Caches/go-build/39/39eb2d9c85ea00898e3eabfc9965fcff62c979c4e7b0c5aa1506d6efc35b5f2b-d SHA256=39eb2d9c85ea00898e3eabfc9965fcff62c979c4e7b0c5aa1506d6efc35b5f2b\n预览 32243641 B /Users/xugenyin/Library/Caches/go-build/3c/3c19d7bbe38be6441e18ce89715a4695b22278dc50b19c7b9ae868142d3d60a1-d SHA256=3c19d7bbe38be6441e18ce89715a4695b22278dc50b19c7b9ae868142d3d60a1\n预览 31558207 B /Users/xugenyin/Library/Caches/go-build/3f/3f03cef28d3f5226734c35455efb22634399e291e32e07895b907e1a39b958da-d SHA256=3f03cef28d3f5226734c35455efb22634399e291e32e07895b907e1a39b958da\n预览 31936409 B /Users/xugenyin/Library/Caches/go-build/40/405bf3508eb24ed1823d7de2349c7402a978446f4121dd36529cee888fc6673c-d SHA256=405bf3508eb24ed1823d7de2349c7402a978446f4121dd36529cee888fc6673c\n预览 32557278 B /Users/xugenyin/Library/Caches/go-build/4a/4a47318c994f25d76ab1e7dba27bd3bd4c29efe6e875c4ca13937ff98b8443e5-d SHA256=4a47318c994f25d76ab1e7dba27bd3bd4c29efe6e875c4ca13937ff98b8443e5\n预览 31420811 B /Users/xugenyin/Library/Caches/go-build/63/63f2ea37c818ad85a225bd763de0c818707fdfd2103e39f996907a4ccfdcfdb1-d SHA256=63f2ea37c818ad85a225bd763de0c818707fdfd2103e39f996907a4ccfdcfdb1\n预览 32459035 B /Users/xugenyin/Library/Caches/go-build/6f/6f78d7eab64df40b8b2d56b18dad11ac5889fbcbe3e43d7ce6cb4e8e87e99bd7-d SHA256=6f78d7eab64df40b8b2d56b18dad11ac5889fbcbe3e43d7ce6cb4e8e87e99bd7\n预览 31575611 B /Users/xugenyin/Library/Caches/go-build/73/7398640519db5922117dee24460fafeeb34d96f2a5ff79b710ea5db3fa50e93c-d SHA256=7398640519db5922117dee24460fafeeb34d96f2a5ff79b710ea5db3fa50e93c\n预览 32108580 B /Users/xugenyin/Library/Caches/go-build/74/74df35a48e2ddff73e35dd8e4d420309350f339d172ab210f32da44f901c8df0-d SHA256=74df35a48e2ddff73e35dd8e4d420309350f339d172ab210f32da44f901c8df0\n预览 32245295 B /Users/xugenyin/Library/Caches/go-build/98/98e6d5c167ac2e43eb7530e676168390a9953f97e8b15385caae76604139a433-d SHA256=98e6d5c167ac2e43eb7530e676168390a9953f97e8b15385caae76604139a433\n预览 31557491 B /Users/xugenyin/Library/Caches/go-build/9e/9ef382fee2c778b17225b41f09208ecc798f0d9f37e345f58ba21af777292631-d SHA256=9ef382fee2c778b17225b41f09208ecc798f0d9f37e345f58ba21af777292631\n预览 32195141 B /Users/xugenyin/Library/Caches/go-build/a3/a3c0a241745ded1e5b6bf4b24b05e2ff19c350adaf89c541e510a7aac0cdfea0-d SHA256=a3c0a241745ded1e5b6bf4b24b05e2ff19c350adaf89c541e510a7aac0cdfea0\n预览 31980198 B /Users/xugenyin/Library/Caches/go-build/a8/a838813ede48b3f73c8f584ed4de03a1d07f32e8fca7e0ccdef0e55c9279dc52-d SHA256=a838813ede48b3f73c8f584ed4de03a1d07f32e8fca7e0ccdef0e55c9279dc52\n预览 32556972 B /Users/xugenyin/Library/Caches/go-build/b4/b49928f7ca155319cfb04893cc93ea02f892de1bca2e703b9e16b6ef2e8a2472-d SHA256=b49928f7ca155319cfb04893cc93ea02f892de1bca2e703b9e16b6ef2e8a2472\n预览 31712545 B /Users/xugenyin/Library/Caches/go-build/b4/b4b894c4067408c90024eb8a222e83804781aba914d3740d442bb4331e489584-d SHA256=b4b894c4067408c90024eb8a222e83804781aba914d3740d442bb4331e489584\n预览 31556222 B /Users/xugenyin/Library/Caches/go-build/b8/b80daf5a20031fadb73f375500f1b561d23149da4ab64bcc5969c45509d19658-d SHA256=b80daf5a20031fadb73f375500f1b561d23149da4ab64bcc5969c45509d19658\n预览 31981651 B /Users/xugenyin/Library/Caches/go-build/b8/b85c7b5b317b885b3d1fa9e590b7e30a912b44782b53fd43787d1b9c31d1b0b4-d SHA256=b85c7b5b317b885b3d1fa9e590b7e30a912b44782b53fd43787d1b9c31d1b0b4\n预览 31799128 B /Users/xugenyin/Library/Caches/go-build/bd/bde8e03fdf2cbde69419d6d885a3e312c4c3f667eb632f08f04644068b540554-d SHA256=bde8e03fdf2cbde69419d6d885a3e312c4c3f667eb632f08f04644068b540554\n预览 31557895 B /Users/xugenyin/Library/Caches/go-build/c8/c84adde46e4cd3bb072a0999e9b97c9a0b3e2247219c8e62e8a5c5be5f3ad785-d SHA256=c84adde46e4cd3bb072a0999e9b97c9a0b3e2247219c8e62e8a5c5be5f3ad785\n预览 32134674 B /Users/xugenyin/Library/Caches/go-build/db/dba4fbec95b1552cc0772ac9e4f4b0e4ee23f2592ff2c4e9aed919baf998252c-d SHA256=dba4fbec95b1552cc0772ac9e4f4b0e4ee23f2592ff2c4e9aed919baf998252c\n预览 32193772 B /Users/xugenyin/Library/Caches/go-build/e6/e6356a4a8e223f6ca8d912c0ac7cdf659f602dfc2bc7b31b14120ebf03eba959-d SHA256=e6356a4a8e223f6ca8d912c0ac7cdf659f602dfc2bc7b31b14120ebf03eba959\n预览 32555765 B /Users/xugenyin/Library/Caches/go-build/e6/e6ed616c584c5c7effc3e35f99e39cd8542c66a912c0bd4507e04545dd792487-d SHA256=e6ed616c584c5c7effc3e35f99e39cd8542c66a912c0bd4507e04545dd792487\n预览 32555585 B /Users/xugenyin/Library/Caches/go-build/ea/ea523e27fd58d6b02fd2d99146260d5048f8e696e310309c105726758cc03f8a-d SHA256=ea523e27fd58d6b02fd2d99146260d5048f8e696e310309c105726758cc03f8a\n预览 31420578 B /Users/xugenyin/Library/Caches/go-build/ea/ea5ff2bf89532fdd1abee646468e409e394ea2b740e439055fe1f63a1523e922-d SHA256=ea5ff2bf89532fdd1abee646468e409e394ea2b740e439055fe1f63a1523e922\n预览 32244373 B /Users/xugenyin/Library/Caches/go-build/ef/efe67215b65e57f25c0f3719ab5c08d5cea3d14a2a0268dc805e46eb041a07c9-d SHA256=efe67215b65e57f25c0f3719ab5c08d5cea3d14a2a0268dc805e46eb041a07c9\n计划 32 项，1024494953 B。\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_ROLLBACK_BYTES
+{
+  "label": "ROLLBACK_BYTES",
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--nas-cache-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-3g95dkvb"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine cache maintenance source restored; no live cache or account DATA rollback\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_ROLLBACK
+{
+  "label": "ROLLBACK",
+  "command": [
+    "python3",
+    "scripts/artifacts.py",
+    "--nas-test-input-cache"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-3g95dkvb",
+  "stdout": "",
+  "stderr": "usage: artifacts.py [-h] [--apply]\nartifacts.py: error: unrecognized arguments: --nas-test-input-cache\n",
+  "exitStatus": 2
+}
+
+NAS_TEST_CACHE_REAPPLY
+{
+  "label": "REAPPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/nas-test-input-cache-0.1.15/cache.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-3g95dkvb",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_REAPPLIED
+{
+  "label": "REAPPLIED",
+  "command": [
+    "python3",
+    "scripts/artifacts.py",
+    "--nas-test-input-cache"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-3g95dkvb",
+  "stdout": "磁盘可用 0.49 GiB。\n低于 15 GiB：只运行有预算的固定目录构建；不要新增大型下载或多套构建。\n仅山海 NAS 旧测试访问索引；编译缓存、最新两小时索引与正式验收日志均保留。\n预览 32245201 B /Users/xugenyin/Library/Caches/go-build/02/0212c3aed506fb5700c73c0bf0b11f186f5e9a496818981d202eba3f3a0e77bf-d SHA256=0212c3aed506fb5700c73c0bf0b11f186f5e9a496818981d202eba3f3a0e77bf\n预览 31981687 B /Users/xugenyin/Library/Caches/go-build/03/03b26acd51d28dcab79f9b6ec17da4e73a562eb5a40ef2b9355d3243553a5868-d SHA256=03b26acd51d28dcab79f9b6ec17da4e73a562eb5a40ef2b9355d3243553a5868\n预览 32457483 B /Users/xugenyin/Library/Caches/go-build/0a/0a3b940cc22587e08cc7eaea4361bc3045a6128ba14240be16361cd5b4416ec3-d SHA256=0a3b940cc22587e08cc7eaea4361bc3045a6128ba14240be16361cd5b4416ec3\n预览 31800251 B /Users/xugenyin/Library/Caches/go-build/0b/0bbe00d79f6bca4aeeb02ace027a88d3f381449add3ea78b680f0f7dada7d562-d SHA256=0bbe00d79f6bca4aeeb02ace027a88d3f381449add3ea78b680f0f7dada7d562\n预览 31542850 B /Users/xugenyin/Library/Caches/go-build/16/16aaae32ee04ee083c7c6c02d3257dbd820613e9c1948ebd77dc452b37c87bc3-d SHA256=16aaae32ee04ee083c7c6c02d3257dbd820613e9c1948ebd77dc452b37c87bc3\n预览 31981901 B /Users/xugenyin/Library/Caches/go-build/17/170f637d8961fd62324dd7e649d84e02dcdcd408d0fc3e1dc5dc0f85fe34ae52-d SHA256=170f637d8961fd62324dd7e649d84e02dcdcd408d0fc3e1dc5dc0f85fe34ae52\n预览 32244258 B /Users/xugenyin/Library/Caches/go-build/36/36541f64196bc47a40f67651a4f9f3466c62213ad074d080d8abec972cac8fec-d SHA256=36541f64196bc47a40f67651a4f9f3466c62213ad074d080d8abec972cac8fec\n预览 32134465 B /Users/xugenyin/Library/Caches/go-build/39/39eb2d9c85ea00898e3eabfc9965fcff62c979c4e7b0c5aa1506d6efc35b5f2b-d SHA256=39eb2d9c85ea00898e3eabfc9965fcff62c979c4e7b0c5aa1506d6efc35b5f2b\n预览 32243641 B /Users/xugenyin/Library/Caches/go-build/3c/3c19d7bbe38be6441e18ce89715a4695b22278dc50b19c7b9ae868142d3d60a1-d SHA256=3c19d7bbe38be6441e18ce89715a4695b22278dc50b19c7b9ae868142d3d60a1\n预览 31558207 B /Users/xugenyin/Library/Caches/go-build/3f/3f03cef28d3f5226734c35455efb22634399e291e32e07895b907e1a39b958da-d SHA256=3f03cef28d3f5226734c35455efb22634399e291e32e07895b907e1a39b958da\n预览 31936409 B /Users/xugenyin/Library/Caches/go-build/40/405bf3508eb24ed1823d7de2349c7402a978446f4121dd36529cee888fc6673c-d SHA256=405bf3508eb24ed1823d7de2349c7402a978446f4121dd36529cee888fc6673c\n预览 32557278 B /Users/xugenyin/Library/Caches/go-build/4a/4a47318c994f25d76ab1e7dba27bd3bd4c29efe6e875c4ca13937ff98b8443e5-d SHA256=4a47318c994f25d76ab1e7dba27bd3bd4c29efe6e875c4ca13937ff98b8443e5\n预览 31420811 B /Users/xugenyin/Library/Caches/go-build/63/63f2ea37c818ad85a225bd763de0c818707fdfd2103e39f996907a4ccfdcfdb1-d SHA256=63f2ea37c818ad85a225bd763de0c818707fdfd2103e39f996907a4ccfdcfdb1\n预览 32459035 B /Users/xugenyin/Library/Caches/go-build/6f/6f78d7eab64df40b8b2d56b18dad11ac5889fbcbe3e43d7ce6cb4e8e87e99bd7-d SHA256=6f78d7eab64df40b8b2d56b18dad11ac5889fbcbe3e43d7ce6cb4e8e87e99bd7\n预览 31575611 B /Users/xugenyin/Library/Caches/go-build/73/7398640519db5922117dee24460fafeeb34d96f2a5ff79b710ea5db3fa50e93c-d SHA256=7398640519db5922117dee24460fafeeb34d96f2a5ff79b710ea5db3fa50e93c\n预览 32108580 B /Users/xugenyin/Library/Caches/go-build/74/74df35a48e2ddff73e35dd8e4d420309350f339d172ab210f32da44f901c8df0-d SHA256=74df35a48e2ddff73e35dd8e4d420309350f339d172ab210f32da44f901c8df0\n预览 32245295 B /Users/xugenyin/Library/Caches/go-build/98/98e6d5c167ac2e43eb7530e676168390a9953f97e8b15385caae76604139a433-d SHA256=98e6d5c167ac2e43eb7530e676168390a9953f97e8b15385caae76604139a433\n预览 31557491 B /Users/xugenyin/Library/Caches/go-build/9e/9ef382fee2c778b17225b41f09208ecc798f0d9f37e345f58ba21af777292631-d SHA256=9ef382fee2c778b17225b41f09208ecc798f0d9f37e345f58ba21af777292631\n预览 32195141 B /Users/xugenyin/Library/Caches/go-build/a3/a3c0a241745ded1e5b6bf4b24b05e2ff19c350adaf89c541e510a7aac0cdfea0-d SHA256=a3c0a241745ded1e5b6bf4b24b05e2ff19c350adaf89c541e510a7aac0cdfea0\n预览 31980198 B /Users/xugenyin/Library/Caches/go-build/a8/a838813ede48b3f73c8f584ed4de03a1d07f32e8fca7e0ccdef0e55c9279dc52-d SHA256=a838813ede48b3f73c8f584ed4de03a1d07f32e8fca7e0ccdef0e55c9279dc52\n预览 32556972 B /Users/xugenyin/Library/Caches/go-build/b4/b49928f7ca155319cfb04893cc93ea02f892de1bca2e703b9e16b6ef2e8a2472-d SHA256=b49928f7ca155319cfb04893cc93ea02f892de1bca2e703b9e16b6ef2e8a2472\n预览 31712545 B /Users/xugenyin/Library/Caches/go-build/b4/b4b894c4067408c90024eb8a222e83804781aba914d3740d442bb4331e489584-d SHA256=b4b894c4067408c90024eb8a222e83804781aba914d3740d442bb4331e489584\n预览 31556222 B /Users/xugenyin/Library/Caches/go-build/b8/b80daf5a20031fadb73f375500f1b561d23149da4ab64bcc5969c45509d19658-d SHA256=b80daf5a20031fadb73f375500f1b561d23149da4ab64bcc5969c45509d19658\n预览 31981651 B /Users/xugenyin/Library/Caches/go-build/b8/b85c7b5b317b885b3d1fa9e590b7e30a912b44782b53fd43787d1b9c31d1b0b4-d SHA256=b85c7b5b317b885b3d1fa9e590b7e30a912b44782b53fd43787d1b9c31d1b0b4\n预览 31799128 B /Users/xugenyin/Library/Caches/go-build/bd/bde8e03fdf2cbde69419d6d885a3e312c4c3f667eb632f08f04644068b540554-d SHA256=bde8e03fdf2cbde69419d6d885a3e312c4c3f667eb632f08f04644068b540554\n预览 31557895 B /Users/xugenyin/Library/Caches/go-build/c8/c84adde46e4cd3bb072a0999e9b97c9a0b3e2247219c8e62e8a5c5be5f3ad785-d SHA256=c84adde46e4cd3bb072a0999e9b97c9a0b3e2247219c8e62e8a5c5be5f3ad785\n预览 32134674 B /Users/xugenyin/Library/Caches/go-build/db/dba4fbec95b1552cc0772ac9e4f4b0e4ee23f2592ff2c4e9aed919baf998252c-d SHA256=dba4fbec95b1552cc0772ac9e4f4b0e4ee23f2592ff2c4e9aed919baf998252c\n预览 32193772 B /Users/xugenyin/Library/Caches/go-build/e6/e6356a4a8e223f6ca8d912c0ac7cdf659f602dfc2bc7b31b14120ebf03eba959-d SHA256=e6356a4a8e223f6ca8d912c0ac7cdf659f602dfc2bc7b31b14120ebf03eba959\n预览 32555765 B /Users/xugenyin/Library/Caches/go-build/e6/e6ed616c584c5c7effc3e35f99e39cd8542c66a912c0bd4507e04545dd792487-d SHA256=e6ed616c584c5c7effc3e35f99e39cd8542c66a912c0bd4507e04545dd792487\n预览 32555585 B /Users/xugenyin/Library/Caches/go-build/ea/ea523e27fd58d6b02fd2d99146260d5048f8e696e310309c105726758cc03f8a-d SHA256=ea523e27fd58d6b02fd2d99146260d5048f8e696e310309c105726758cc03f8a\n预览 31420578 B /Users/xugenyin/Library/Caches/go-build/ea/ea5ff2bf89532fdd1abee646468e409e394ea2b740e439055fe1f63a1523e922-d SHA256=ea5ff2bf89532fdd1abee646468e409e394ea2b740e439055fe1f63a1523e922\n预览 32244373 B /Users/xugenyin/Library/Caches/go-build/ef/efe67215b65e57f25c0f3719ab5c08d5cea3d14a2a0268dc805e46eb041a07c9-d SHA256=efe67215b65e57f25c0f3719ab5c08d5cea3d14a2a0268dc805e46eb041a07c9\n计划 32 项，1024494953 B。\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_FULL_PATCH
+{
+  "label": "FULL_PATCH",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-fullpatch-mg112uiy",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24404: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24411: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31408: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31413: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:49679: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+NAS_TEST_CACHE_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/freeze015/artifact-validation.json
+[
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_cache.py"
+    ],
+    "round": 1,
+    "stdout": "",
+    "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.008s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_cache.py"
+    ],
+    "round": 2,
+    "stdout": "",
+    "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.008s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_cache.py"
+    ],
+    "round": 3,
+    "stdout": "",
+    "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.008s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_cache.py"
+    ],
+    "round": 4,
+    "stdout": "",
+    "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.008s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_cache.py"
+    ],
+    "round": 5,
+    "stdout": "",
+    "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.008s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_artifacts.py"
+    ],
+    "round": 1,
+    "stdout": "",
+    "stderr": ".....\n----------------------------------------------------------------------\nRan 5 tests in 2.628s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_artifacts.py"
+    ],
+    "round": 2,
+    "stdout": "",
+    "stderr": ".....\n----------------------------------------------------------------------\nRan 5 tests in 2.558s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_artifacts.py"
+    ],
+    "round": 3,
+    "stdout": "",
+    "stderr": ".....\n----------------------------------------------------------------------\nRan 5 tests in 2.589s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_artifacts.py"
+    ],
+    "round": 4,
+    "stdout": "",
+    "stderr": ".....\n----------------------------------------------------------------------\nRan 5 tests in 2.589s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_artifacts.py"
+    ],
+    "round": 5,
+    "stdout": "",
+    "stderr": ".....\n----------------------------------------------------------------------\nRan 5 tests in 2.535s\n\nOK\n",
+    "exitStatus": 0
+  }
+]
+
+
+NAS_TEST_CACHE_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/freeze015/artifact-existing.stderr
+F....
+======================================================================
+FAIL: test_desktop_wrapper_cleans_up_and_preserves_last_success (__main__.ArtifactTests.test_desktop_wrapper_cleans_up_and_preserves_last_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/xugenyin/file/MB/scripts/test_artifacts.py", line 147, in test_desktop_wrapper_cleans_up_and_preserves_last_success
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : 磁盘可用 0.50 GiB。
+低于 15 GiB：只运行有预算的固定目录构建；不要新增大型下载或多套构建。
+占用 0.00 GiB /private/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/tmpe8juk05g/MB/.build
+desktop 临时目录：/private/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/tmpe8juk05g/MB/.build/mb-artifacts/work/1796515658830446000-7ehc9c8n/tmp；用途：构建暂存、打包或附件导出。日志：/private/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/tmpe8juk05g/MB/.build/mb-artifacts/work/1796515658830446000-7ehc9c8n/evidence/run.log
+desktop 失败证据：/private/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/tmpe8juk05g/MB/.build/mb-artifacts/failure/desktop/1796515658830446000-7ehc9c8n
+/Library/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python: can't open file '/private/var/folders/yd/0nnv79xn5w132zyg3_k96yzm0000gn/T/tmpe8juk05g/MB/scripts/build-torrent.py': [Errno 2] No such file or directory
+磁盘可用 0.50 GiB。
+低于 15 GiB：只运行有预算的固定目录构建；不要新增大型下载或多套构建。
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.937s
+
+FAILED (failures=1)
+
+
+NAS_TEST_CACHE_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/freeze015/actual-cache-cleanup.json
+{
+  "records": [
+    {
+      "command": [
+        "python3",
+        "scripts/artifacts.py",
+        "--nas-test-input-cache"
+      ],
+      "stdout": "\u78c1\u76d8\u53ef\u7528 0.49 GiB\u3002\n\u4f4e\u4e8e 15 GiB\uff1a\u53ea\u8fd0\u884c\u6709\u9884\u7b97\u7684\u56fa\u5b9a\u76ee\u5f55\u6784\u5efa\uff1b\u4e0d\u8981\u65b0\u589e\u5927\u578b\u4e0b\u8f7d\u6216\u591a\u5957\u6784\u5efa\u3002\n\u4ec5\u5c71\u6d77 NAS \u65e7\u6d4b\u8bd5\u8bbf\u95ee\u7d22\u5f15\uff1b\u7f16\u8bd1\u7f13\u5b58\u3001\u6700\u65b0\u4e24\u5c0f\u65f6\u7d22\u5f15\u4e0e\u6b63\u5f0f\u9a8c\u6536\u65e5\u5fd7\u5747\u4fdd\u7559\u3002\n\u9884\u89c8 32245201 B /Users/xugenyin/Library/Caches/go-build/02/0212c3aed506fb5700c73c0bf0b11f186f5e9a496818981d202eba3f3a0e77bf-d SHA256=0212c3aed506fb5700c73c0bf0b11f186f5e9a496818981d202eba3f3a0e77bf\n\u9884\u89c8 31981687 B /Users/xugenyin/Library/Caches/go-build/03/03b26acd51d28dcab79f9b6ec17da4e73a562eb5a40ef2b9355d3243553a5868-d SHA256=03b26acd51d28dcab79f9b6ec17da4e73a562eb5a40ef2b9355d3243553a5868\n\u9884\u89c8 32457483 B /Users/xugenyin/Library/Caches/go-build/0a/0a3b940cc22587e08cc7eaea4361bc3045a6128ba14240be16361cd5b4416ec3-d SHA256=0a3b940cc22587e08cc7eaea4361bc3045a6128ba14240be16361cd5b4416ec3\n\u9884\u89c8 31800251 B /Users/xugenyin/Library/Caches/go-build/0b/0bbe00d79f6bca4aeeb02ace027a88d3f381449add3ea78b680f0f7dada7d562-d SHA256=0bbe00d79f6bca4aeeb02ace027a88d3f381449add3ea78b680f0f7dada7d562\n\u9884\u89c8 31542850 B /Users/xugenyin/Library/Caches/go-build/16/16aaae32ee04ee083c7c6c02d3257dbd820613e9c1948ebd77dc452b37c87bc3-d SHA256=16aaae32ee04ee083c7c6c02d3257dbd820613e9c1948ebd77dc452b37c87bc3\n\u9884\u89c8 31981901 B /Users/xugenyin/Library/Caches/go-build/17/170f637d8961fd62324dd7e649d84e02dcdcd408d0fc3e1dc5dc0f85fe34ae52-d SHA256=170f637d8961fd62324dd7e649d84e02dcdcd408d0fc3e1dc5dc0f85fe34ae52\n\u9884\u89c8 32244258 B /Users/xugenyin/Library/Caches/go-build/36/36541f64196bc47a40f67651a4f9f3466c62213ad074d080d8abec972cac8fec-d SHA256=36541f64196bc47a40f67651a4f9f3466c62213ad074d080d8abec972cac8fec\n\u9884\u89c8 32134465 B /Users/xugenyin/Library/Caches/go-build/39/39eb2d9c85ea00898e3eabfc9965fcff62c979c4e7b0c5aa1506d6efc35b5f2b-d SHA256=39eb2d9c85ea00898e3eabfc9965fcff62c979c4e7b0c5aa1506d6efc35b5f2b\n\u9884\u89c8 32243641 B /Users/xugenyin/Library/Caches/go-build/3c/3c19d7bbe38be6441e18ce89715a4695b22278dc50b19c7b9ae868142d3d60a1-d SHA256=3c19d7bbe38be6441e18ce89715a4695b22278dc50b19c7b9ae868142d3d60a1\n\u9884\u89c8 31558207 B /Users/xugenyin/Library/Caches/go-build/3f/3f03cef28d3f5226734c35455efb22634399e291e32e07895b907e1a39b958da-d SHA256=3f03cef28d3f5226734c35455efb22634399e291e32e07895b907e1a39b958da\n\u9884\u89c8 31936409 B /Users/xugenyin/Library/Caches/go-build/40/405bf3508eb24ed1823d7de2349c7402a978446f4121dd36529cee888fc6673c-d SHA256=405bf3508eb24ed1823d7de2349c7402a978446f4121dd36529cee888fc6673c\n\u9884\u89c8 32557278 B /Users/xugenyin/Library/Caches/go-build/4a/4a47318c994f25d76ab1e7dba27bd3bd4c29efe6e875c4ca13937ff98b8443e5-d SHA256=4a47318c994f25d76ab1e7dba27bd3bd4c29efe6e875c4ca13937ff98b8443e5\n\u9884\u89c8 31420811 B /Users/xugenyin/Library/Caches/go-build/63/63f2ea37c818ad85a225bd763de0c818707fdfd2103e39f996907a4ccfdcfdb1-d SHA256=63f2ea37c818ad85a225bd763de0c818707fdfd2103e39f996907a4ccfdcfdb1\n\u9884\u89c8 32459035 B /Users/xugenyin/Library/Caches/go-build/6f/6f78d7eab64df40b8b2d56b18dad11ac5889fbcbe3e43d7ce6cb4e8e87e99bd7-d SHA256=6f78d7eab64df40b8b2d56b18dad11ac5889fbcbe3e43d7ce6cb4e8e87e99bd7\n\u9884\u89c8 31575611 B /Users/xugenyin/Library/Caches/go-build/73/7398640519db5922117dee24460fafeeb34d96f2a5ff79b710ea5db3fa50e93c-d SHA256=7398640519db5922117dee24460fafeeb34d96f2a5ff79b710ea5db3fa50e93c\n\u9884\u89c8 32108580 B /Users/xugenyin/Library/Caches/go-build/74/74df35a48e2ddff73e35dd8e4d420309350f339d172ab210f32da44f901c8df0-d SHA256=74df35a48e2ddff73e35dd8e4d420309350f339d172ab210f32da44f901c8df0\n\u9884\u89c8 32245295 B /Users/xugenyin/Library/Caches/go-build/98/98e6d5c167ac2e43eb7530e676168390a9953f97e8b15385caae76604139a433-d SHA256=98e6d5c167ac2e43eb7530e676168390a9953f97e8b15385caae76604139a433\n\u9884\u89c8 31557491 B /Users/xugenyin/Library/Caches/go-build/9e/9ef382fee2c778b17225b41f09208ecc798f0d9f37e345f58ba21af777292631-d SHA256=9ef382fee2c778b17225b41f09208ecc798f0d9f37e345f58ba21af777292631\n\u9884\u89c8 32195141 B /Users/xugenyin/Library/Caches/go-build/a3/a3c0a241745ded1e5b6bf4b24b05e2ff19c350adaf89c541e510a7aac0cdfea0-d SHA256=a3c0a241745ded1e5b6bf4b24b05e2ff19c350adaf89c541e510a7aac0cdfea0\n\u9884\u89c8 31980198 B /Users/xugenyin/Library/Caches/go-build/a8/a838813ede48b3f73c8f584ed4de03a1d07f32e8fca7e0ccdef0e55c9279dc52-d SHA256=a838813ede48b3f73c8f584ed4de03a1d07f32e8fca7e0ccdef0e55c9279dc52\n\u9884\u89c8 32556972 B /Users/xugenyin/Library/Caches/go-build/b4/b49928f7ca155319cfb04893cc93ea02f892de1bca2e703b9e16b6ef2e8a2472-d SHA256=b49928f7ca155319cfb04893cc93ea02f892de1bca2e703b9e16b6ef2e8a2472\n\u9884\u89c8 31712545 B /Users/xugenyin/Library/Caches/go-build/b4/b4b894c4067408c90024eb8a222e83804781aba914d3740d442bb4331e489584-d SHA256=b4b894c4067408c90024eb8a222e83804781aba914d3740d442bb4331e489584\n\u9884\u89c8 31556222 B /Users/xugenyin/Library/Caches/go-build/b8/b80daf5a20031fadb73f375500f1b561d23149da4ab64bcc5969c45509d19658-d SHA256=b80daf5a20031fadb73f375500f1b561d23149da4ab64bcc5969c45509d19658\n\u9884\u89c8 31981651 B /Users/xugenyin/Library/Caches/go-build/b8/b85c7b5b317b885b3d1fa9e590b7e30a912b44782b53fd43787d1b9c31d1b0b4-d SHA256=b85c7b5b317b885b3d1fa9e590b7e30a912b44782b53fd43787d1b9c31d1b0b4\n\u9884\u89c8 31799128 B /Users/xugenyin/Library/Caches/go-build/bd/bde8e03fdf2cbde69419d6d885a3e312c4c3f667eb632f08f04644068b540554-d SHA256=bde8e03fdf2cbde69419d6d885a3e312c4c3f667eb632f08f04644068b540554\n\u9884\u89c8 31557895 B /Users/xugenyin/Library/Caches/go-build/c8/c84adde46e4cd3bb072a0999e9b97c9a0b3e2247219c8e62e8a5c5be5f3ad785-d SHA256=c84adde46e4cd3bb072a0999e9b97c9a0b3e2247219c8e62e8a5c5be5f3ad785\n\u9884\u89c8 32134674 B /Users/xugenyin/Library/Caches/go-build/db/dba4fbec95b1552cc0772ac9e4f4b0e4ee23f2592ff2c4e9aed919baf998252c-d SHA256=dba4fbec95b1552cc0772ac9e4f4b0e4ee23f2592ff2c4e9aed919baf998252c\n\u9884\u89c8 32193772 B /Users/xugenyin/Library/Caches/go-build/e6/e6356a4a8e223f6ca8d912c0ac7cdf659f602dfc2bc7b31b14120ebf03eba959-d SHA256=e6356a4a8e223f6ca8d912c0ac7cdf659f602dfc2bc7b31b14120ebf03eba959\n\u9884\u89c8 32555765 B /Users/xugenyin/Library/Caches/go-build/e6/e6ed616c584c5c7effc3e35f99e39cd8542c66a912c0bd4507e04545dd792487-d SHA256=e6ed616c584c5c7effc3e35f99e39cd8542c66a912c0bd4507e04545dd792487\n\u9884\u89c8 32555585 B /Users/xugenyin/Library/Caches/go-build/ea/ea523e27fd58d6b02fd2d99146260d5048f8e696e310309c105726758cc03f8a-d SHA256=ea523e27fd58d6b02fd2d99146260d5048f8e696e310309c105726758cc03f8a\n\u9884\u89c8 31420578 B /Users/xugenyin/Library/Caches/go-build/ea/ea5ff2bf89532fdd1abee646468e409e394ea2b740e439055fe1f63a1523e922-d SHA256=ea5ff2bf89532fdd1abee646468e409e394ea2b740e439055fe1f63a1523e922\n\u9884\u89c8 32244373 B /Users/xugenyin/Library/Caches/go-build/ef/efe67215b65e57f25c0f3719ab5c08d5cea3d14a2a0268dc805e46eb041a07c9-d SHA256=efe67215b65e57f25c0f3719ab5c08d5cea3d14a2a0268dc805e46eb041a07c9\n\u8ba1\u5212 32 \u9879\uff0c1024494953 B\u3002\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/artifacts.py",
+        "--nas-test-input-cache",
+        "--apply"
+      ],
+      "stdout": "\u78c1\u76d8\u53ef\u7528 0.49 GiB\u3002\n\u4f4e\u4e8e 15 GiB\uff1a\u53ea\u8fd0\u884c\u6709\u9884\u7b97\u7684\u56fa\u5b9a\u76ee\u5f55\u6784\u5efa\uff1b\u4e0d\u8981\u65b0\u589e\u5927\u578b\u4e0b\u8f7d\u6216\u591a\u5957\u6784\u5efa\u3002\n\u4ec5\u5c71\u6d77 NAS \u65e7\u6d4b\u8bd5\u8bbf\u95ee\u7d22\u5f15\uff1b\u7f16\u8bd1\u7f13\u5b58\u3001\u6700\u65b0\u4e24\u5c0f\u65f6\u7d22\u5f15\u4e0e\u6b63\u5f0f\u9a8c\u6536\u65e5\u5fd7\u5747\u4fdd\u7559\u3002\n\u5f85\u5220\u9664 32245201 B /Users/xugenyin/Library/Caches/go-build/02/0212c3aed506fb5700c73c0bf0b11f186f5e9a496818981d202eba3f3a0e77bf-d SHA256=0212c3aed506fb5700c73c0bf0b11f186f5e9a496818981d202eba3f3a0e77bf\n\u5f85\u5220\u9664 31981687 B /Users/xugenyin/Library/Caches/go-build/03/03b26acd51d28dcab79f9b6ec17da4e73a562eb5a40ef2b9355d3243553a5868-d SHA256=03b26acd51d28dcab79f9b6ec17da4e73a562eb5a40ef2b9355d3243553a5868\n\u5f85\u5220\u9664 32457483 B /Users/xugenyin/Library/Caches/go-build/0a/0a3b940cc22587e08cc7eaea4361bc3045a6128ba14240be16361cd5b4416ec3-d SHA256=0a3b940cc22587e08cc7eaea4361bc3045a6128ba14240be16361cd5b4416ec3\n\u5f85\u5220\u9664 31800251 B /Users/xugenyin/Library/Caches/go-build/0b/0bbe00d79f6bca4aeeb02ace027a88d3f381449add3ea78b680f0f7dada7d562-d SHA256=0bbe00d79f6bca4aeeb02ace027a88d3f381449add3ea78b680f0f7dada7d562\n\u5f85\u5220\u9664 31542850 B /Users/xugenyin/Library/Caches/go-build/16/16aaae32ee04ee083c7c6c02d3257dbd820613e9c1948ebd77dc452b37c87bc3-d SHA256=16aaae32ee04ee083c7c6c02d3257dbd820613e9c1948ebd77dc452b37c87bc3\n\u5f85\u5220\u9664 31981901 B /Users/xugenyin/Library/Caches/go-build/17/170f637d8961fd62324dd7e649d84e02dcdcd408d0fc3e1dc5dc0f85fe34ae52-d SHA256=170f637d8961fd62324dd7e649d84e02dcdcd408d0fc3e1dc5dc0f85fe34ae52\n\u5f85\u5220\u9664 32244258 B /Users/xugenyin/Library/Caches/go-build/36/36541f64196bc47a40f67651a4f9f3466c62213ad074d080d8abec972cac8fec-d SHA256=36541f64196bc47a40f67651a4f9f3466c62213ad074d080d8abec972cac8fec\n\u5f85\u5220\u9664 32134465 B /Users/xugenyin/Library/Caches/go-build/39/39eb2d9c85ea00898e3eabfc9965fcff62c979c4e7b0c5aa1506d6efc35b5f2b-d SHA256=39eb2d9c85ea00898e3eabfc9965fcff62c979c4e7b0c5aa1506d6efc35b5f2b\n\u5f85\u5220\u9664 32243641 B /Users/xugenyin/Library/Caches/go-build/3c/3c19d7bbe38be6441e18ce89715a4695b22278dc50b19c7b9ae868142d3d60a1-d SHA256=3c19d7bbe38be6441e18ce89715a4695b22278dc50b19c7b9ae868142d3d60a1\n\u5f85\u5220\u9664 31558207 B /Users/xugenyin/Library/Caches/go-build/3f/3f03cef28d3f5226734c35455efb22634399e291e32e07895b907e1a39b958da-d SHA256=3f03cef28d3f5226734c35455efb22634399e291e32e07895b907e1a39b958da\n\u5f85\u5220\u9664 31936409 B /Users/xugenyin/Library/Caches/go-build/40/405bf3508eb24ed1823d7de2349c7402a978446f4121dd36529cee888fc6673c-d SHA256=405bf3508eb24ed1823d7de2349c7402a978446f4121dd36529cee888fc6673c\n\u5f85\u5220\u9664 32557278 B /Users/xugenyin/Library/Caches/go-build/4a/4a47318c994f25d76ab1e7dba27bd3bd4c29efe6e875c4ca13937ff98b8443e5-d SHA256=4a47318c994f25d76ab1e7dba27bd3bd4c29efe6e875c4ca13937ff98b8443e5\n\u5f85\u5220\u9664 31420811 B /Users/xugenyin/Library/Caches/go-build/63/63f2ea37c818ad85a225bd763de0c818707fdfd2103e39f996907a4ccfdcfdb1-d SHA256=63f2ea37c818ad85a225bd763de0c818707fdfd2103e39f996907a4ccfdcfdb1\n\u5f85\u5220\u9664 32459035 B /Users/xugenyin/Library/Caches/go-build/6f/6f78d7eab64df40b8b2d56b18dad11ac5889fbcbe3e43d7ce6cb4e8e87e99bd7-d SHA256=6f78d7eab64df40b8b2d56b18dad11ac5889fbcbe3e43d7ce6cb4e8e87e99bd7\n\u5f85\u5220\u9664 31575611 B /Users/xugenyin/Library/Caches/go-build/73/7398640519db5922117dee24460fafeeb34d96f2a5ff79b710ea5db3fa50e93c-d SHA256=7398640519db5922117dee24460fafeeb34d96f2a5ff79b710ea5db3fa50e93c\n\u5f85\u5220\u9664 32108580 B /Users/xugenyin/Library/Caches/go-build/74/74df35a48e2ddff73e35dd8e4d420309350f339d172ab210f32da44f901c8df0-d SHA256=74df35a48e2ddff73e35dd8e4d420309350f339d172ab210f32da44f901c8df0\n\u5f85\u5220\u9664 32245295 B /Users/xugenyin/Library/Caches/go-build/98/98e6d5c167ac2e43eb7530e676168390a9953f97e8b15385caae76604139a433-d SHA256=98e6d5c167ac2e43eb7530e676168390a9953f97e8b15385caae76604139a433\n\u5f85\u5220\u9664 31557491 B /Users/xugenyin/Library/Caches/go-build/9e/9ef382fee2c778b17225b41f09208ecc798f0d9f37e345f58ba21af777292631-d SHA256=9ef382fee2c778b17225b41f09208ecc798f0d9f37e345f58ba21af777292631\n\u5f85\u5220\u9664 32195141 B /Users/xugenyin/Library/Caches/go-build/a3/a3c0a241745ded1e5b6bf4b24b05e2ff19c350adaf89c541e510a7aac0cdfea0-d SHA256=a3c0a241745ded1e5b6bf4b24b05e2ff19c350adaf89c541e510a7aac0cdfea0\n\u5f85\u5220\u9664 31980198 B /Users/xugenyin/Library/Caches/go-build/a8/a838813ede48b3f73c8f584ed4de03a1d07f32e8fca7e0ccdef0e55c9279dc52-d SHA256=a838813ede48b3f73c8f584ed4de03a1d07f32e8fca7e0ccdef0e55c9279dc52\n\u5f85\u5220\u9664 32556972 B /Users/xugenyin/Library/Caches/go-build/b4/b49928f7ca155319cfb04893cc93ea02f892de1bca2e703b9e16b6ef2e8a2472-d SHA256=b49928f7ca155319cfb04893cc93ea02f892de1bca2e703b9e16b6ef2e8a2472\n\u5f85\u5220\u9664 31712545 B /Users/xugenyin/Library/Caches/go-build/b4/b4b894c4067408c90024eb8a222e83804781aba914d3740d442bb4331e489584-d SHA256=b4b894c4067408c90024eb8a222e83804781aba914d3740d442bb4331e489584\n\u5f85\u5220\u9664 31556222 B /Users/xugenyin/Library/Caches/go-build/b8/b80daf5a20031fadb73f375500f1b561d23149da4ab64bcc5969c45509d19658-d SHA256=b80daf5a20031fadb73f375500f1b561d23149da4ab64bcc5969c45509d19658\n\u5f85\u5220\u9664 31981651 B /Users/xugenyin/Library/Caches/go-build/b8/b85c7b5b317b885b3d1fa9e590b7e30a912b44782b53fd43787d1b9c31d1b0b4-d SHA256=b85c7b5b317b885b3d1fa9e590b7e30a912b44782b53fd43787d1b9c31d1b0b4\n\u5f85\u5220\u9664 31799128 B /Users/xugenyin/Library/Caches/go-build/bd/bde8e03fdf2cbde69419d6d885a3e312c4c3f667eb632f08f04644068b540554-d SHA256=bde8e03fdf2cbde69419d6d885a3e312c4c3f667eb632f08f04644068b540554\n\u5f85\u5220\u9664 31557895 B /Users/xugenyin/Library/Caches/go-build/c8/c84adde46e4cd3bb072a0999e9b97c9a0b3e2247219c8e62e8a5c5be5f3ad785-d SHA256=c84adde46e4cd3bb072a0999e9b97c9a0b3e2247219c8e62e8a5c5be5f3ad785\n\u5f85\u5220\u9664 32134674 B /Users/xugenyin/Library/Caches/go-build/db/dba4fbec95b1552cc0772ac9e4f4b0e4ee23f2592ff2c4e9aed919baf998252c-d SHA256=dba4fbec95b1552cc0772ac9e4f4b0e4ee23f2592ff2c4e9aed919baf998252c\n\u5f85\u5220\u9664 32193772 B /Users/xugenyin/Library/Caches/go-build/e6/e6356a4a8e223f6ca8d912c0ac7cdf659f602dfc2bc7b31b14120ebf03eba959-d SHA256=e6356a4a8e223f6ca8d912c0ac7cdf659f602dfc2bc7b31b14120ebf03eba959\n\u5f85\u5220\u9664 32555765 B /Users/xugenyin/Library/Caches/go-build/e6/e6ed616c584c5c7effc3e35f99e39cd8542c66a912c0bd4507e04545dd792487-d SHA256=e6ed616c584c5c7effc3e35f99e39cd8542c66a912c0bd4507e04545dd792487\n\u5f85\u5220\u9664 32555585 B /Users/xugenyin/Library/Caches/go-build/ea/ea523e27fd58d6b02fd2d99146260d5048f8e696e310309c105726758cc03f8a-d SHA256=ea523e27fd58d6b02fd2d99146260d5048f8e696e310309c105726758cc03f8a\n\u5f85\u5220\u9664 31420578 B /Users/xugenyin/Library/Caches/go-build/ea/ea5ff2bf89532fdd1abee646468e409e394ea2b740e439055fe1f63a1523e922-d SHA256=ea5ff2bf89532fdd1abee646468e409e394ea2b740e439055fe1f63a1523e922\n\u5f85\u5220\u9664 32244373 B /Users/xugenyin/Library/Caches/go-build/ef/efe67215b65e57f25c0f3719ab5c08d5cea3d14a2a0268dc805e46eb041a07c9-d SHA256=efe67215b65e57f25c0f3719ab5c08d5cea3d14a2a0268dc805e46eb041a07c9\n\u8ba1\u5212 32 \u9879\uff0c1024494953 B\u3002\n\u5df2\u5220\u9664\u7d22\u5f15 1024494953 B\uff1b\u5931\u8d25\u6216\u5360\u7528 0 \u9879\u3002\n\u78c1\u76d8\u53ef\u7528 1.20 GiB\u3002\n\u4f4e\u4e8e 15 GiB\uff1a\u53ea\u8fd0\u884c\u6709\u9884\u7b97\u7684\u56fa\u5b9a\u76ee\u5f55\u6784\u5efa\uff1b\u4e0d\u8981\u65b0\u589e\u5927\u578b\u4e0b\u8f7d\u6216\u591a\u5957\u6784\u5efa\u3002\n",
+      "stderr": "",
+      "exitStatus": 0
+    }
+  ],
+  "beforeFreeBytes": 529317888,
+  "afterFreeBytes": 1300414464,
+  "readOnlyNASMountUntouched": true,
+  "compiledDependenciesKept": true,
+  "officialVerificationAndFailedEvidenceKept": true,
+  "scope": "content-addressed old NAS test input indexes only"
+}
+
