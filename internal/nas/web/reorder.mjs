@@ -13,13 +13,19 @@ export const bindReorder = ({ entries, move, current = () => true }) => {
     const handle = button("⠿", () => {}, "reorder-handle");
     handle.draggable = true;
     handle.setAttribute("aria-label", `排序 ${item.name}`);
-    handle.addEventListener("dragstart", event => {
+    const start = event => {
+      const control = event.target?.closest?.("button,input,select,textarea,a,summary");
+      if (control && control !== handle) { event.preventDefault(); return; }
       if (!valid() || busy) { event.preventDefault(); return; }
       dragged = item.id; item.row.classList.add("dragging");
       if (event.dataTransfer) { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", "shanhai-order"); }
       event.stopPropagation();
-    });
+    };
+    handle.addEventListener("dragstart", start);
+    item.row.draggable = true;
+    item.row.addEventListener("dragstart", start);
     handle.addEventListener("dragend", clear);
+    item.row.addEventListener("dragend", clear);
     handle.addEventListener("keydown", event => {
       if (!event.altKey || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
       event.preventDefault(); event.stopPropagation();

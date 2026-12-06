@@ -103,6 +103,12 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		}
 		pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
 		unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
+		if collectionsMode {
+			for _, id := range []string{"sort-second", "sort-third"} {
+				pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", namedFixture(t, id, "1.0.0")))
+				unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
+			}
+		}
 	}
 	var completed, pages, attachmentControls atomic.Int32
 	var writesMu sync.Mutex

@@ -22,9 +22,9 @@ async function render(method,data,can){responses[method]=data;const target=new N
 if(process.argv.includes('--probe')) {
  let count=0;
  for(const kind of ['album','playlist']) {const r=await render(kind,kind==='album'?{album:{id:'collection',name:'Owned'},tracks:[track]}:{id:'collection',name:'Owned',tracks:[track]},[]);count+=walk(r.target).filter(n=>n.className==='collection-header').length;r.control.dispose?.()}
- let commits=0;
- try {const reorder=await load('reorder.mjs');await reorder.evaluate();const entries=['a','b'].map(id=>({id,name:id,row:new Node('div')}));reorder.namespace.bindReorder({entries,move:async()=>commits++});await entries[0].row.firstChild.fire('dragstart');await entries[1].row.fire('drop');await tick()}catch(error){if(error.code!=='ENOENT')throw error}
- console.log('COLLECTION_HEADERS='+count+' DRAG_COMMITS='+commits);process.exit(0);
+ let commits=0,rowDraggable=false;
+ try {const reorder=await load('reorder.mjs');await reorder.evaluate();const entries=['a','b'].map(id=>({id,name:id,row:new Node('div')}));reorder.namespace.bindReorder({entries,move:async()=>commits++});rowDraggable=entries.every(item=>item.row.draggable===true);await entries[0].row.firstChild.fire('dragstart');await entries[1].row.fire('drop');await tick()}catch(error){if(error.code!=='ENOENT')throw error}
+ console.log('COLLECTION_HEADERS='+count+' DRAG_COMMITS='+commits+' ROW_DRAGGABLE='+rowDraggable);process.exit(0);
 }
 const album=await render('album',{album:{id:'collection',name:'真实专辑',imageUrl:'./media/art',released:'2026-12-06',artists:[{id:'artist',name:'作者'}]},tracks:[track]},['artist','saveAlbum']);
 let header=walk(album.target).find(n=>n.className==='collection-header');assert.ok(header);assert.ok(text(header).includes('2026-12-06'));assert.ok(text(header).includes('1 首'));assert.ok(text(header).includes('2 分钟'));assert.equal(walk(header).find(n=>n.tag==='img').src,'./media/art');
@@ -40,4 +40,5 @@ await entries[0].row.fire('drop');assert.equal(moves.length,0);
 await entries[0].row.firstChild.fire('dragstart',{dataTransfer:{setData(){}}});await entries[2].row.fire('dragover');assert.ok(entries[2].row.classes.has('drop-target'));await entries[2].row.fire('drop');await tick();assert.deepEqual(moves,[['a','c']]);
 await entries[1].row.firstChild.fire('keydown',{altKey:true,key:'ArrowUp'});await tick();assert.deepEqual(moves.at(-1),['b','a']);
 await entries[0].row.firstChild.fire('dragstart');active=false;await entries[2].row.fire('drop');assert.equal(moves.length,2);active=true;dispose();await entries[0].row.firstChild.fire('keydown',{altKey:true,key:'ArrowDown'});assert.equal(moves.length,2);
+const cardEntries=['x','y'].map(id=>({id,name:id,row:new Node('article')})),cardMoves=[];reorder.namespace.bindReorder({entries:cardEntries,move:async(...args)=>cardMoves.push(args)});assert.ok(cardEntries.every(item=>item.row.draggable));await cardEntries[0].row.fire('dragstart',{target:new Node('h2')});await cardEntries[1].row.fire('drop');await tick();assert.deepEqual(cardMoves,[['x','y']]);
 console.log('PASS actual reorder: local drag/drop, external drop refused, Alt+arrow alternative, stale context/disposed drag cannot commit');
