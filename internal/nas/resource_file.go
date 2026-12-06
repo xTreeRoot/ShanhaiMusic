@@ -182,7 +182,7 @@ func (s *Server) serveResourceFile(w http.ResponseWriter, r *http.Request, u *us
 		return
 	}
 	address, _ := url.Parse(g.address)
-	if suffix != "" {
+	if suffix != "" && suffix != "download" {
 		if suffix == "image" && (strings.EqualFold(filepath.Ext(address.Path), ".heic") || strings.EqualFold(filepath.Ext(address.Path), ".heif")) {
 			s.serveImagePreview(w, r, f, info)
 			return
@@ -195,6 +195,11 @@ func (s *Server) serveResourceFile(w http.ResponseWriter, r *http.Request, u *us
 		return
 	}
 	_, _, typ := resourceFileFormat(address.Path)
+	if suffix == "download" {
+		// A dedicated attachment leaf lets an embedding host accept only
+		// existing file capabilities, never arbitrary app API or stream URLs.
+		typ = "application/octet-stream"
+	}
 	w.Header().Set("Content-Type", typ)
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": g.downloadName}))
 	w.Header().Set("X-Content-Type-Options", "nosniff")

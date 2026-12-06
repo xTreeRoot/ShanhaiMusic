@@ -30,7 +30,7 @@ func installResourceFileFixture(t *testing.T, s *Server, subject string) string 
 		t.Fatal(err)
 	}
 	files := []music.ResourceFile{}
-	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub", "photo.heic", "oriented.heif", "broken.heic", "disguised.heic"} {
+	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub", "photo.heic", "oriented.heif", "broken.heic", "disguised.heic", "shanhai-save-015-owned.txt"} {
 		data := []byte("<script>window.ownedFileMustNotRun=true</script>\n自有文件\n")
 		if name == "photo.heic" || name == "oriented.heif" {
 			fixture := "resource-photo.heic"

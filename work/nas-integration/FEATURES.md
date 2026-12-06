@@ -1,3 +1,15 @@
+# 0.1.15 附件原件保存已真实落盘（源码候选，未封包）
+
+- 没把预览冒充保存：同来源顶层可保存，普通iframe可保存，opaque iframe直接链接和blob失败；保留所有旧失败。修法是原文件能力的 `/download` 专用叶子及受限父层委托，绝不拆sandbox/CSP，也不父层fetch或搬文件字节。
+- 山海 `createAttachmentSave` 绑定真实父窗口/来源与单次请求ID，握手后才呈现操作；取消、超时、离页、旧页面和迟到结果均有实际模块行为测试。旧宿主或独立运行保留原生链接；requested不是saved。父层冻结0489791/4ce4f350…，默认真实DOM确认+原生anchor，仍opaque sandbox/autoplay/no-referrer；不声称能清浏览器内部历史。
+- 实际Go/外部ZIP/JS授权原文件→Codex IAB opaque `_session`→点保存→父“下载文件”确认→点下载→原生下载事件→Downloads(1).txt，62B SHA c62567c413bc7fc19cd920fa1dd5bf475e7f6eba474cce57bf1b98eaf391e60a逐字一致。scoped顶层(2)、无_session顶层(3)也各真实保存同原件。取消/离开pending分别仅按1800/1600ms窗口无事件记账，不当永久保证。当前这些运行console错误/警告为空，旧对照MutationObserver错误保留。
+- 三态同命令真实ZIP/JS/GET：ATTACHMENT_DOWNLOAD_HTTP=404→200→rollback404→reapply200；原hash恢复、累计native补丁逐字重建。后台还验HEAD/Range、user404/anon401、普通stream404/乱后缀404/停用403。
+- 所需33组行为最终通过（27前端各5轮、Go资源5轮、全Go/插件/vet/8维护ZIP5轮、完整race二进制三包）。不把原始矩阵涂绿：旧资源测试期望未加/download真实失败，按新契约修正后5轮通过；常规race驱动因磁盘512MiB保护失败，安全线未改，分离编译与执行同一完整race测试已过；首次执行目录错误保留并按包目录修正。
+- 两架构NAS主程序实际编译，arm64 --help运行；不是015冻结包/Intel真机新功能验收。唯一自有2个Go probe均停、DATA与端口清理；3个旧中间binary和2个旧pristine副本共103,983,592B清理（被归档逐字替代或已成功淘汰），原包/日志/失败/真实账号DATA/旧native实例全保留。没有18796/NAS环境/生产操作。
+- 交付清单 DELIVERY-0.1.15-attachment-save.json；真实落盘与peer互验在 private/save015/broker-iab-actual-save.json 和宿主download-interop/implementation-v1/PEER-IAB-ACCEPTANCE.json。015待冻结同包验收；Intel HEIF实际执行、真实平台HTML登录/VIP/系统剪贴板最终读回/四端全量等边界不抹掉。以下是此前历史阶段，不把旧未完成项当最新结果。
+
+---
+
 # 0.1.15 HEIC/HEIF 阅读替代已实测（源码候选，未封包）
 
 - 对照桌面ResourcePreviewPath→Shell.OpenPath，复用同一授权文件，macOS ImageIO+已有purego转主图PNG。stdin只收字节，不收路径/URL/账号；当前用户子进程不是OS sandbox，不打开其他桌面应用、不装解码库、不做NAS环境工程。原件下载不被PNG替换。

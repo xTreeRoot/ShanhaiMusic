@@ -1,0 +1,24 @@
+{
+  "groups": 33,
+  "frontendGroupsEachFiveRounds": 27,
+  "rawMatrixPath": "/Users/xugenyin/file/MB/work/nas-integration/attachment-save-0.1.15-validation.json",
+  "rawMatrixAllPassed": false,
+  "rawFailuresRetained": true,
+  "resolvedResourceHarnessExpectation": {
+    "source": "scripts/test-nas-resources.mjs:56",
+    "oldExpectation": "./media/owned-file",
+    "correctCurrentExpectation": "./media/owned-file/download",
+    "runtimeSourceChangedToPass": false,
+    "fiveRoundsExitStatus": 0,
+    "log": "/Users/xugenyin/file/MB/work/nas-integration/private/save015/resources-current-five.log"
+  },
+  "rawRaceFailureCause": "same-volume external-link/test temporaries crossed unchanged512MiB reserve",
+  "fullEquivalentRace": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/private/save015/race-serial.json",
+    "allPassed": true,
+    "noFiltersOrSkippedRequirement": true,
+    "packageWorkingDirectoriesRestored": true,
+    "firstWrongCwdErrorRetained": "/Users/xugenyin/file/MB/work/nas-integration/private/save015/race-serial-first-cwd-error.json"
+  },
+  "requiredBehaviorSuitesPassed": true
+}

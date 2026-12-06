@@ -1,0 +1,64 @@
+{
+  "status": "共同评审后的待实现契约；不是既有已上线协议",
+  "version": 1,
+  "scope": "通用 opaque 应用附件保存；父层原生导航，不 fetch、不转移文件字节、不新增HTTP认证接口",
+  "transport": "window.postMessage，仅结构化小对象",
+  "hello": {
+    "type": "nas-app:download:hello",
+    "version": 1,
+    "requestId": "32位小写hex"
+  },
+  "capabilities": {
+    "type": "nas-app:download:capabilities",
+    "version": 1,
+    "requestId": "回显hello ID",
+    "supported": true
+  },
+  "request": {
+    "type": "nas-app:download:request",
+    "version": 1,
+    "requestId": "32位小写hex",
+    "path": "./media/OPAQUE/download",
+    "name": "清洗前文件名建议，至多1024 UTF8字节",
+    "size": "非负安全整数；不超过1TiB的提示值，不作为权限依据"
+  },
+  "cancel": {
+    "type": "nas-app:download:cancel",
+    "version": 1,
+    "requestId": "只取消同一frame自己的等待项"
+  },
+  "result": {
+    "type": "nas-app:download:result",
+    "version": 1,
+    "requestId": "回显request ID",
+    "state": "requested | canceled | rejected"
+  },
+  "parentChecks": [
+    "Origin必须null，event.source精确等于当前记录frame.contentWindow，frame连接且属于当前window/app/user/sessionEpoch/grant；不能用消息内app/user/grant",
+    "hello仅非敏感协商；请求时iframe须聚焦/可见且未最小化；父层必须另行明确确认文件，不能相信child声称已点击",
+    "请求path仅匹配^\\./media/[A-Za-z0-9_-]{1,128}/download$；拒绝URL、query、fragment、百分号、穿越、请求头、Cookie、Token、本机路径及未知字段",
+    "完整URL只由父层现有可信gateway+当前grant.url+合法相对path拼出；现有host application代理已拒绝重定向，继续保持",
+    "复用父层原生anchor保存，可从saveVideoBlob提取共用原语；不得父层fetch公网grant，避免跨域Origin/CORS和令牌泄露",
+    "每frame最多1个等待确认，节流；确认后再次校验身份/连接/grant期限/generation；关闭、换用户、到期取消尚未派发请求",
+    "grant、完整URL和文件内容不写任务历史/localStorage/日志/回信；不借HLS持久化接口塞grant；保留autoplay/sandbox/CSP/no-same-origin",
+    "只回requested表示交给浏览器，不说saved/completed；已交给浏览器的下载不声称能取消"
+  ],
+  "childChecks": [
+    "独立模块，不含OpenList/NAS账号/role/代理；standalone或无capability时保持标准附件链接",
+    "hello可对parent使用*，只含type/version/id；接收能力仅认window.parent+预期requestId，记录真实HTTP(S)父origin，之后请求向该精确origin发送",
+    "文件dialog呈现前完成有界能力探测，避免首次点击竞态；每次点击ID独立、等待结果/取消/迟到结果隔离；不输出已保存提示",
+    "只从后端当前resource-file身份给出的opaque文件入口派生/download；后端仍重新检查同用户/来源代际/下载根/完整普通文件，普通stream媒体不能接受此suffix",
+    "关闭/替换dialog取消尚未派发请求；不发送token、grant、原URL、头或任意Blob"
+  ],
+  "evidence": {
+    "topAndOrdinaryFrameNativeSave": "private/save015/{plain-control-attempt.json,top-app-attempt.json,frame-control-attempts.json}",
+    "opaqueFrameFailure": "同上，独立无app/JS/token/grant控制也失败，不泛化所有浏览器",
+    "parentWithSandboxResponseNativeSave": "private/save015/parent-csp-response-attempt.json，40B逐SHA，响应保留sandbox allow-scripts/forms/downloads"
+  },
+  "acceptance": [
+    "同一真实Go ZIP/JS授权文件，从opaque app实际点击→父层确认→原生文件落盘；simple和_session路径各核字节/SHA",
+    "Host真实导出代码/实际child代码，不用mock成功；拒绝恶意URL/非media附件/异frame/旧generation/过期grant/换用户；取消与迟到响应",
+    "父层跨origin配置只拼可信gateway，不使用跨域fetch；CSP/sandbox/allow无放宽；旧native fallback和媒体预览不回归",
+    "不部署、不接生产/18796或真实账号DATA；不做NAS环境/代理工程"
+  ]
+}

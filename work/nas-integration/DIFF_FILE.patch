@@ -10288,6 +10288,130 @@ index dc98c5b..7a9ad61 100644
  		problem(w, 400, err.Error())
  		return
  	}
+diff --git a/internal/nas/attachment_browser_test.go b/internal/nas/attachment_browser_test.go
+new file mode 100644
+index 0000000..c309dca
+--- /dev/null
++++ b/internal/nas/attachment_browser_test.go
+@@ -0,0 +1,45 @@
++package nas
++
++import (
++	"crypto/sha256"
++	"encoding/hex"
++	"encoding/json"
++	"os"
++	"testing"
++)
++
++// Read an explicitly selected, frozen real host module. No confirmation or
++// navigation callback is replaced: the browser exercises the module's defaults.
++func attachmentParentProbe(t *testing.T) ([]byte, string) {
++	t.Helper()
++	path := os.Getenv("SHANHAI_ATTACHMENT_PARENT_MODULE")
++	if path == "" {
++		return nil, ""
++	}
++	body, err := os.ReadFile(path)
++	if err != nil {
++		t.Fatal(err)
++	}
++	sum := sha256.Sum256(body)
++	actual := hex.EncodeToString(sum[:])
++	if expected := os.Getenv("SHANHAI_ATTACHMENT_PARENT_SHA256"); expected == "" || expected != actual {
++		t.Fatal("frozen parent module SHA mismatch", actual)
++	}
++	return body, actual
++}
++
++func attachmentParentHTML(launchPath string) string {
++	encoded, _ := json.Marshal(launchPath)
++	return `<!doctype html><meta charset="utf-8"><title>山海真实附件委托验收</title>
++ <style>body{margin:8px;font:14px sans-serif}iframe{width:100%;height:80vh;border:0}.modal-backdrop{position:fixed;inset:0;display:grid;place-items:center;background:#0008;z-index:100}.modal{background:white;color:#111;padding:24px;border-radius:12px}.modal-actions{display:flex;gap:16px;justify-content:flex-end}button{padding:10px 18px}</style>
++ <button id="revoke">关闭当前验收窗口</button><output id="attachment-state">等待应用</output><div id="app-window"><iframe title="山海" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer"></iframe></div><div id="modal-root"></div>
++ <script type="module">
++ import {installAppAttachmentDownloads} from '/probe/attachment-parent.mjs';
++ const frame=document.querySelector('iframe'),windowElement=document.querySelector('#app-window'),baseURL=new URL(` + string(encoded) + `,location.href).href;
++ const host=installAppAttachmentDownloads();let current=true;
++ const registration=host.register({frame,windowElement,appId:'shanhai',appName:'山海',appVersion:'0.1.15-owned-probe',baseURL,expiresAt:Math.floor(Date.now()/1000)+600,isCurrent:()=>current});
++ document.querySelector('#revoke').onclick=()=>{current=false;registration.dispose();frame.remove();document.querySelector('#attachment-state').textContent='窗口已关闭'};
++ addEventListener('message',event=>{if(event.source===frame.contentWindow&&event.origin==='null'&&['nas-app:download:hello','nas-app:download:request','nas-app:download:cancel'].includes(event.data?.type))document.querySelector('#attachment-state').textContent=event.data.type.split(':').at(-1)});
++ frame.src=baseURL;
++ </script>`
++}
+diff --git a/internal/nas/attachment_save_test.go b/internal/nas/attachment_save_test.go
+new file mode 100644
+index 0000000..dd1337e
+--- /dev/null
++++ b/internal/nas/attachment_save_test.go
+@@ -0,0 +1,67 @@
++package nas
++
++import (
++	"bytes"
++	"fmt"
++	"net/http/httptest"
++	"strings"
++	"testing"
++)
++
++func TestAttachmentSaveFileLeafAuthorityAndRange(t *testing.T) {
++	s := testServer(t, "")
++	installResourceFileFixture(t, s, "alice")
++	file := prepareOwnedResourceFile(t, s, 7)
++	base := strings.TrimPrefix(file["url"].(string), "./")
++	original := request(t, s, "alice", "GET", base, nil)
++	saved := request(t, s, "alice", "GET", base+"/download", nil)
++	if saved.Code != 200 || !bytes.Equal(saved.Body.Bytes(), original.Body.Bytes()) || saved.Header().Get("Content-Type") != "application/octet-stream" || !strings.Contains(saved.Header().Get("Content-Disposition"), "attachment;") || !strings.Contains(saved.Header().Get("Content-Security-Policy"), "sandbox") {
++		t.Fatal("attachment leaf changed bytes/type/disposition/isolation", saved.Code, saved.Header())
++	}
++	r := httptest.NewRequest("GET", "http://nas.test/apps/shanhai/"+base+"/download", nil)
++	r.RemoteAddr = "127.0.0.1:3333"
++	r.Header.Set("X-NAS-App-Token", testToken)
++	r.Header.Set("X-NAS-User", "alice")
++	r.Header.Set("Range", "bytes=3-17")
++	w := httptest.NewRecorder()
++	s.ServeHTTP(w, r)
++	if w.Code != 206 || !bytes.Equal(w.Body.Bytes(), original.Body.Bytes()[3:18]) {
++		t.Fatal("attachment range", w.Code)
++	}
++	if head := request(t, s, "alice", "HEAD", base+"/download", nil); head.Code != 200 || head.Header().Get("Content-Length") != saved.Header().Get("Content-Length") {
++		t.Fatal("attachment HEAD", head.Code)
++	}
++	if request(t, s, "bob", "GET", base+"/download", nil).Code != 404 || request(t, s, "", "GET", base+"/download", nil).Code != 401 {
++		t.Fatal("attachment escaped principal")
++	}
++	u, _ := s.user("alice")
++	nonFile, err := s.grant(u, mediaGrant{source: "local", kind: "audio", address: "https://example.invalid/never-requested"})
++	if err != nil {
++		t.Fatal(err)
++	}
++	if request(t, s, "alice", "GET", strings.TrimPrefix(nonFile, "./")+"/download", nil).Code != 404 {
++		t.Fatal("ordinary playback must not become an attachment")
++	}
++	for _, suffix := range []string{"/download/anything", "/api/state", "/download%2f..%2fprivate"} {
++		if request(t, s, "alice", "GET", base+suffix, nil).Code != 404 {
++			t.Fatal("arbitrary suffix accepted", suffix)
++		}
++	}
++	unpack[map[string]any](t, request(t, s, "alice", "POST", "api/plugins", map[string]any{"operation": "enabled", "id": "resource-files", "enabled": false}))
++	if request(t, s, "alice", "GET", base+"/download", nil).Code != 403 {
++		t.Fatal("disabled attachment still available")
++	}
++	t.Log("authorized resource-file only, exact original bytes/octet-stream/disposition/CSP, HEAD/Range, user404/anon401, non-file and arbitrary suffix404, disable403")
++}
++
++// Same real ZIP/JS/file identity and command at every source transaction state.
++func TestAttachmentSaveTransactionProbe(t *testing.T) {
++	s := testServer(t, "")
++	installResourceFileFixture(t, s, "alice")
++	file := prepareOwnedResourceFile(t, s, 7)
++	response := request(t, s, "alice", "GET", strings.TrimPrefix(file["url"].(string), "./")+"/download", nil)
++	fmt.Printf("ATTACHMENT_DOWNLOAD_HTTP=%d\n", response.Code)
++	if response.Code != 404 && response.Code != 200 {
++		t.Fatal("unexpected attachment result", response.Code)
++	}
++}
 diff --git a/internal/nas/backup_swap.go b/internal/nas/backup_swap.go
 new file mode 100644
 index 0000000..272f3c1
@@ -16857,10 +16981,10 @@ index 2eeeed0..403ba0c 100644
  }
 diff --git a/internal/nas/queue_browser_test.go b/internal/nas/queue_browser_test.go
 new file mode 100644
-index 0000000..a8abc28
+index 0000000..c7aad14
 --- /dev/null
 +++ b/internal/nas/queue_browser_test.go
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,270 @@
 +package nas
 +
 +import (
@@ -16898,6 +17022,7 @@ index 0000000..a8abc28
 +	if err := os.MkdirAll(directory, 0700); err != nil {
 +		t.Fatal(err)
 +	}
++	parentModule, parentSHA := attachmentParentProbe(t)
 +	s := testServer(t, "")
 +	if resourceFileMode {
 +		installResourceFileFixture(t, s, "queue-browser")
@@ -16936,28 +17061,72 @@ index 0000000..a8abc28
 +		pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
 +		unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
 +	}
-+	var completed, pages atomic.Int32
++	var completed, pages, attachmentControls atomic.Int32
 +	var writesMu sync.Mutex
 +	writes := []map[string]any{}
 +	resourceCalls := []map[string]any{}
 +	mediaRequests := []map[string]any{}
 +	launchPath := "/apps/shanhai/"
-+	if resourceFileMode {
-+		launchPath += "_session/owned-file-fixture/"
++	if resourceFileMode && os.Getenv("SHANHAI_RESOURCE_FILE_PLAIN_ENTRY") == "" {
++		launchPath += "_session/" + strings.Repeat("a", 43) + "/"
 +	}
 +	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if len(parentModule) > 0 && r.URL.Path == "/probe/attachment-parent.mjs" {
++			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
++			w.Header().Set("Cache-Control", "no-store")
++			_, _ = w.Write(parentModule)
++			return
++		}
++		if resourceFileMode && r.URL.Path == "/probe/save-csp-control" {
++			w.Header().Set("Content-Type", "text/html; charset=utf-8")
++			_, _ = io.WriteString(w, `<!doctype html><title>自有附件CSP对照</title><a download="shanhai-save-csp-control-015.txt" href="/probe/save-owned-csp">保存自有CSP对照文件</a>`)
++			return
++		}
++		if resourceFileMode && (r.URL.Path == "/probe/save-sandbox-control" || r.URL.Path == "/probe/save-frame-control") {
++			w.Header().Set("Content-Type", "text/html; charset=utf-8")
++			frame := `<iframe title="自有附件" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/probe/save-control"></iframe>`
++			if r.URL.Path == "/probe/save-frame-control" {
++				frame = `<iframe title="自有附件" src="/probe/save-control"></iframe>`
++			}
++			_, _ = io.WriteString(w, `<!doctype html><title>自有附件框架对照</title>`+frame)
++			return
++		}
++		// Plain attachment control isolates browser embedding limitations from
++		// app permissions, iframe isolation, source RPCs and grant paths.
++		if resourceFileMode && r.URL.Path == "/probe/save-control" {
++			w.Header().Set("Content-Type", "text/html; charset=utf-8")
++			_, _ = io.WriteString(w, `<!doctype html><title>自有附件对照</title><a download="shanhai-save-control-015.txt" href="/probe/save-owned">保存自有对照文件</a>`)
++			return
++		}
++		if resourceFileMode && (r.URL.Path == "/probe/save-owned" || r.URL.Path == "/probe/save-owned-csp") {
++			attachmentControls.Add(1)
++			w.Header().Set("Content-Type", "application/octet-stream")
++			w.Header().Set("Content-Disposition", `attachment; filename="shanhai-save-control-015.txt"`)
++			w.Header().Set("Cache-Control", "no-store")
++			if r.URL.Path == "/probe/save-owned-csp" {
++				w.Header().Set("Content-Disposition", `attachment; filename="shanhai-save-csp-control-015.txt"`)
++				w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox allow-scripts allow-forms allow-downloads")
++			}
++			http.ServeContent(w, r, "shanhai-save-control-015.txt", time.Time{}, strings.NewReader("authored shanhai attachment control 015\n"))
++			return
++		}
 +		if r.URL.Path == "/probe/status" {
 +			u, _ := s.user("queue-browser")
 +			state := u.snapshot()
 +			writesMu.Lock()
 +			requests := append([]map[string]any(nil), mediaRequests...)
 +			writesMu.Unlock()
-+			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load(), "position": state.Position, "source": state.Settings["source"], "mediaRequests": requests})
++			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load(), "attachmentControls": attachmentControls.Load(), "position": state.Position, "source": state.Settings["source"], "mediaRequests": requests})
 +			return
 +		}
 +		if r.URL.Path == "/probe/after" {
 +			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 +			_, _ = io.WriteString(w, `<!doctype html><title>离页检查点</title><h1>离页检查点</h1><output id="saved" data-position="-1"></output><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const n=document.querySelector('#saved');n.dataset.position=String(s.position);n.textContent=String(s.position)}),100)</script>`)
++			return
++		}
++		if r.URL.Path == "/" && len(parentModule) > 0 {
++			w.Header().Set("Content-Type", "text/html; charset=utf-8")
++			_, _ = io.WriteString(w, attachmentParentHTML(launchPath))
 +			return
 +		}
 +		if r.URL.Path == "/" {
@@ -17014,7 +17183,7 @@ index 0000000..a8abc28
 +			}
 +		}
 +		prefix := "http://" + r.Host + launchPath
-+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data: blob:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host)
++		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data: blob:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host+"; sandbox allow-scripts allow-forms allow-downloads")
 +		w.WriteHeader(recorder.Code)
 +		written, copyError := io.Copy(w, recorder.Body)
 +		if resourceFileMode && strings.HasPrefix(r.URL.Path, "/apps/shanhai/media/") {
@@ -17040,7 +17209,7 @@ index 0000000..a8abc28
 +		}
 +	}))
 +	defer local.Close()
-+	b, _ := json.MarshalIndent(map[string]any{"url": local.URL + "/", "pid": os.Getpid(), "syntheticOnly": true, "dataRoot": s.cfg.DataDir, "stopFile": filepath.Join(directory, "stop")}, "", "  ")
++	b, _ := json.MarshalIndent(map[string]any{"url": local.URL + "/", "launchPath": launchPath, "parentModuleSHA256": parentSHA, "pid": os.Getpid(), "syntheticOnly": true, "dataRoot": s.cfg.DataDir, "stopFile": filepath.Join(directory, "stop")}, "", "  ")
 +	if err := os.WriteFile(filepath.Join(directory, "server.json"), b, 0600); err != nil {
 +		t.Fatal(err)
 +	}
@@ -17224,10 +17393,10 @@ index 0000000..6bcfbba
 +}
 diff --git a/internal/nas/resource_file.go b/internal/nas/resource_file.go
 new file mode 100644
-index 0000000..fffacb5
+index 0000000..71b2bd6
 --- /dev/null
 +++ b/internal/nas/resource_file.go
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,210 @@
 +package nas
 +
 +import (
@@ -17412,7 +17581,7 @@ index 0000000..fffacb5
 +		return
 +	}
 +	address, _ := url.Parse(g.address)
-+	if suffix != "" {
++	if suffix != "" && suffix != "download" {
 +		if suffix == "image" && (strings.EqualFold(filepath.Ext(address.Path), ".heic") || strings.EqualFold(filepath.Ext(address.Path), ".heif")) {
 +			s.serveImagePreview(w, r, f, info)
 +			return
@@ -17425,6 +17594,11 @@ index 0000000..fffacb5
 +		return
 +	}
 +	_, _, typ := resourceFileFormat(address.Path)
++	if suffix == "download" {
++		// A dedicated attachment leaf lets an embedding host accept only
++		// existing file capabilities, never arbitrary app API or stream URLs.
++		typ = "application/octet-stream"
++	}
 +	w.Header().Set("Content-Type", typ)
 +	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": g.downloadName}))
 +	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -17435,7 +17609,7 @@ index 0000000..fffacb5
 +}
 diff --git a/internal/nas/resource_file_test.go b/internal/nas/resource_file_test.go
 new file mode 100644
-index 0000000..c85aeea
+index 0000000..f512079
 --- /dev/null
 +++ b/internal/nas/resource_file_test.go
 @@ -0,0 +1,307 @@
@@ -17471,7 +17645,7 @@ index 0000000..c85aeea
 +		t.Fatal(err)
 +	}
 +	files := []music.ResourceFile{}
-+	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub", "photo.heic", "oriented.heif", "broken.heic", "disguised.heic"} {
++	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub", "photo.heic", "oriented.heif", "broken.heic", "disguised.heic", "shanhai-save-015-owned.txt"} {
 +		data := []byte("<script>window.ownedFileMustNotRun=true</script>\n自有文件\n")
 +		if name == "photo.heic" || name == "oriented.heif" {
 +			fixture := "resource-photo.heic"
@@ -20605,6 +20779,66 @@ index 55aec2a..57d8fe8 100644
  export const image = (href, className = "") => {
    const img = el("img", className);
    if (href) {
+diff --git a/internal/nas/web/attachment-save.mjs b/internal/nas/web/attachment-save.mjs
+new file mode 100644
+index 0000000..47a2968
+--- /dev/null
++++ b/internal/nas/web/attachment-save.mjs
+@@ -0,0 +1,54 @@
++/** 嵌入式附件保存：只向当前父窗口委托既有附件能力，不传账号、grant、URL或文件字节。 */
++const types={hello:'nas-app:download:hello',capabilities:'nas-app:download:capabilities',request:'nas-app:download:request',cancel:'nas-app:download:cancel',result:'nas-app:download:result'};
++const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
++const originAllowed=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&u.origin===value;}catch{return false;}};
++
++export const createAttachmentSave=(view=globalThis.window,{handshakeMs=500,resultMs=65000}={})=>{
++ const fallback={ready:Promise.resolve(false),bind:()=>({destroy(){}}),destroy(){}};
++ if(!view||!view.parent||view.parent===view||!view.crypto?.getRandomValues)return fallback;
++ const id=()=>[...view.crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join('');
++ let dead=false,settled=false,supported=false,parentOrigin='',finishReady,timer;
++ const bindings=new Set(),pending=new Map(),hello=id();
++ const ready=new Promise(resolve=>finishReady=resolve);
++ const post=(data,origin=parentOrigin)=>{try{view.parent.postMessage(data,origin);return true;}catch{return false;}};
++ const settle=value=>{if(settled)return;settled=true;supported=value;view.clearTimeout(timer);finishReady(value);};
++ const clear=entry=>{pending.delete(entry.id);view.clearTimeout(entry.timer);if(entry.owner.pending===entry)entry.owner.pending=null;entry.owner.anchor.removeAttribute('aria-busy');};
++ const cancel=entry=>{if(!entry)return;clear(entry);if(parentOrigin)post({type:types.cancel,version:1,requestId:entry.id});};
++ const receive=event=>{
++  if(dead||event.source!==view.parent||!originAllowed(event.origin))return;
++  const data=event.data;
++  if(!settled&&exact(data,['type','version','requestId','supported'])&&data.type===types.capabilities&&data.version===1&&data.requestId===hello&&typeof data.supported==='boolean'){
++   parentOrigin=event.origin;settle(data.supported);return;
++  }
++  if(!supported||event.origin!==parentOrigin||!exact(data,['type','version','requestId','state'])||data.type!==types.result||data.version!==1||!['requested','canceled','rejected'].includes(data.state))return;
++  const entry=pending.get(data.requestId);if(!entry)return;clear(entry);
++  if(data.state==='rejected'&&entry.owner.current())entry.owner.onError(new Error('保存请求已拒绝'));
++  // requested只表示父层已派发；不能提示“文件已保存”。
++ };
++ view.addEventListener('message',receive);
++ timer=view.setTimeout(()=>settle(false),handshakeMs);
++ if(!post({type:types.hello,version:1,requestId:hello},'*'))settle(false);
++ const suspend=()=>{for(const entry of [...pending.values()])cancel(entry);};
++ view.addEventListener('pagehide',suspend);
++ return {
++  ready,
++  bind(anchor,{path,name,size},{current=()=>true,onError=()=>{}}={}){
++   if(dead)return{destroy(){}};
++   if(typeof path!=='string'||path.length>145||!path.endsWith('/download')||!/^\.\/media\/[A-Za-z0-9_-]{1,128}\/download$/.test(path)||typeof name!=='string'||!Number.isSafeInteger(size)||size<0)throw Error('附件保存入口无效');
++   const owner={anchor,current,onError,pending:null,dead:false};bindings.add(owner);
++   const click=event=>{
++    if(owner.dead||dead||!current()){event.preventDefault();return;}
++    if(!settled||!supported)return; // ready应在呈现文件弹窗前完成；旧宿主保持原生链接。
++    event.preventDefault();if(owner.pending)return;
++    const entry={id:id(),owner,timer:null};owner.pending=entry;pending.set(entry.id,entry);anchor.setAttribute('aria-busy','true');
++    entry.timer=view.setTimeout(()=>{if(!pending.has(entry.id))return;cancel(entry);if(current())onError(new Error('保存请求未响应'));},resultMs);
++    if(!post({type:types.request,version:1,requestId:entry.id,path,name,size})){
++     clear(entry);if(current())onError(new Error('保存请求无法发送'));
++    }
++   };
++   owner.click=click;anchor.addEventListener('click',click);
++   return {destroy(){if(owner.dead)return;owner.dead=true;cancel(owner.pending);anchor.removeEventListener('click',click);bindings.delete(owner);}};
++  },
++  destroy(){if(dead)return;suspend();dead=true;settle(false);view.removeEventListener('message',receive);view.removeEventListener('pagehide',suspend);for(const owner of bindings){owner.dead=true;owner.anchor.removeEventListener('click',owner.click);}bindings.clear();}
++ };
++};
 diff --git a/internal/nas/web/browse-pages.mjs b/internal/nas/web/browse-pages.mjs
 new file mode 100644
 index 0000000..1f39894
@@ -22645,22 +22879,26 @@ index 0000000..ab43c40
 +};
 diff --git a/internal/nas/web/resource-file.mjs b/internal/nas/web/resource-file.mjs
 new file mode 100644
-index 0000000..01b94c0
+index 0000000..4b88c8e
 --- /dev/null
 +++ b/internal/nas/web/resource-file.mjs
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,49 @@
 +/** 仅取回后端核准的插件下载文件；文本、位图、PDF与EPUB有界阅读，其余只作为附件。 */
 +import {requestApi,el,button,showModal,onModalEnd,stateApi,toast} from './api.mjs';
++import {createAttachmentSave} from './attachment-save.mjs';
++const attachmentSave=createAttachmentSave();
 +
 +export const openResourceFile = async (ctx,epoch,source,id,index) => {
 + const file=await requestApi('resource-file',{source,id,index});
++ await attachmentSave.ready;
 + if(ctx.epoch!==epoch)return;
-+ if(!/^\.\/media\/[A-Za-z0-9_-]+$/.test(file.url)||!Number.isSafeInteger(file.size)||file.size<0)throw Error('文件入口无效');
++ if(typeof file.url!=='string'||/[\r\n]/.test(file.url)||!/^\.\/media\/[A-Za-z0-9_-]{1,128}$/.test(file.url)||!Number.isSafeInteger(file.size)||file.size<0)throw Error('文件入口无效');
 + const panel=el('section','resource-file-dialog'),actions=el('div','resource-actions'),content=el('div','resource-preview');
 + panel.append(el('h2','',file.name),actions,content);
-+ const save=el('a','button','保存文件');save.href=file.url;save.download=file.name;save.referrerPolicy='no-referrer';actions.append(save);
++ const save=el('a','button','保存文件');save.href=file.url+'/download';save.download=file.name;save.referrerPolicy='no-referrer';actions.append(save);
 + let ended=false,objectURL,controller,pdf,epub;
 + const current=()=>!ended&&ctx.epoch===epoch;
++ const delegated=attachmentSave.bind(save,{path:file.url+'/download',name:file.name,size:file.size},{current,onError:error=>{if(current())toast(error.message);}});
 + const preview=async()=>{
 +  if(!current()||controller)return;
 +  controller=new AbortController();view.disabled=true;pdf?.destroy();pdf=undefined;epub?.destroy();epub=undefined;content.replaceChildren();
@@ -22680,10 +22918,10 @@ index 0000000..01b94c0
 +   const blob=new Blob(chunks,{type:response.headers.get('content-type')||'application/octet-stream'});
 +   if(objectURL){URL.revokeObjectURL(objectURL);objectURL=undefined;}
 +   if(file.preview==='pdf'){const {createPDFReader}=await import('./pdf-reader.mjs');const bytes=new Uint8Array(await blob.arrayBuffer());if(!current())return;pdf=createPDFReader(content,bytes,current);await pdf.ready;}
-+   else if(file.preview==='text'){const text=await blob.text();if(!current())return;content.append(el('pre','',text));objectURL=URL.createObjectURL(blob);save.href=objectURL;}
++   else if(file.preview==='text'){const text=await blob.text();if(!current())return;content.append(el('pre','',text));}
 +   else {
 +    if(!['image/png','image/jpeg','image/gif','image/webp'].includes(blob.type))throw Error('不支持预览此文件类型');
-+    objectURL=URL.createObjectURL(blob);if(file.preview!=='heif')save.href=objectURL;const image=el('img');image.alt=file.name;image.src=objectURL;
++    objectURL=URL.createObjectURL(blob);const image=el('img');image.alt=file.name;image.src=objectURL;
 +    image.addEventListener('error',()=>{if(current())content.replaceChildren(el('div','error','图片无法解码'));});content.append(image);
 +   }
 +  }catch(error){pdf?.destroy();pdf=undefined;epub?.destroy();epub=undefined;if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}
@@ -22692,7 +22930,7 @@ index 0000000..01b94c0
 + const view=button('预览',preview);
 + if(['text','image','pdf','epub','heif'].includes(file.preview))actions.append(view);
 + showModal(panel);
-+ onModalEnd(()=>{epub?.destroy();ended=true;controller?.abort();pdf?.destroy();if(objectURL)URL.revokeObjectURL(objectURL);});
++ onModalEnd(()=>{delegated.destroy();epub?.destroy();ended=true;controller?.abort();pdf?.destroy();if(objectURL)URL.revokeObjectURL(objectURL);});
 +};
 diff --git a/internal/nas/web/resources.mjs b/internal/nas/web/resources.mjs
 new file mode 100644
@@ -59181,7 +59419,7 @@ index 0000000..05204e3
 +	}
 +}
 diff --git a/nas/README.md b/nas/README.md
-index 4ac57f0..c04e19f 100644
+index 4ac57f0..6d5b4c3 100644
 --- a/nas/README.md
 +++ b/nas/README.md
 @@ -33,13 +33,13 @@ bin/shanhai-nas --listen 127.0.0.1:18790 --base-path /apps/shanhai/ \
@@ -59217,13 +59455,13 @@ index 4ac57f0..c04e19f 100644
 +
 +附件保留 GET、HEAD、Range，不将原始附件整份读入网页内存。文本可预览最多 1 MiB，PNG/JPEG/GIF/WebP 最多 16 MiB；文本只写入文本节点、位图用可撤销 blob。PDF 最多 32 MiB 使用随包 PDF.js 只读分页画布；EPUB 最多 32 MiB，后台按需生成安全章节结构及校验后的位图，不返回可执行文档。macOS HEIC/HEIF 使用系统 ImageIO 转出只读 PNG，原文件下载不替换。HTML、独立 SVG 等仍只提供附件，不作为应用文档执行。关闭/替换预览时取消读取并释放资源，迟到结果不打开旧页面。
 +
-+当前实际 IAB 文本显示、1×1 PNG 解码和 HTML 无预览入口已验证；附件 HTTP 字节/Range/权限测试已过，但 IAB 的附件点击与下载事件均超时，尚未证明浏览器最终保存落盘。此项不算完整验收；0.1.14 冻结包及生产不改。
++文本、位图与安全文档阅读均已验证。附件另用严格 `./media/<opaque>/download` 专用叶子，保持原字节，强制 `application/octet-stream` 与 attachment；普通音视频句柄不接受该后缀。独立运行沿用原生链接；opaque iframe 可与宿主冻结下载模块协商，由父层绑定当前窗口/用户/版本/会话、确认后原生导航。消息只含不透明附件路径、文件名和大小，不含凭据、原路径或字节；不父层 fetch，不放宽 sandbox/CSP。`requested` 只表示请求已派发，绝非已保存。旧宿主没有能力时保留原生链接，不能承诺其 opaque 嵌入可保存。
 +
 +### 信息源启动恢复（0.1.15 源码候选）
 +
 +按桌面 `settings.Source` / `app.activate` 的语义，把用户选择保存在现有私有 `state.settings.source`。重新打开进入该可用来源的默认页；不恢复上次详情、不额外启动播放，也不把账号或 grant 存在浏览器存储中。停用/移除来源回退本地。来源偏好请求串行、有界小请求使用 keepalive；失败保留当前界面并提示，旧失败不盖住较新的选择。即时强杀和多窗口最终写入仍不承诺完全无损。
 +
-+整页重载的导航历史从实际恢复页起算，避免第一次“返回”跳到并未访问过的本地页。实际 Codex opaque iframe、Go/ZIP/JS 测试已验证；015 仍未封包。附件 HTTP 已观察到 200/62 字节实际送达，bounded blob 下载同样未得到 IAB 保存事件；不能据此断言所有浏览器都失败，也不能宣称最终落盘通过。
++整页重载的导航历史从实际恢复页起算，避免第一次“返回”跳到并未访问过的本地页。实际 Codex opaque iframe、Go/ZIP/JS 测试已验证；015 仍未封包。最初 opaque 直接链接及 blob 保存失败保留为历史；后续同源码 Go/真实 ZIP/JS 加冻结真实父模块，在 Codex IAB 默认父 DOM 确认及原生导航下实际落盘 62 字节，SHA 与原件一致。取消和离开确认按观察窗口未触发下载；顶层独立入口也已实际保存。结果见 `work/nas-integration/private/save015/broker-iab-actual-save.json`，不是 015 冻结包验收，不宣称抹除浏览器内部历史。
 +
 +
 +### PDF 阅读（0.1.15 源码候选）
@@ -59232,7 +59470,7 @@ index 4ac57f0..c04e19f 100644
 +
 +当前提供分页、指定页码、宽度适配/缩放、键盘翻页、可访问文本和错误反馈。上限 32 MiB、2,000 页、单页画布/单图 16M 像素；这是受限浏览器阅读替代，不宣称原生 PDF 工具、注释编辑、全部编码或性能等价。官方主线程回退会产生已记录的 `Setting up fake worker` 警告；没有为消掉它降低隔离。
 +
-+自有双页、AES-256 密码、脚本/URI 和坏文件已通过实际 Codex opaque iframe；正常与完整 `_session/…/` 子路径均渲染成功。窄屏纸张单独滚动、关闭按钮常驻，修前的双重滚动证据保留。31 组回归、196 资产逐 SHA/MIME/auth 检查和原四角色回退通过。015 仍未封包；附件最终保存落盘仍待完成。
++自有双页、AES-256 密码、脚本/URI 和坏文件已通过实际 Codex opaque iframe；正常与完整 `_session/…/` 子路径均渲染成功。窄屏纸张单独滚动、关闭按钮常驻，修前的双重滚动证据保留。31 组回归、196 资产逐 SHA/MIME/auth 检查和原四角色回退通过。015 仍未封包；附件保存的独立源码/IAB验收见上节，不等于冻结包交付。
 +
 +### EPUB 阅读（0.1.15 源码候选）
 +
@@ -59246,7 +59484,7 @@ index 4ac57f0..c04e19f 100644
 +
 +输入最多 32 MiB、原图最长边 16,384 / 总计 64M 像素；主图应用方向变换并缩至最长边 2,560，PNG 最多 32 MiB。每个服务仅一项转换、10 秒上限，关闭预览或服务时取消子进程，原图与转换结果均不另存 DATA。原件 GET/HEAD/Range 与文件名不变，转换不替换“保存文件”的附件。
 +
-+这是主图浏览替代，不宣称 Live Photo、序列、深度图、HDR 编辑或原尺寸无损编辑等价；Linux 构建没有系统 HEIF 解码器时只保留原件附件。arm64 实际 ImageIO 解码、方向/色块/缩放、取消与 HTTP 权限由自有夹具验证；Intel 编译不等于 Intel 真机执行完成。完整浏览器保存落盘仍单列未验收。
++这是主图浏览替代，不宣称 Live Photo、序列、深度图、HDR 编辑或原尺寸无损编辑等价；Linux 构建没有系统 HEIF 解码器时只保留原件附件。arm64 实际 ImageIO 解码、方向/色块/缩放、取消与 HTTP 权限由自有夹具验证；Intel 编译不等于 Intel 真机执行完成。通用附件保存已有独立源码/IAB落盘证据，HEIF本身的Intel真实解码与015冻结包验收仍待完成。
 diff --git a/nas/app.json b/nas/app.json
 index c828553..7beea45 100644
 --- a/nas/app.json
@@ -59404,6 +59642,70 @@ index 0000000..a8e13f6
 + if path.is_symlink():raise SystemExit('Native input symlinks must be flattened by the owner build entrypoint')
 + if path.is_file():files[path.relative_to(root).as_posix()]=hashlib.sha256(path.read_bytes()).hexdigest()
 +print(json.dumps({'root':str(root),'arch':args.arch,'bytes':sum(p.stat().st_size for p in root.rglob('*')if p.is_file()),'files':files},indent=2))
+diff --git a/scripts/test-nas-attachment-save.mjs b/scripts/test-nas-attachment-save.mjs
+new file mode 100644
+index 0000000..56632e3
+--- /dev/null
++++ b/scripts/test-nas-attachment-save.mjs
+@@ -0,0 +1,58 @@
++/** 真实附件保存子模块的协商、父身份、取消、迟到响应和原生降级行为；不把请求当落盘。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import vm from 'node:vm';
++import path from 'node:path';
++import {fileURLToPath} from 'node:url';
++import {webcrypto} from 'node:crypto';
++const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++const context=vm.createContext({URL,Uint8Array,Promise,Error,Map,Set});
++const module=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web/attachment-save.mjs'),'utf8'),{context});
++await module.link(()=>{throw Error('unexpected import')});await module.evaluate();
++const create=module.namespace.createAttachmentSave;
++const type=name=>'nas-app:download:'+name;
++const clone=value=>JSON.parse(JSON.stringify(value));
++function setup(){
++ const posts=[],listeners=new Map(),timers=new Map();let sequence=0,throws=false;
++ const parent={postMessage(data,origin){if(throws)throw Error('gone');posts.push({data:clone(data),origin})}};
++ const view={parent,crypto:webcrypto,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)},setTimeout(fn){const id=++sequence;timers.set(id,fn);return id},clearTimeout:id=>timers.delete(id)};
++ const save=create(view);const hello=posts[0].data;
++ const receive=(data,{source=parent,origin='https://host.test'}={})=>listeners.get('message')?.({data,source,origin});
++ const capability=(supported=true,options)=>receive({type:type('capabilities'),version:1,requestId:hello.requestId,supported},options);
++ const result=(state,requestId=posts.filter(p=>p.data.type===type('request')).at(-1)?.data.requestId,options)=>receive({type:type('result'),version:1,requestId,state},options);
++ const expire=()=>{const pending=[...timers.values()];timers.clear();for(const fn of pending)fn()};
++ const anchor=()=>{const events=new Map(),attributes=new Map();return {events,attributes,addEventListener:(name,fn)=>events.set(name,fn),removeEventListener:(name,fn)=>{if(events.get(name)===fn)events.delete(name)},setAttribute:(name,value)=>attributes.set(name,value),removeAttribute:name=>attributes.delete(name),click(){const event={defaultPrevented:false,preventDefault(){this.defaultPrevented=true}};events.get('click')?.(event);return event}}};
++ const bind=(options={})=>{const a=anchor(),errors=[];let current=true;const registration=save.bind(a,{path:'./media/owned/download',name:'自有文件.txt',size:62},{current:()=>current,onError:e=>errors.push(e.message),...options});return {a,errors,registration,retire(){current=false}}};
++ return {save,posts,listeners,timers,view,parent,hello,receive,capability,result,expire,bind,setThrows(){throws=true}};
++}
++assert.equal(await create(undefined).ready,false);const standalone={};standalone.parent=standalone;assert.equal(await create(standalone).ready,false);
++{
++ const t=setup();assert.equal(t.posts[0].origin,'*');assert.match(t.hello.requestId,/^[a-f0-9]{32}$/);
++ t.capability(true,{source:{}});t.capability(true,{origin:'null'});t.capability(true,{origin:'https://host.test/path'});
++ t.receive({...t.hello,type:type('capabilities'),supported:true,extra:1});assert.equal(t.timers.size,1);
++ t.capability();assert.equal(await t.save.ready,true);assert.equal(t.timers.size,0);
++ const b=t.bind();assert.equal(b.a.click().defaultPrevented,true);assert.equal(b.a.attributes.get('aria-busy'),'true');const request=t.posts.at(-1);assert.equal(request.origin,'https://host.test');assert.deepEqual(Object.keys(request.data),['type','version','requestId','path','name','size']);
++ b.a.click();assert.equal(t.posts.filter(p=>p.data.type===type('request')).length,1);
++ t.result('requested',undefined,{origin:'https://other.test'});t.result('saved');assert.equal(b.a.attributes.get('aria-busy'),'true');
++ t.result('requested');assert.equal(b.a.attributes.has('aria-busy'),false);assert.deepEqual(b.errors,[]);t.result('rejected');assert.deepEqual(b.errors,[],'late result ignored');
++ b.a.click();t.result('rejected');assert.deepEqual(b.errors,['保存请求已拒绝']);b.a.click();t.result('canceled');assert.equal(b.errors.length,1);
++ b.a.click();b.registration.destroy();assert.equal(t.posts.at(-1).data.type,type('cancel'));assert.equal(b.a.events.size,0);t.result('rejected');assert.equal(b.errors.length,1);t.save.destroy();assert.equal(t.listeners.size,0);assert.equal(t.timers.size,0);
++}
++{
++ const t=setup();t.expire();assert.equal(await t.save.ready,false);t.capability();assert.equal(t.bind().a.click().defaultPrevented,false,'old host retains native download link');t.save.destroy();
++}
++{
++ const t=setup();t.capability(false);assert.equal(await t.save.ready,false);assert.equal(t.bind().a.click().defaultPrevented,false);t.save.destroy();
++}
++{
++ const t=setup();t.capability();await t.save.ready;const b=t.bind();b.a.click();t.expire();assert.equal(t.posts.at(-1).data.type,type('cancel'));assert.deepEqual(b.errors,['保存请求未响应']);t.result('requested');assert.equal(b.errors.length,1);
++ b.a.click();t.listeners.get('pagehide')();assert.equal(b.a.attributes.size,0);assert.equal(t.posts.at(-1).data.type,type('cancel'));b.a.click();t.result('requested');assert.equal(b.errors.length,1,'pagehide cancellation does not break future bfcache clicks');b.retire();assert.equal(b.a.click().defaultPrevented,true);t.save.destroy();
++}
++{
++ const t=setup();t.capability();await t.save.ready;const b=t.bind();t.setThrows();b.a.click();assert.deepEqual(b.errors,['保存请求无法发送']);assert.equal(b.a.attributes.size,0);t.save.destroy();assert.equal(b.a.events.size,0);
++}
++{
++ const t=setup();for(const path of ['./media/owned/download\n','./media/../download','./media/owned/download?x=1','https://evil.test/media/id/download','./media/'+ 'x'.repeat(129)+'/download'])assert.throws(()=>t.save.bind({}, {path,name:'x',size:1}));
++ t.save.destroy();assert.equal(await t.save.ready,false);
++}
++console.log('PASS actual attachment child: authenticated parent/origin handshake, native fallback, exact request/result, requested-not-saved, duplicate/cancel/reject/timeout/late, bfcache, destroy, stale state, malicious paths');
 diff --git a/scripts/test-nas-browse-pages.mjs b/scripts/test-nas-browse-pages.mjs
 new file mode 100644
 index 0000000..84ebcbe
@@ -60133,7 +60435,7 @@ index 0000000..783b0e2
 +}finally{player.dispose();}
 diff --git a/scripts/test-nas-resource-file.mjs b/scripts/test-nas-resource-file.mjs
 new file mode 100644
-index 0000000..12bc66f
+index 0000000..7f47d70
 --- /dev/null
 +++ b/scripts/test-nas-resource-file.mjs
 @@ -0,0 +1,32 @@
@@ -60145,7 +60447,7 @@ index 0000000..12bc66f
 +import vm from 'node:vm';
 +class Node{
 + constructor(tag='',className='',textContent=''){Object.assign(this,{tag,className,textContent,children:[],listeners:{}});}
-+ append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}addEventListener(e,f){this.listeners[e]=f;}
++ append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}addEventListener(e,f){this.listeners[e]=f;}removeEventListener(e,f){if(this.listeners[e]===f)delete this.listeners[e];}
 +}
 +let modal,end,reply,request,fetcher,fetchCalls,created=[],revoked=[];
 +const el=(...a)=>new Node(...a);
@@ -60154,24 +60456,24 @@ index 0000000..12bc66f
 +const context=vm.createContext({console,URL:TestURL,AbortController,Blob,fetch:(...args)=>{fetchCalls.push(args);return fetcher(...args);},document:{baseURI:'http://localhost/apps/shanhai/_session/scoped/'}});
 +const sourceRoot=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 +const m=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web/resource-file.mjs'),'utf8'),{context});
-+await m.link(()=>new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context}));await m.evaluate();
++await m.link(async spec=>{if(spec==='./attachment-save.mjs')return new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web/attachment-save.mjs'),'utf8'),{context});assert.equal(spec,'./api.mjs');return new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context});});await m.evaluate();
 +const flat=n=>[n,...n.children.flatMap(flat)],find=text=>flat(modal).find(n=>n.textContent===text),last=()=>flat(modal).at(-1);
 +const reset=()=>{modal=null;reply={url:'./media/local-file',name:'说明.txt',size:20,preview:'text'};fetchCalls=[];fetcher=async()=>new Response('<script>unsafe</script>',{headers:{'Content-Type':'text/plain; charset=utf-8'}});};
-+if(process.argv.includes('--heif-probe')){reset();reply.preview='heif';reply.name='authored.heic';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile({epoch:1},1,'owned','resource',23);const available=Boolean(find('预览'));if(available){await find('预览').click();assert.ok(fetchCalls[0][0].pathname.endsWith('/image'));assert.equal(find('保存文件').href,'./media/local-file');assert.equal(last().tag,'img');end();}console.log('HEIF_PREVIEW='+available);process.exit(0);}
-+reset();let ctx={epoch:1};await m.namespace.openResourceFile(ctx,1,'owned','resource',7);assert.equal(request.route,'resource-file');assert.deepEqual(JSON.parse(JSON.stringify(request.input)),{source:'owned',id:'resource',index:7});assert.equal(find('保存文件').href,'./media/local-file');assert.equal(find('保存文件').download,'说明.txt');await find('预览').click();assert.equal(last().tag,'pre');assert.equal(last().textContent,'<script>unsafe</script>');assert.equal(find('保存文件').href,'blob:owned','authorized bounded preview reused as current opaque-origin download');assert.equal(fetchCalls[0][0].href,'http://localhost/apps/shanhai/_session/scoped/media/local-file');end();
++if(process.argv.includes('--heif-probe')){reset();reply.preview='heif';reply.name='authored.heic';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile({epoch:1},1,'owned','resource',23);const available=Boolean(find('预览'));if(available){await find('预览').click();assert.ok(fetchCalls[0][0].pathname.endsWith('/image'));assert.equal(find('保存文件').href,'./media/local-file/download');assert.equal(last().tag,'img');end();}console.log('HEIF_PREVIEW='+available);process.exit(0);}
++reset();let ctx={epoch:1};await m.namespace.openResourceFile(ctx,1,'owned','resource',7);assert.equal(request.route,'resource-file');assert.deepEqual(JSON.parse(JSON.stringify(request.input)),{source:'owned',id:'resource',index:7});assert.equal(find('保存文件').href,'./media/local-file/download');assert.equal(find('保存文件').download,'说明.txt');await find('预览').click();assert.equal(last().tag,'pre');assert.equal(last().textContent,'<script>unsafe</script>');assert.equal(find('保存文件').href,'./media/local-file/download','preview never replaces original attachment identity');assert.equal(fetchCalls[0][0].href,'http://localhost/apps/shanhai/_session/scoped/media/local-file');end();
 +reset();reply.preview='';await m.namespace.openResourceFile(ctx,1,'owned','resource',8);assert.ok(!find('预览'));assert.ok(find('保存文件'));assert.equal(fetchCalls.length,0,'download uses streaming navigation, no full-file JS buffering');
-+reset();reply.preview='image';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().tag,'img');assert.equal(last().src,'blob:owned');end();assert.deepEqual(revoked,['blob:owned','blob:owned']);
-+reset();reply.preview='image';fetcher=async()=>new Response('<svg/>',{headers:{'Content-Type':'image/svg+xml'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().className,'error');assert.equal(created.length,2,'SVG must never create image/document URL');end();
++reset();reply.preview='image';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().tag,'img');assert.equal(last().src,'blob:owned');end();assert.deepEqual(revoked,['blob:owned']);
++reset();reply.preview='image';fetcher=async()=>new Response('<svg/>',{headers:{'Content-Type':'image/svg+xml'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',9);await find('预览').click();assert.equal(last().className,'error');assert.equal(created.length,1,'SVG must never create image/document URL');end();
 +reset();let finish;fetcher=()=>new Promise(resolve=>finish=resolve);await m.namespace.openResourceFile(ctx,1,'owned','resource',7);const pending=find('预览').click();end();assert.equal(fetchCalls[0][1].signal.aborted,true);finish(new Response('late'));await pending;assert.ok(!flat(modal).some(n=>n.tag==='pre'),'cancelled preview cannot publish late body');
 +reset();let resolve;reply=()=>new Promise(r=>resolve=r);const opening=m.namespace.openResourceFile(ctx,1,'owned','resource',7);ctx.epoch=2;resolve({url:'./media/late',name:'late',size:1});await opening;assert.equal(modal,null,'retired page cannot reopen a modal');ctx.epoch=1;
-+for(const url of ['https://evil.test/file','/apps/other/file','./media/id?token=x','./media/../api/state']){reset();reply.url=url;await assert.rejects(m.namespace.openResourceFile(ctx,1,'owned','resource',7));assert.equal(modal,null);}
++for(const url of ['https://evil.test/file','/apps/other/file','./media/id?token=x','./media/../api/state','./media/id\n','./media/'+ 'x'.repeat(129)]){reset();reply.url=url;await assert.rejects(m.namespace.openResourceFile(ctx,1,'owned','resource',7));assert.equal(modal,null);}
 +reset();fetcher=async()=>new Response(new Uint8Array((1<<20)+1),{headers:{'Content-Type':'text/plain'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',7);await find('预览').click();assert.equal(last().className,'error');assert.match(last().textContent,/大小限制/);end();
 +reset();fetcher=async()=>new Response('',{status:403});await m.namespace.openResourceFile(ctx,1,'owned','resource',7);await find('预览').click();assert.match(last().textContent,/403/);end();
-+reset();reply.preview='heif';reply.name='authored.heic';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',23);await find('预览').click();assert.equal(fetchCalls[0][0].href,'http://localhost/apps/shanhai/_session/scoped/media/local-file/image');assert.equal(last().tag,'img');assert.equal(find('保存文件').href,'./media/local-file','converted PNG must not replace original HEIF download');assert.equal(find('保存文件').download,'authored.heic');end();assert.equal(revoked.at(-1),'blob:owned');
++reset();reply.preview='heif';reply.name='authored.heic';fetcher=async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/png'}});await m.namespace.openResourceFile(ctx,1,'owned','resource',23);await find('预览').click();assert.equal(fetchCalls[0][0].href,'http://localhost/apps/shanhai/_session/scoped/media/local-file/image');assert.equal(last().tag,'img');assert.equal(find('保存文件').href,'./media/local-file/download','converted PNG must not replace original HEIF download');assert.equal(find('保存文件').download,'authored.heic');end();assert.equal(revoked.at(-1),'blob:owned');
 +console.log('PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download');
 diff --git a/scripts/test-nas-resources.mjs b/scripts/test-nas-resources.mjs
 new file mode 100644
-index 0000000..51d53bc
+index 0000000..a04ccd5
 --- /dev/null
 +++ b/scripts/test-nas-resources.mjs
 @@ -0,0 +1,60 @@
@@ -60230,7 +60532,7 @@ index 0000000..51d53bc
 + ({target,ctx}=await make({view:'resource',source:'owned',resourceTab:'downloads'}));const focused=find(target,'筛选资源');focused.focus();await find(target,'暂停下载 自有资源').fire('click');assert.equal(context.document.activeElement?.['aria-label'],'筛选资源','task refresh retains filter input focus');assert.equal(model.downloads[0].state.state,'paused');const resume=find(target,'继续下载 自有资源');resume.focus();await resume.fire('click');assert.equal(context.document.activeElement?.['aria-label'],'暂停下载 自有资源','state-changing control retains stable task identity');assert.equal(model.downloads[0].state.state,'downloading');await find(target,'移除下载任务 自有资源').fire('click');assert.equal(model.downloads.length,0);assert.equal(calls.filter(x=>x.method==='resourceAction').map(x=>x.args.action).join(','),'pause,resume,remove');
 + ({target,ctx}=await make({view:'resource',source:'owned',resourceTab:'history'}));await find(target,'继续播放 自有资源').fire('click');assert.equal(played.length,1);assert.equal(played[0][1],1,'selected file must map to its actual queue index');assert.equal(played[0][2],undefined);assert.equal(played[0][3],null);assert.equal(played[0][4],7,'resource history resume uses milliseconds converted to seconds');await find(target,'移除播放记录 自有资源').fire('click');assert.equal(model.playbackHistory.length,0);
 + ({target,ctx}=await make({view:'resource',source:'owned',resourceTab:'discover',resource:{action:'search',query:'owned',offset:0}}));await find(target,'读取后续资源').fire('click');assert.equal(calls.at(-1).args.resource.offset,777);assert.equal(flat(target).filter(n=>n['aria-label']==='查看资源 自有资源').length,1,'dedup search page identities');assert.ok(find(target,'查看资源 第二资源'));
-+ ({target,ctx}=await make({view:'resource-detail',source:'owned',track}));await find(target,'打开文件 自有说明.txt').fire('click');assert.equal(calls.at(-1).route,'resource-file');assert.deepEqual(copy(calls.at(-1).input),{source:'owned',id:'res-a',index:7});assert.equal(flat(modal).find(n=>n.tag==='a').href,'./media/owned-file');const pick=find(target,'选择文件 自有.wav');pick.checked=true;await pick.fire('change');await find(target,'收藏所选文件').fire('click');assert.equal(calls.at(-1).args.resource.fileIndices[0],1);
++ ({target,ctx}=await make({view:'resource-detail',source:'owned',track}));await find(target,'打开文件 自有说明.txt').fire('click');assert.equal(calls.at(-1).route,'resource-file');assert.deepEqual(copy(calls.at(-1).input),{source:'owned',id:'res-a',index:7});assert.equal(flat(modal).find(n=>n.tag==='a').href,'./media/owned-file/download');const pick=find(target,'选择文件 自有.wav');pick.checked=true;await pick.fire('change');await find(target,'收藏所选文件').fire('click');assert.equal(calls.at(-1).args.resource.fileIndices[0],1);
 + await find(target,'所选文件存为文件夹').fire('click');find(modal,'文件夹名称').value='所选目录';await find(modal,'保存').fire('click');assert.equal(calls.at(-1).args.resource.action,'createFolder');assert.equal(calls.at(-1).args.resource.fileIndices[0],1);
 + ({target,ctx}=await make());let finish;replyOverride=()=>new Promise(resolve=>finish=resolve);await find(target,'新建文件夹').fire('click');find(modal,'文件夹名称').value='迟到目录';const pending=find(modal,'保存').fire('click');await Promise.resolve();await Promise.resolve();ctx.epoch=2;const count=flat(target).length;finish({...fresh(),folders:[{id:'late',name:'迟到目录',resources:[]}]});await pending;assert.equal(flat(target).length,count,'retired page must not publish late mutation snapshot');
 + console.log('PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected');
@@ -60600,12 +60902,12 @@ index 0000000..9c2815b
 +const destination=path.join(root,'work/nas-integration/plugin-four-in-one-mobile-bootstrap.json');await fs.writeFile(destination,JSON.stringify(reports,null,2)+'\n');
 diff --git a/scripts/verify-nas-cenc.py b/scripts/verify-nas-cenc.py
 new file mode 100644
-index 0000000..7a347f7
+index 0000000..5a6bb96
 --- /dev/null
 +++ b/scripts/verify-nas-cenc.py
-@@ -0,0 +1,369 @@
+@@ -0,0 +1,384 @@
 +#!/usr/bin/env python3
-+"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio, --session, --pdf-reader, --epub-reader or --heif-preview; native binary patches.
++"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio, --session, --pdf-reader, --epub-reader, --heif-preview or --attachment-save; native binary patches.
 +
 +Every rollback is executed on a disposable source copy. Installed accounts,
 +production and the live NAS instance are never read or written by this script.
@@ -60635,11 +60937,12 @@ index 0000000..7a347f7
 +          "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
 +          "scripts/verify-nas-cenc.py"]
 +INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
++ATTACHMENT = "--attachment-save" in sys.argv
 +HEIF = "--heif-preview" in sys.argv
 +EPUB = "--epub-reader" in sys.argv
 +PDF = "--pdf-reader" in sys.argv
 +SELECTION = "--source-selection" in sys.argv
-+FILES = "--resource-files" in sys.argv or SELECTION or PDF or EPUB or HEIF
++FILES = "--resource-files" in sys.argv or SELECTION or PDF or EPUB or HEIF or ATTACHMENT
 +RESOURCES = "--resources" in sys.argv or FILES
 +SESSION = "--session" in sys.argv
 +RADIO = "--radio" in sys.argv
@@ -60729,9 +61032,13 @@ index 0000000..7a347f7
 +    REV = OUT / "revisions/heif-preview-0.1.15"
 +    INPUTS += ["cmd/shanhai-nas/main.go", "internal/nas/server.go", "internal/nas/image_preview.go", "internal/nas/image_worker_darwin.go", "internal/nas/image_worker_other.go", "internal/nas/image_preview_test.go"]
 +    INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/nas/testdata").glob("resource-photo*.heic"))]
-+BEFORE = "HEIF_PREVIEW=false" if HEIF else "EPUB_READER=false" if EPUB else "PDF_READER=false" if PDF else "RESTORED_SOURCE=local" if SELECTION else "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-+AFTER = "HEIF_PREVIEW=true" if HEIF else "EPUB_READER=true" if EPUB else "PDF_READER=true" if PDF else "RESTORED_SOURCE=owned" if SELECTION else "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-+PATCH_NAME = "heif-preview.patch" if HEIF else "epub-reader.patch" if EPUB else "pdf-reader.patch" if PDF else "source-selection.patch" if SELECTION else "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
++if ATTACHMENT:
++    BASE = "11608a1bd259310480ab54e553f993b0168832e7"
++    REV = OUT / "revisions/attachment-save-0.1.15"
++    INPUTS += ["internal/nas/attachment_save_test.go", "internal/nas/attachment_browser_test.go", "scripts/test-nas-attachment-save.mjs", "work/nas-integration/app-attachment-download-contract-v1.json"]
++BEFORE = "ATTACHMENT_DOWNLOAD_HTTP=404" if ATTACHMENT else "HEIF_PREVIEW=false" if HEIF else "EPUB_READER=false" if EPUB else "PDF_READER=false" if PDF else "RESTORED_SOURCE=local" if SELECTION else "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
++AFTER = "ATTACHMENT_DOWNLOAD_HTTP=200" if ATTACHMENT else "HEIF_PREVIEW=true" if HEIF else "EPUB_READER=true" if EPUB else "PDF_READER=true" if PDF else "RESTORED_SOURCE=owned" if SELECTION else "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
++PATCH_NAME = "attachment-save.patch" if ATTACHMENT else "heif-preview.patch" if HEIF else "epub-reader.patch" if EPUB else "pdf-reader.patch" if PDF else "source-selection.patch" if SELECTION else "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 +sha = lambda b: hashlib.sha256(b).hexdigest()
 +
 +
@@ -60757,7 +61064,7 @@ index 0000000..7a347f7
 +
 +def command(args, label, cwd=ROOT, env=None):
 +    if RESOURCES:
-+        label = label.replace("CENC", "HEIF_PREVIEW" if HEIF else "EPUB_READER" if EPUB else "PDF_READER" if PDF else "SOURCE_SELECTION" if SELECTION else "RESOURCE_FILES" if FILES else "RESOURCES")
++        label = label.replace("CENC", "ATTACHMENT_SAVE" if ATTACHMENT else "HEIF_PREVIEW" if HEIF else "EPUB_READER" if EPUB else "PDF_READER" if PDF else "SOURCE_SELECTION" if SELECTION else "RESOURCE_FILES" if FILES else "RESOURCES")
 +    elif SESSION:
 +        label = label.replace("CENC", "SESSION")
 +    elif RADIO:
@@ -60881,7 +61188,7 @@ index 0000000..7a347f7
 +fi
 +'''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
 +if RESOURCES:
-+    mode = mode.replace("--cenc-previous", "--heif-preview-previous" if HEIF else "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine 0.1.15 EPUB baseline" if HEIF else "pristine 0.1.15 PDF baseline" if EPUB else "pristine 0.1.15 selected-source baseline" if PDF else "pristine 0.1.15 source baseline" if SELECTION else "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
++    mode = mode.replace("--cenc-previous", "--attachment-save-previous" if ATTACHMENT else "--heif-preview-previous" if HEIF else "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine 0.1.15 HEIF baseline" if ATTACHMENT else "pristine 0.1.15 EPUB baseline" if HEIF else "pristine 0.1.15 PDF baseline" if EPUB else "pristine 0.1.15 selected-source baseline" if PDF else "pristine 0.1.15 source baseline" if SELECTION else "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
 +elif SESSION:
 +    mode = mode.replace("--cenc-previous", "--session-previous").replace("pristine 0.1.11", "pristine 0.1.13 radio baseline").replace("shanhai-cenc-rollback", "shanhai-session-rollback")
 +elif RADIO:
@@ -60906,6 +61213,16 @@ index 0000000..7a347f7
 +    write_files(copy, old)
 +    overlay = copy / "overlay.json"
 +    def probe(label):
++        if ATTACHMENT:
++            replacements = {str(ROOT / name): str(copy / name) if (copy / name).is_file() else ""
++                            for name in INPUTS if name.endswith(".go")}
++            # Keep the identical black-box Go/ZIP/JS probe across all states.
++            name = "internal/nas/attachment_save_test.go"
++            replacements[str(ROOT / name)] = str(ROOT / name)
++            overlay.write_text(json.dumps({"Replace": replacements}))
++            return command(["go", "test", "-p=1", "-overlay", overlay, "./internal/nas", "-run",
++                            "^TestAttachmentSaveTransactionProbe$", "-count=1", "-v"], label,
++                           env={"CGO_ENABLED": "0"})
 +        if RESOURCES:
 +            return command(["node", ROOT / ("scripts/test-nas-resource-file.mjs" if HEIF else "scripts/test-nas-epub-reader.mjs" if EPUB else "scripts/test-nas-pdf-reader.mjs" if PDF else "scripts/test-nas-source-selection.mjs" if SELECTION else "scripts/test-nas-resources.mjs"), "--heif-probe" if HEIF else "--probe" if EPUB or PDF or SELECTION else "--file-probe" if FILES else "--probe"], label,
 +                           env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
@@ -60936,7 +61253,7 @@ index 0000000..7a347f7
 +        name = "internal/nas/cenc_policy_probe_test.go"
 +        replacements[str(ROOT / name)] = str(ROOT / name)
 +        overlay.write_text(json.dumps({"Replace": replacements}))
-+        return command(["go", "test", "-overlay", overlay, "./internal/nas", "-run",
++        return command(["go", "test", "-p=1", "-overlay", overlay, "./internal/nas", "-run",
 +                        "^TestCENCPolicyTransactionProbe$", "-count=1", "-v"], label,
 +                       env={"CGO_ENABLED": "0"})
 +    baseline = probe("BASELINE_CENC")
@@ -60945,7 +61262,7 @@ index 0000000..7a347f7
 +    assert all((copy / name).read_bytes() == data for name, data in new.items())
 +    modified = probe("MODIFIED_CENC")
 +    assert AFTER in modified["stdout"]
-+    command([rollback, "--heif-preview-previous" if HEIF else "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
++    command([rollback, "--attachment-save-previous" if ATTACHMENT else "--heif-preview-previous" if HEIF else "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
 +    assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
 +    restored_probe = probe("ROLLBACK_CENC")
 +    assert BEFORE in restored_probe["stdout"]
@@ -60959,8 +61276,8 @@ index 0000000..7a347f7
 +    command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
 +    assert all((copy / name).read_bytes() == data for name, data in payload.items())
 +    assert all(not (copy / name).exists() for name in set(original) - set(payload))
-+report = dict(target=str(ROOT), branch="nas", changedSymbol="resourceFileFormat.heif + same-executable ImageIO worker + original-download-preserving raster preview" if HEIF else "resourceFileFormat.epub + serveEPUB bounded archive IR + createEPUBReader chapters/positions" if EPUB else "resourceFileFormat.pdf + createPDFReader safe canvas lifecycle + modal replacement cleanup" if PDF else "initialSource/settings.source + serial createSourceSelection + restored-history origin" if SELECTION else "prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-+              scope="actual resource-file controller exposes HEIF converted raster before=false/after=true and preserves original attachment; native decoder/HTTP/opaque UI separately exercised" if HEIF else "actual EPUB controller reads authored structural chapter IR before=false/after=true; real archive/JS/HTTP/opaque-browser separately verified" if EPUB else "actual PDF controller constructs rendered page before=false/after=true; real decoder and browser separately verified" if PDF else "actual main bootstrap with identical saved owned-source input; selected local before, owned after; no actual platform API" if SELECTION else "actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
++report = dict(target=str(ROOT), branch="nas", changedSymbol="serveResourceFile.download attachment-only leaf + createAttachmentSave parent-bound protocol + openResourceFile original-identity save" if ATTACHMENT else "resourceFileFormat.heif + same-executable ImageIO worker + original-download-preserving raster preview" if HEIF else "resourceFileFormat.epub + serveEPUB bounded archive IR + createEPUBReader chapters/positions" if EPUB else "resourceFileFormat.pdf + createPDFReader safe canvas lifecycle + modal replacement cleanup" if PDF else "initialSource/settings.source + serial createSourceSelection + restored-history origin" if SELECTION else "prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
++              scope="same actual ZIP/JS/authorized file GET download leaf changes404 to200; exact child and browser fixture source archived; independent real opaque IAB/default frozen parent confirmation/native save recorded in broker-iab-actual-save.json (not frozen package acceptance)" if ATTACHMENT else "actual resource-file controller exposes HEIF converted raster before=false/after=true and preserves original attachment; native decoder/HTTP/opaque UI separately exercised" if HEIF else "actual EPUB controller reads authored structural chapter IR before=false/after=true; real archive/JS/HTTP/opaque-browser separately verified" if EPUB else "actual PDF controller constructs rendered page before=false/after=true; real decoder and browser separately verified" if PDF else "actual main bootstrap with identical saved owned-source input; selected local before, owned after; no actual platform API" if SELECTION else "actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
 +              BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
 +              restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
 +              baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -60972,7 +61289,7 @@ index 0000000..7a347f7
 +    entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
 +    report["roles"].append(entry)
 +    print(json.dumps(entry))
-+(OUT / ("heif-0.1.15-transaction.json" if HEIF else "epub-0.1.15-transaction.json" if EPUB else "pdf-0.1.15-transaction.json" if PDF else "source-selection-0.1.15-transaction.json" if SELECTION else "resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
++(OUT / ("attachment-save-0.1.15-transaction.json" if ATTACHMENT else "heif-0.1.15-transaction.json" if HEIF else "epub-0.1.15-transaction.json" if EPUB else "pdf-0.1.15-transaction.json" if PDF else "source-selection-0.1.15-transaction.json" if SELECTION else "resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 diff --git a/scripts/verify-nas-parity.py b/scripts/verify-nas-parity.py
 new file mode 100644
 index 0000000..538f869
@@ -61434,3 +61751,73 @@ index 0000000..c1c323d
 +    path = OUT / name
 +    data = path.read_bytes()
 +    print(json.dumps(dict(role=name, path=str(path), bytes=len(data), sha256=sha(data))))
+diff --git a/work/nas-integration/app-attachment-download-contract-v1.json b/work/nas-integration/app-attachment-download-contract-v1.json
+new file mode 100644
+index 0000000..dc7d0c9
+--- /dev/null
++++ b/work/nas-integration/app-attachment-download-contract-v1.json
+@@ -0,0 +1,64 @@
++{
++  "status": "共同评审后的待实现契约；不是既有已上线协议",
++  "version": 1,
++  "scope": "通用 opaque 应用附件保存；父层原生导航，不 fetch、不转移文件字节、不新增HTTP认证接口",
++  "transport": "window.postMessage，仅结构化小对象",
++  "hello": {
++    "type": "nas-app:download:hello",
++    "version": 1,
++    "requestId": "32位小写hex"
++  },
++  "capabilities": {
++    "type": "nas-app:download:capabilities",
++    "version": 1,
++    "requestId": "回显hello ID",
++    "supported": true
++  },
++  "request": {
++    "type": "nas-app:download:request",
++    "version": 1,
++    "requestId": "32位小写hex",
++    "path": "./media/OPAQUE/download",
++    "name": "清洗前文件名建议，至多1024 UTF8字节",
++    "size": "非负安全整数；不超过1TiB的提示值，不作为权限依据"
++  },
++  "cancel": {
++    "type": "nas-app:download:cancel",
++    "version": 1,
++    "requestId": "只取消同一frame自己的等待项"
++  },
++  "result": {
++    "type": "nas-app:download:result",
++    "version": 1,
++    "requestId": "回显request ID",
++    "state": "requested | canceled | rejected"
++  },
++  "parentChecks": [
++    "Origin必须null，event.source精确等于当前记录frame.contentWindow，frame连接且属于当前window/app/user/sessionEpoch/grant；不能用消息内app/user/grant",
++    "hello仅非敏感协商；请求时iframe须聚焦/可见且未最小化；父层必须另行明确确认文件，不能相信child声称已点击",
++    "请求path仅匹配^\\./media/[A-Za-z0-9_-]{1,128}/download$；拒绝URL、query、fragment、百分号、穿越、请求头、Cookie、Token、本机路径及未知字段",
++    "完整URL只由父层现有可信gateway+当前grant.url+合法相对path拼出；现有host application代理已拒绝重定向，继续保持",
++    "复用父层原生anchor保存，可从saveVideoBlob提取共用原语；不得父层fetch公网grant，避免跨域Origin/CORS和令牌泄露",
++    "每frame最多1个等待确认，节流；确认后再次校验身份/连接/grant期限/generation；关闭、换用户、到期取消尚未派发请求",
++    "grant、完整URL和文件内容不写任务历史/localStorage/日志/回信；不借HLS持久化接口塞grant；保留autoplay/sandbox/CSP/no-same-origin",
++    "只回requested表示交给浏览器，不说saved/completed；已交给浏览器的下载不声称能取消"
++  ],
++  "childChecks": [
++    "独立模块，不含OpenList/NAS账号/role/代理；standalone或无capability时保持标准附件链接",
++    "hello可对parent使用*，只含type/version/id；接收能力仅认window.parent+预期requestId，记录真实HTTP(S)父origin，之后请求向该精确origin发送",
++    "文件dialog呈现前完成有界能力探测，避免首次点击竞态；每次点击ID独立、等待结果/取消/迟到结果隔离；不输出已保存提示",
++    "只从后端当前resource-file身份给出的opaque文件入口派生/download；后端仍重新检查同用户/来源代际/下载根/完整普通文件，普通stream媒体不能接受此suffix",
++    "关闭/替换dialog取消尚未派发请求；不发送token、grant、原URL、头或任意Blob"
++  ],
++  "evidence": {
++    "topAndOrdinaryFrameNativeSave": "private/save015/{plain-control-attempt.json,top-app-attempt.json,frame-control-attempts.json}",
++    "opaqueFrameFailure": "同上，独立无app/JS/token/grant控制也失败，不泛化所有浏览器",
++    "parentWithSandboxResponseNativeSave": "private/save015/parent-csp-response-attempt.json，40B逐SHA，响应保留sandbox allow-scripts/forms/downloads"
++  },
++  "acceptance": [
++    "同一真实Go ZIP/JS授权文件，从opaque app实际点击→父层确认→原生文件落盘；simple和_session路径各核字节/SHA",
++    "Host真实导出代码/实际child代码，不用mock成功；拒绝恶意URL/非media附件/异frame/旧generation/过期grant/换用户；取消与迟到响应",
++    "父层跨origin配置只拼可信gateway，不使用跨域fetch；CSP/sandbox/allow无放宽；旧native fallback和媒体预览不回归",
++    "不部署、不接生产/18796或真实账号DATA；不做NAS环境/代理工程"
++  ]
++}

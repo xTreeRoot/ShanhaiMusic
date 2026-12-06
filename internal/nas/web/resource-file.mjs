@@ -1,15 +1,19 @@
 /** 仅取回后端核准的插件下载文件；文本、位图、PDF与EPUB有界阅读，其余只作为附件。 */
 import {requestApi,el,button,showModal,onModalEnd,stateApi,toast} from './api.mjs';
+import {createAttachmentSave} from './attachment-save.mjs';
+const attachmentSave=createAttachmentSave();
 
 export const openResourceFile = async (ctx,epoch,source,id,index) => {
  const file=await requestApi('resource-file',{source,id,index});
+ await attachmentSave.ready;
  if(ctx.epoch!==epoch)return;
- if(!/^\.\/media\/[A-Za-z0-9_-]+$/.test(file.url)||!Number.isSafeInteger(file.size)||file.size<0)throw Error('文件入口无效');
+ if(typeof file.url!=='string'||/[\r\n]/.test(file.url)||!/^\.\/media\/[A-Za-z0-9_-]{1,128}$/.test(file.url)||!Number.isSafeInteger(file.size)||file.size<0)throw Error('文件入口无效');
  const panel=el('section','resource-file-dialog'),actions=el('div','resource-actions'),content=el('div','resource-preview');
  panel.append(el('h2','',file.name),actions,content);
- const save=el('a','button','保存文件');save.href=file.url;save.download=file.name;save.referrerPolicy='no-referrer';actions.append(save);
+ const save=el('a','button','保存文件');save.href=file.url+'/download';save.download=file.name;save.referrerPolicy='no-referrer';actions.append(save);
  let ended=false,objectURL,controller,pdf,epub;
  const current=()=>!ended&&ctx.epoch===epoch;
+ const delegated=attachmentSave.bind(save,{path:file.url+'/download',name:file.name,size:file.size},{current,onError:error=>{if(current())toast(error.message);}});
  const preview=async()=>{
   if(!current()||controller)return;
   controller=new AbortController();view.disabled=true;pdf?.destroy();pdf=undefined;epub?.destroy();epub=undefined;content.replaceChildren();
@@ -29,10 +33,10 @@ export const openResourceFile = async (ctx,epoch,source,id,index) => {
    const blob=new Blob(chunks,{type:response.headers.get('content-type')||'application/octet-stream'});
    if(objectURL){URL.revokeObjectURL(objectURL);objectURL=undefined;}
    if(file.preview==='pdf'){const {createPDFReader}=await import('./pdf-reader.mjs');const bytes=new Uint8Array(await blob.arrayBuffer());if(!current())return;pdf=createPDFReader(content,bytes,current);await pdf.ready;}
-   else if(file.preview==='text'){const text=await blob.text();if(!current())return;content.append(el('pre','',text));objectURL=URL.createObjectURL(blob);save.href=objectURL;}
+   else if(file.preview==='text'){const text=await blob.text();if(!current())return;content.append(el('pre','',text));}
    else {
     if(!['image/png','image/jpeg','image/gif','image/webp'].includes(blob.type))throw Error('不支持预览此文件类型');
-    objectURL=URL.createObjectURL(blob);if(file.preview!=='heif')save.href=objectURL;const image=el('img');image.alt=file.name;image.src=objectURL;
+    objectURL=URL.createObjectURL(blob);const image=el('img');image.alt=file.name;image.src=objectURL;
     image.addEventListener('error',()=>{if(current())content.replaceChildren(el('div','error','图片无法解码'));});content.append(image);
    }
   }catch(error){pdf?.destroy();pdf=undefined;epub?.destroy();epub=undefined;if(current()&&error.name!=='AbortError')content.replaceChildren(el('div','error',error.message));}
@@ -41,5 +45,5 @@ export const openResourceFile = async (ctx,epoch,source,id,index) => {
  const view=button('预览',preview);
  if(['text','image','pdf','epub','heif'].includes(file.preview))actions.append(view);
  showModal(panel);
- onModalEnd(()=>{epub?.destroy();ended=true;controller?.abort();pdf?.destroy();if(objectURL)URL.revokeObjectURL(objectURL);});
+ onModalEnd(()=>{delegated.destroy();epub?.destroy();ended=true;controller?.abort();pdf?.destroy();if(objectURL)URL.revokeObjectURL(objectURL);});
 };

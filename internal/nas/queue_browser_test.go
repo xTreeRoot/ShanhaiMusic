@@ -35,6 +35,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	if err := os.MkdirAll(directory, 0700); err != nil {
 		t.Fatal(err)
 	}
+	parentModule, parentSHA := attachmentParentProbe(t)
 	s := testServer(t, "")
 	if resourceFileMode {
 		installResourceFileFixture(t, s, "queue-browser")
@@ -73,28 +74,72 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		pending := unpack[map[string]any](t, upload(t, s, "queue-browser", "api/plugins/upload", "owned.zip", buffer.Bytes()))
 		unpack[map[string]any](t, request(t, s, "queue-browser", "POST", "api/plugins", map[string]any{"operation": "install", "ticket": pending["ticket"], "permissionsSHA256": pending["permissionsSHA256"]}))
 	}
-	var completed, pages atomic.Int32
+	var completed, pages, attachmentControls atomic.Int32
 	var writesMu sync.Mutex
 	writes := []map[string]any{}
 	resourceCalls := []map[string]any{}
 	mediaRequests := []map[string]any{}
 	launchPath := "/apps/shanhai/"
-	if resourceFileMode {
-		launchPath += "_session/owned-file-fixture/"
+	if resourceFileMode && os.Getenv("SHANHAI_RESOURCE_FILE_PLAIN_ENTRY") == "" {
+		launchPath += "_session/" + strings.Repeat("a", 43) + "/"
 	}
 	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if len(parentModule) > 0 && r.URL.Path == "/probe/attachment-parent.mjs" {
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write(parentModule)
+			return
+		}
+		if resourceFileMode && r.URL.Path == "/probe/save-csp-control" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = io.WriteString(w, `<!doctype html><title>自有附件CSP对照</title><a download="shanhai-save-csp-control-015.txt" href="/probe/save-owned-csp">保存自有CSP对照文件</a>`)
+			return
+		}
+		if resourceFileMode && (r.URL.Path == "/probe/save-sandbox-control" || r.URL.Path == "/probe/save-frame-control") {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			frame := `<iframe title="自有附件" sandbox="allow-scripts allow-forms allow-downloads" allow="autoplay" referrerpolicy="no-referrer" src="/probe/save-control"></iframe>`
+			if r.URL.Path == "/probe/save-frame-control" {
+				frame = `<iframe title="自有附件" src="/probe/save-control"></iframe>`
+			}
+			_, _ = io.WriteString(w, `<!doctype html><title>自有附件框架对照</title>`+frame)
+			return
+		}
+		// Plain attachment control isolates browser embedding limitations from
+		// app permissions, iframe isolation, source RPCs and grant paths.
+		if resourceFileMode && r.URL.Path == "/probe/save-control" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = io.WriteString(w, `<!doctype html><title>自有附件对照</title><a download="shanhai-save-control-015.txt" href="/probe/save-owned">保存自有对照文件</a>`)
+			return
+		}
+		if resourceFileMode && (r.URL.Path == "/probe/save-owned" || r.URL.Path == "/probe/save-owned-csp") {
+			attachmentControls.Add(1)
+			w.Header().Set("Content-Type", "application/octet-stream")
+			w.Header().Set("Content-Disposition", `attachment; filename="shanhai-save-control-015.txt"`)
+			w.Header().Set("Cache-Control", "no-store")
+			if r.URL.Path == "/probe/save-owned-csp" {
+				w.Header().Set("Content-Disposition", `attachment; filename="shanhai-save-csp-control-015.txt"`)
+				w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox allow-scripts allow-forms allow-downloads")
+			}
+			http.ServeContent(w, r, "shanhai-save-control-015.txt", time.Time{}, strings.NewReader("authored shanhai attachment control 015\n"))
+			return
+		}
 		if r.URL.Path == "/probe/status" {
 			u, _ := s.user("queue-browser")
 			state := u.snapshot()
 			writesMu.Lock()
 			requests := append([]map[string]any(nil), mediaRequests...)
 			writesMu.Unlock()
-			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load(), "position": state.Position, "source": state.Settings["source"], "mediaRequests": requests})
+			reply(w, map[string]any{"completed": completed.Load(), "pages": pages.Load(), "attachmentControls": attachmentControls.Load(), "position": state.Position, "source": state.Settings["source"], "mediaRequests": requests})
 			return
 		}
 		if r.URL.Path == "/probe/after" {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = io.WriteString(w, `<!doctype html><title>离页检查点</title><h1>离页检查点</h1><output id="saved" data-position="-1"></output><script>setInterval(()=>fetch('/probe/status').then(r=>r.json()).then(s=>{const n=document.querySelector('#saved');n.dataset.position=String(s.position);n.textContent=String(s.position)}),100)</script>`)
+			return
+		}
+		if r.URL.Path == "/" && len(parentModule) > 0 {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = io.WriteString(w, attachmentParentHTML(launchPath))
 			return
 		}
 		if r.URL.Path == "/" {
@@ -151,7 +196,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 			}
 		}
 		prefix := "http://" + r.Host + launchPath
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data: blob:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host)
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data: blob:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Host+"; sandbox allow-scripts allow-forms allow-downloads")
 		w.WriteHeader(recorder.Code)
 		written, copyError := io.Copy(w, recorder.Body)
 		if resourceFileMode && strings.HasPrefix(r.URL.Path, "/apps/shanhai/media/") {
@@ -177,7 +222,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		}
 	}))
 	defer local.Close()
-	b, _ := json.MarshalIndent(map[string]any{"url": local.URL + "/", "pid": os.Getpid(), "syntheticOnly": true, "dataRoot": s.cfg.DataDir, "stopFile": filepath.Join(directory, "stop")}, "", "  ")
+	b, _ := json.MarshalIndent(map[string]any{"url": local.URL + "/", "launchPath": launchPath, "parentModuleSHA256": parentSHA, "pid": os.Getpid(), "syntheticOnly": true, "dataRoot": s.cfg.DataDir, "stopFile": filepath.Join(directory, "stop")}, "", "  ")
 	if err := os.WriteFile(filepath.Join(directory, "server.json"), b, 0600); err != nil {
 		t.Fatal(err)
 	}

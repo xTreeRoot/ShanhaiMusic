@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio, --session, --pdf-reader, --epub-reader or --heif-preview; native binary patches.
+"""Extend the original four roles with CENC, --song-menu, --queue, --play-order, --resume-pages, --browse-pages, --radio, --session, --pdf-reader, --epub-reader, --heif-preview or --attachment-save; native binary patches.
 
 Every rollback is executed on a disposable source copy. Installed accounts,
 production and the live NAS instance are never read or written by this script.
@@ -29,11 +29,12 @@ INPUTS = ["internal/music/music.go", "internal/nas/backups.go", "internal/nas/me
           "internal/nas/cenc_policy_probe_test.go", "plugins/README.md", "nas/app.json",
           "scripts/verify-nas-cenc.py"]
 INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/cenc").rglob("*")) if p.is_file()]
+ATTACHMENT = "--attachment-save" in sys.argv
 HEIF = "--heif-preview" in sys.argv
 EPUB = "--epub-reader" in sys.argv
 PDF = "--pdf-reader" in sys.argv
 SELECTION = "--source-selection" in sys.argv
-FILES = "--resource-files" in sys.argv or SELECTION or PDF or EPUB or HEIF
+FILES = "--resource-files" in sys.argv or SELECTION or PDF or EPUB or HEIF or ATTACHMENT
 RESOURCES = "--resources" in sys.argv or FILES
 SESSION = "--session" in sys.argv
 RADIO = "--radio" in sys.argv
@@ -123,9 +124,13 @@ if HEIF:
     REV = OUT / "revisions/heif-preview-0.1.15"
     INPUTS += ["cmd/shanhai-nas/main.go", "internal/nas/server.go", "internal/nas/image_preview.go", "internal/nas/image_worker_darwin.go", "internal/nas/image_worker_other.go", "internal/nas/image_preview_test.go"]
     INPUTS += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "internal/nas/testdata").glob("resource-photo*.heic"))]
-BEFORE = "HEIF_PREVIEW=false" if HEIF else "EPUB_READER=false" if EPUB else "PDF_READER=false" if PDF else "RESTORED_SOURCE=local" if SELECTION else "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
-AFTER = "HEIF_PREVIEW=true" if HEIF else "EPUB_READER=true" if EPUB else "PDF_READER=true" if PDF else "RESTORED_SOURCE=owned" if SELECTION else "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
-PATCH_NAME = "heif-preview.patch" if HEIF else "epub-reader.patch" if EPUB else "pdf-reader.patch" if PDF else "source-selection.patch" if SELECTION else "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
+if ATTACHMENT:
+    BASE = "11608a1bd259310480ab54e553f993b0168832e7"
+    REV = OUT / "revisions/attachment-save-0.1.15"
+    INPUTS += ["internal/nas/attachment_save_test.go", "internal/nas/attachment_browser_test.go", "scripts/test-nas-attachment-save.mjs", "work/nas-integration/app-attachment-download-contract-v1.json"]
+BEFORE = "ATTACHMENT_DOWNLOAD_HTTP=404" if ATTACHMENT else "HEIF_PREVIEW=false" if HEIF else "EPUB_READER=false" if EPUB else "PDF_READER=false" if PDF else "RESTORED_SOURCE=local" if SELECTION else "RESOURCE_FILE_OPEN=false" if FILES else "RESOURCE_FOLDER_EDITOR=false" if RESOURCES else "HIDDEN_SAVED_POSITION=7" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=3" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=3" if BROWSE else "RESTORED_QUEUE_LENGTH=3" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=3" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=true" if QUEUE else "MENU_COPY_COUNT=0 UNDECLARED_COMMENTS=true" if MENU else "CENC_POLICY=false"
+AFTER = "ATTACHMENT_DOWNLOAD_HTTP=200" if ATTACHMENT else "HEIF_PREVIEW=true" if HEIF else "EPUB_READER=true" if EPUB else "PDF_READER=true" if PDF else "RESTORED_SOURCE=owned" if SELECTION else "RESOURCE_FILE_OPEN=true" if FILES else "RESOURCE_FOLDER_EDITOR=true" if RESOURCES else "HIDDEN_SAVED_POSITION=13" if SESSION else "RESTORED_RADIO_QUEUE_LENGTH=4" if RADIO else "RESTORED_BROWSE_QUEUE_LENGTH=4" if BROWSE else "RESTORED_QUEUE_LENGTH=4" if RESUME else "SHUFFLE_UNIQUE_FIRST_CYCLE=4" if ORDER else "REMOVED_PENDING_MEDIA_REAPPEARS=false" if QUEUE else "MENU_COPY_COUNT=3 UNDECLARED_COMMENTS=false" if MENU else "CENC_POLICY=true"
+PATCH_NAME = "attachment-save.patch" if ATTACHMENT else "heif-preview.patch" if HEIF else "epub-reader.patch" if EPUB else "pdf-reader.patch" if PDF else "source-selection.patch" if SELECTION else "resource-files.patch" if FILES else "resources.patch" if RESOURCES else "session.patch" if SESSION else "radio.patch" if RADIO else "browse-pages.patch" if BROWSE else "resume-pages.patch" if RESUME else "play-order.patch" if ORDER else "queue.patch" if QUEUE else "song-menu.patch" if MENU else "cenc.patch"
 sha = lambda b: hashlib.sha256(b).hexdigest()
 
 
@@ -151,7 +156,7 @@ def git_bytes(ref, name):
 
 def command(args, label, cwd=ROOT, env=None):
     if RESOURCES:
-        label = label.replace("CENC", "HEIF_PREVIEW" if HEIF else "EPUB_READER" if EPUB else "PDF_READER" if PDF else "SOURCE_SELECTION" if SELECTION else "RESOURCE_FILES" if FILES else "RESOURCES")
+        label = label.replace("CENC", "ATTACHMENT_SAVE" if ATTACHMENT else "HEIF_PREVIEW" if HEIF else "EPUB_READER" if EPUB else "PDF_READER" if PDF else "SOURCE_SELECTION" if SELECTION else "RESOURCE_FILES" if FILES else "RESOURCES")
     elif SESSION:
         label = label.replace("CENC", "SESSION")
     elif RADIO:
@@ -275,7 +280,7 @@ CENC_PAYLOAD
 fi
 '''.replace("@CHECKS@", checks).replace("@PAYLOAD@", encoded).replace("@REMOVE@", remove).replace("@RESTORED@", restored)
 if RESOURCES:
-    mode = mode.replace("--cenc-previous", "--heif-preview-previous" if HEIF else "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine 0.1.15 EPUB baseline" if HEIF else "pristine 0.1.15 PDF baseline" if EPUB else "pristine 0.1.15 selected-source baseline" if PDF else "pristine 0.1.15 source baseline" if SELECTION else "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
+    mode = mode.replace("--cenc-previous", "--attachment-save-previous" if ATTACHMENT else "--heif-preview-previous" if HEIF else "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous").replace("pristine 0.1.11", "pristine 0.1.15 HEIF baseline" if ATTACHMENT else "pristine 0.1.15 EPUB baseline" if HEIF else "pristine 0.1.15 PDF baseline" if EPUB else "pristine 0.1.15 selected-source baseline" if PDF else "pristine 0.1.15 source baseline" if SELECTION else "pristine frozen 0.1.14" if FILES else "pristine frozen 0.1.13").replace("shanhai-cenc-rollback", "shanhai-resources-rollback")
 elif SESSION:
     mode = mode.replace("--cenc-previous", "--session-previous").replace("pristine 0.1.11", "pristine 0.1.13 radio baseline").replace("shanhai-cenc-rollback", "shanhai-session-rollback")
 elif RADIO:
@@ -300,6 +305,16 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
     write_files(copy, old)
     overlay = copy / "overlay.json"
     def probe(label):
+        if ATTACHMENT:
+            replacements = {str(ROOT / name): str(copy / name) if (copy / name).is_file() else ""
+                            for name in INPUTS if name.endswith(".go")}
+            # Keep the identical black-box Go/ZIP/JS probe across all states.
+            name = "internal/nas/attachment_save_test.go"
+            replacements[str(ROOT / name)] = str(ROOT / name)
+            overlay.write_text(json.dumps({"Replace": replacements}))
+            return command(["go", "test", "-p=1", "-overlay", overlay, "./internal/nas", "-run",
+                            "^TestAttachmentSaveTransactionProbe$", "-count=1", "-v"], label,
+                           env={"CGO_ENABLED": "0"})
         if RESOURCES:
             return command(["node", ROOT / ("scripts/test-nas-resource-file.mjs" if HEIF else "scripts/test-nas-epub-reader.mjs" if EPUB else "scripts/test-nas-pdf-reader.mjs" if PDF else "scripts/test-nas-source-selection.mjs" if SELECTION else "scripts/test-nas-resources.mjs"), "--heif-probe" if HEIF else "--probe" if EPUB or PDF or SELECTION else "--file-probe" if FILES else "--probe"], label,
                            env={"NAS_SOURCE_ROOT": str(copy), "NODE_OPTIONS": "--experimental-vm-modules"})
@@ -330,7 +345,7 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
         name = "internal/nas/cenc_policy_probe_test.go"
         replacements[str(ROOT / name)] = str(ROOT / name)
         overlay.write_text(json.dumps({"Replace": replacements}))
-        return command(["go", "test", "-overlay", overlay, "./internal/nas", "-run",
+        return command(["go", "test", "-p=1", "-overlay", overlay, "./internal/nas", "-run",
                         "^TestCENCPolicyTransactionProbe$", "-count=1", "-v"], label,
                        env={"CGO_ENABLED": "0"})
     baseline = probe("BASELINE_CENC")
@@ -339,7 +354,7 @@ with tempfile.TemporaryDirectory(prefix=".cenc-role-", dir=OUT) as directory:
     assert all((copy / name).read_bytes() == data for name, data in new.items())
     modified = probe("MODIFIED_CENC")
     assert AFTER in modified["stdout"]
-    command([rollback, "--heif-preview-previous" if HEIF else "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
+    command([rollback, "--attachment-save-previous" if ATTACHMENT else "--heif-preview-previous" if HEIF else "--epub-reader-previous" if EPUB else "--pdf-reader-previous" if PDF else "--source-selection-previous" if SELECTION else "--resource-files-previous" if FILES else "--resources-previous" if RESOURCES else "--session-previous" if SESSION else "--radio-previous" if RADIO else "--browse-pages-previous" if BROWSE else "--resume-pages-previous" if RESUME else "--play-order-previous" if ORDER else "--queue-previous" if QUEUE else "--song-menu-previous" if MENU else "--cenc-previous", copy], "ROLLBACK_CENC_BYTES")
     assert all((copy / name).read_bytes() == data if data is not None else not (copy / name).exists() for name, data in old.items())
     restored_probe = probe("ROLLBACK_CENC")
     assert BEFORE in restored_probe["stdout"]
@@ -353,8 +368,8 @@ with tempfile.TemporaryDirectory(prefix=".cenc-full-patch-", dir=OUT) as directo
     command(["git", "apply", "--binary", OUT / "DIFF_FILE.patch"], "FULL_CENC_PATCH_RECONSTRUCTION", cwd=copy, env={"GIT_CEILING_DIRECTORIES": str(OUT)})
     assert all((copy / name).read_bytes() == data for name, data in payload.items())
     assert all(not (copy / name).exists() for name in set(original) - set(payload))
-report = dict(target=str(ROOT), branch="nas", changedSymbol="resourceFileFormat.heif + same-executable ImageIO worker + original-download-preserving raster preview" if HEIF else "resourceFileFormat.epub + serveEPUB bounded archive IR + createEPUBReader chapters/positions" if EPUB else "resourceFileFormat.pdf + createPDFReader safe canvas lifecycle + modal replacement cleanup" if PDF else "initialSource/settings.source + serial createSourceSelection + restored-history origin" if SELECTION else "prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
-              scope="actual resource-file controller exposes HEIF converted raster before=false/after=true and preserves original attachment; native decoder/HTTP/opaque UI separately exercised" if HEIF else "actual EPUB controller reads authored structural chapter IR before=false/after=true; real archive/JS/HTTP/opaque-browser separately verified" if EPUB else "actual PDF controller constructs rendered page before=false/after=true; real decoder and browser separately verified" if PDF else "actual main bootstrap with identical saved owned-source input; selected local before, owned after; no actual platform API" if SELECTION else "actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
+report = dict(target=str(ROOT), branch="nas", changedSymbol="serveResourceFile.download attachment-only leaf + createAttachmentSave parent-bound protocol + openResourceFile original-identity save" if ATTACHMENT else "resourceFileFormat.heif + same-executable ImageIO worker + original-download-preserving raster preview" if HEIF else "resourceFileFormat.epub + serveEPUB bounded archive IR + createEPUBReader chapters/positions" if EPUB else "resourceFileFormat.pdf + createPDFReader safe canvas lifecycle + modal replacement cleanup" if PDF else "initialSource/settings.source + serial createSourceSelection + restored-history origin" if SELECTION else "prepareResourceFile/serveResourceFile + openResourceFile bounded browser preview" if FILES else "resourceView + generic resource history initial-position + location-redacted resource DTO" if RESOURCES else "createSessionWriter + visibilitychange/pagehide + sessionProgress/writer sequence fence" if SESSION else "createPlayer.startRadio/endRadio/waitingPage + createRadioFeed + QueueContinuation.stationNext" if RADIO else "Browse single-section continuation/section merge + QueueContinuation.Page/Visited" if BROWSE else "State.Continuation/SourceContexts + serialized catalog feed + account/code revision invalidation" if RESUME else "createPlayer fixed PlayOrder + independent shuffle/repeat + atomic session/portable backup" if ORDER else "createPlayer.loadPage/stopPlayback/save + views queue feed + main track event" if QUEUE else "createViews.moreTrack + copyText + button trusted activation" if MENU else "host.capabilities.cencAudio + music.Stream.Encryption",
+              scope="same actual ZIP/JS/authorized file GET download leaf changes404 to200; exact child and browser fixture source archived; independent real opaque IAB/default frozen parent confirmation/native save recorded in broker-iab-actual-save.json (not frozen package acceptance)" if ATTACHMENT else "actual resource-file controller exposes HEIF converted raster before=false/after=true and preserves original attachment; native decoder/HTTP/opaque UI separately exercised" if HEIF else "actual EPUB controller reads authored structural chapter IR before=false/after=true; real archive/JS/HTTP/opaque-browser separately verified" if EPUB else "actual PDF controller constructs rendered page before=false/after=true; real decoder and browser separately verified" if PDF else "actual main bootstrap with identical saved owned-source input; selected local before, owned after; no actual platform API" if SELECTION else "actual non-AV file action missing before, present after; real HTTP/JS/security/preview tests separate" if FILES else "actual resource view folder editor unavailable before, usable after; full behavior/storage/browser tests separate" if RESOURCES else "actual createPlayer hidden/unload event saves latest13s instead of last7s" if SESSION else "actual createPlayer restored source-bound radio feed appends next playable batch" if RADIO else "actual createPlayer restored Browse opaque-page token loads new tracks" if BROWSE else "actual createPlayer restored catalog cursor retrieves next page from unchanged initial state" if RESUME else "deterministic actual createPlayer first shuffle cycle unique-entry count" if ORDER else "actual pending media response after current queue item removal" if QUEUE else "actual menu action count/capability filtering, not final clipboard commit" if MENU else "actual plugin JS CENC capability policy; functional media tests separate",
               BASELINE=baseline, MODIFIED=modified, ROLLBACK=restored_probe, REAPPLIED=reapplied,
               restoredHashesEqualBaseline=True, binaryFixtureReconstructed=True,
               baselineSHA256={n: sha(b) if b is not None else None for n, b in old.items()},
@@ -366,4 +381,4 @@ for name in ROLES:
     entry = dict(path=str(path), bytes=len(data), sha256=sha(data))
     report["roles"].append(entry)
     print(json.dumps(entry))
-(OUT / ("heif-0.1.15-transaction.json" if HEIF else "epub-0.1.15-transaction.json" if EPUB else "pdf-0.1.15-transaction.json" if PDF else "source-selection-0.1.15-transaction.json" if SELECTION else "resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+(OUT / ("attachment-save-0.1.15-transaction.json" if ATTACHMENT else "heif-0.1.15-transaction.json" if HEIF else "epub-0.1.15-transaction.json" if EPUB else "pdf-0.1.15-transaction.json" if PDF else "source-selection-0.1.15-transaction.json" if SELECTION else "resource-files-0.1.15-transaction.json" if FILES else "resource-0.1.14-transaction.json" if RESOURCES else "session-0.1.13-transaction.json" if SESSION else "radio-0.1.13-transaction.json" if RADIO else "browse-pages-0.1.13-transaction.json" if BROWSE else "resume-pages-0.1.13-transaction.json" if RESUME else "play-order-0.1.13-transaction.json" if ORDER else "queue-0.1.13-transaction.json" if QUEUE else "song-menu-0.1.13-transaction.json" if MENU else "cenc-0.1.12-transaction.json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
