@@ -1,0 +1,207 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "b179a30d51d7d1ad88ff540b014f68bfc1b87014",
+  "changedSymbol": "createPlayerBar current source-like/menu/mute + field-only serial volume commits + sourceCall.Context like guard + keyboard handling",
+  "scope": "same real createPlayer DOM inputs and real ZIP/JS isLiked HTTP; disposable source rollback only, not real account/DATA",
+  "BASELINE": {
+    "label": "BASELINE",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-t992157n",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-player-bar.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "BAR_MENU=false\nBAR_SOURCE_LIKE=false\nBAR_MUTE=false\nVOLUME_RESPONSE_REWINDS_QUEUE=true\n",
+    "stderr": "(node:56606) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0,
+    "nativeContextProbe": {
+      "label": "BASELINE_HTTP",
+      "command": [
+        "env",
+        "CGO_ENABLED=0",
+        "go",
+        "test",
+        "-p=1",
+        "-overlay",
+        "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-t992157n/overlay.json",
+        "./internal/nas",
+        "-run",
+        "^TestPlayerBarContextTransactionProbe$",
+        "-count=1",
+        "-v"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "=== RUN   TestPlayerBarContextTransactionProbe\nSOURCE_LIKE_CONTEXT_HTTP=400\n--- PASS: TestPlayerBarContextTransactionProbe (0.05s)\nPASS\nok  \tmygo-music/internal/nas\t1.672s\n",
+      "stderr": "",
+      "exitStatus": 0
+    }
+  },
+  "MODIFIED": {
+    "label": "MODIFIED",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-t992157n",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-player-bar.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "BAR_MENU=true\nBAR_SOURCE_LIKE=true\nBAR_MUTE=true\nVOLUME_RESPONSE_REWINDS_QUEUE=false\n",
+    "stderr": "(node:56674) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0,
+    "nativeContextProbe": {
+      "label": "MODIFIED_HTTP",
+      "command": [
+        "env",
+        "CGO_ENABLED=0",
+        "go",
+        "test",
+        "-p=1",
+        "-overlay",
+        "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-t992157n/overlay.json",
+        "./internal/nas",
+        "-run",
+        "^TestPlayerBarContextTransactionProbe$",
+        "-count=1",
+        "-v"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "=== RUN   TestPlayerBarContextTransactionProbe\nSOURCE_LIKE_CONTEXT_HTTP=200\n--- PASS: TestPlayerBarContextTransactionProbe (0.08s)\nPASS\nok  \tmygo-music/internal/nas\t0.775s\n",
+      "stderr": "",
+      "exitStatus": 0
+    }
+  },
+  "ROLLBACK": {
+    "label": "ROLLBACK",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-t992157n",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-player-bar.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "BAR_MENU=false\nBAR_SOURCE_LIKE=false\nBAR_MUTE=false\nVOLUME_RESPONSE_REWINDS_QUEUE=true\n",
+    "stderr": "(node:56820) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0,
+    "nativeContextProbe": {
+      "label": "ROLLBACK_HTTP",
+      "command": [
+        "env",
+        "CGO_ENABLED=0",
+        "go",
+        "test",
+        "-p=1",
+        "-overlay",
+        "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-t992157n/overlay.json",
+        "./internal/nas",
+        "-run",
+        "^TestPlayerBarContextTransactionProbe$",
+        "-count=1",
+        "-v"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "=== RUN   TestPlayerBarContextTransactionProbe\nSOURCE_LIKE_CONTEXT_HTTP=400\n--- PASS: TestPlayerBarContextTransactionProbe (0.08s)\nPASS\nok  \tmygo-music/internal/nas\t0.698s\n",
+      "stderr": "",
+      "exitStatus": 0
+    }
+  },
+  "REAPPLIED": {
+    "label": "REAPPLIED",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-t992157n",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-player-bar.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "BAR_MENU=true\nBAR_SOURCE_LIKE=true\nBAR_MUTE=true\nVOLUME_RESPONSE_REWINDS_QUEUE=false\n",
+    "stderr": "(node:56830) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0,
+    "nativeContextProbe": {
+      "label": "REAPPLIED_HTTP",
+      "command": [
+        "env",
+        "CGO_ENABLED=0",
+        "go",
+        "test",
+        "-p=1",
+        "-overlay",
+        "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-t992157n/overlay.json",
+        "./internal/nas",
+        "-run",
+        "^TestPlayerBarContextTransactionProbe$",
+        "-count=1",
+        "-v"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "=== RUN   TestPlayerBarContextTransactionProbe\nSOURCE_LIKE_CONTEXT_HTTP=200\n--- PASS: TestPlayerBarContextTransactionProbe (0.12s)\nPASS\nok  \tmygo-music/internal/nas\t0.744s\n",
+      "stderr": "",
+      "exitStatus": 0
+    }
+  },
+  "pristineHashesRestored": true,
+  "cumulativePatchExact": true,
+  "baselineSHA256": {
+    "internal/nas/web/player.mjs": "48cdd701f718c6782b5d46c2276655f721911479639880d71ab7f08d6025b020",
+    "internal/nas/web/player-bar.mjs": null,
+    "internal/nas/web/views.mjs": "b296e4c935ea6292573a132fd435ae52aa62581bc88a3d8316e562b521cad994",
+    "internal/nas/web/main.mjs": "deece2296ddc7b86e230ab812945d55d6f0a2e6d19b74e8f4196783cf4565108",
+    "internal/nas/web/index.html": "cc40bf064de6e87662432dd597f7e544e93f70cc222419092eeabcca5bcd7564",
+    "internal/nas/web/style.css": "8dbb12ec9297215d38b05a8eb871dba4f5d98d57ba5bf709d638989453aa9271",
+    "internal/nas/source.go": "2df32cdf418b1adcf1474bee806fee19cc21654f37d0084c11d0fe4842c4cd7d",
+    "internal/nas/server.go": "7f86500e93cfb8050f55353e857c52d19757bf9b2730b2aefe2511d1544ea26c",
+    "nas/app.json": "81b351bdcc1f47b5e6eceb2800b40d4e6a4cb06e58001dcacb80e52c553f0767",
+    "internal/nas/player_bar_test.go": null,
+    "internal/nas/queue_browser_test.go": "671f261ed6a93f9a95f1b0c8d293289ce0345d3150677a956ad815887ee79277",
+    "scripts/test-nas-player-bar.mjs": null,
+    "scripts/test-nas-source-selection.mjs": "e5ba4ddaede1919ebf395760ccdc2da0382bc5016c4ac5a4e6d3e53b10d83f35",
+    "internal/nas/frozen_resource_browser_test.go": "0d89ba9f8b73b015f513f57b475465ec8f45b408eb8d7acfb780b93733fc9c0e"
+  },
+  "modifiedSHA256": {
+    "internal/nas/web/player.mjs": "23cc385d335741d33323450d5722fd46f21e949d891d0dde10e908071deb2b5c",
+    "internal/nas/web/player-bar.mjs": "d4a090088e538fea3e327304f7ba51c824194341f7826cf2ca0556935561e27e",
+    "internal/nas/web/views.mjs": "485a7a508a8e4eebe94c27d010b2c81a2b46704163cab795fb6784e2a1d4fe79",
+    "internal/nas/web/main.mjs": "1555ef7a025e2633aa4e16f7ba96e6eef64c2f629e9cd4be25f2bcffc310c11e",
+    "internal/nas/web/index.html": "7a88ee23e9a548ce1b288638ddadff6b8fb9ad5e0bbddc4c23496aed93eb8627",
+    "internal/nas/web/style.css": "84bc154f3cdda352d0c7b62fae035a67d1c70221ab10bf8eed9e518b0d5272b6",
+    "internal/nas/source.go": "7ca221d623054ba94e6bd6a320e2a3379335b4f398ae72f9ba2321e12386a2ab",
+    "internal/nas/server.go": "2ad502c924a3a9d132d3e19a4f959362f68be5a219561c7b8c2d7fd09d58383f",
+    "nas/app.json": "71dc5b76cc3e5473ebd4da7c94453b3b10cf67d2fc9e09bfc5af68c7c9f1d035",
+    "internal/nas/player_bar_test.go": "36f3ac3697668b04998d62ae977976db49edde2dd131e9b737b4146b1e02ebd4",
+    "internal/nas/queue_browser_test.go": "b6a1437f2c570464780b7612464183520b9e62da113b392fff3a0b15b7932518",
+    "scripts/test-nas-player-bar.mjs": "cb35b24bab209e4d2df668cbdc48a47d1eff0380a35c6583d2667ea7c4ea6b92",
+    "scripts/test-nas-source-selection.mjs": "4759b0fe9500e87f007f6e9069b80c655750c5edf79dfa80da4157db9d15458b",
+    "internal/nas/frozen_resource_browser_test.go": "5801b5ff8370b6da1ebbcd709bcab75317b4eca4b1667a808e716d1778351188"
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3769858,
+      "sha256": "a2259624bf311da4f27c0639feb365291bc7067d77adf0ada6d2aefab478b9d9"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7453837,
+      "sha256": "d0fc8f6a677b63b5efa9b452bd90702adfbb16d1a9627e2ca26ae8ad625c3f15"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 2363568,
+      "sha256": "5e53cbeeff80e2120b2d81a2b0f463b2d4332c2ed5fdd0d7c4d12d7bf4b2744c"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2368494,
+      "sha256": "318ee2ffbddbed90ac1e9f22a54c2a80bf8614ae50fe404c06afbb66de44af66"
+    }
+  ]
+}

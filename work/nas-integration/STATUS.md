@@ -1,3 +1,17 @@
+# 0.1.18 播放栏已补齐本轮差距，ARM 完整包仍待磁盘预算（未部署生产）
+
+- source ed97d135：当前曲目来源喜欢/取消喜欢、歌曲菜单、歌词/队列、静音恢复；单集走既有 likeEpisode，来源喜欢与本地收藏分开。来源/账号代际变化和迟到请求不能污染当前歌曲；音量保存只合并音量字段，不再拿旧响应倒退队列。
+- 最终 ARM 独立编译程序在 Codex opaque IAB：自有24秒WAV ready4，Space喜欢不误暂停，菜单取消立即同步心形，本地收藏仍0；70→0→70与整页刷新静音恢复；队列、设置Cmd+F和390px窄屏实际通过，console=[]。这是独立程序，不是ARM完整安装包，也未读回扬声器听感或浏览器数字音量。
+- Intel完整包 b1f3965e…/179739383B，330 SOURCE/578 payload/573 native逐SHA；原18796同包四阶段真人storage/state不变，232静态SHA/MIME/CORS全过、health200/匿名401，previous017保留。此范围不含Intel喜欢/静音UI写操作，不动生产。
+- ARM完整封包被原预算线拒绝：可用809758720B，小于847249408B要求，exit1；没有stage/archive，不改安全线、不删引擎、不拿独立程序冒充完整包。具体日志保留在DELIVERY-0.1.18.json。
+- 前端28组×5=140次、完整Go、插件、MyGo vet、context race5轮、8个四合一ZIP实际安装/JS/隔离/重启5轮全过。初次断言、DOM夹具错误、源UI红底红字与ARM打包失败均保留，不抹掉015 MIME失败和013 state偏差。
+- 同四角色本轮再次真跑：BASELINE三按钮false、旧音量响应倒退true、context400 → MODIFIED三按钮true/倒退false/context200 → 副本ROLLBACK恢复false/true/400 → REAPPLY true/false/200。均exit0，原源码SHA恢复、累计patch逐字重建，未live回退。
+- 新增Intel包约171.4MiB；自有独立exe清理40348084B，旧测试访问索引逻辑266172737B，物理回收不能按两者相加。保留冻结包、必要历史、同四角色与真人DATA，当前可用不足1GiB。下一轮只做有预算的源码/小测试，不问用户扫码、不改NAS环境。
+
+当前清单：DELIVERY-0.1.18.json。下一明确审计：video-toggle 对无video能力音频来源仍露入口，以及实际全屏/PiP支持边界；018冻结不覆盖，后续修改另开未冻结候选。真实HTML登录、会员DRM、四端真机与系统剪贴板最终读回仍未证明。
+
+---
+
 # 0.1.17 两架构冻结与设置 UI 验收完成（未部署生产）
 
 - source931fdb9，329编译/嵌入输入逐SHA匹配；两个完整原生包每项载荷核验，native567/573项逐SHA同016，流式复用未删减引擎、没有额外runtime镜像。

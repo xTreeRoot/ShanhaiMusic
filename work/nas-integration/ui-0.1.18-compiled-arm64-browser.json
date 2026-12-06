@@ -1,0 +1,82 @@
+{
+  "version": "0.1.18",
+  "scope": "immutable standalone arm64 executable from final production source ed97d135; NOT full frozen ARM native package, which disk preflight refused",
+  "binary": {
+    "command": [
+      "go",
+      "build",
+      "-trimpath",
+      "-ldflags=-s -w",
+      "-o",
+      "/Users/xugenyin/file/MB/work/nas-integration/private/bar018/arm64-probe",
+      "./cmd/shanhai-nas"
+    ],
+    "env": {
+      "CGO_ENABLED": "0",
+      "GOOS": "darwin",
+      "GOARCH": "arm64"
+    },
+    "sourceCommit": "ed97d135fd70f329a456519718d92c7e6cc73ea1",
+    "stdout": "",
+    "stderr": "",
+    "exitStatus": 0,
+    "scope": "ARM standalone compiled executable, not a full runtime package; 018 full ARM archive disk-guard failure retained",
+    "bytes": 22591074,
+    "sha256": "d19edb71d382fa1ba9f91d7a652f2a97dea4ce8f76fc5900cf7230d6680b1f27",
+    "version": {
+      "stdout": "0.1.18\n",
+      "stderr": "",
+      "exitStatus": 0
+    }
+  },
+  "actualCodexOpaqueBrowser": true,
+  "actualJSZipFixtureAndWAV": true,
+  "observations": {
+    "firstPlayingAudio": {
+      "time": 0.195456,
+      "duration": 24,
+      "ready": 4,
+      "paused": false
+    },
+    "keyboardSourceLike": "Space on source-heart false->true, audio still playing; deliberate pause followed",
+    "menuSynchronization": "same paused bar-song menu like true->false, current heart became false immediately; backend false",
+    "muteUI": "70->0/pressedtrue->70/pressedfalse",
+    "wholeReloadMute": "saved0 survives reload, then restores original70",
+    "afterReloadAudio": {
+      "time": 0.505321,
+      "duration": 24,
+      "ready": 4,
+      "paused": true
+    },
+    "barQueue": "opens actual one-row queue, closes without playback",
+    "playButtonHover": "actual paused icon black on transparent/hover background; previous red-on-red issue fixed before freeze",
+    "settingsShortcut": "Meta+F from settings navigation with Local source searchable focuses 搜索设置, not global query",
+    "narrow": {
+      "viewport": 390,
+      "iframeWidth": 374,
+      "iframeScrollWidth": 374,
+      "barActionWidth": 161,
+      "barActionScrollWidth": 161
+    },
+    "consoleErrorsWarnings": []
+  },
+  "serverReadback": {
+    "likes": {
+      "bar-song": false
+    },
+    "favoritesCount": 0,
+    "settings": {
+      "volume": "70",
+      "volumeBeforeMute": "70"
+    },
+    "index": 0
+  },
+  "actualEmbeddedAsset": {
+    "name": "player-bar.mjs",
+    "sha256": "d4a090088e538fea3e327304f7ba51c824194341f7826cf2ca0556935561e27e",
+    "contentType": "text/javascript; charset=utf-8"
+  },
+  "noProductionRealAccountOr18796Access": true,
+  "noBrowserNativeVolumePropertyClaim": "CUA media facade omits .volume; numeric volume assignment separately verified by actual player DOM unit handlers, not audible/speaker assertion",
+  "temporaryBinaryRemovedAfterSuccessfulUI": true
+}

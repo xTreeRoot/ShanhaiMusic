@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"crypto/sha256"
+	"encoding/binary"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,7 +18,14 @@ func installPlayerBarFixture(t *testing.T, s *Server, subject string) {
 	script := `export function isLiked({ids}){const likes=host.storage.get('likes')||{};return Object.fromEntries(ids.map(id=>[id,!!likes[id]]))};
 export function like({id,on}){if(id==='refused')throw Error('owned refusal');const likes=host.storage.get('likes')||{};likes[id]=on;host.storage.set('likes',likes)};
 export function likeEpisode(args){return like(args)};`
-	for name, data := range map[string]string{"plugin.json": `{"id":"bar-owned","name":"Owned bar","version":"1.0.0","permissions":{"network":[]}}`, "index.js": script} {
+	script += `
+export function home(){return {sections:[{title:'',tracks:[{id:'bar-song',name:'自有音频',duration:24000}]}]}};
+export function stream(){return {url:'file://'+host.dir+'/owned.wav',type:'wav'}};`
+	raw := wavBytes()
+	wave := append(append([]byte(nil), raw[:44]...), bytes.Repeat(raw[44:], 24)...)
+	binary.LittleEndian.PutUint32(wave[4:], uint32(len(wave)-8))
+	binary.LittleEndian.PutUint32(wave[40:], uint32(len(wave)-44))
+	for name, data := range map[string]string{"plugin.json": `{"id":"bar-owned","name":"Owned bar","version":"1.0.0","permissions":{"network":[]}}`, "index.js": script, "owned.wav": string(wave)} {
 		f, err := z.Create(name)
 		if err != nil {
 			t.Fatal(err)

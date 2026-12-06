@@ -1,0 +1,34 @@
+{
+  "scope": "source opaque IAB synthetic actual ZIP/JS/WAV only",
+  "version": "0.1.18",
+  "audioBeforeMute": {
+    "time": 15.923317,
+    "ready": 4,
+    "paused": false
+  },
+  "muteControls": "70 -> 0 aria-pressed true -> 70 aria-pressed false, playback not paused by mute",
+  "sourceHeartSpace": {
+    "initial": "false",
+    "afterSpace": "true",
+    "playbackStayedPlaying": true
+  },
+  "menu": "current track dialog opened; then removes like from captured directory-1 while playback auto-advanced to directory-3",
+  "serverSourceReadback": {
+    "directory-1": false
+  },
+  "serverSettingsReadback": {
+    "volume": "70",
+    "volumeBeforeMute": "70"
+  },
+  "narrow": {
+    "iframeWidth": 374,
+    "iframeScrollWidth": 374,
+    "all6IconActionsVisible": true
+  },
+  "browserConsoleErrorsWarnings": [],
+  "issuesFound": [
+    "hover on legacy primary play control paints accent icon on accent background; fix before freeze",
+    "menu source-like action did not broadcast to bar; found by code review, not claimed as timing-stable IAB reproduction"
+  ],
+  "nativeDOMAudioVolumeReadback": "CUA facade returns undefined for .volume; no audible/native-volume assertion from this browser probe"
+}

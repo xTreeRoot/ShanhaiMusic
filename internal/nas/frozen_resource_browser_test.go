@@ -33,7 +33,11 @@ func TestFrozenResourceActualOpaqueBrowser(t *testing.T) {
 		t.Fatal("frozen real parent module required")
 	}
 	s := testServer(t, "")
-	installResourceFileFixture(t, s, "queue-browser")
+	if os.Getenv("SHANHAI_FROZEN_PLAYER_BAR_MODE") == "1" {
+		installPlayerBarFixture(t, s, "queue-browser")
+	} else {
+		installResourceFileFixture(t, s, "queue-browser")
+	}
 	s.Close()
 	token := filepath.Join(directory, "fixture-token")
 	if err := os.WriteFile(token, []byte(testToken), 0600); err != nil {

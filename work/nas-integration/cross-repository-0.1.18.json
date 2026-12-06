@@ -1,0 +1,20 @@
+{
+  "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.18-upgrade/FINAL.json",
+  "bytes": 24702,
+  "sha256": "c8d7f312ffef6c905f855fa3672a2337c809c9e1b6eebc7050f0d0a2cd9ce670",
+  "target": "/Users/xugenyin/file/MB",
+  "frozenPackageSHA256": "b1f3965efb6d07abc1ef48cbfa76327c0d3b26a73dcf59d27613e9e32e24f02f",
+  "scope": "Intel original18796 backend/all232static/four-phase persistence preservation; no Intel UI or new source-like/volume writes",
+  "sameHostPID": 53813,
+  "appPID": 86698,
+  "appPort": 52344,
+  "fourPhaseStorageStateHashesAllEqual": true,
+  "staticAssetsPassed": 232,
+  "healthHTTP": 200,
+  "anonymousHTTP": 401,
+  "previous017Preserved": true,
+  "productionFingerprintUnchangedInPeerWindow": true,
+  "cleanupAllowed": false,
+  "productionDeployed": false,
+  "independentLocalReportSHAReadBack": true
+}

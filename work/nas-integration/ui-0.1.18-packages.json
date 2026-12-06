@@ -1,0 +1,29 @@
+[
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.18-darwin-amd64.tar.gz",
+    "arch": "amd64",
+    "platform": "darwin",
+    "version": "0.1.18",
+    "bytes": 179739383,
+    "sha256": "b1f3965efb6d07abc1ef48cbfa76327c0d3b26a73dcf59d27613e9e32e24f02f",
+    "sourceCommit": "ed97d135fd70f329a456519718d92c7e6cc73ea1",
+    "sourceInputCount": 330,
+    "sourceInputsEqualCommitAndCurrentTree": true,
+    "nativePayloads": 573,
+    "nativeEveryPayloadSHAEqual017": true,
+    "runtimeManifestSemanticallyEqual017": true,
+    "payloadFileCount": 578,
+    "expandedBytes": 421431101,
+    "allPayloadSHA256Verified": true,
+    "noLinksOrUndeclaredOrTraversal": true,
+    "streamedRuntime": true,
+    "nativeMirrorBytes": 0,
+    "freshFrozenRuntimeAndUIAcceptancePending": true,
+    "acceptedScope": "Intel same full archive backend/static/preserved DATA; not Intel UI",
+    "backendStaticPersistenceAccepted": true,
+    "intelNewPlayerBarUIAcceptancePending": true,
+    "nativeFreshBehaviorRetested": false,
+    "nativePayloadAllSHAReverified": true,
+    "fullARM018ArchiveExists": false
+  }
+]
