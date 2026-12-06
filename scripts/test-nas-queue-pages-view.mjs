@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
-class Node{constructor(tag='',className='',text=''){Object.assign(this,{tag,className,textContent:text,children:[]});this.classList={add(){},remove(){}};}append(...n){this.children.push(...n);}setAttribute(k,v){this[k]=v;}addEventListener(){}get firstChild(){return this.children[0];}get lastChild(){return this.children.at(-1);}}
+class Node{constructor(tag='',className='',text=''){Object.assign(this,{tag,className,textContent:text,children:[]});this.classes=new Set();this.classList={add:k=>this.classes.add(k),remove:k=>this.classes.delete(k),toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)};}append(...n){this.children.push(...n);}setAttribute(k,v){this[k]=v;}addEventListener(){}get firstChild(){return this.children[0];}get lastChild(){return this.children.at(-1);}}
 const flat=n=>[n,...n.children.flatMap(flat)],calls=[],played=[];
 const api={sourceApi:async(source,method,args)=>{calls.push({source,method,args});return args.offset===707?{tracks:[{id:'b',name:'B'}],more:false}:{tracks:[{id:'a',name:'A'}],more:true,nextOffset:707};},requestApi:async()=>({}),stateApi:async()=>({}),events:new EventTarget(),navigate(){},el:(...args)=>new Node(...args),button:(label,click)=>Object.assign(new Node('button','',label),{click}),toast(){},artists:()=>'',formatTime:()=>'',image:()=>new Node(),onModalEnd(){},showModal(){},ask(){},confirmAction(){},copyText(){}};
 const context=vm.createContext({console,document:{querySelector:()=>null}}),mods=new Map();

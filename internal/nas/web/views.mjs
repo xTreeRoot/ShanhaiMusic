@@ -25,6 +25,104 @@ export const createViews = (ctx, target, epoch) => {
   const info = (id) =>
     ctx.boot.sources.find((item) => item.info.id === (id || activeSource));
   const can = (name, id) => info(id)?.enabled !== false && info(id)?.can.includes(name);
+  let disposed = false, rowsListening = false, likesQueued = false;
+  const rowStates = [], pendingLikes = new Set();
+  const pageCurrent = () => !disposed && (ctx.epoch === undefined || ctx.epoch === epoch);
+  const rowCurrent = state => pageCurrent() && (!target.contains || target.contains(state.row))
+    && Boolean(info(state.track.source)) && info(state.track.source).enabled !== false
+    && (info(state.track.source).context || "") === state.context;
+  const paintRow = state => {
+    const track = state.track, playing = ctx.player.current?.();
+    const current = playing?.id === track.id && playing?.source === track.source
+      && (playing.device || "") === (track.device || "");
+    state.row.classList.toggle("current", current);
+    state.row.setAttribute("aria-current", String(current));
+    if (!state.heart) return;
+    const known = state.known;
+    state.heart.textContent = known ? "♥" : "♡";
+    state.heart.setAttribute("aria-pressed", known === null ? "mixed" : String(known));
+    state.heart.setAttribute("aria-label", `${known ? "取消源内喜欢" : "源内喜欢"} ${track.name}`);
+    state.heart.disabled = state.busy || !rowCurrent(state) || !can(track.showId ? "likeEpisode" : "like", track.source);
+  };
+  const paintRows = () => { for (const state of rowStates) if (pageCurrent()) paintRow(state); };
+  const changedLike = event => {
+    const detail = event.detail;
+    if (typeof detail?.on !== "boolean") return;
+    for (const state of rowStates) {
+      if (state.heart && rowCurrent(state) && detail.source === state.track.source && detail.id === state.track.id
+        && (detail.context || "") === state.context) {
+        state.serial++; state.known = detail.on; state.busy = false; paintRow(state);
+      }
+    }
+  };
+  const scheduleLiked = state => {
+    if (!can("isLiked", state.track.source)) return;
+    pendingLikes.add(state);
+    if (likesQueued) return;
+    likesQueued = true;
+    void Promise.resolve().then(() => {
+      likesQueued = false;
+      const groups = new Map();
+      for (const item of pendingLikes) {
+        if (!rowCurrent(item)) continue;
+        const key = JSON.stringify([item.track.source, item.context]);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+      pendingLikes.clear();
+      for (const items of groups.values()) {
+        for (let start = 0; start < items.length; start += 100) {
+          const batch = items.slice(start, start + 100), versions = batch.map(item => item.serial);
+          const first = batch[0], context = first.context ? { context: first.context } : {};
+          void sourceApi(first.track.source, "isLiked", { ids: [...new Set(batch.map(item => item.track.id))], ...context }).then(result => {
+            batch.forEach((item, index) => {
+              if (rowCurrent(item) && item.serial === versions[index] && typeof result?.[item.track.id] === "boolean") {
+                item.known = result[item.track.id]; paintRow(item);
+              }
+            });
+          }).catch(() => { /* Failed background reads remain unknown; an explicit click retries. */ });
+        }
+      }
+    });
+  };
+  const toggleRowLike = async state => {
+    const track = state.track, method = track.showId ? "likeEpisode" : "like";
+    if (!rowCurrent(state) || state.busy || !can(method, track.source)) return;
+    const serial = ++state.serial, guard = state.context ? { context: state.context } : {};
+    state.busy = true; paintRow(state);
+    let before = state.known, read = !can("isLiked", track.source);
+    const current = () => rowCurrent(state) && serial === state.serial;
+    try {
+      if (!read) {
+        const result = await sourceApi(track.source, "isLiked", { ids: [track.id], ...guard });
+        if (typeof result?.[track.id] !== "boolean") throw Error("来源未返回完整喜欢状态");
+        before = result[track.id]; read = true;
+      }
+      if (!current() || !can(method, track.source)) return;
+      const on = before === null ? true : !before;
+      await sourceApi(track.source, method, { id: track.id, on, ...guard });
+      if (!current()) return;
+      state.known = on;
+      events.dispatchEvent(new CustomEvent("source-like", { detail: { source: track.source, id: track.id, on, context: state.context } }));
+    } catch (error) {
+      if (!current()) return;
+      state.known = read ? before : null;
+      if (error.status === 409 && error.details?.code !== "catalog_context_changed")
+        navigate({ view: "settings", source: track.source, plugin: track.source });
+      throw error;
+    } finally {
+      if (current()) { state.busy = false; paintRow(state); }
+    }
+  };
+  const toggleFavorite = async track => {
+    if (!pageCurrent()) return;
+    const next = await stateApi({ operation: "favorite", track,
+      on: !ctx.state.favorites.some(item => item.id === track.id && item.source === track.source) });
+    if (!pageCurrent()) return;
+    if (!Array.isArray(next.favorites)) throw Error("资料库未返回收藏状态");
+    ctx.state.favorites = next.favorites;
+    refresh();
+  };
   const call = (method, args = {}) => sourceApi(activeSource, method, args);
   const heading = (title) => target.append(el("h1", "page-title", title));
   const section = (title, action, parent = target) => {
@@ -86,6 +184,15 @@ export const createViews = (ctx, target, epoch) => {
   };
   const moreTrack = async (track) => {
     const content = el("div");
+    content.append(button("加入队列", async () => {
+      await ctx.player.enqueue(track);
+      if (document.querySelector("#modal-content").firstChild === content) document.querySelector("#modal").close();
+    }));
+    const favorite = ctx.state.favorites.some(item => item.id === track.id && item.source === track.source);
+    content.append(button(favorite ? "取消资料库收藏" : "收藏到资料库", async () => {
+      await toggleFavorite(track);
+      if (document.querySelector("#modal-content").firstChild === content) document.querySelector("#modal").close();
+    }));
     const copy = async (text) => {
       await copyText(text);
       if (document.querySelector("#modal-content").firstChild === content)
@@ -163,50 +270,66 @@ export const createViews = (ctx, target, epoch) => {
       parent.append(el("div", "empty", "这里还没有内容"));
       return;
     }
-    const list = el("ol", "tracks");
+    const list = el("ol", "tracks"), created = [];
+    if (ctx.route?.method === "album") list.classList.add("album-tracks");
+    if (!rowsListening) {
+      rowsListening = true;
+      events.addEventListener("track", paintRows);
+      events.addEventListener("source-like", changedLike);
+    }
     tracks.forEach((track, index) => {
       const row = el("li", "track"),
         cover = el("span", "track-cover", "♫");
       if (track.album?.imageUrl)
         cover.replaceChildren(image(track.album.imageUrl));
-      const text = el("span", "track-text");
-      text.append(
-        el("strong", "", track.name || track.id),
-        el("small", "", artists(track)),
-      );
-      const main = button(
-        "",
-        () =>
+      const play = () => {
+        if (!pageCurrent() || track.unavailable || !info(track.source) || info(track.source).enabled === false) return;
+        return (
           track.resourceUrl
             ? navigate({ view: "resource-detail", source: track.source, track })
-            : ctx.player.play(options.queueTracks || tracks, (options.queueOffset || 0) + index, options.pages),
-        "track-main",
-      );
-      main.setAttribute("aria-label", `播放 ${track.name}`);
-      main.append(cover, text);
+            : ctx.player.play(options.queueTracks || tracks, (options.queueOffset || 0) + index, options.pages));
+      };
+      const main = el("div", "track-main"), title = button("", play, "track-title");
+      title.append(el("strong", "", track.name || track.id));
+      title.setAttribute("aria-label", `播放 ${track.name}`);
+      title.disabled = Boolean(track.unavailable || !info(track.source) || info(track.source).enabled === false);
+      row.classList.toggle("unavailable", title.disabled);
+      // Only playback is disabled: authors, menus and liking still apply to unavailable media.
+      row.setAttribute("data-unavailable", String(title.disabled));
+      const credits = el("div", "track-artists");
+      const metadata = (method, id) => { if (pageCurrent() && can(method, track.source)) navigate({ method, id, source: track.source }); };
+      for (const [at, artist] of (track.artists || []).entries()) {
+        if (at) credits.append(el("span", "", ", "));
+        if (artist.id && can("artist", track.source)) {
+          const link = button(artist.name, () => metadata("artist", artist.id), "track-metadata");
+          link.setAttribute("aria-label", `查看歌手 ${artist.name}`); credits.append(link);
+        } else credits.append(el("span", "", artist.name || ""));
+      }
+      if (!track.artists?.length) credits.textContent = artists(track);
+      main.append(title, credits);
+      const album = el("div", "track-album");
+      if (track.album?.id && can("album", track.source)) {
+        const link = button(track.album.name, () => metadata("album", track.album.id), "track-metadata");
+        link.setAttribute("aria-label", `查看专辑 ${track.album.name}`); album.append(link);
+      } else album.textContent = track.album?.name || "";
+      const state = { row, track, context: info(track.source)?.context || "", known: null, busy: false, serial: 0 };
+      rowStates.push(state); created.push(state);
       const actions = el("span", "track-actions");
-      const favorite = ctx.state.favorites.some(
-        (item) => item.id === track.id && item.source === track.source,
-      );
-      actions.append(
-        button(favorite ? "♥" : "♡", async () => {
-          ctx.state = await stateApi({
-            operation: "favorite",
-            track,
-            on: !ctx.state.favorites.some(
-              (item) => item.id === track.id && item.source === track.source,
-            ),
-          });
-          refresh();
-        }),
-      );
-      actions.firstChild.setAttribute("aria-label", `资料库收藏 ${track.name}`);
-      actions.append(
-        button("+", () => ctx.player.enqueue(track)),
-        button("⋯", () => moreTrack(track)),
-      );
-      actions.lastChild.setAttribute("aria-label", `更多 ${track.name}`);
-      actions.lastChild.setAttribute("aria-haspopup", "dialog");
+      const more = button("⋯", () => pageCurrent() && moreTrack(track));
+      more.setAttribute("aria-label", `更多 ${track.name}`); more.setAttribute("aria-haspopup", "dialog");
+      actions.append(more);
+      if (can(track.showId ? "likeEpisode" : "like", track.source) || can("isLiked", track.source) && !track.showId) {
+        state.heart = button("♡", () => toggleRowLike(state), "track-source-like");
+        actions.append(state.heart); scheduleLiked(state);
+      } else {
+        const favorite = ctx.state.favorites.some(item => item.id === track.id && item.source === track.source);
+        const star = button(favorite ? "★" : "☆", () => toggleFavorite(track), "track-library-save");
+        star.setAttribute("aria-label", `资料库收藏 ${track.name}`); star.setAttribute("aria-pressed", String(favorite)); actions.append(star);
+      }
+      row.addEventListener("click", event => {
+        if (event.target?.closest?.("button, a, input, select")) return;
+        void Promise.resolve(play()).catch(error => toast(error.message));
+      });
       const contextMenu = (event) => {
         event.preventDefault();
         void moreTrack(track).catch((error) => toast(error.message));
@@ -229,13 +352,14 @@ export const createViews = (ctx, target, epoch) => {
         actions.append(button("移除", () => options.remove(track, index)));
       row.append(
         el("span", "track-number", String(index + 1)),
-        main,
-        el("time", "track-time", formatTime(track.duration / 1000)),
+        cover, main, album,
         actions,
+        el("time", "track-time", formatTime(track.duration / 1000)),
       );
       list.append(row);
     });
     parent.append(list);
+    for (const state of created) paintRow(state);
   };
   const cards = (items, method, parent = target) => {
     if (!items?.length) return;
@@ -818,5 +942,8 @@ export const createViews = (ctx, target, epoch) => {
     pagination(data, route, count);
     if (!count) empty("这页没有内容");
   };
-  return { render, moreTrack };
+  return { render, moreTrack, dispose() {
+    disposed = true; pendingLikes.clear(); rowStates.length = 0;
+    events.removeEventListener("track", paintRows); events.removeEventListener("source-like", changedLike);
+  } };
 };

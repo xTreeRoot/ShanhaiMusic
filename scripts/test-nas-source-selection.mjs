@@ -13,7 +13,7 @@ const sources=[{info:{id:'local',name:'本地文件'},enabled:true,can:['home']}
 const copy=d=>JSON.parse(JSON.stringify(d)),tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
 async function boot(saved='owned'){
  const nodes=new Map(),listeners={},doc={body:new Node(),documentElement:new Node(),querySelector:s=>{if(s==='dialog[open]')return null;if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s);},addEventListener:(event,fn)=>(listeners[event]||=[]).push(fn),listeners};
- let settings={source:saved,theme:'dark'},renders=[],writes=[],restores=0,captured;
+ let settings={source:saved,theme:'dark'},renders=[],writes=[],restores=0,viewDisposals=0,captured;
  const events=new EventTarget();
  const api={events,requestApi:async()=>({version:'owned',sources:copy(sources),state:{settings:copy(settings),queue:[],index:-1,position:0}}),sourceApi:async()=>[],stateApi:async(input,options)=>{writes.push({input:copy(input),options:copy(options)});Object.assign(settings,input.settings);return{settings:copy(settings),queue:[]};},el:(...a)=>new Node(...a),button:(label,action,c)=>{const n=new Node('button',c,label);n.addEventListener('click',action);return n;},toast(){},navigate:detail=>events.dispatchEvent(Object.assign(new Event('navigate'),{detail}))};
  const context=vm.createContext({console,document:doc,Promise,Event,EventTarget}),modules=new Map();
@@ -23,18 +23,18 @@ async function boot(saved='owned'){
   if(spec==='./suggestions.mjs')return synthetic({createSuggestions:()=>({dismiss(){},change(){}})});
   if(spec==='./icons.mjs')return synthetic({icon:()=>new Node('i')});
   if(spec==='./player.mjs')return synthetic({createPlayer:()=>({refreshSources(){},restore(){restores++;}})});
-  if(spec==='./views.mjs')return synthetic({createViews:ctx=>{captured=ctx;return{render:async route=>renders.push(copy(route))};}});
+  if(spec==='./views.mjs')return synthetic({createViews:ctx=>{captured=ctx;return{render:async route=>renders.push(copy(route)),dispose:()=>viewDisposals++};}});
   if(spec==='./plugins.mjs')return synthetic({pluginView(){},communityView(){},settingsView(){}});
   return load(spec.slice(2));
  });return m;}
  const main=await load('main.mjs');await main.evaluate();await tick();
- return{nodes,doc,api,modules,renders,writes,ctx:()=>captured,settings:()=>settings,restores:()=>restores};
+ return{nodes,doc,api,modules,renders,writes,ctx:()=>captured,settings:()=>settings,restores:()=>restores,viewDisposals:()=>viewDisposals};
 }
 let app=await boot();
 if(process.argv.includes('--probe'))console.log('RESTORED_SOURCE='+app.renders[0].source);
 else{
  assert.equal(app.renders[0].source,'owned');assert.equal(app.renders[0].view,'discover');assert.equal(app.restores(),1);assert.equal(app.writes.length,0,'initial restoration must not reset unrelated state');
- app.api.navigate({source:'local',view:'library'});await tick();assert.equal(app.writes[0].input.settings.source,'local');assert.equal(app.writes[0].options.keepalive,true);assert.equal(app.settings().theme,'dark');
+ assert.equal(app.viewDisposals(),0);app.api.navigate({source:'local',view:'library'});await tick();assert.equal(app.viewDisposals(),1,'main retires row listeners/actions before replacing the view');assert.equal(app.writes[0].input.settings.source,'local');assert.equal(app.writes[0].options.keepalive,true);assert.equal(app.settings().theme,'dark');
  await app.nodes.get('#back').fire('click');await tick();assert.equal(app.renders.at(-1).source,'owned','Back returns to actual restored source, not imaginary local start');assert.equal(app.settings().source,'owned');
  const ctx=app.ctx();assert.equal(ctx.state.queue.length,0);
  await app.nodes.get('#refresh').fire('click');await tick();assert.equal(app.ctx().source,'owned');assert.equal(app.ctx().route.source,'owned','refresh does not jump away from current route');

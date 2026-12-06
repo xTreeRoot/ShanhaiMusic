@@ -115,7 +115,9 @@ const refresh = async () => {
   navigation();
   void refreshPlaylists();
 };
+let disposeView = () => {};
 const render = async (route = ctx.route, push = true) => {
+  disposeView(); disposeView = () => {};
   const epoch = ++ctx.epoch;
   route = availableRoute({ ...route, source: route.source || ctx.source }, ctx.boot.sources);
   if (push) ctx.history.open(route);
@@ -139,11 +141,16 @@ const render = async (route = ctx.route, push = true) => {
       view.replaceChildren(next);
       await settingsView(ctx, next);
     }
-    else await createViews(ctx, next, epoch).render(route);
+    else {
+      const controller = createViews(ctx, next, epoch);
+      disposeView = () => controller.dispose?.();
+      await controller.render(route);
+    }
     if (epoch !== ctx.epoch) return;
     view.replaceChildren(next);
   } catch (error) {
     if (epoch !== ctx.epoch) return;
+    disposeView(); disposeView = () => {};
     next.replaceChildren(
       el("div", "empty", error.message),
       button("重试", () => render(route, false)),

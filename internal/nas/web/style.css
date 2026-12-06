@@ -102,13 +102,25 @@ h3 { font-size: 14px; margin: 0 0 12px; }
 .card img { width: 100%; height: 100%; object-fit: cover; }
 .card strong { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card small { font-size: 11px; color: var(--muted); }
-.tracks { padding: 0; list-style: none; margin: 12px 0; }
-.track { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 6px; border-bottom: 1px solid var(--line); }
-.track:nth-child(even) { background: color-mix(in srgb, var(--side), transparent 45%); }
+.tracks { padding: 0; list-style: none; margin: 12px -12px; container-type: inline-size; }
+.track { display: flex; align-items: center; min-height: 54px; gap: 14px; padding: 8px 12px; border-radius: 10px; }
 .track:hover { background: var(--hover); }
-.track-number { width: 24px; text-align: center; color: var(--muted); font-size: 11px; }
-.track-main { display: flex; gap: 11px; align-items: center; flex: 1; min-width: 0; background: none; text-align: left; padding: 0; justify-content: flex-start; }
+.track.current { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.track.current .track-title { color: var(--accent); }
+.track-number { width: 26px; flex: 0 0 26px; text-align: center; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.track.current .track-number { font-size: 0; }
+.track.current .track-number::after { content: "▮▮▮"; color: var(--accent); font-size: 11px; letter-spacing: 1px; }
+.track-main { display: flex; flex-direction: column; align-items: stretch; gap: 3px; flex: 1; min-width: 0; text-align: left; }
 .track-main:hover { background: none; }
+.track-title { display: block; background: none; padding: 0; text-align: left; font-size: 14px; width: 100%; }
+.track-title:hover { background: none; }
+.track-title strong { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track.unavailable .track-title { color: var(--muted); }
+.track-artists, .track-album { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 12px; min-width: 0; }
+.track-album { display: none; }
+.track-metadata { display: inline; border-radius: 0; background: none; color: inherit; padding: 0; text-align: left; font-size: inherit; }
+.track-metadata:hover { background: none; color: var(--text); text-decoration: underline; }
+@container (min-width: 820px) { .track-main { flex: 3; } .track-album { display: block; flex: 2; } .album-tracks .track-album { display: none; } }
 .track-cover { width: 38px; height: 38px; display: grid; place-items: center; flex-shrink: 0; background: var(--side); color: var(--muted); border-radius: 4px; overflow: hidden; }
 .track-cover img { width: 100%; height: 100%; object-fit: cover; }
 .track-text { min-width: 0; flex: 1; }
@@ -117,7 +129,10 @@ h3 { font-size: 14px; margin: 0 0 12px; }
 .track-actions { display: flex; align-items: center; gap: 2px; }
 .track-actions button { background: none; padding: 6px; color: var(--muted); min-width: 26px; }
 .track-actions button:hover { color: var(--accent); background: var(--press); }
-.track-time { width: 42px; text-align: right; }
+.track-source-like, .track-library-save { font-size: 18px; }
+.track-actions button[aria-pressed="true"] { color: var(--accent); }
+.track-time { width: 44px; flex: 0 0 44px; text-align: right; font-size: 12px; }
+@media (hover: hover) and (pointer: fine) { .track-actions > button { opacity: 0; } .track:hover .track-actions > button, .track:focus-within .track-actions > button, .track-actions > button[aria-pressed="true"] { opacity: 1; } }
 .empty { text-align: center; color: var(--muted); padding: 48px 12px; line-height: 1.6; }
 .empty + button { margin-right: 8px; }
 .player { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: minmax(100px, 1fr) minmax(220px, 1.4fr) minmax(80px, 1fr); gap: 18px; align-items: center; padding: 11px 24px; background: var(--frost); backdrop-filter: blur(24px); border-top: 1px solid var(--line); z-index: 20; }
@@ -241,7 +256,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
   .track-number, .track-time { display: none; }
   .track-actions { gap: 0; }
   .track-actions button { padding: 5px; min-width: 24px; }
-  .track-main { gap: 9px; }
+  .track-main { gap: 3px; }
   .track-cover { width: 34px; height: 34px; }
   .player { grid-template-columns: minmax(0, 1fr); grid-template-rows: 32px 48px; gap: 3px; padding: 10px 16px; }
   .cover-placeholder { height: 32px; width: 32px; font-size: 18px; }

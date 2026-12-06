@@ -22,8 +22,13 @@ import (
 func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	directory := os.Getenv("SHANHAI_QUEUE_BROWSER_PROBE")
 	barMode := os.Getenv("SHANHAI_PLAYER_BAR_BROWSER_PROBE") != ""
+	rowsMode := os.Getenv("SHANHAI_CATALOG_ROWS_BROWSER_PROBE") != ""
 	if barMode {
 		directory = os.Getenv("SHANHAI_PLAYER_BAR_BROWSER_PROBE")
+	}
+	if rowsMode {
+		directory = os.Getenv("SHANHAI_CATALOG_ROWS_BROWSER_PROBE")
+		barMode = true
 	}
 	resourceMode := os.Getenv("SHANHAI_RESOURCE_BROWSER_PROBE") != ""
 	resourceFileMode := os.Getenv("SHANHAI_RESOURCE_FILE_BROWSER_PROBE") != ""
@@ -59,6 +64,12 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
  export function like({id,on}){const likes=host.storage.get('likes')||{};likes[id]=on;host.storage.set('likes',likes)};
  export function lyrics({id}){return{lines:[{start:0,text:'歌词-'+id}]}};
  export function artist(){return{artist:{id:'author',name:'自有测试'},tracks}};`
+		if rowsMode {
+			script += `
+ for(const item of directory){item.artists=[{id:'author',name:'自有测试'},{id:'second',name:'另一位作者'}];item.album={id:'album-owned',name:'自有专辑'}};
+ directory[1].unavailable=true;directory[1].unavailableReason='不可用';
+ export function album(){return {album:{id:'album-owned',name:'自有专辑'},tracks:directory.slice(0,3)}};`
+		}
 		raw := wavBytes()
 		wave := append(append([]byte(nil), raw[:44]...), bytes.Repeat(raw[44:], 24)...)
 		binary.LittleEndian.PutUint32(wave[4:], uint32(len(wave)-8))
