@@ -24,7 +24,7 @@
     "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
     "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
   },
-  "sourceCommit": "pending-current-MIME016",
+  "sourceCommit": "56855cf00f159915aaf47bf37015c2e1ad478fd8",
   "HISTORICAL_INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",
