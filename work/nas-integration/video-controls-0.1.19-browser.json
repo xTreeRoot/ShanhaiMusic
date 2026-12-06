@@ -1,0 +1,40 @@
+{
+  "version": "0.1.19",
+  "scope": "current linked Go source plus actual external owned ZIP/JS/WAV in Codex opaque frame; NOT frozen native installation archive",
+  "actualCodexOpaqueBrowser": true,
+  "parentModuleSHA256": "4ce4f350274e9fc0427eb52e0b242460a64b406c3a993d8c2f282b6f7cf2e2b7",
+  "initial": {
+    "toggleVisible": false,
+    "fullscreenVisible": false,
+    "pipVisible": false
+  },
+  "playing": {
+    "time": 6.187995,
+    "duration": 24,
+    "ready": 4,
+    "paused": false
+  },
+  "duringAudio": {
+    "toggleVisible": false,
+    "toggleEnabled": false,
+    "stageVisible": false
+  },
+  "wholeReload": {
+    "toggleVisible": false,
+    "toggleEnabled": false,
+    "audio": {
+      "time": 6.252861,
+      "duration": 24,
+      "ready": 4,
+      "paused": true
+    }
+  },
+  "consoleErrorsWarnings": [],
+  "nativeFullscreenOrPiPVisuallyExecuted": false,
+  "no18796ProductionOrRealAccountAccess": true,
+  "nativePackageAcceptance": false,
+  "sourceFiles": [
+    "internal/nas/web/player.mjs",
+    "internal/nas/web/index.html"
+  ]
+}

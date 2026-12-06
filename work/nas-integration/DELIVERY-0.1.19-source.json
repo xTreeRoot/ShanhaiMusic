@@ -1,0 +1,160 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "version": "0.1.19",
+  "status": "source candidate behavior verified, full native package deferred for disk budget",
+  "baseCommit": "a5105f78ccecc8cc0e41e01005acec83cf4f6d68",
+  "changedSymbols": [
+    "createPlayer.toggleVideo",
+    "videoSource/videoKey/paintVideo/refreshVideo",
+    "player dispose pending-video cancellation",
+    "fullscreen/pip capability readiness controls"
+  ],
+  "sourceSHA256": {
+    "internal/nas/web/player.mjs": "17084852445efc00be47e14d9d310be558f663b55b178a57c39c40008151842f",
+    "internal/nas/web/index.html": "ea012f3d47bacbdc43674b0f3f9c150dfce2fc584645fde7ba8d174bff61b44b",
+    "internal/nas/server.go": "f218822911a741b7713a79767a70c7002c93acd5c2383847c828d7785a3b0116",
+    "nas/app.json": "d1f53ccb8cdec234e94b08b34e74fa4cb55861782c2051931d8e31229b69c991",
+    "scripts/test-nas-video-controls.mjs": "ba3bf11b1cabc3d544837841367220709ec07756eb824bb5c96cceb99f4f448d"
+  },
+  "packages": [],
+  "lastFrozenIntelPackage": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.18-darwin-amd64.tar.gz",
+  "lastFrozenARMFullPackage": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.17-darwin-arm64.tar.gz",
+  "nativeFullPackagePending": true,
+  "loweredDiskOrSandboxOrPermissionPolicy": false,
+  "validation": {
+    "frontendGroups": 29,
+    "roundsPerGroup": 5,
+    "passedFrontendExecutions": 145,
+    "finalSerialFullGo": true,
+    "plugins": true,
+    "mygoVet": true,
+    "earlierFullGoReserveFailureRetained": true
+  },
+  "actualSourceBrowser": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/video-controls-0.1.19-browser.json",
+    "bytes": 1045,
+    "sha256": "50d5a4a2b487607cb8b4465c4fd039f1a89edb3a74413c0c7fc75e4c60aa1bbe"
+  },
+  "standaloneBuild": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/build.json",
+    "bytes": 683,
+    "sha256": "147c3f5dd3829241e17783ad082ef2130d338ed808c0fc8622a4563d7c8651dc"
+  },
+  "BASELINE": "AUDIO_ONLY_VIDEO_VISIBLE=true\nAUDIO_ONLY_VIDEO_REQUESTS=1\nDISPOSED_VIDEO_MOUNTED=true\n",
+  "MODIFIED": "AUDIO_ONLY_VIDEO_VISIBLE=false\nAUDIO_ONLY_VIDEO_REQUESTS=0\nDISPOSED_VIDEO_MOUNTED=false\n",
+  "ROLLBACK": "AUDIO_ONLY_VIDEO_VISIBLE=true\nAUDIO_ONLY_VIDEO_REQUESTS=1\nDISPOSED_VIDEO_MOUNTED=true\n",
+  "REAPPLIED": "AUDIO_ONLY_VIDEO_VISIBLE=false\nAUDIO_ONLY_VIDEO_REQUESTS=0\nDISPOSED_VIDEO_MOUNTED=false\n",
+  "sameCommandEveryStateExitStatus": 0,
+  "pristineHashRestoredOnCopy": true,
+  "cumulativePatchByteExact": true,
+  "liveDataRollback": false,
+  "fourRoles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3772366,
+      "sha256": "dcc865abd2a987cf839c40ef695bee60955eb3bf80a08f951c17e7503bf547e0"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7467326,
+      "sha256": "046ca07af3dd6faaf5b9b81178309bffc7c7e89220ef0626ad06dea9b625d109"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 2591925,
+      "sha256": "02c6072ee4588fad7035dd6a5de8e174e8408dec159d2ebdc1323d96c8ff6a69"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2390271,
+      "sha256": "962891d586af05fd0af75c210b39e02e920e47811d70139f16569770ebfd2735"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/validation.json",
+      "bytes": 109277,
+      "sha256": "ec164e935e06d24b88edbd6b5e4537c993f8cd686917cf981284df91ba772c8f"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/validation-before-format.json",
+      "bytes": 112830,
+      "sha256": "8ba31801c8349910570d08bfde76b87be524469fc9dfcb5ffa889de28861daf1"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/validation-final-first-go-failure.json",
+      "bytes": 109277,
+      "sha256": "ec164e935e06d24b88edbd6b5e4537c993f8cd686917cf981284df91ba772c8f"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/serial-final-checks.json",
+      "bytes": 1869,
+      "sha256": "a26fcf1626f58cd708cca5897a66dfe197da3bdbd2ccb6962226145e4b9dc66b"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/build.json",
+      "bytes": 683,
+      "sha256": "147c3f5dd3829241e17783ad082ef2130d338ed808c0fc8622a4563d7c8651dc"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/cache-cleanup.json",
+      "bytes": 1072,
+      "sha256": "ccfe0e5743c07df95b1c1efa4ab1197b0d9d43343714b210e4c96a1cb8571662"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/browser.log",
+      "bytes": 270,
+      "sha256": "8a48a3cd46f916adeb22306f79e80f6f58d147532e3c30cc21c9c5cbab7c6f80"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/browser/after.json",
+      "bytes": 2013,
+      "sha256": "f76ab13d5f14d78daeea8eda14b346b9384a8c0a71ed575d4a107013f92ac135"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/final-source-hashes.json",
+      "bytes": 496,
+      "sha256": "a3142debc673f64a54ab98e61306ea5a1f9df4e94d031fb14d43e95ebcdda16e"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/transaction.stdout",
+      "bytes": 859,
+      "sha256": "21611d9d8913133c9fd3b1b51e6c38b8fe87f08997949feadddc3cd92c7572ab"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/video019/transaction.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/video-controls-0.1.19-browser.json",
+      "bytes": 1045,
+      "sha256": "50d5a4a2b487607cb8b4465c4fd039f1a89edb3a74413c0c7fc75e4c60aa1bbe"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/video-controls-next-gap.json",
+      "bytes": 1508,
+      "sha256": "d6104adbc93ef8ce58d1249d9723de28aa35af4f76bea2dc2095794c9657fb57"
+    }
+  ],
+  "remainingNotClaimed": [
+    "full native019 package or ARM018 archive",
+    "native full-screen/PiP presentation on actual browsers",
+    "real platform HTML login completion",
+    "VIP/EME/Widevine rights",
+    "all four physical-device UIs"
+  ],
+  "productionDeployed": false,
+  "realAccountDATAOr18796Accessed": false,
+  "disk": {
+    "newNativePackageBytes": 0,
+    "successfulStandaloneProbeBytesRemoved": 22591074,
+    "testAccessIndicesLogicalBytesRemoved": 67343932,
+    "measuredCacheCleanupFreeDelta": 2457600,
+    "ownSyntheticDATAAbsent": true,
+    "freeBytesNow": 591843328,
+    "retained": "same4roles and referenced history/failures;018 Intel and017ARM full packages; real18796DATA cleanupAllowed=false; no global compiler-cache deletion"
+  },
+  "sourceCommit": "eaf452d91f5e609685495fe2d477191cc9a00472"
+}

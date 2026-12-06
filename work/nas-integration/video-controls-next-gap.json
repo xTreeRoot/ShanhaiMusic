@@ -1,0 +1,28 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "a5105f78ccecc8cc0e41e01005acec83cf4f6d68",
+  "referenceCommit": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "referenceSymbol": "internal/app/mv.go canMV: actual track, not ResourceParentID, implements VideoSource and Can(video)",
+  "changedSymbols": [
+    "createPlayer.toggleVideo",
+    "title/refreshSources video capability and context paint",
+    "fullscreen/pip browser API availability"
+  ],
+  "sourceBaselineSHA": {
+    "internal/nas/web/player.mjs": "23cc385d335741d33323450d5722fd46f21e949d891d0dde10e908071deb2b5c",
+    "internal/nas/web/index.html": "7a88ee23e9a548ce1b288638ddadff6b8fb9ad5e0bbddc4c23496aed93eb8627",
+    "internal/nas/server.go": "2ad502c924a3a9d132d3e19a4f959362f68be5a219561c7b8c2d7fd09d58383f",
+    "nas/app.json": "71dc5b76cc3e5473ebd4da7c94453b3b10cf67d2fc9e09bfc5af68c7c9f1d035"
+  },
+  "provenGaps": [
+    "no capability/disabled/resourceParentId guard before video play request",
+    "video preparation can late-mount after source context change or player dispose",
+    "fullscreen unsupported is visible and silently does nothing; pip visible even if API absent"
+  ],
+  "auditFirstCommandError": {
+    "exitStatus": 1,
+    "source": "rg/sed referenced non-existent now.mjs; corrected to views.mjs nowView and real player.mjs, no source write"
+  },
+  "scope": "generic app only, no NAS environment/production/real accounts/host permission changes; full package cannot run until disk budget"
+}

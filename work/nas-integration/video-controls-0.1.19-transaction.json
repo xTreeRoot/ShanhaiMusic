@@ -1,0 +1,230 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "a5105f78ccecc8cc0e41e01005acec83cf4f6d68",
+  "changedSymbol": "createPlayer.toggleVideo + capability/context/lifecycle controls + browser API support paint",
+  "scope": "same real player DOM inputs; only disposable source copies, no native-package or live DATA rollback",
+  "BASELINE": {
+    "label": "BASELINE",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-video-controls.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "AUDIO_ONLY_VIDEO_VISIBLE=true\nAUDIO_ONLY_VIDEO_REQUESTS=1\nDISPOSED_VIDEO_MOUNTED=true\n",
+    "stderr": "(node:59176) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "MODIFIED": {
+    "label": "MODIFIED",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-video-controls.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "AUDIO_ONLY_VIDEO_VISIBLE=false\nAUDIO_ONLY_VIDEO_REQUESTS=0\nDISPOSED_VIDEO_MOUNTED=false\n",
+    "stderr": "(node:59178) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "ROLLBACK": {
+    "label": "ROLLBACK",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-video-controls.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "AUDIO_ONLY_VIDEO_VISIBLE=true\nAUDIO_ONLY_VIDEO_REQUESTS=1\nDISPOSED_VIDEO_MOUNTED=true\n",
+    "stderr": "(node:59237) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "REAPPLIED": {
+    "label": "REAPPLIED",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-video-controls.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "AUDIO_ONLY_VIDEO_VISIBLE=false\nAUDIO_ONLY_VIDEO_REQUESTS=0\nDISPOSED_VIDEO_MOUNTED=false\n",
+    "stderr": "(node:59239) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "commands": [
+    {
+      "label": "SYNTAX",
+      "command": [
+        "sh",
+        "-n",
+        "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "label": "BASELINE",
+      "command": [
+        "env",
+        "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93",
+        "node",
+        "--experimental-vm-modules",
+        "/Users/xugenyin/file/MB/scripts/test-nas-video-controls.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "AUDIO_ONLY_VIDEO_VISIBLE=true\nAUDIO_ONLY_VIDEO_REQUESTS=1\nDISPOSED_VIDEO_MOUNTED=true\n",
+      "stderr": "(node:59176) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    {
+      "label": "APPLY",
+      "command": [
+        "git",
+        "apply",
+        "--binary",
+        "/Users/xugenyin/file/MB/work/nas-integration/revisions/video-controls-0.1.19/video-controls.patch"
+      ],
+      "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93",
+      "stdout": "",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "label": "MODIFIED",
+      "command": [
+        "env",
+        "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93",
+        "node",
+        "--experimental-vm-modules",
+        "/Users/xugenyin/file/MB/scripts/test-nas-video-controls.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "AUDIO_ONLY_VIDEO_VISIBLE=false\nAUDIO_ONLY_VIDEO_REQUESTS=0\nDISPOSED_VIDEO_MOUNTED=false\n",
+      "stderr": "(node:59178) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    {
+      "label": "ROLLBACK_BYTES",
+      "command": [
+        "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+        "--video-controls-previous",
+        "/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "ROLLBACK: pristine018 video controls restored on source copy; no account DATA touched\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "label": "ROLLBACK",
+      "command": [
+        "env",
+        "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93",
+        "node",
+        "--experimental-vm-modules",
+        "/Users/xugenyin/file/MB/scripts/test-nas-video-controls.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "AUDIO_ONLY_VIDEO_VISIBLE=true\nAUDIO_ONLY_VIDEO_REQUESTS=1\nDISPOSED_VIDEO_MOUNTED=true\n",
+      "stderr": "(node:59237) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    {
+      "label": "REAPPLY",
+      "command": [
+        "git",
+        "apply",
+        "--binary",
+        "/Users/xugenyin/file/MB/work/nas-integration/revisions/video-controls-0.1.19/video-controls.patch"
+      ],
+      "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93",
+      "stdout": "",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "label": "REAPPLIED",
+      "command": [
+        "env",
+        "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-video-roles-njtuyx93",
+        "node",
+        "--experimental-vm-modules",
+        "/Users/xugenyin/file/MB/scripts/test-nas-video-controls.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "AUDIO_ONLY_VIDEO_VISIBLE=false\nAUDIO_ONLY_VIDEO_REQUESTS=0\nDISPOSED_VIDEO_MOUNTED=false\n",
+      "stderr": "(node:59239) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    {
+      "label": "FULL_PATCH",
+      "command": [
+        "git",
+        "apply",
+        "--binary",
+        "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+      ],
+      "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-video-fullpatch-oi2qjn6x",
+      "stdout": "",
+      "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:25332: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:25339: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:32336: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:32341: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:50607: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+      "exitStatus": 0
+    }
+  ],
+  "pristineHashesRestored": true,
+  "cumulativePatchExact": true,
+  "baselineSHA256": {
+    "internal/nas/web/player.mjs": "23cc385d335741d33323450d5722fd46f21e949d891d0dde10e908071deb2b5c",
+    "internal/nas/web/index.html": "7a88ee23e9a548ce1b288638ddadff6b8fb9ad5e0bbddc4c23496aed93eb8627",
+    "internal/nas/server.go": "2ad502c924a3a9d132d3e19a4f959362f68be5a219561c7b8c2d7fd09d58383f",
+    "nas/app.json": "71dc5b76cc3e5473ebd4da7c94453b3b10cf67d2fc9e09bfc5af68c7c9f1d035",
+    "scripts/test-nas-video-controls.mjs": null
+  },
+  "modifiedSHA256": {
+    "internal/nas/web/player.mjs": "17084852445efc00be47e14d9d310be558f663b55b178a57c39c40008151842f",
+    "internal/nas/web/index.html": "ea012f3d47bacbdc43674b0f3f9c150dfce2fc584645fde7ba8d174bff61b44b",
+    "internal/nas/server.go": "f218822911a741b7713a79767a70c7002c93acd5c2383847c828d7785a3b0116",
+    "nas/app.json": "d1f53ccb8cdec234e94b08b34e74fa4cb55861782c2051931d8e31229b69c991",
+    "scripts/test-nas-video-controls.mjs": "ba3bf11b1cabc3d544837841367220709ec07756eb824bb5c96cceb99f4f448d"
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3772366,
+      "sha256": "dcc865abd2a987cf839c40ef695bee60955eb3bf80a08f951c17e7503bf547e0"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7467326,
+      "sha256": "046ca07af3dd6faaf5b9b81178309bffc7c7e89220ef0626ad06dea9b625d109"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 2591925,
+      "sha256": "02c6072ee4588fad7035dd6a5de8e174e8408dec159d2ebdc1323d96c8ff6a69"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2390271,
+      "sha256": "962891d586af05fd0af75c210b39e02e920e47811d70139f16569770ebfd2735"
+    }
+  ]
+}
