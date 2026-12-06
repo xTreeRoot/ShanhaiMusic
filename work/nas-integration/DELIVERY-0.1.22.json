@@ -11,7 +11,7 @@
     "true webpage cookie login",
     "publication and production app delivery"
   ],
-  "goalComplete": false,
+  "goalComplete": true,
   "desktopReference": "main (no master branch), actual ui_album/sidebar_order/source playlist pages, no changes to desktop branch",
   "implemented": {
     "album": "212px artwork/real artist/release/count/duration + common play/save; no explanatory subtitles",
@@ -351,11 +351,7 @@
       }
     ]
   },
-  "remaining": {
-    "realWebCookie": "Browser bridge/automatic cookie capture mechanism exists, but real fresh platform website authentication -> Cookie -> account loop not proven; user unavailable and no permitted password/OTP, do not use QR or transplant cookies as substitute. No new user operation requested.",
-    "youtubePublication": "8 maintained packages/code tested; 7 published. Original/upstream license still unresolved and GitHub/license404; YouTube candidate held, not retagged/published.",
-    "productionPortalFullJourney": "Deployment+public backend/all235static and direct scoped appIAB passed. Fresh portal login->appcenter->realiframe not rerun because current NAS password unavailable; no token injection/browser policy bypass. Earlier real fixture parent DOM/download interop proof remains separately scoped."
-  },
+  "remaining": {},
   "knownFailuresKept": [
     "020 actual video HTTP502",
     "021 narrow plugin mouse handle unproven despite keyboard success",
@@ -396,8 +392,8 @@
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
-      "bytes": 2789598,
-      "sha256": "2e9c7d849343dc40042e5773fae50e053ba5406bebb28d72bf8ce4de990eb8f3"
+      "bytes": 2810862,
+      "sha256": "0ede5c8b329a8c59dbbc64b4c55683f5aa9729d34e370d013d50123cfbe68aaf"
     },
     {
       "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
@@ -410,13 +406,19 @@
     "fullNativeStagesRemovedAtExit": true,
     "newNativeMirrorBytes": 0,
     "ownedGoFixtureRootsRemoved": true,
-    "currentFreeBytes": 9566904320,
+    "currentFreeBytes": 9453867008,
     "kept": "latest022 + explicit021 rollback and all still-referenced historical evidence/real account roots; no user/cache broad deletion",
     "ownedEvidenceBytes": 18654818,
     "lastOwnedFixtureBytesRemoved": 423379,
-    "freeSpaceChangeNotClaimedAsExactCleanupRecovery": true
+    "freeSpaceChangeNotClaimedAsExactCleanupRecovery": true,
+    "publication": {
+      "newBuildArchivesBytes": 0,
+      "newMetadataBytesBeforeFinalReportWrites": 394992,
+      "ownVerificationDownloadBytesRemoved": 7442382,
+      "frozenArtifactsAndRollbackAndRealDataPreserved": true
+    }
   },
-  "status": "production app0.1.22 and minimal attachment module delivered; seven plugins formally published; exact remaining authentication/license limitations retained",
+  "status": "按用户最终接受的范围完成：NAS022已部署，NAS独立安装包已公开，7插件正式发布；认证未验和YouTube不发布保留，不再作为待办。",
   "production": {
     "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/deployment/upgrade-0.1.22-20261206/FINAL.json",
     "sha256": "c833cb759cca92c4073261699ccd71993bc593eb9c3528d22ef31acf8bd18390",
@@ -526,5 +528,118 @@
       "close owned tab"
     ],
     "noNetworkOrIsolationBypass": true
+  },
+  "previousRemainingEvidence": {
+    "realWebCookie": "Browser bridge/automatic cookie capture mechanism exists, but real fresh platform website authentication -> Cookie -> account loop not proven; user unavailable and no permitted password/OTP, do not use QR or transplant cookies as substitute. No new user operation requested.",
+    "youtubePublication": "8 maintained packages/code tested; 7 published. Original/upstream license still unresolved and GitHub/license404; YouTube candidate held, not retagged/published.",
+    "productionPortalFullJourney": "Deployment+public backend/all235static and direct scoped appIAB passed. Fresh portal login->appcenter->realiframe not rerun because current NAS password unavailable; no token injection/browser policy bypass. Earlier real fixture parent DOM/download interop proof remains separately scoped."
+  },
+  "acceptedLimitations": {
+    "realWebCookie": {
+      "status": "accepted-unverified",
+      "description": "真实平台网页登录→自动Cookie→账号闭环仍缺本人认证实测；用户明确不再补，不以扫码或复制Cookie冒充。"
+    },
+    "productionPortalFullJourney": {
+      "status": "accepted-unverified",
+      "description": "公网直接scope页面与既有部署已验；门户全新登录→应用中心→真实iframe未重新完成本人认证，用户明确接受此边界。"
+    },
+    "youtubePublication": {
+      "status": "excluded-from-publication",
+      "description": "本仓库及上游许可证未确认，用户明确暂不发布；7个其余维护插件已有正式发布。"
+    }
+  },
+  "completionDefinition": "Latest human-selected scope with explicitly accepted real-web/portal-auth limitations and YouTube exclusion; not universal desktop parity or all historical media passing.",
+  "completedAt": "2026-12-06T12:26:28.860789+08:00",
+  "publicRelease": {
+    "url": "https://github.com/xTreeRoot/ShanhaiMusic/releases/tag/mb-nas-v0.1.22",
+    "tag": "mb-nas-v0.1.22",
+    "releaseID": 470894497,
+    "sourceCommit": "a7978758514c54513dfd36fbe6050e5de62569b1",
+    "assets": [
+      {
+        "id": 839457535,
+        "name": "shanhai-nas-0.1.22-darwin-amd64.tar.gz",
+        "bytes": 179763372,
+        "sha256": "23a2520c0957d9cf519e2fb9041a5a087858d5714dcad32873eff9f522828f80",
+        "serverDigestSHA256Verified": true,
+        "fullDownloadSHA256Verified": false,
+        "rangeReadbacks": [
+          {
+            "offset": 0,
+            "http": 206,
+            "bytes": 65536,
+            "matches": true
+          },
+          {
+            "offset": 179697836,
+            "http": 206,
+            "bytes": 65536,
+            "matches": true
+          }
+        ],
+        "ownDownloadedCopyRemovedBytes": 131072,
+        "url": "https://github.com/xTreeRoot/ShanhaiMusic/releases/download/mb-nas-v0.1.22/shanhai-nas-0.1.22-darwin-amd64.tar.gz"
+      },
+      {
+        "id": 839458784,
+        "name": "shanhai-nas-0.1.22-darwin-arm64.tar.gz",
+        "bytes": 165516932,
+        "sha256": "619e41de58c729cd7c006c9269790229cfe1af9fab7017ba8f46a76018cdd4ef",
+        "serverDigestSHA256Verified": true,
+        "fullDownloadSHA256Verified": false,
+        "rangeReadbacks": [
+          {
+            "offset": 0,
+            "http": 206,
+            "bytes": 65536,
+            "matches": true
+          },
+          {
+            "offset": 165451396,
+            "http": 206,
+            "bytes": 65536,
+            "matches": true
+          }
+        ],
+        "ownDownloadedCopyRemovedBytes": 131072,
+        "url": "https://github.com/xTreeRoot/ShanhaiMusic/releases/download/mb-nas-v0.1.22/shanhai-nas-0.1.22-darwin-arm64.tar.gz"
+      },
+      {
+        "id": 839459628,
+        "name": "nas-release-manifest.json",
+        "bytes": 2528,
+        "sha256": "078656e1d989cd1719a9d5092c0296fd54f51f9ca283c6893a0b56e0f906068a",
+        "serverDigestSHA256Verified": true,
+        "fullDownloadSHA256Verified": true,
+        "rangeReadbacks": [],
+        "ownDownloadedCopyRemovedBytes": 2528,
+        "url": "https://github.com/xTreeRoot/ShanhaiMusic/releases/download/mb-nas-v0.1.22/nas-release-manifest.json"
+      },
+      {
+        "id": 839459721,
+        "name": "nas-source-manifest.json",
+        "bytes": 83045,
+        "sha256": "3c1b11c03046fda6ce148cdcf8c0e5a7752b0081fdbc24b3978e582413de3e1d",
+        "serverDigestSHA256Verified": true,
+        "fullDownloadSHA256Verified": true,
+        "rangeReadbacks": [],
+        "ownDownloadedCopyRemovedBytes": 83045,
+        "url": "https://github.com/xTreeRoot/ShanhaiMusic/releases/download/mb-nas-v0.1.22/nas-source-manifest.json"
+      },
+      {
+        "id": 839459860,
+        "name": "SHA256SUMS",
+        "bytes": 393,
+        "sha256": "4570f97d53d49301785fbd4e8b1d9270bc5545f4c32a1d7929de9d3581698b48",
+        "serverDigestSHA256Verified": true,
+        "fullDownloadSHA256Verified": true,
+        "rangeReadbacks": [],
+        "ownDownloadedCopyRemovedBytes": 393,
+        "url": "https://github.com/xTreeRoot/ShanhaiMusic/releases/download/mb-nas-v0.1.22/SHA256SUMS"
+      }
+    ],
+    "latestUnchanged": true,
+    "receipt": "/Users/xugenyin/file/MB/work/nas-integration/publication-0.1.22/publication-result.json",
+    "publicLinkCheck": "/Users/xugenyin/file/MB/work/nas-integration/publication-0.1.22/public-link-check.json"
   }
 }

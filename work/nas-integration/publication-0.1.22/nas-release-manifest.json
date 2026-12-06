@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "nas-application",
+  "id": "shanhai",
+  "version": "0.1.22",
+  "tag": "mb-nas-v0.1.22",
+  "sourceCommit": "a7978758514c54513dfd36fbe6050e5de62569b1",
+  "replacesFourPlatformLatest": false,
+  "basePath": "/apps/shanhai/",
+  "authentication": "host-scoped sessions; app secret and subject injected by loopback gateway",
+  "packages": [
+    {
+      "asset": "shanhai-nas-0.1.22-darwin-amd64.tar.gz",
+      "bytes": 179763372,
+      "sha256": "23a2520c0957d9cf519e2fb9041a5a087858d5714dcad32873eff9f522828f80",
+      "platform": "darwin",
+      "arch": "amd64"
+    },
+    {
+      "asset": "shanhai-nas-0.1.22-darwin-arm64.tar.gz",
+      "bytes": 165516932,
+      "sha256": "619e41de58c729cd7c006c9269790229cfe1af9fab7017ba8f46a76018cdd4ef",
+      "platform": "darwin",
+      "arch": "arm64"
+    }
+  ],
+  "externalPlugins": [
+    {
+      "id": "qqmusic",
+      "version": "v0.3.13",
+      "url": "https://github.com/xTreeRoot/mygo-music-qqmusic/releases/tag/v0.3.13"
+    },
+    {
+      "id": "soda",
+      "version": "v0.4.8",
+      "url": "https://github.com/xTreeRoot/mygo-music-soda/releases/tag/v0.4.8"
+    },
+    {
+      "id": "bodian",
+      "version": "v0.3.7",
+      "url": "https://github.com/xTreeRoot/mygo-music-bodian/releases/tag/v0.3.7"
+    },
+    {
+      "id": "netease",
+      "version": "v0.1.21",
+      "url": "https://github.com/xTreeRoot/mygo-music-netease/releases/tag/v0.1.21"
+    },
+    {
+      "id": "bilibili",
+      "version": "v1.1.7",
+      "url": "https://github.com/xTreeRoot/mygo-music-bilibili/releases/tag/v1.1.7"
+    },
+    {
+      "id": "ximalaya",
+      "version": "v0.1.11",
+      "url": "https://github.com/xTreeRoot/mygo-ximalaya/releases/tag/v0.1.11"
+    },
+    {
+      "id": "bittorrent",
+      "version": "v0.2.6",
+      "url": "https://github.com/xTreeRoot/mygo-resource-bittorrent/releases/tag/v0.2.6"
+    }
+  ],
+  "acceptedLimitations": [
+    "真实平台网页登录自动获取Cookie及门户全新登录到iframe的本人认证闭环未验收；不以二维码、复制Cookie或token注入冒充。",
+    "YouTube插件的本仓库和上游许可证未确认，本次不发布。"
+  ],
+  "verificationScope": {
+    "darwin-amd64": "同包Intel独立数据后端/界面验收及正式NAS部署；235静态SHA/MIME/CORS、数据保护及回退副本已核。",
+    "darwin-arm64": "冻结包构建/全部payload SHA及源码来源已核；不宣称0.1.22完整包新界面与原生引擎重新验收。",
+    "allPlatformsFullParityClaim": false
+  }
+}

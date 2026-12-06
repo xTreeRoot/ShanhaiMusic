@@ -1,9 +1,9 @@
 {
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
-  "version": "0.1.22-production-delivered-selected-scope-auth-license-remain",
-  "LAST_CONFIRMED_RESULT": "Production actualIntel022 package23a2520c... delivered with minimal attachmentmodule4ce4f...; hostbinary/plist/tunnel/config/HLS/sync preserved. PeerFINALc833cb... all235publicSHA/MIME/CORS+anonymous401/health200; original account code/storage exact and oldstatefields semantic same, additive sourceContexts/newderivedfiles recorded. Independent publicCodex directscoped appUI022/plugincenter originalBili1.1.6 console[], actualHTTPS policy+newreorderJS SHA pass; production parentlogin->iframe not performed due no current password, no token injection/user prompt. Native221=>022 originalIntel235static/hash and real cardmouse+reload passed;021 realalbum/list+audio+side/homeDnD pass;7pluginformalreleasesSHAverified,YouTubeheld. Samefourrole sourcebaseline502/header0/drag0->modified200/header2/drag1->rollback502/0/0->reapply200/2/1, tamperedcopyrollback exits4 and allbytes preserved. Allcodecommits xTreeRoot ordinarypush. Broad prior scope reduced to latestfive; no excluded work will be resumed.",
-  "NEXT_EXECUTABLE_ACTION": "Finalize evidence commit/push only if not yet reflected in final-source-reopen.json. Do not redeploy, modify production/18796, repeat full tests, expand excluded features or ask user to act. Remaining exact blockers: fresh real-platform webpage authentication requires unavailable human credentials/action; YouTube source redistribution license unresolved; fresh production portal login->iframe requires current NAS login. Preserve real DATA/root/forward cleanupAllowed=false. At next automatic goal continuation audit repeated blocking condition honestly; no tests/plans constitute completion and do not fabricate successful auth/publication.",
+  "version": "0.1.22-published-user-accepted-scope-complete",
+  "LAST_CONFIRMED_RESULT": "NAS0.1.22正式生产已部署；GitHub mb-nas-v0.1.22公开，两架构冻结包服务端SHA与首末Range逐字核对，3小附件全下载一致；7插件发布复核，四端Latest及中英文官网下载四端链接不变。当前发布不改生产/DATA、不重构；完整大包回下载中断和公网HTML/HEAD超时留证，不伪装全过。",
+  "NEXT_EXECUTABLE_ACTION": "本轮已完成，无继续自动开发/部署动作。按用户最终指令不再补真实网页/门户本人认证，不发布YouTube；保留真人DATA/root/forward cleanupAllowed=false及原生产回退，不清理或复制账号。",
   "INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.22.json",
     "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-production.json",
@@ -11,16 +11,18 @@
     "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-intel-browser.json",
     "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.22-packages.json",
     "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-publication-0.1.21.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-transaction.json"
+    "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-transaction.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/publication-0.1.22/publication-result.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/publication-0.1.22/public-link-check.json"
   ],
-  "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
+  "ACCEPTANCE_EVENT": "用户明确接受认证未验和YouTube不发布；已选详情/三处排序及正式NAS升级已验，独立NAS release公开/资产SHA与Range核对、7插件正式发布完成。不是四端满血或所有媒体通过。",
   "ROLE_PATHS": {
     "MODIFIED_FILE.tar.gz": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
     "DIFF_FILE.patch": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
     "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
     "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
   },
-  "sourceCommit": "af9fd5d14b62b865bf1c6dc78beb4e145de78038",
+  "sourceCommit": "a7978758514c54513dfd36fbe6050e5de62569b1",
   "HISTORICAL_INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",
@@ -122,14 +124,26 @@
     "real-web-cookie",
     "publish-deploy-closeout"
   ],
-  "REMAINING_BLOCKERS": {
-    "realWebCookie": "Browser bridge/automatic cookie capture mechanism exists, but real fresh platform website authentication -> Cookie -> account loop not proven; user unavailable and no permitted password/OTP, do not use QR or transplant cookies as substitute. No new user operation requested.",
-    "youtubePublication": "8 maintained packages/code tested; 7 published. Original/upstream license still unresolved and GitHub/license404; YouTube candidate held, not retagged/published.",
-    "productionPortalFullJourney": "Deployment+public backend/all235static and direct scoped appIAB passed. Fresh portal login->appcenter->realiframe not rerun because current NAS password unavailable; no token injection/browser policy bypass. Earlier real fixture parent DOM/download interop proof remains separately scoped."
-  },
+  "REMAINING_BLOCKERS": {},
   "BLOCKED_AUDIT": {
     "consecutiveGoalTurnsVerifiedFromThisCheckpoint": 1,
     "notYetMarkedBlocked": true,
     "requiresExternalChange": true
-  }
+  },
+  "ACCEPTED_LIMITATIONS": {
+    "realWebCookie": {
+      "status": "accepted-unverified",
+      "description": "真实平台网页登录→自动Cookie→账号闭环仍缺本人认证实测；用户明确不再补，不以扫码或复制Cookie冒充。"
+    },
+    "productionPortalFullJourney": {
+      "status": "accepted-unverified",
+      "description": "公网直接scope页面与既有部署已验；门户全新登录→应用中心→真实iframe未重新完成本人认证，用户明确接受此边界。"
+    },
+    "youtubePublication": {
+      "status": "excluded-from-publication",
+      "description": "本仓库及上游许可证未确认，用户明确暂不发布；7个其余维护插件已有正式发布。"
+    }
+  },
+  "goalComplete": true,
+  "publicReleaseURL": "https://github.com/xTreeRoot/ShanhaiMusic/releases/tag/mb-nas-v0.1.22"
 }

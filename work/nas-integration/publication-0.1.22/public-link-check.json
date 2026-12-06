@@ -1,0 +1,89 @@
+{
+  "firstErrorPreserved": {
+    "commandExitStatus": 1,
+    "failedCheck": "public release HTML",
+    "curlExitStatus": 56,
+    "http": 0,
+    "stderr": "curl: (56) Recv failure: Operation timed out\n",
+    "change": "Single bounded HTTP/1.1 check; collect all outcomes instead of losing later results on first assertion. No proxy/TLS/security change or republish."
+  },
+  "httpChecks": [
+    {
+      "name": "release",
+      "url": "https://github.com/xTreeRoot/ShanhaiMusic/releases/tag/mb-nas-v0.1.22",
+      "http": 0,
+      "exitStatus": 28,
+      "stderr": "curl: (28) Operation timed out after 45003 milliseconds with 0 bytes received\n",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "manifest",
+      "url": "https://github.com/xTreeRoot/ShanhaiMusic/releases/download/mb-nas-v0.1.22/nas-release-manifest.json",
+      "http": 200,
+      "exitStatus": 0,
+      "stderr": "",
+      "bytes": 2528,
+      "sha256": "078656e1d989cd1719a9d5092c0296fd54f51f9ca283c6893a0b56e0f906068a",
+      "fullPublicBytesEqualUploaded": true
+    },
+    {
+      "name": "zh",
+      "url": "https://shanhai.treeroot.top/zh/download/",
+      "http": 200,
+      "exitStatus": 0,
+      "stderr": "",
+      "bytes": 18249,
+      "sha256": "5edfe5174e894c9871cf8480337fc9edcda4e052c8a59d2e4d5f60c8fd3756a0",
+      "downloadTags": [
+        "mb-release-2026.12.05"
+      ],
+      "downloadAssets": [
+        "MB-android-v0.1.72.apk",
+        "MB-iOS-v0.1.0-build90-unsigned.ipa",
+        "Shanhai-macos-arm64.zip",
+        "mb-server-v0.1.4-linux-amd64.tar.gz"
+      ],
+      "fourPlatformLatestRetained": true
+    },
+    {
+      "name": "en",
+      "url": "https://shanhai.treeroot.top/download/",
+      "http": 200,
+      "exitStatus": 0,
+      "stderr": "",
+      "bytes": 18153,
+      "sha256": "7435cbb8f52b1ea6b662c3e352d7278adfae3f8eddc15498c8781e12e3f3a134",
+      "downloadTags": [
+        "mb-release-2026.12.05"
+      ],
+      "downloadAssets": [
+        "MB-android-v0.1.72.apk",
+        "MB-iOS-v0.1.0-build90-unsigned.ipa",
+        "Shanhai-macos-arm64.zip",
+        "mb-server-v0.1.4-linux-amd64.tar.gz"
+      ],
+      "fourPlatformLatestRetained": true
+    },
+    {
+      "name": "shanhai-nas-0.1.22-darwin-amd64.tar.gz",
+      "url": "https://github.com/xTreeRoot/ShanhaiMusic/releases/download/mb-nas-v0.1.22/shanhai-nas-0.1.22-darwin-amd64.tar.gz",
+      "http": 0,
+      "exitStatus": 28,
+      "stderr": "curl: (28) Failed to connect to github.com port 443 after 12006 ms: Timeout was reached\n",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "shanhai-nas-0.1.22-darwin-arm64.tar.gz",
+      "url": "https://github.com/xTreeRoot/ShanhaiMusic/releases/download/mb-nas-v0.1.22/shanhai-nas-0.1.22-darwin-arm64.tar.gz",
+      "http": 0,
+      "exitStatus": 28,
+      "stderr": "curl: (28) Failed to connect to github.com port 443 after 12006 ms: Timeout was reached\n",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "allHTTP200": false,
+  "publicationAPIAndWholeAssetDigestsAlreadyPassed": true
+}
