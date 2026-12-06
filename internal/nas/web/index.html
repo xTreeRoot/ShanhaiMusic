@@ -79,7 +79,7 @@
         <div class="player-actions">
           <button id="current-like" class="hidden" aria-label="源内喜欢" aria-pressed="mixed" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 5.6a5.4 5.4 0 0 0-8 0l-.8.8-.8-.8a5.4 5.4 0 0 0-8 7.2L12 21l8.8-8.2a5.4 5.4 0 0 0 0-7.2Z"/></svg></button>
           <button id="current-more" aria-label="当前歌曲操作" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
-          <button id="video-toggle" aria-label="切换视频"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg></button>
+          <button id="video-toggle" class="hidden" aria-label="切换视频" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg></button>
           <button id="current-lyrics" aria-label="歌词" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h11M4 15h16M4 20h11"/></svg></button>
           <button id="bar-queue" aria-label="播放队列"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h9M4 20h9m4-5 5 3-5 3Z"/></svg></button>
           <button id="mute" aria-label="静音" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="volume-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 18"/><path class="mute-cross" d="m16 9 6 6m0-6-6 6"/></svg></button>
@@ -90,7 +90,7 @@
     <div id="video-stage" class="video-stage hidden">
       <div class="video-controls">
         <label><span class="visually-hidden">字幕</span><select id="subtitle-track" aria-label="视频字幕"><option value="-1">关闭</option></select></label>
-        <button id="pip">画中画</button><button id="fullscreen">全屏</button><button id="video-close" aria-label="收起视频">×</button>
+        <button id="pip" class="hidden" disabled>画中画</button><button id="fullscreen" class="hidden" disabled>全屏</button><button id="video-close" aria-label="收起视频">×</button>
       </div>
       <video id="video" playsinline muted crossorigin="anonymous"></video>
     </div>

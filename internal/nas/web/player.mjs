@@ -28,6 +28,7 @@ export const createPlayer = (ctx) => {
     repeatControl = document.querySelector("#repeat");
   let generation = 0,
     videoMode = false,
+    videoLoading = false, videoIdentity = "", disposed = false,
     lastSave = 0,
     lastRecorded = "",
     videoGeneration = 0, pendingPosition = null, remoteState = null, audioTransport, videoTransport, audioURL="",audioType="", loading, feed = null, pageJob = null, pageEpoch = 0, pageError = "", orderEpoch = 0, radioStart = null, waitingPage = null;
@@ -73,7 +74,7 @@ export const createPlayer = (ctx) => {
     const source = ctx.boot.sources.find(item => item.info.id === page.source);
     return source && source.enabled !== false && source.context === page.context && source.can.includes(page.method);
   };
-  const refreshSources = () => { if (feed && !contextCurrent(feed.snapshot?.())) { cancelFeed(); renderQueue(); } bar?.refresh(true); };
+  const refreshSources = () => { if (feed && !contextCurrent(feed.snapshot?.())) { cancelFeed(); renderQueue(); } bar?.refresh(true); refreshVideo(); };
   const loadPage = () => {
     if (pageJob) return pageJob.promise;
     if (!feed) return Promise.resolve(false);
@@ -187,6 +188,7 @@ export const createPlayer = (ctx) => {
     if (track?.album?.imageUrl) cover.append(image(track.album.imageUrl));
     else cover.textContent = "♫";
     bar?.refresh();
+    refreshVideo();
     renderQueue();
   };
   const isRemote = () => ctx.boot.sources.find((item) => item.info.id === current()?.source)?.info.playback === "remote";
@@ -208,13 +210,40 @@ export const createPlayer = (ctx) => {
     events.dispatchEvent(new CustomEvent("time", {detail:state.position / 1000}));
     if (Date.now()-lastSave>5000) {lastSave=Date.now();void save().catch((error) => toast(error.message));}
   }, (error) => toast("远程状态读取失败：" + error.message));
+  const videoSource = () => {
+    const track = current();
+    if (disposed || !track || track.unavailable || track.resourceParentId) return;
+    return ctx.boot.sources.find(source => source.info.id === track.source && source.enabled !== false
+      && source.info.playback !== "remote" && source.can.includes("video"));
+  };
+  const videoKey = () => videoSource() ? JSON.stringify([current().source, current().id, videoSource().context || ""]) : "";
+  const fullscreenSupported = () => typeof video.requestFullscreen === "function" && document.fullscreenEnabled !== false;
+  const pipSupported = () => typeof video.requestPictureInPicture === "function" && document.pictureInPictureEnabled !== false;
+  const paintVideo = () => {
+    const available = Boolean(videoSource()), control = document.querySelector("#video-toggle");
+    control.classList.toggle("hidden", !available);
+    control.disabled = !available || videoLoading;
+    control.setAttribute("aria-pressed", String(videoMode));
+    control.setAttribute("aria-label", videoMode ? "收起视频" : "切换视频");
+    for (const [id, supported] of [["#fullscreen", fullscreenSupported()], ["#pip", pipSupported()]]) {
+      const button = document.querySelector(id);
+      button.classList.toggle("hidden", !supported);
+      button.disabled = disposed || !videoMode || videoLoading || video.readyState < 1 || !supported;
+    }
+  };
+  const refreshVideo = () => {
+    if (videoIdentity && videoIdentity !== videoKey()) stopVideo();
+    paintVideo();
+  };
   const stopVideo = () => {
     videoGeneration++;
     videoMode = false;
+    videoLoading = false; videoIdentity = "";
     videoTransport?.destroy();videoTransport=undefined;for(const track of video.querySelectorAll?.("track")||[])track.remove();
 video.pause();
     video.removeAttribute("src");
     document.querySelector("#video-stage").classList.add("hidden");
+    paintVideo();
   };
   const playIndex = (index, position = 0, autoplay = true, onFailure) => {
     const work = loadIndex(index, position, autoplay, onFailure);
@@ -397,37 +426,43 @@ video.pause();
       stopVideo();
       return;
     }
+    if (videoLoading || !videoSource()) return;
     const track = current();
-    if (!track) return;
-    if (isRemote()) return toast("此来源由远程设备播放视频");
     const epoch = ++videoGeneration;
-    const media = await requestApi("play", {
-      source: track.source,
-      id: track.id,
-      device: track.device || "",
-      quality: ctx.state.settings.videoQuality || "auto",
-      video: true,
-      engine: ctx.state.settings.engine || "native",
-    });
-    if (epoch !== videoGeneration) return;
-    video.addEventListener(
-      "loadedmetadata",
-      () => {
-        if (epoch === videoGeneration) {
-          video.currentTime = audio.currentTime;
-          if (!audio.paused)
-            void video.play().catch((error) => toast(error.message));
-        }
-      },
-      { once: true },
-    );
-    videoTransport=mountMedia(video,new URL(media.url,document.baseURI).href,media.type,(error)=>{if(epoch===videoGeneration)toast(error.message)});
-    if(ctx.boot.sources.find(x=>x.info.id===track.source)?.can.includes("lyrics")){
-     const captions=document.createElement("track");captions.kind="subtitles";captions.label="歌词 / 字幕";captions.srclang="zh";captions.default=true;
-     const address=new URL("./api/subtitles",document.baseURI);address.searchParams.set("source",track.source);address.searchParams.set("id",track.id);address.searchParams.set("duration",String(track.duration||0));captions.src=address.href;video.append(captions);
+    videoLoading = true; videoIdentity = videoKey(); paintVideo();
+    try {
+      const media = await requestApi("play", {
+        source: track.source,
+        id: track.id,
+        device: track.device || "",
+        quality: ctx.state.settings.videoQuality || "auto",
+        video: true,
+        engine: ctx.state.settings.engine || "native",
+      });
+      if (epoch !== videoGeneration || videoIdentity !== videoKey()) return;
+      video.addEventListener(
+        "loadedmetadata",
+        () => {
+          if (epoch === videoGeneration) {
+            video.currentTime = audio.currentTime;
+            if (!audio.paused)
+              void video.play().catch((error) => toast(error.message));
+          }
+        },
+        { once: true },
+      );
+      videoTransport=mountMedia(video,new URL(media.url,document.baseURI).href,media.type,(error)=>{if(epoch===videoGeneration)toast(error.message)});
+      if(ctx.boot.sources.find(x=>x.info.id===track.source)?.can.includes("lyrics")){
+       const captions=document.createElement("track");captions.kind="subtitles";captions.label="歌词 / 字幕";captions.srclang="zh";captions.default=true;
+       const address=new URL("./api/subtitles",document.baseURI);address.searchParams.set("source",track.source);address.searchParams.set("id",track.id);address.searchParams.set("duration",String(track.duration||0));captions.src=address.href;video.append(captions);
+      }
+      videoMode = true;
+      document.querySelector("#video-stage").classList.remove("hidden");
+    } catch (error) {
+      if (epoch === videoGeneration) throw error;
+    } finally {
+      if (epoch === videoGeneration) { videoLoading = false; if (!videoMode) videoIdentity = ""; paintVideo(); }
     }
-    videoMode = true;
-    document.querySelector("#video-stage").classList.remove("hidden");
   };
   audio.addEventListener("playing", () => {
     if (!current()) return;
@@ -548,18 +583,15 @@ video.pause();
   document
     .querySelector("#now-title")
     .addEventListener("click", () => navigate({ view: "now" }));
-  document
-    .querySelector("#fullscreen")
-    .addEventListener("click", () =>
-      video.requestFullscreen?.().catch((error) => toast(error.message)),
-    );
-  document.querySelector("#pip").addEventListener("click", () => {
-    if (video.requestPictureInPicture)
-      void video
-        .requestPictureInPicture()
-        .catch((error) => toast(error.message));
-    else toast("此浏览器不支持画中画");
-  });
+  for (const [id, supported, request] of [["#fullscreen", fullscreenSupported, () => video.requestFullscreen()], ["#pip", pipSupported, () => video.requestPictureInPicture()]]) {
+    document.querySelector(id).addEventListener("click", () => {
+      if (disposed || !videoMode || videoLoading || video.readyState < 1 || !supported()) return;
+      try { void Promise.resolve(request()).catch(error => { if (!disposed) toast(error.message); }); }
+      catch (error) { toast(error.message); }
+    });
+  }
+  video.addEventListener("loadedmetadata", paintVideo);
+  video.addEventListener("emptied", paintVideo);
   if ("mediaSession" in navigator) {
     for (const [action, handler] of Object.entries({
       play: () => isRemote() ? remote.resume() : audio.play(),
@@ -637,7 +669,7 @@ video.pause();
     seekTo,
     toggleVideo,
     save,
-    dispose: () => {bar.dispose();resourceHistoryDisposed=true;writer.dispose();document.removeEventListener?.("visibilitychange",hidden);globalThis.removeEventListener?.("pagehide",flushSession);cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
+    dispose: () => {disposed=true;stopVideo();bar.dispose();resourceHistoryDisposed=true;writer.dispose();document.removeEventListener?.("visibilitychange",hidden);globalThis.removeEventListener?.("pagehide",flushSession);cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
     restore: () => {
       if (current())
         return playIndex(ctx.index, ctx.state.position || 0, false);
