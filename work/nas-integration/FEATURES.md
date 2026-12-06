@@ -1,3 +1,15 @@
+# 0.1.17 设置页桌面化（源码已验，冻结包验收进行中）
+
+- 对照桌面 main97dfab5 的 settingsSections/settingsNavItem/settingsSearch；该仓库没有 master 分支，使用真实 main，不猜一个不存在的分支。NAS 保持原 nas 工作区，不切换或创建 worktree。
+- 改 settingsView/settingsShell 为分类侧栏、即时搜索及独立深浅外观。通用/播放/插件/服务/备份/网络/本地文件全部保留；仅加载当前页，打开通用不请求节点、代理、目录或插件账号。不添加副标题、教程横幅或无意义说明。
+- 设置 API 沿用现有 operation=settings，新增 settings.appearance；不新增环境/role/代理协议。保存外观不以返回快照覆盖正在变化的播放队列。失败回退控件、迟到分类响应、搜索清除/无结果、明确重试有实际模块测试。
+- 28组前端行为各5轮全部通过；全量CGO0 Go、插件、MyGo vet、appearance race通过。初次全Go把本轮松散baseline/server.go误当新包失败已保留；改成逐SHA归档并精确清掉自己的松散备份后原入口通过。新Node脚本曾用了Node18没有的import.meta.dirname，已按fileURLToPath修，原失败保留。
+- Codex IAB opaque实际切深色→浅色→整页重载仍light；搜索备份/无结果/清除回网络，390px外层、374px内层scrollWidth相同，342px设置区无溢出，console=[]。只用自有合成DATA，没有访问18796真人账号或生产；本轮不宣称真实平台HTML登录/VIP/四端真机已通过。
+- 同四角色真实DOM同输入：分类false/搜索false/外观false→true/true/true→副本回退false/false/false→重应用true/true/true，原字节SHA恢复、累计patch精确重建，未live回退。
+- 冻结016现已完成：两架构完整包与native逐SHA精确；ARM同包实际JPX四色PDF显示，确实GET openjpeg_nowasm_fallback.js JS MIME200；Intel全230资产SHA/MIME/CORS与HEIF两方向真worker通过。015原两项MIME失败及013旧state偏差不覆盖。016无生产部署。
+
+---
+
 # 0.1.16 源码修复：通用 .js MIME，016 完整冻结与真实 JPX 解码仍待完成
 
 Server.static 现在对 .mjs 和 .js 一致返回 text/javascript;charset=utf-8，不靠嗅探。两份真实 PDF fallback 原字节 GET/HEAD/JS MIME/nosniff/匿名401各5轮通过，官方196文件校验补齐.js检查，未改vendor/CSP/sandbox。015失败源于旧测试只覆盖.mjs，原失败与冻结包不覆盖、不改绿。

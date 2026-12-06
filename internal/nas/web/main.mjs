@@ -16,6 +16,7 @@ import { sourceNavigation, sourceDefaultRoute, availableRoute, initialSource, cr
 import { createPlayer } from "./player.mjs";
 import { createViews } from "./views.mjs";
 import { pluginView, communityView, settingsView } from "./plugins.mjs";
+import { applyAppearance } from "./settings-pages.mjs";
 const ctx = {
   boot: null,
   state: null,
@@ -93,6 +94,7 @@ const refresh = async () => {
   if(!ctx.boot)ctx.source=initialSource(boot.sources,boot.state.settings)?.info.id||'local';
   ctx.boot = boot;
   ctx.state = boot.state;
+  applyAppearance(ctx.state.settings);
   ctx.player?.refreshSources();
   const source = document.querySelector("#source");
   source.replaceChildren();
@@ -133,7 +135,10 @@ const render = async (route = ctx.route, push = true) => {
   try {
     if (route.view === "plugins") await pluginView(ctx, next, refresh);
     else if (route.view === "community") await communityView(ctx, next);
-    else if (route.view === "settings") await settingsView(ctx, next);
+    else if (route.view === "settings") {
+      view.replaceChildren(next);
+      await settingsView(ctx, next);
+    }
     else await createViews(ctx, next, epoch).render(route);
     if (epoch !== ctx.epoch) return;
     view.replaceChildren(next);

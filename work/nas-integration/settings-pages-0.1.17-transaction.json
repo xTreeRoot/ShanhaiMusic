@@ -1,0 +1,117 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "e068600bad708243de79e4d5bc09cde4557918c6",
+  "changedSymbol": "settingsView/settingsShell classified lazy panels+search+Settings.appearance dark/light/system",
+  "scope": "identical actual settings module DOM actions; no live account/DATA rollback; existing settings API persistence separately tested",
+  "BASELINE": {
+    "label": "BASELINE",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-ugs674nr",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-settings.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "SETTINGS_CLASSIFIED=false\nSETTINGS_SEARCH=false\nAPPEARANCE_CONTROL=false\n",
+    "stderr": "(node:45036) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "MODIFIED": {
+    "label": "MODIFIED",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-ugs674nr",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-settings.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "SETTINGS_CLASSIFIED=true\nSETTINGS_SEARCH=true\nAPPEARANCE_CONTROL=true\n",
+    "stderr": "(node:45038) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "ROLLBACK": {
+    "label": "ROLLBACK",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-ugs674nr",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-settings.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "SETTINGS_CLASSIFIED=false\nSETTINGS_SEARCH=false\nAPPEARANCE_CONTROL=false\n",
+    "stderr": "(node:45145) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "REAPPLIED": {
+    "label": "REAPPLIED",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-ugs674nr",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-settings.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "SETTINGS_CLASSIFIED=true\nSETTINGS_SEARCH=true\nAPPEARANCE_CONTROL=true\n",
+    "stderr": "(node:45147) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "pristineHashesRestored": true,
+  "cumulativePatchExact": true,
+  "baselineSHA256": {
+    "internal/nas/web/plugins.mjs": "1f4b7fb2b679a831595478b8964e0c82d5a7f9987e134c48e3b6f553cdf30d05",
+    "internal/nas/web/device-settings.mjs": "2935e77a8eae75f189234ee94e5c16348803d0021d3554bf317b8a701b23a30a",
+    "internal/nas/web/main.mjs": "13f573a8ee5fbe501cf8e0274c2ba0f46cabf7e21de4a0867ff498d84aec5bb4",
+    "internal/nas/web/style.css": "b37a23726d567275e8f1bcb4fe89be0351434c220d2bf8fb1b3e1a93455f981d",
+    "internal/nas/web/settings-pages.mjs": null,
+    "internal/nas/server.go": "30536ac7bc4b9cb5ce20b651efccbe88ca1a3b72aa712b42bcbaac4c0e9c6ce6",
+    "nas/app.json": "c8b063f64b6767505f2027f93c0d4a0c5d3e4d6ff55e2f6d9d6536b81be9ebf2",
+    "scripts/test-nas-settings.mjs": null,
+    "scripts/test-nas-plugins.mjs": "12bd8d71298effe8a0464063674f4d4e74214cf526618ba62e2e703b17c2173f",
+    "scripts/test-nas-source-selection.mjs": "94841461cad5fc17cb331a7bf4c6ca023a8e6a94d736d3210ea4f63a3803fa53",
+    "internal/nas/appearance_test.go": null
+  },
+  "modifiedSHA256": {
+    "internal/nas/web/plugins.mjs": "db7115f61c14170b7b9d45b333801f5208e2543e7f2d7119eaece11f187a3983",
+    "internal/nas/web/device-settings.mjs": "f7f401c09d49ca81e784d365361b2cc42ef2e1d953ab5daed83149df8b767d7c",
+    "internal/nas/web/main.mjs": "deece2296ddc7b86e230ab812945d55d6f0a2e6d19b74e8f4196783cf4565108",
+    "internal/nas/web/style.css": "8dbb12ec9297215d38b05a8eb871dba4f5d98d57ba5bf709d638989453aa9271",
+    "internal/nas/web/settings-pages.mjs": "da8993f58297fae083b5df10580fafc5352287a2dbdec1b4374f2bee9b580260",
+    "internal/nas/server.go": "7f86500e93cfb8050f55353e857c52d19757bf9b2730b2aefe2511d1544ea26c",
+    "nas/app.json": "81b351bdcc1f47b5e6eceb2800b40d4e6a4cb06e58001dcacb80e52c553f0767",
+    "scripts/test-nas-settings.mjs": "ce1401f1125c87cd5ccd90496da45df65e428dcfab6d7d292cf74f5e9cd156c0",
+    "scripts/test-nas-plugins.mjs": "343146225b2e9457c391cf4d46e8cb1c078341323f4635cbbd3fc9a0a53c0469",
+    "scripts/test-nas-source-selection.mjs": "e5ba4ddaede1919ebf395760ccdc2da0382bc5016c4ac5a4e6d3e53b10d83f35",
+    "internal/nas/appearance_test.go": "682bb4c0c5a52e2cd225aa8a87b7c124710f73a38efc031511c1ccb75062a70d"
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3763382,
+      "sha256": "d6e4ba71d9c1b6fed8b6336262626d93ffa48bb401bba65ef8ac394cbcd00f79"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7420093,
+      "sha256": "cf552b33e22affd2478cf607687989f0ac585fdae68d4e3ff30f5661983ab593"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1961911,
+      "sha256": "152039099b1fd7578a11a38536bca8bb10899fe25702d10f98c8881cbc0b84d3"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2307882,
+      "sha256": "d6d798bc260a558620ba82b701904c314583e57da15fcba1f81879371579376a"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "version": "0.1.16",
+  "sourceCommit": "e068600bad708243de79e4d5bc09cde4557918c6",
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.16-darwin-amd64.tar.gz",
+      "arch": "amd64",
+      "platform": "darwin",
+      "version": "0.1.16",
+      "bytes": 179750010,
+      "sha256": "fc1ea5735994d7fecda9882694242a08cb35a02d5aca81607807dca4ebf70f43",
+      "sourceCommit": "e068600bad708243de79e4d5bc09cde4557918c6",
+      "sourceInputCount": 328,
+      "sourceInputsEqualCommitAndCurrentTree": true,
+      "nativePayloads": 573,
+      "nativeEveryPayloadSHAEqual015": true,
+      "runtimeManifestSemanticallyEqual015": true,
+      "payloadFileCount": 578,
+      "expandedBytes": 421410387,
+      "allPayloadSHA256Verified": true,
+      "noLinksOrUndeclaredOrTraversal": true,
+      "streamedRuntime": true,
+      "nativeMirrorBytes": 0,
+      "freshFrozenRuntimeAndUIAcceptancePending": true
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.16-darwin-arm64.tar.gz",
+      "arch": "arm64",
+      "platform": "darwin",
+      "version": "0.1.16",
+      "bytes": 165510186,
+      "sha256": "267bd86a62a62ed7c611d9b4ec176704d31c96a8c8ea4148d94a96533cbc51b0",
+      "sourceCommit": "e068600bad708243de79e4d5bc09cde4557918c6",
+      "sourceInputCount": 328,
+      "sourceInputsEqualCommitAndCurrentTree": true,
+      "nativePayloads": 567,
+      "nativeEveryPayloadSHAEqual015": true,
+      "runtimeManifestSemanticallyEqual015": true,
+      "payloadFileCount": 572,
+      "expandedBytes": 395191004,
+      "allPayloadSHA256Verified": true,
+      "noLinksOrUndeclaredOrTraversal": true,
+      "streamedRuntime": true,
+      "nativeMirrorBytes": 0,
+      "freshFrozenRuntimeAndUIAcceptancePending": true
+    }
+  ],
+  "arm64OpaqueJPXBrowser": "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.16-frozen-arm64-browser.json",
+  "intelPeer": {
+    "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.16-upgrade/FINAL.json",
+    "sha256": "f544b94ed444adfd6283ec746e2b4e968bf9ed62e9773158e8b80ae430d60cda",
+    "scope": "backend / all230static / HEIF worker; not Intel PDF browser"
+  },
+  "streamedRuntimeNativeMirrorBytes": 0,
+  "previous015FailedReportNotChanged": true,
+  "productionDeployed": false,
+  "boundObject": "/Users/xugenyin/file/MB branch nas",
+  "remainingLimitations": [
+    "real platform HTML/Cookie sign-in without fresh human action not proven",
+    "VIP/EME/Widevine entitlement not proven",
+    "system clipboard final native readback not proven",
+    "all four platforms real devices and every community plugin not proven"
+  ],
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3759527,
+      "sha256": "ed95244e5666b6f7d272a838edf6a9aab44d2b607ebdcf0f225ac9170a701a67"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7401250,
+      "sha256": "694376f95dd99d2598a4385be18965cb66515705ff9cf93fd0d76ea33749bf11"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1956697,
+      "sha256": "e3374228241d9516ccedcbc3806308ef3fdfe028a0cd93d9d7627b6edc2e696d"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2270107,
+      "sha256": "744970dd4072ef35af3994744770a6184cad8882f81fedadff046109216dc4f7"
+    }
+  ]
+}

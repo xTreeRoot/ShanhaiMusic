@@ -1,0 +1,64 @@
+{
+  "version": "0.1.16",
+  "package": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.16-darwin-arm64.tar.gz",
+    "arch": "arm64",
+    "platform": "darwin",
+    "version": "0.1.16",
+    "bytes": 165510186,
+    "sha256": "267bd86a62a62ed7c611d9b4ec176704d31c96a8c8ea4148d94a96533cbc51b0",
+    "sourceCommit": "e068600bad708243de79e4d5bc09cde4557918c6",
+    "sourceInputCount": 328,
+    "sourceInputsEqualCommitAndCurrentTree": true,
+    "nativePayloads": 567,
+    "nativeEveryPayloadSHAEqual015": true,
+    "runtimeManifestSemanticallyEqual015": true,
+    "payloadFileCount": 572,
+    "expandedBytes": 395191004,
+    "allPayloadSHA256Verified": true,
+    "noLinksOrUndeclaredOrTraversal": true,
+    "streamedRuntime": true,
+    "nativeMirrorBytes": 0,
+    "freshFrozenRuntimeAndUIAcceptancePending": true
+  },
+  "runtime": "Codex IAB opaque iframe, actual frozen exe with full567 native payloads",
+  "fixture": "authored resource-jpx.pdf JPXDecode 1654B SHA f77b616ac7dff3934805ce309cca3bd6a954cccf35511e37487ca79b0f804d2f",
+  "observations": {
+    "resourceOpenPreviewActualClicks": true,
+    "canvas": {
+      "tag": "CANVAS",
+      "width": 192,
+      "height": 144,
+      "style": "width: 192px; height: 144px;"
+    },
+    "actualScreenshotQuadrants": "top-left red / top-right green / bottom-left blue / bottom-right yellow",
+    "closeRemovedPreview": true,
+    "errors": [],
+    "warnings": [
+      "Warning: Setting up fake worker."
+    ],
+    "canvasRawPixelRead": "not proven; CUA read-only DOM scope has no getContext; TypeError preserved, used actual screenshot not numeric pixel claim"
+  },
+  "http": {
+    "frozenAppPID": 43358,
+    "mediaRequests": [
+      {
+        "asset": "media/54c41cb7d621a45ca4d150ec0d1b45a45fef98baccc7e039eb09d80c7332e2d3",
+        "attachment": true,
+        "contentType": "application/pdf",
+        "length": 1654,
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "asset": "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js",
+        "attachment": false,
+        "contentType": "text/javascript; charset=utf-8",
+        "length": 338458,
+        "method": "GET",
+        "status": 200
+      }
+    ]
+  },
+  "noProductionOrRealAccountAccess": true
+}

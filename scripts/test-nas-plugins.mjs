@@ -31,7 +31,7 @@ const exports={requestApi:async(route,input)=>{calls.push({route,input});return 
 const context=vm.createContext({console,Event,FormData,URL,setTimeout,clearTimeout,document:{baseURI:'https://test/app/',querySelector(){return dialog;}}});
 const api=new vm.SyntheticModule(Object.keys(exports),function(){for(const [k,v]of Object.entries(exports))this.setExport(k,v);},{context});
 const mod=new vm.SourceTextModule(source,{context});await mod.link(async(spec)=>{
- if(spec==="./discovery.mjs"||spec==="./web-login.mjs"||spec==="./device-settings.mjs") {const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web',spec.slice(2)),'utf8'),{context});await helper.link(()=>api);return helper;}
+ if(["./discovery.mjs","./web-login.mjs","./device-settings.mjs","./settings-pages.mjs"].includes(spec)) {const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web',spec.slice(2)),'utf8'),{context});await helper.link(()=>api);return helper;}
  return api;
 });await mod.evaluate();
 const {communityView,pluginView}=mod.namespace;

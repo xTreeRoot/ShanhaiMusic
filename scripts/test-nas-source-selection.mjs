@@ -12,7 +12,7 @@ class Node{
 const sources=[{info:{id:'local',name:'本地文件'},enabled:true,can:['home']},{info:{id:'owned',name:'自有来源'},enabled:true,can:['home']},{info:{id:'off',name:'停用来源'},enabled:false,can:['home']}];
 const copy=d=>JSON.parse(JSON.stringify(d)),tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
 async function boot(saved='owned'){
- const nodes=new Map(),doc={body:new Node(),querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s);},addEventListener(){}};
+ const nodes=new Map(),doc={body:new Node(),documentElement:new Node(),querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s);},addEventListener(){}};
  let settings={source:saved,theme:'dark'},renders=[],writes=[],restores=0,captured;
  const events=new EventTarget();
  const api={events,requestApi:async()=>({version:'owned',sources:copy(sources),state:{settings:copy(settings),queue:[],index:-1,position:0}}),sourceApi:async()=>[],stateApi:async(input,options)=>{writes.push({input:copy(input),options:copy(options)});Object.assign(settings,input.settings);return{settings:copy(settings),queue:[]};},el:(...a)=>new Node(...a),button:(label,action,c)=>{const n=new Node('button',c,label);n.addEventListener('click',action);return n;},toast(){},navigate:detail=>events.dispatchEvent(Object.assign(new Event('navigate'),{detail}))};

@@ -20,8 +20,11 @@
   --player: 84px;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #141416; --side: #1c1c1f; --panel: #222225; --text: #f5f5f7; --muted: #97979f; --line: #ffffff12; --hover: #ffffff0f; --press: #ffffff1a; --accent: oklch(66% .2 22); --frost: #141416ed; --shadow: 0 14px 50px #0006; }
+  :root:not([data-appearance="light"]) { --bg: #141416; --side: #1c1c1f; --panel: #222225; --text: #f5f5f7; --muted: #97979f; --line: #ffffff12; --hover: #ffffff0f; --press: #ffffff1a; --accent: oklch(66% .2 22); --frost: #141416ed; --shadow: 0 14px 50px #0006; }
 }
+  :root[data-appearance="dark"] { --bg: #141416; --side: #1c1c1f; --panel: #222225; --text: #f5f5f7; --muted: #97979f; --line: #ffffff12; --hover: #ffffff0f; --press: #ffffff1a; --accent: oklch(66% .2 22); --frost: #141416ed; --shadow: 0 14px 50px #0006; }
+:root[data-appearance="light"] { color-scheme: light; }
+:root[data-appearance="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -312,3 +315,28 @@ dialog[open]:has(.pdf-reader){height:86dvh;display:flex;flex-direction:column;ov
 dialog:has(.epub-reader){width:min(960px,calc(100vw - 32px))}dialog[open]:has(.epub-reader){height:86dvh;display:flex;flex-direction:column;overflow:hidden}#modal-content:has(.epub-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.epub-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.epub-reader)>h2,.resource-file-dialog:has(.epub-reader)>.resource-actions{flex-shrink:0}.resource-preview:has(.epub-reader){flex:1;min-height:0}.epub-reader{height:100%;display:flex;flex-direction:column;min-width:0}.epub-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;flex-shrink:0}.epub-tools select{min-width:100px;max-width:100%;flex:1 1 160px}.epub-paper{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;line-height:1.8;overflow-wrap:anywhere}.epub-body{max-width:68ch;margin:0 auto;padding:8px 12px 32px}.epub-body img{display:block;max-width:100%;height:auto;margin:12px auto}.epub-body table{max-width:100%;border-collapse:collapse}.epub-body td,.epub-body th{border:1px solid var(--line);padding:4px}.epub-body pre{white-space:pre-wrap;font-size:inherit}.epub-body h1,.epub-body h2{margin:16px 0;font-size:1.35em}.epub-link{display:inline;padding:0;background:none;color:var(--accent);font-size:inherit;text-align:inherit}.epub-status:empty{display:none}
 @media(max-width:600px){.epub-tools select{flex-basis:calc(100% - 150px)}}
 .resource-preview>img{display:block;margin-inline:auto}
+
+/* 设置沿用桌面分类侧栏；窄屏只折成横向分类，不增加介绍文字。 */
+.settings-shell { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 26px; align-items: start; }
+.settings-navigation { min-width: 0; position: sticky; top: 70px; background: var(--side); border-radius: 12px; padding: 12px 8px; }
+.settings-search { width: 100%; margin-bottom: 10px; font-size: 12px; background: var(--bg); }
+.settings-navigation nav { display: flex; flex-direction: column; gap: 3px; }
+.settings-navigation button { background: transparent; width: 100%; justify-content: flex-start; padding: 9px 12px; font-weight: 500; }
+.settings-navigation button.active { background: var(--press); color: var(--accent); }
+.settings-navigation button:hover { background: var(--hover); }
+.settings-content { min-width: 0; }
+.settings-title { font-size: 20px; margin: 0 0 18px; font-weight: 700; }
+.settings-panel + .settings-panel { margin-top: 28px; }
+.settings-panel > .settings-list > .settings-group { border: 1px solid var(--line); padding: 16px; border-radius: 12px; }
+.settings-panel > .settings-list > .settings-group + .settings-group { margin-top: 12px; }
+.settings-panel > .settings-list > .settings-group:not(.source-settings) > h2 { display: none; }
+.settings-panel .field { min-height: 46px; margin: 0; padding: 9px 0; }
+.settings-panel .field + .field { border-top: 1px solid var(--line); }
+.settings-panel .field select { flex-shrink: 0; }
+@media (max-width: 900px) {
+  .settings-shell { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .settings-navigation { position: static; background: transparent; padding: 0; }
+  .settings-navigation nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .settings-navigation button { width: auto; white-space: nowrap; flex-shrink: 0; }
+  .settings-search { max-width: 280px; }
+}

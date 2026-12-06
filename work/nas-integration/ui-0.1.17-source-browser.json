@@ -1,0 +1,36 @@
+{
+  "version": "0.1.17-source",
+  "scope": "actual Codex IAB opaque Go/ZIP/JS app; own synthetic account DATA, not frozen package or real platforms",
+  "observations": {
+    "settingsCategories": [
+      "通用",
+      "播放",
+      "插件",
+      "服务",
+      "备份",
+      "网络",
+      "本地文件"
+    ],
+    "initialPage": "通用",
+    "appearanceChange": "system -> dark (actual dark screenshot) -> light",
+    "wholePageReloadAppearance": "light",
+    "search": [
+      "备份 => actual export/review controls",
+      "nonexistent => 未找到设置",
+      "clear => selected 网络 with actual proxy controls"
+    ],
+    "noInstructionsOrSubtitlesAdded": true,
+    "narrowScreen": {
+      "outerViewport": 390,
+      "iframeClientWidth": 374,
+      "iframeScrollWidth": 374,
+      "settingsWidth": 342,
+      "settingsScrollWidth": 342,
+      "categories": "horizontal scroll",
+      "actualScreenshotAfterTransition": "all settings controls visible; no page overflow"
+    },
+    "consoleErrorsWarnings": [],
+    "rawCanvasReadUnsupportedEarlier": "016 test only, not a settings failure"
+  },
+  "productionOrRealAccountAccess": false
+}

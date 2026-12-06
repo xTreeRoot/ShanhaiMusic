@@ -14,6 +14,7 @@ import {
   confirmAction,
 } from "./api.mjs";
 import { deviceSettings } from "./device-settings.mjs";
+import { settingsShell, generalSettings } from "./settings-pages.mjs";
 import { showWebLogin } from "./web-login.mjs";
 import { editDiscovery } from "./discovery.mjs";
 const section = (target, title) => {
@@ -243,10 +244,7 @@ export const communityView = async (ctx, target) => {
   void load(false);
 };
 
-export const settingsView = async (ctx, target) => {
-  const grid = el("div", "settings-list");
-  target.append(grid);
-  await deviceSettings(ctx,grid);
+const playbackSettings = async (ctx, grid) => {
   const playback = el("section", "settings-group playback-settings");
   playback.append(el("h2", "", "播放"));
   for (const [key, label, options] of [
@@ -284,6 +282,9 @@ export const settingsView = async (ctx, target) => {
     }),
   );
   grid.append(playback);
+};
+
+const folderSettings = async (ctx, grid) => {
   const folders = el("section", "settings-group folder-settings");
   folders.append(el("h2", "", "本地文件"));
   const allowed = await requestApi("folders");
@@ -309,10 +310,13 @@ export const settingsView = async (ctx, target) => {
     el("p", "index-count", `${allowed.count}${allowed.scanning ? " · 扫描中" : ""}`),
   );
   grid.append(folders);
+};
+
+const sourceSettings = async (ctx, grid, searching) => {
   for (const item of ctx.boot.sources.filter(
     (item) =>
       item.info.id !== "local" &&
-      (!ctx.route.plugin || item.info.id === ctx.route.plugin),
+      (searching || !ctx.route.plugin || item.info.id === ctx.route.plugin),
   )) {
     const box = el("section", "settings-group source-settings");
     box.append(el("h2", "", item.info.name));
@@ -392,3 +396,14 @@ export const settingsView = async (ctx, target) => {
     grid.append(box);
   }
 };
+
+
+export const settingsView = (ctx, target) => settingsShell(ctx, target, [
+  { id: "general", title: "通用", keywords: "外观 跟随系统 浅色 深色", build: parent => generalSettings(ctx, parent) },
+  { id: "playback", title: "播放", keywords: "音频音质 视频画质 解码方式 VLC 历史", build: parent => playbackSettings(ctx, parent) },
+  { id: "plugins", title: "插件", keywords: "账号 登录 设备 " + ctx.boot.sources.flatMap(item => [item.info.name, ...(item.info.settings || []).map(setting => setting.label)]).join(" "), build: (parent, searching) => sourceSettings(ctx, parent, searching) },
+  { id: "service", title: "服务", keywords: "节点 MB Server 同步 绑定 加密 账号迁移", build: parent => deviceSettings(ctx, parent, "service") },
+  { id: "backup", title: "备份", keywords: "ZIP 导出 恢复 其他设备 云端", build: parent => deviceSettings(ctx, parent, "backup") },
+  { id: "network", title: "网络", keywords: "代理 HTTP HTTPS 直连 CIDR", build: parent => deviceSettings(ctx, parent, "network") },
+  { id: "folders", title: "本地文件", keywords: "目录 扫描 授权", build: parent => folderSettings(ctx, parent) },
+]);

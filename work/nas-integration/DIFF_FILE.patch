@@ -10288,6 +10288,50 @@ index dc98c5b..7a9ad61 100644
  		problem(w, 400, err.Error())
  		return
  	}
+diff --git a/internal/nas/appearance_test.go b/internal/nas/appearance_test.go
+new file mode 100644
+index 0000000..6b8ca65
+--- /dev/null
++++ b/internal/nas/appearance_test.go
+@@ -0,0 +1,38 @@
++package nas
++
++import (
++	"reflect"
++	"testing"
++)
++
++func TestAppearanceExistingSettingsPersistenceAndIsolation(t *testing.T) {
++	dir := t.TempDir()
++	s := testServer(t, dir)
++	for _, mode := range []string{"dark", "light", "system"} {
++		u, err := s.user("alice")
++		if err != nil {
++			t.Fatal(err)
++		}
++		before := u.snapshot()
++		out := unpack[map[string]any](t, request(t, s, "alice", "POST", "api/state", map[string]any{"operation": "settings", "settings": map[string]string{"appearance": mode}}))
++		if out["settings"].(map[string]any)["appearance"] != mode {
++			t.Fatal("appearance not saved", out)
++		}
++		after := u.snapshot()
++		before.Settings["appearance"] = mode
++		if !reflect.DeepEqual(before, after) {
++			t.Fatal("appearance save changed another state field")
++		}
++		s.Close()
++		s = testServer(t, dir)
++		boot := unpack[map[string]any](t, request(t, s, "alice", "GET", "api/bootstrap", nil))
++		if boot["state"].(map[string]any)["settings"].(map[string]any)["appearance"] != mode {
++			t.Fatal("appearance lost across server restart")
++		}
++	}
++	bob := unpack[map[string]any](t, request(t, s, "bob", "GET", "api/bootstrap", nil))
++	if bob["state"].(map[string]any)["settings"].(map[string]any)["appearance"] != nil {
++		t.Fatal("appearance leaked across subjects")
++	}
++	t.Log("dark/light/system persisted across Server.Close/New; no playback or other state changes; another subject unchanged")
++}
 diff --git a/internal/nas/attachment_browser_test.go b/internal/nas/attachment_browser_test.go
 new file mode 100644
 index 0000000..c309dca
@@ -18405,7 +18449,7 @@ index 0000000..147b6bb
 +	}
 +}
 diff --git a/internal/nas/server.go b/internal/nas/server.go
-index b48b264..fc96721 100644
+index b48b264..781523c 100644
 --- a/internal/nas/server.go
 +++ b/internal/nas/server.go
 @@ -2,6 +2,7 @@
@@ -18421,7 +18465,7 @@ index b48b264..fc96721 100644
  )
  
 -const Version = "0.1.6"
-+const Version = "0.1.16"
++const Version = "0.1.17"
  
  // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
  const SourceCompatibility = "0.1.30"
@@ -21288,138 +21332,143 @@ index 0000000..f1e47ba
 +};
 diff --git a/internal/nas/web/device-settings.mjs b/internal/nas/web/device-settings.mjs
 new file mode 100644
-index 0000000..7019b16
+index 0000000..c232673
 --- /dev/null
 +++ b/internal/nas/web/device-settings.mjs
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,159 @@
 +/** 桌面同款节点、插件账号迁移、设备备份和应用网络控件。 */
 +import { requestApi, el, button, events, toast, confirmAction } from "./api.mjs";
 +
-+export const deviceSettings = async (ctx, parent) => {
-+  const node = el("section", "settings-group node-settings");
-+  parent.append(node);
-+  const state = await requestApi("node");
-+  const status = el("span", "node-status", state.bound ? state.address : "未绑定");
-+  node.append(el("h2", "", "服务"), status);
-+  const address = el("input");
-+  address.placeholder = "MB Server 地址";
-+  address.value = state.address || "";
-+  address.setAttribute("aria-label", "MB Server 地址");
-+  const password = el("input");
-+  password.type = "password";
-+  password.autocomplete = "off";
-+  password.placeholder = "节点密码";
-+  password.setAttribute("aria-label", "节点密码");
-+  const nodeActions = el("div", "actions");
-+  nodeActions.append(address, password, button(state.bound ? "重新绑定" : "绑定", async () => {
-+    const secret = password.value;
-+    password.value = "";
-+    try {
-+      await requestApi("node", { operation: "join", address: address.value.trim(), password: secret });
-+    } catch (error) {
-+      if (error.status !== 409 || !error.details?.key) throw error;
-+      if (!await confirmAction(`节点签名公钥已变更：${error.details.key}。仍要绑定吗？`)) return;
-+      await requestApi("node", { operation: "join", address: address.value.trim(), password: secret, approvedKey: error.details.key });
-+    }
-+    toast("已绑定");
-+    events.dispatchEvent(new Event("refresh"));
-+  }));
-+  if (state.bound) {
-+    nodeActions.append(
-+      button("同步", async () => { await requestApi("node", { operation: "sync" }); toast("已同步"); events.dispatchEvent(new Event("refresh")); }),
-+      button("解除绑定", async () => {
-+        if (!await confirmAction("解除本机绑定？云端和本机资料均保留。")) return;
-+        await requestApi("node", { operation: "unbind" });
-+        events.dispatchEvent(new Event("refresh"));
-+      }),
-+    );
-+  }
-+  node.append(nodeActions);
-+
-+  if (state.bound) {
-+    const migrations = el("div", "account-migrations");
-+    for (const source of ctx.boot.sources.filter((item) => item.info.id !== "local")) {
-+      const row = el("div", "account-migration");
-+      row.append(el("strong", "", source.info.name));
-+      row.append(button("加密上传账号", async () => {
-+        if (!await confirmAction(`将 ${source.info.name} 当前账号加密上传到绑定节点？`)) return;
-+        await requestApi("node", { operation: "publishAccount", source: source.info.id });
-+        toast("已上传密文");
-+      }));
-+      row.append(button("恢复账号", async () => {
-+        const result = await requestApi("node", { operation: "restoreAccount", source: source.info.id });
-+        if (result.account) { toast("账号已验证并恢复"); events.dispatchEvent(new Event("refresh")); return; }
-+        const choices = el("div", "actions");
-+        for (const item of result.choices || []) choices.append(button(item.Label || item.Ref, async () => {
-+          await requestApi("node", { operation: "restoreAccount", source: source.info.id, ref: item.Ref });
-+          events.dispatchEvent(new Event("refresh"));
-+        }));
-+        row.append(choices);
-+      }));
-+      migrations.append(row);
-+    }
-+    node.append(migrations);
-+  }
-+
-+  const backup = el("section", "settings-group backup-settings");
-+  parent.append(backup);
-+  backup.append(el("h2", "", "备份"));
-+  const download = el("a", "button", "导出备份");
-+  download.href = new URL("./api/backup/export", document.baseURI).href;
-+  download.download = "shanhai-device.zip";
-+  const upload = el("input", "file-input");
-+  upload.type = "file";
-+  upload.accept = ".zip";
-+  upload.setAttribute("aria-label", "选择设备备份 ZIP");
-+  const review = el("div", "backup-review");
-+  const displayReview = (pending) => {
-+    review.replaceChildren();
-+    review.append(el("span", "backup-digest", pending.sha256));
-+    for (const item of pending.plugins) {
-+      const row = el("div", "backup-plugin");
-+      row.append(el("strong", "", item.name), el("span", "", item.id), el("code", "", JSON.stringify(item.permissions)));
-+      review.append(row);
-+    }
-+    const actions = el("div", "actions");
-+    actions.append(button("合并恢复", async () => {
-+      if (!await confirmAction(`确认合并 ${pending.tracks} 首本地音频和 ${pending.plugins.length} 个插件？`)) return;
-+      await requestApi("backup", { operation: "restore", ticket: pending.ticket, sha256: pending.sha256, confirm: true });
-+      toast("已恢复");
-+      events.dispatchEvent(new Event("refresh"));
-+    }, "primary"), button("取消", async () => {
-+      await requestApi("backup", { operation: "discard", ticket: pending.ticket });
-+      review.replaceChildren();
-+    }));
-+    review.append(actions);
-+  };
-+  upload.addEventListener("change", async () => {
-+    const file = upload.files[0];
-+    if (!file) return;
-+    upload.disabled = true;
-+    try { const form = new FormData(); form.append("file", file); displayReview(await requestApi("backup/upload", form)); }
-+    catch (error) { toast(error.message); }
-+    finally { upload.disabled = false; upload.value = ""; }
-+  });
-+  backup.append(download, upload, review);
-+  if (state.bound) {
-+    const cloud = el("div", "actions"), devices = el("div", "cloud-devices");
-+    cloud.append(button("加密上传", async () => {
-+      if (!await confirmAction("将完整本机备份加密上传到绑定节点？节点只接收密文。")) return;
-+      const result = await requestApi("backup/cloud", { operation: "upload" });
-+      toast(`已上传 ${result.backup.bytes} 字节密文`);
-+    }), button("其他设备", async () => {
-+      const list = await requestApi("backup/cloud");
-+      devices.replaceChildren();
-+      for (const item of list) {
-+        const row = el("div", "actions");
-+        row.append(el("span", "", item.device.name));
-+        if (item.backup) row.append(button("审阅恢复", async () => displayReview(await requestApi("backup/cloud", { operation: "reviewDownload", device: item.device.key }))));
-+        devices.append(row);
++export const deviceSettings = async (ctx, parent, page = "all") => {
++  const state = page === "network" ? { bound: false } : await requestApi("node");
++  if (page === "all" || page === "service") {
++    const node = el("section", "settings-group node-settings");
++    parent.append(node);
++    const status = el("span", "node-status", state.bound ? state.address : "未绑定");
++    node.append(el("h2", "", "服务"), status);
++    const address = el("input");
++    address.placeholder = "MB Server 地址";
++    address.value = state.address || "";
++    address.setAttribute("aria-label", "MB Server 地址");
++    const password = el("input");
++    password.type = "password";
++    password.autocomplete = "off";
++    password.placeholder = "节点密码";
++    password.setAttribute("aria-label", "节点密码");
++    const nodeActions = el("div", "actions");
++    nodeActions.append(address, password, button(state.bound ? "重新绑定" : "绑定", async () => {
++      const secret = password.value;
++      password.value = "";
++      try {
++        await requestApi("node", { operation: "join", address: address.value.trim(), password: secret });
++      } catch (error) {
++        if (error.status !== 409 || !error.details?.key) throw error;
++        if (!await confirmAction(`节点签名公钥已变更：${error.details.key}。仍要绑定吗？`)) return;
++        await requestApi("node", { operation: "join", address: address.value.trim(), password: secret, approvedKey: error.details.key });
 +      }
++      toast("已绑定");
++      events.dispatchEvent(new Event("refresh"));
 +    }));
-+    backup.append(cloud, devices);
-+  }
++    if (state.bound) {
++      nodeActions.append(
++        button("同步", async () => { await requestApi("node", { operation: "sync" }); toast("已同步"); events.dispatchEvent(new Event("refresh")); }),
++        button("解除绑定", async () => {
++          if (!await confirmAction("解除本机绑定？云端和本机资料均保留。")) return;
++          await requestApi("node", { operation: "unbind" });
++          events.dispatchEvent(new Event("refresh"));
++        }),
++      );
++    }
++    node.append(nodeActions);
 +
++    if (state.bound) {
++      const migrations = el("div", "account-migrations");
++      for (const source of ctx.boot.sources.filter((item) => item.info.id !== "local")) {
++        const row = el("div", "account-migration");
++        row.append(el("strong", "", source.info.name));
++        row.append(button("加密上传账号", async () => {
++          if (!await confirmAction(`将 ${source.info.name} 当前账号加密上传到绑定节点？`)) return;
++          await requestApi("node", { operation: "publishAccount", source: source.info.id });
++          toast("已上传密文");
++        }));
++        row.append(button("恢复账号", async () => {
++          const result = await requestApi("node", { operation: "restoreAccount", source: source.info.id });
++          if (result.account) { toast("账号已验证并恢复"); events.dispatchEvent(new Event("refresh")); return; }
++          const choices = el("div", "actions");
++          for (const item of result.choices || []) choices.append(button(item.Label || item.Ref, async () => {
++            await requestApi("node", { operation: "restoreAccount", source: source.info.id, ref: item.Ref });
++            events.dispatchEvent(new Event("refresh"));
++          }));
++          row.append(choices);
++        }));
++        migrations.append(row);
++      }
++      node.append(migrations);
++    }
++
++  }
++  if (page === "all" || page === "backup") {
++    const backup = el("section", "settings-group backup-settings");
++    parent.append(backup);
++    backup.append(el("h2", "", "备份"));
++    const download = el("a", "button", "导出备份");
++    download.href = new URL("./api/backup/export", document.baseURI).href;
++    download.download = "shanhai-device.zip";
++    const upload = el("input", "file-input");
++    upload.type = "file";
++    upload.accept = ".zip";
++    upload.setAttribute("aria-label", "选择设备备份 ZIP");
++    const review = el("div", "backup-review");
++    const displayReview = (pending) => {
++      review.replaceChildren();
++      review.append(el("span", "backup-digest", pending.sha256));
++      for (const item of pending.plugins) {
++        const row = el("div", "backup-plugin");
++        row.append(el("strong", "", item.name), el("span", "", item.id), el("code", "", JSON.stringify(item.permissions)));
++        review.append(row);
++      }
++      const actions = el("div", "actions");
++      actions.append(button("合并恢复", async () => {
++        if (!await confirmAction(`确认合并 ${pending.tracks} 首本地音频和 ${pending.plugins.length} 个插件？`)) return;
++        await requestApi("backup", { operation: "restore", ticket: pending.ticket, sha256: pending.sha256, confirm: true });
++        toast("已恢复");
++        events.dispatchEvent(new Event("refresh"));
++      }, "primary"), button("取消", async () => {
++        await requestApi("backup", { operation: "discard", ticket: pending.ticket });
++        review.replaceChildren();
++      }));
++      review.append(actions);
++    };
++    upload.addEventListener("change", async () => {
++      const file = upload.files[0];
++      if (!file) return;
++      upload.disabled = true;
++      try { const form = new FormData(); form.append("file", file); displayReview(await requestApi("backup/upload", form)); }
++      catch (error) { toast(error.message); }
++      finally { upload.disabled = false; upload.value = ""; }
++    });
++    backup.append(download, upload, review);
++    if (state.bound) {
++      const cloud = el("div", "actions"), devices = el("div", "cloud-devices");
++      cloud.append(button("加密上传", async () => {
++        if (!await confirmAction("将完整本机备份加密上传到绑定节点？节点只接收密文。")) return;
++        const result = await requestApi("backup/cloud", { operation: "upload" });
++        toast(`已上传 ${result.backup.bytes} 字节密文`);
++      }), button("其他设备", async () => {
++        const list = await requestApi("backup/cloud");
++        devices.replaceChildren();
++        for (const item of list) {
++          const row = el("div", "actions");
++          row.append(el("span", "", item.device.name));
++          if (item.backup) row.append(button("审阅恢复", async () => displayReview(await requestApi("backup/cloud", { operation: "reviewDownload", device: item.device.key }))));
++          devices.append(row);
++        }
++      }));
++      backup.append(cloud, devices);
++    }
++
++  }
++  if (page !== "all" && page !== "network") return;
 +  const network = el("section", "settings-group network-settings");
 +  parent.append(network);
 +  network.append(el("h2", "", "网络"));
@@ -21759,10 +21808,10 @@ index 7d7ff41..edc7a25 100644
    </body>
  </html>
 diff --git a/internal/nas/web/main.mjs b/internal/nas/web/main.mjs
-index 51faf57..4536354 100644
+index 51faf57..4baa140 100644
 --- a/internal/nas/web/main.mjs
 +++ b/internal/nas/web/main.mjs
-@@ -9,7 +9,10 @@ import {
+@@ -9,18 +9,23 @@ import {
    toast,
    navigate,
  } from "./api.mjs";
@@ -21774,7 +21823,9 @@ index 51faf57..4536354 100644
  import { createPlayer } from "./player.mjs";
  import { createViews } from "./views.mjs";
  import { pluginView, communityView, settingsView } from "./plugins.mjs";
-@@ -18,9 +21,10 @@ const ctx = {
++import { applyAppearance } from "./settings-pages.mjs";
+ const ctx = {
+   boot: null,
    state: null,
    source: "local",
    route: { view: "discover" },
@@ -21786,7 +21837,7 @@ index 51faf57..4536354 100644
  };
  const view = document.querySelector("#view");
  document
-@@ -28,18 +32,68 @@ document
+@@ -28,18 +33,69 @@ document
    .addEventListener("click", () => document.querySelector("#modal").close());
  const sourceInfo = () =>
    ctx.boot.sources.find((item) => item.info.id === ctx.source);
@@ -21853,11 +21904,12 @@ index 51faf57..4536354 100644
 +  if(!ctx.boot)ctx.source=initialSource(boot.sources,boot.state.settings)?.info.id||'local';
    ctx.boot = boot;
    ctx.state = boot.state;
++  applyAppearance(ctx.state.settings);
 +  ctx.player?.refreshSources();
    const source = document.querySelector("#source");
    source.replaceChildren();
    for (const item of boot.sources) {
-@@ -55,14 +109,25 @@ const refresh = async () => {
+@@ -55,20 +111,34 @@ const refresh = async () => {
    document.querySelector("#query").disabled=!searchable;
    document.querySelector("#search-kind").disabled=!searchable;
    document.querySelector("#search-form button").disabled=!searchable;
@@ -21885,7 +21937,17 @@ index 51faf57..4536354 100644
    view.replaceChildren(el("div", "empty", "正在读取…"));
    const next = el("div");
    try {
-@@ -86,40 +151,85 @@ const render = async (route = ctx.route, push = true) => {
+     if (route.view === "plugins") await pluginView(ctx, next, refresh);
+     else if (route.view === "community") await communityView(ctx, next);
+-    else if (route.view === "settings") await settingsView(ctx, next);
++    else if (route.view === "settings") {
++      view.replaceChildren(next);
++      await settingsView(ctx, next);
++    }
+     else await createViews(ctx, next, epoch).render(route);
+     if (epoch !== ctx.epoch) return;
+     view.replaceChildren(next);
+@@ -86,40 +156,85 @@ const render = async (route = ctx.route, push = true) => {
  events.addEventListener("navigate", (event) => {
    void render(event.detail).catch((error) => toast(error.message));
  });
@@ -22787,19 +22849,20 @@ index 229d55d..12fe51e 100644
        if (current())
          return playIndex(ctx.index, ctx.state.position || 0, false);
 diff --git a/internal/nas/web/plugins.mjs b/internal/nas/web/plugins.mjs
-index 1f2614d..76b880a 100644
+index 1f2614d..88b9565 100644
 --- a/internal/nas/web/plugins.mjs
 +++ b/internal/nas/web/plugins.mjs
-@@ -13,6 +13,8 @@ import {
+@@ -13,6 +13,9 @@ import {
    ask,
    confirmAction,
  } from "./api.mjs";
 +import { deviceSettings } from "./device-settings.mjs";
++import { settingsShell, generalSettings } from "./settings-pages.mjs";
 +import { showWebLogin } from "./web-login.mjs";
  import { editDiscovery } from "./discovery.mjs";
  const section = (target, title) => {
    const node = el("section", "section");
-@@ -20,22 +22,26 @@ const section = (target, title) => {
+@@ -20,22 +23,26 @@ const section = (target, title) => {
    target.append(node);
    return node;
  };
@@ -22840,7 +22903,7 @@ index 1f2614d..76b880a 100644
    let finished = false, installing = false, closed = false, discard;
    const abandon = () => discard ||= requestApi("plugins", { operation: "discard", ticket: pending.ticket });
    const install = button("确认权限并安装", async () => {
-@@ -61,12 +67,12 @@ export const review = async (pending, onInstalled) => {
+@@ -61,12 +68,12 @@ export const review = async (pending, onInstalled) => {
  };
  
  export const signIn = async (source) => {
@@ -22856,7 +22919,7 @@ index 1f2614d..76b880a 100644
    const poll = async () => {
      if (closed || done) return;
      try {
-@@ -74,10 +80,11 @@ export const signIn = async (source) => {
+@@ -74,10 +81,11 @@ export const signIn = async (source) => {
        if (closed || done) return;
        if (state.id !== id) { done = true; status.textContent = "本次登录已被替换，请重新开始。"; detach(); return; }
        status.textContent = state.prompt?.text || state.error || state.status;
@@ -22870,7 +22933,7 @@ index 1f2614d..76b880a 100644
        else timer = setTimeout(poll, 1200);
      } catch (error) { if (!closed) status.textContent = error.message; done = true; detach(); await Promise.resolve(cancel()).catch(() => {}); }
    };
-@@ -95,7 +102,6 @@ const openReview = async (ctx, fetchPending, installed) => {
+@@ -95,7 +103,6 @@ const openReview = async (ctx, fetchPending, installed) => {
    await review(pending, installed);
  };
  export const pluginView = async (ctx, target) => {
@@ -22878,7 +22941,7 @@ index 1f2614d..76b880a 100644
    const installed = ctx.boot.sources.filter((item) => item.info.id !== "local");
    const actions = el("div", "actions");
    const zip = el("input", "hidden");
-@@ -113,30 +119,21 @@ export const pluginView = async (ctx, target) => {
+@@ -113,30 +120,21 @@ export const pluginView = async (ctx, target) => {
    );
    target.append(actions);
    if (!installed.length) {
@@ -22913,7 +22976,7 @@ index 1f2614d..76b880a 100644
        openReview(ctx, () => requestApi("plugins", { operation: "fetch", repo: item.origin.repo })),
      ));
      if (item.permissions?.process?.length && (item.enabled || item.processGranted)) {
-@@ -160,14 +157,14 @@ export const pluginView = async (ctx, target) => {
+@@ -160,14 +158,14 @@ export const pluginView = async (ctx, target) => {
        events.dispatchEvent(new Event("refresh"));
      });
      up.disabled=index===0; down.disabled=index===installed.length-1;
@@ -22931,7 +22994,7 @@ index 1f2614d..76b880a 100644
          if (await confirmAction("移除“" + item.info.name + "”代码？该用户的 host.storage、账号和资料库会保留。")) {
            await requestApi("plugins", { operation: "remove", id: item.info.id });
            events.dispatchEvent(new Event("refresh"));
-@@ -190,15 +187,14 @@ export const pluginView = async (ctx, target) => {
+@@ -190,15 +188,14 @@ export const pluginView = async (ctx, target) => {
  };
  
  export const communityView = async (ctx, target) => {
@@ -22949,7 +23012,7 @@ index 1f2614d..76b880a 100644
    const grid = el("div", "cards");
    const footer = el("div", "actions");
    target.append(status, grid, footer);
-@@ -209,7 +205,7 @@ export const communityView = async (ctx, target) => {
+@@ -209,7 +206,7 @@ export const communityView = async (ctx, target) => {
      busy = true;
      const current = ++generation;
      if (reset) { page = 1; seen.clear(); grid.replaceChildren(); }
@@ -22958,7 +23021,7 @@ index 1f2614d..76b880a 100644
      field.disabled = true; submit.disabled = true;
      try {
        const result = await requestApi("plugins/community?query=" + encodeURIComponent(query) + "&page=" + String(page));
-@@ -219,12 +215,12 @@ export const communityView = async (ctx, target) => {
+@@ -219,12 +216,12 @@ export const communityView = async (ctx, target) => {
          if (!item.Repo || seen.has(item.Repo.toLowerCase())) continue;
          seen.add(item.Repo.toLowerCase());
          const card = el("article", "card plugin-card");
@@ -22973,7 +23036,7 @@ index 1f2614d..76b880a 100644
              await openReview(ctx, () => requestApi("plugins", { operation: "fetch", repo: item.Repo }), () => navigate({ view: "plugins" }));
            } catch (error) { status.textContent = "没有安装：" + error.message; }
          }));
-@@ -232,12 +228,12 @@ export const communityView = async (ctx, target) => {
+@@ -232,12 +229,12 @@ export const communityView = async (ctx, target) => {
          card.append(controls); grid.append(card);
        }
        status.textContent = seen.size
@@ -22989,17 +23052,17 @@ index 1f2614d..76b880a 100644
        footer.append(button("重试", () => load(reset)));
      } finally {
        if (current === generation) { busy = false; field.disabled = false; submit.disabled = false; }
-@@ -248,30 +244,33 @@ export const communityView = async (ctx, target) => {
+@@ -247,31 +244,31 @@ export const communityView = async (ctx, target) => {
+   void load(false);
  };
  
- export const settingsView = async (ctx, target) => {
+-export const settingsView = async (ctx, target) => {
 -  target.append(el("div", "eyebrow", "独立用户空间"), el("h1", "", "设置"));
 -  const grid = el("div", "settings-grid section");
-+  const grid = el("div", "settings-list");
-   target.append(grid);
+-  target.append(grid);
 -  const playback = el("div", "panel");
 -  playback.append(el("h2", "", "播放偏好"));
-+  await deviceSettings(ctx,grid);
++const playbackSettings = async (ctx, grid) => {
 +  const playback = el("section", "settings-group playback-settings");
 +  playback.append(el("h2", "", "播放"));
    for (const [key, label, options] of [
@@ -23030,12 +23093,15 @@ index 1f2614d..76b880a 100644
      });
      field.append(select);
      playback.append(field);
-@@ -285,17 +284,9 @@ export const settingsView = async (ctx, target) => {
+@@ -285,17 +282,12 @@ export const settingsView = async (ctx, target) => {
      }),
    );
    grid.append(playback);
 -  const folders = el("div", "panel");
 -  folders.append(el("h2", "", "NAS 音频目录"));
++};
++
++const folderSettings = async (ctx, grid) => {
 +  const folders = el("section", "settings-group folder-settings");
 +  folders.append(el("h2", "", "本地文件"));
    const allowed = await requestApi("folders");
@@ -23050,7 +23116,7 @@ index 1f2614d..76b880a 100644
    for (const root of allowed.roots) {
      folders.append(
        button(`添加授权目录 · ${root.name}`, async () => {
-@@ -315,11 +306,7 @@ export const settingsView = async (ctx, target) => {
+@@ -315,22 +307,20 @@ export const settingsView = async (ctx, target) => {
        await requestApi("folders", { rescan: true });
        toast("扫描已启动");
      }),
@@ -23062,10 +23128,14 @@ index 1f2614d..76b880a 100644
 +    el("p", "index-count", `${allowed.count}${allowed.scanning ? " · 扫描中" : ""}`),
    );
    grid.append(folders);
++};
++
++const sourceSettings = async (ctx, grid, searching) => {
    for (const item of ctx.boot.sources.filter(
-@@ -327,10 +314,9 @@ export const settingsView = async (ctx, target) => {
+     (item) =>
        item.info.id !== "local" &&
-       (!ctx.route.plugin || item.info.id === ctx.route.plugin),
+-      (!ctx.route.plugin || item.info.id === ctx.route.plugin),
++      (searching || !ctx.route.plugin || item.info.id === ctx.route.plugin),
    )) {
 -    const box = el("section", "panel");
 +    const box = el("section", "settings-group source-settings");
@@ -23075,7 +23145,7 @@ index 1f2614d..76b880a 100644
        grid.append(box);
        continue;
      }
-@@ -339,7 +325,6 @@ export const settingsView = async (ctx, target) => {
+@@ -339,7 +329,6 @@ export const settingsView = async (ctx, target) => {
        try {
          const devices = await sourceApi(source, "remoteDevices");
          const deviceActions = el("div", "actions");
@@ -23083,7 +23153,7 @@ index 1f2614d..76b880a 100644
          for (const device of devices || []) {
            const select = button((device.active ? "当前设备 · " : "切换到 · ") + device.name, async () => {
              await sourceApi(source,"remoteUse",{id:device.id}); toast("播放设备已切换"); events.dispatchEvent(new Event("refresh"));
-@@ -347,7 +332,7 @@ export const settingsView = async (ctx, target) => {
+@@ -347,7 +336,7 @@ export const settingsView = async (ctx, target) => {
            select.disabled = Boolean(device.active) || !item.can.includes("remoteUse"); deviceActions.append(select);
          }
          box.append(deviceActions);
@@ -23092,7 +23162,7 @@ index 1f2614d..76b880a 100644
      }
      const controls = el("div", "actions");
      if (item.can.includes("signIn"))
-@@ -355,16 +340,15 @@ export const settingsView = async (ctx, target) => {
+@@ -355,16 +344,15 @@ export const settingsView = async (ctx, target) => {
      if (item.can.includes("account")) {
        try {
          const account = await sourceApi(source, "account");
@@ -23113,7 +23183,7 @@ index 1f2614d..76b880a 100644
            await sourceApi(source, "signOut");
            toast("账号已退出，插件私有存储未被宿主删除");
            events.dispatchEvent(new Event("refresh"));
-@@ -403,19 +387,8 @@ export const settingsView = async (ctx, target) => {
+@@ -403,19 +391,19 @@ export const settingsView = async (ctx, target) => {
          toast("插件设置已保存");
        });
        label.append(input, save);
@@ -23133,6 +23203,17 @@ index 1f2614d..76b880a 100644
 -  );
 -  grid.append(limits);
  };
++
++
++export const settingsView = (ctx, target) => settingsShell(ctx, target, [
++  { id: "general", title: "通用", keywords: "外观 跟随系统 浅色 深色", build: parent => generalSettings(ctx, parent) },
++  { id: "playback", title: "播放", keywords: "音频音质 视频画质 解码方式 VLC 历史", build: parent => playbackSettings(ctx, parent) },
++  { id: "plugins", title: "插件", keywords: "账号 登录 设备 " + ctx.boot.sources.flatMap(item => [item.info.name, ...(item.info.settings || []).map(setting => setting.label)]).join(" "), build: (parent, searching) => sourceSettings(ctx, parent, searching) },
++  { id: "service", title: "服务", keywords: "节点 MB Server 同步 绑定 加密 账号迁移", build: parent => deviceSettings(ctx, parent, "service") },
++  { id: "backup", title: "备份", keywords: "ZIP 导出 恢复 其他设备 云端", build: parent => deviceSettings(ctx, parent, "backup") },
++  { id: "network", title: "网络", keywords: "代理 HTTP HTTPS 直连 CIDR", build: parent => deviceSettings(ctx, parent, "network") },
++  { id: "folders", title: "本地文件", keywords: "目录 扫描 授权", build: parent => folderSettings(ctx, parent) },
++]);
 diff --git a/internal/nas/web/radio.mjs b/internal/nas/web/radio.mjs
 new file mode 100644
 index 0000000..ab43c40
@@ -23407,11 +23488,108 @@ index 0000000..b0912a9
 +    dispose: () => { disposed = true; },
 +  };
 +};
+diff --git a/internal/nas/web/settings-pages.mjs b/internal/nas/web/settings-pages.mjs
+new file mode 100644
+index 0000000..ff3e68f
+--- /dev/null
++++ b/internal/nas/web/settings-pages.mjs
+@@ -0,0 +1,91 @@
++/** 桌面式设置分类、即时搜索和外观偏好；只装载当前页面，不预读插件账号。 */
++import { el, button, navigate, stateApi, toast } from "./api.mjs";
++
++export const applyAppearance = (settings, root = document.documentElement) => {
++  const mode = ["light", "dark"].includes(settings?.appearance) ? settings.appearance : "system";
++  root.setAttribute("data-appearance", mode);
++};
++
++export const generalSettings = (ctx, parent) => {
++  const group = el("section", "settings-group general-settings");
++  const field = el("label", "field", "外观"), select = el("select");
++  select.setAttribute("aria-label", "外观");
++  for (const [value, title] of [["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]]) {
++    const option = el("option", "", title);
++    option.value = value;
++    select.append(option);
++  }
++  select.value = ["light", "dark"].includes(ctx.state.settings.appearance) ? ctx.state.settings.appearance : "system";
++  select.addEventListener("change", async () => {
++    if (select.disabled) return;
++    const previous = ctx.state.settings.appearance || "system", value = select.value;
++    select.disabled = true;
++    try {
++      const state = await stateApi({ operation: "settings", settings: { appearance: value } });
++      // A settings response must not roll an advancing queue or playback clock back.
++      ctx.state.settings.appearance = state.settings.appearance;
++      applyAppearance(ctx.state.settings);
++    } catch (error) {
++      select.value = previous;
++      toast(error.message);
++    } finally {
++      select.disabled = false;
++    }
++  });
++  field.append(select);
++  group.append(field);
++  parent.append(group);
++};
++
++export const settingsShell = async (ctx, target, sections) => {
++  const shell = el("div", "settings-shell"), sidebar = el("aside", "settings-navigation");
++  sidebar.setAttribute("aria-label", "设置分类");
++  const search = el("input", "settings-search");
++  search.type = "search";
++  search.placeholder = "搜索设置";
++  search.setAttribute("aria-label", "搜索设置");
++  const nav = el("nav"), content = el("div", "settings-content");
++  const selected = sections.find(section => section.id === ctx.route.settingsPage)
++    || sections.find(section => section.id === (ctx.route.plugin ? "plugins" : "general")) || sections[0];
++  const epoch = ctx.epoch;
++  let generation = 0;
++  for (const section of sections) {
++    const entry = button(section.title, () => navigate({ view: "settings", source: ctx.source, settingsPage: section.id }), section === selected ? "active" : "");
++    entry.setAttribute("aria-label", section.title);
++    entry.setAttribute("aria-current", section === selected ? "page" : "false");
++    nav.append(entry);
++  }
++  sidebar.append(search, nav);
++  shell.append(sidebar, content);
++  target.append(shell);
++  const current = id => id === generation && epoch === ctx.epoch && ctx.route.view === "settings";
++  const draw = async () => {
++    const id = ++generation, query = search.value.trim().toLocaleLowerCase();
++    const matches = query ? sections.filter(section => (section.title + " " + section.keywords).toLocaleLowerCase().includes(query)) : [selected];
++    content.replaceChildren();
++    if (!matches.length) { content.append(el("div", "empty", "未找到设置")); return; }
++    // Reserve ordered panels immediately. Slow account or node requests cannot hide navigation.
++    await Promise.all(matches.map(async section => {
++      const panel = el("section", "settings-panel"), title = el("h1", "settings-title", section.title);
++      panel.dataset.settingsPage = section.id;
++      content.append(panel);
++      panel.append(title);
++      const body = el("div", "settings-list");
++      try {
++        await section.build(body, Boolean(query));
++        if (current(id)) panel.append(body);
++      } catch (error) {
++        if (!current(id)) return;
++        panel.append(el("p", "inline-error", error.message), button("重试", draw));
++      }
++    }));
++  };
++  search.addEventListener("input", draw);
++  shell.addEventListener("keydown", event => {
++    if ((event.metaKey || event.ctrlKey) && event.key?.toLowerCase() === "f") {
++      event.preventDefault();
++      search.focus();
++    }
++  });
++  await draw();
++};
 diff --git a/internal/nas/web/style.css b/internal/nas/web/style.css
-index 5214226..c831adb 100644
+index 5214226..c48826d 100644
 --- a/internal/nas/web/style.css
 +++ b/internal/nas/web/style.css
-@@ -1,895 +1,314 @@
+@@ -1,895 +1,342 @@
 +/* 与桌面 paletteFor 共用中性底色、珊瑚红强调色和 232px 侧栏。 */
  :root {
 -  font-family:
@@ -23847,8 +24025,7 @@ index 5214226..c831adb 100644
 -  white-space: nowrap;
 -  overflow: hidden;
 -  text-overflow: ellipsis;
-+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
-   font-size: 13px;
+-  font-size: 13px;
 -}
 -.now-title small {
 -  display: block;
@@ -24004,7 +24181,8 @@ index 5214226..c831adb 100644
 -  padding: 12px 20px;
 -  border-radius: 10px;
 -  z-index: 100;
--  font-size: 13px;
++  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+   font-size: 13px;
 -  box-shadow: 0 8px 30px #0008;
 -}
 -dialog {
@@ -24323,8 +24501,11 @@ index 5214226..c831adb 100644
 +  --player: 84px;
 +}
 +@media (prefers-color-scheme: dark) {
-+  :root { --bg: #141416; --side: #1c1c1f; --panel: #222225; --text: #f5f5f7; --muted: #97979f; --line: #ffffff12; --hover: #ffffff0f; --press: #ffffff1a; --accent: oklch(66% .2 22); --frost: #141416ed; --shadow: 0 14px 50px #0006; }
++  :root:not([data-appearance="light"]) { --bg: #141416; --side: #1c1c1f; --panel: #222225; --text: #f5f5f7; --muted: #97979f; --line: #ffffff12; --hover: #ffffff0f; --press: #ffffff1a; --accent: oklch(66% .2 22); --frost: #141416ed; --shadow: 0 14px 50px #0006; }
 +}
++  :root[data-appearance="dark"] { --bg: #141416; --side: #1c1c1f; --panel: #222225; --text: #f5f5f7; --muted: #97979f; --line: #ffffff12; --hover: #ffffff0f; --press: #ffffff1a; --accent: oklch(66% .2 22); --frost: #141416ed; --shadow: 0 14px 50px #0006; }
++:root[data-appearance="light"] { color-scheme: light; }
++:root[data-appearance="dark"] { color-scheme: dark; }
 +* { box-sizing: border-box; }
 +body { margin: 0; }
 +button, input, select, textarea { font: inherit; color: inherit; }
@@ -24617,6 +24798,31 @@ index 5214226..c831adb 100644
 +dialog:has(.epub-reader){width:min(960px,calc(100vw - 32px))}dialog[open]:has(.epub-reader){height:86dvh;display:flex;flex-direction:column;overflow:hidden}#modal-content:has(.epub-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.epub-reader){flex:1;min-height:0;display:flex;flex-direction:column}.resource-file-dialog:has(.epub-reader)>h2,.resource-file-dialog:has(.epub-reader)>.resource-actions{flex-shrink:0}.resource-preview:has(.epub-reader){flex:1;min-height:0}.epub-reader{height:100%;display:flex;flex-direction:column;min-width:0}.epub-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;flex-shrink:0}.epub-tools select{min-width:100px;max-width:100%;flex:1 1 160px}.epub-paper{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;line-height:1.8;overflow-wrap:anywhere}.epub-body{max-width:68ch;margin:0 auto;padding:8px 12px 32px}.epub-body img{display:block;max-width:100%;height:auto;margin:12px auto}.epub-body table{max-width:100%;border-collapse:collapse}.epub-body td,.epub-body th{border:1px solid var(--line);padding:4px}.epub-body pre{white-space:pre-wrap;font-size:inherit}.epub-body h1,.epub-body h2{margin:16px 0;font-size:1.35em}.epub-link{display:inline;padding:0;background:none;color:var(--accent);font-size:inherit;text-align:inherit}.epub-status:empty{display:none}
 +@media(max-width:600px){.epub-tools select{flex-basis:calc(100% - 150px)}}
 +.resource-preview>img{display:block;margin-inline:auto}
++
++/* 设置沿用桌面分类侧栏；窄屏只折成横向分类，不增加介绍文字。 */
++.settings-shell { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 26px; align-items: start; }
++.settings-navigation { min-width: 0; position: sticky; top: 70px; background: var(--side); border-radius: 12px; padding: 12px 8px; }
++.settings-search { width: 100%; margin-bottom: 10px; font-size: 12px; background: var(--bg); }
++.settings-navigation nav { display: flex; flex-direction: column; gap: 3px; }
++.settings-navigation button { background: transparent; width: 100%; justify-content: flex-start; padding: 9px 12px; font-weight: 500; }
++.settings-navigation button.active { background: var(--press); color: var(--accent); }
++.settings-navigation button:hover { background: var(--hover); }
++.settings-content { min-width: 0; }
++.settings-title { font-size: 20px; margin: 0 0 18px; font-weight: 700; }
++.settings-panel + .settings-panel { margin-top: 28px; }
++.settings-panel > .settings-list > .settings-group { border: 1px solid var(--line); padding: 16px; border-radius: 12px; }
++.settings-panel > .settings-list > .settings-group + .settings-group { margin-top: 12px; }
++.settings-panel > .settings-list > .settings-group:not(.source-settings) > h2 { display: none; }
++.settings-panel .field { min-height: 46px; margin: 0; padding: 9px 0; }
++.settings-panel .field + .field { border-top: 1px solid var(--line); }
++.settings-panel .field select { flex-shrink: 0; }
++@media (max-width: 900px) {
++  .settings-shell { grid-template-columns: minmax(0, 1fr); gap: 18px; }
++  .settings-navigation { position: static; background: transparent; padding: 0; }
++  .settings-navigation nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
++  .settings-navigation button { width: auto; white-space: nowrap; flex-shrink: 0; }
++  .settings-search { max-width: 280px; }
++}
 diff --git a/internal/nas/web/suggestions.mjs b/internal/nas/web/suggestions.mjs
 new file mode 100644
 index 0000000..1863a6f
@@ -59776,7 +59982,7 @@ index 4ac57f0..6d5b4c3 100644
 +
 +这是主图浏览替代，不宣称 Live Photo、序列、深度图、HDR 编辑或原尺寸无损编辑等价；Linux 构建没有系统 HEIF 解码器时只保留原件附件。arm64 实际 ImageIO 解码、方向/色块/缩放、取消与 HTTP 权限由自有夹具验证；Intel 编译不等于 Intel 真机执行完成。通用附件保存已有独立源码/IAB落盘证据，HEIF本身的Intel真实解码与015冻结包验收仍待完成。
 diff --git a/nas/app.json b/nas/app.json
-index c828553..8602213 100644
+index c828553..94d78ec 100644
 --- a/nas/app.json
 +++ b/nas/app.json
 @@ -2,7 +2,7 @@
@@ -59784,7 +59990,7 @@ index c828553..8602213 100644
    "id": "shanhai",
    "name": "山海",
 -  "version": "0.1.6",
-+  "version": "0.1.16",
++  "version": "0.1.17",
    "basePath": "/apps/shanhai/",
    "runtime": {
      "platform": "darwin",
@@ -60767,7 +60973,7 @@ index 2b46293..2cd2b06 100644
   }
  }finally{player.dispose?.();}
 diff --git a/scripts/test-nas-plugins.mjs b/scripts/test-nas-plugins.mjs
-index abd57f3..d6f8046 100644
+index abd57f3..3b697e8 100644
 --- a/scripts/test-nas-plugins.mjs
 +++ b/scripts/test-nas-plugins.mjs
 @@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -60784,7 +60990,7 @@ index abd57f3..d6f8046 100644
  const api=new vm.SyntheticModule(Object.keys(exports),function(){for(const [k,v]of Object.entries(exports))this.setExport(k,v);},{context});
  const mod=new vm.SourceTextModule(source,{context});await mod.link(async(spec)=>{
 - if(spec==="./discovery.mjs") {const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web/discovery.mjs'),'utf8'),{context});await helper.link(()=>api);return helper;}
-+ if(spec==="./discovery.mjs"||spec==="./web-login.mjs"||spec==="./device-settings.mjs") {const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web',spec.slice(2)),'utf8'),{context});await helper.link(()=>api);return helper;}
++ if(["./discovery.mjs","./web-login.mjs","./device-settings.mjs","./settings-pages.mjs"].includes(spec)) {const helper=new vm.SourceTextModule(await fs.readFile(path.join(sourceRoot,'internal/nas/web',spec.slice(2)),'utf8'),{context});await helper.link(()=>api);return helper;}
   return api;
  });await mod.evaluate();
  const {communityView,pluginView}=mod.namespace;
@@ -61178,6 +61384,69 @@ index 0000000..4a5f100
 +// Disposing a page never publishes late responses or sends more checkpoint writes.
 +held=true;released=null;const pending=writer.save();await until(()=>released);writer.dispose();released();await pending;const count=records.length;await writer.flush();await writer.save();assert.equal(records.length,count);
 +console.log('PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write');
+diff --git a/scripts/test-nas-settings.mjs b/scripts/test-nas-settings.mjs
+new file mode 100644
+index 0000000..e855dad
+--- /dev/null
++++ b/scripts/test-nas-settings.mjs
+@@ -0,0 +1,57 @@
++/** 执行真实设置页面模块，验证分类导航、懒加载、搜索、外观及迟到响应。 */
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import vm from 'node:vm';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++const root=process.env.NAS_SOURCE_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
++class Element {
++  constructor(tag,cls='',text=''){this.tagName=tag;this.className=cls;this.textContent=text;this.children=[];this.dataset={};this.handlers={};this.value='';this.classList={add(){},remove(){},toggle(){}};}
++  append(...nodes){this.children.push(...nodes);}
++  prepend(...nodes){this.children.unshift(...nodes);}
++  replaceChildren(...nodes){this.children=nodes;}
++  setAttribute(k,v){this[k]=String(v);}
++  removeAttribute(k){delete this[k];}
++  addEventListener(k,f){this.handlers[k]=f;}
++  async fire(k='click',event={}){await this.handlers[k]?.({preventDefault(){},...event});}
++  focus(){this.focused=true;}
++}
++const el=(...args)=>new Element(...args),walk=n=>[n,...n.children.flatMap(walk)],text=n=>walk(n).map(x=>x.textContent).join('\n');
++const calls=[],routes=[],toasts=[],html=el('html');
++let custom, saveError;
++const respond=async(route,input)=>{calls.push({route,input});if(custom){const answer=custom(route,input);if(answer!==undefined)return answer;}if(route==='node')return {bound:false};if(route==='network')return {explicitProxy:false};if(route==='folders')return {roots:[],count:0};return {};};
++const ctx={epoch:1,source:'local',route:{view:'settings'},boot:{sources:[],limits:{nativeVLC:true}},state:{settings:{quality:'high'},queue:[],index:-1,position:0}};
++const api={requestApi:respond,sourceApi:async(id,method)=>{calls.push({source:id,method});return method==='account'?{name:'Existing account'}:'';},stateApi:async(input)=>{calls.push({state:input});if(saveError)throw saveError;return {settings:{...ctx.state.settings,...input.settings},queue:['stale-response']};},events:{dispatchEvent(){}},navigate:r=>routes.push(r),el,button:(label,fn,cls='')=>{const n=el('button',cls,label);n.addEventListener('click',fn);return n;},toast:message=>toasts.push(message),showModal(){},onModalEnd(){return()=>{};},ask:async()=>null,confirmAction:async()=>false};
++const context=vm.createContext({console,URL,Event,CustomEvent:class{},FormData,setTimeout,clearTimeout,document:{baseURI:'https://fixture.test/apps/shanhai/',documentElement:html,querySelector:()=>null}});
++const a=new vm.SyntheticModule(Object.keys(api),function(){for(const [k,v] of Object.entries(api))this.setExport(k,v);},{context});
++const modules=new Map();
++async function load(name){if(modules.has(name))return modules.get(name);const mod=new vm.SourceTextModule(await fs.readFile(path.join(root,'internal/nas/web',name),'utf8'),{context});modules.set(name,mod);await mod.link(spec=>spec==='./api.mjs'?a:load(spec.slice(2)));return mod;}
++const mod=await load('plugins.mjs');await mod.evaluate();
++const render=async(route={view:'settings'})=>{ctx.route=route;const target=el('div');await mod.namespace.settingsView(ctx,target);return target;};
++const byLabel=(target,label)=>{const n=walk(target).find(n=>n['aria-label']===label);assert.ok(n,'missing '+label);return n;};
++const drain=async()=>{for(let i=0;i<12;i++)await new Promise(r=>setImmediate(r));};
++let target=await render();
++if(process.argv.includes('--probe')){console.log('SETTINGS_CLASSIFIED='+walk(target).some(n=>n['aria-label']==='设置分类'));console.log('SETTINGS_SEARCH='+walk(target).some(n=>n.type==='search'));console.log('APPEARANCE_CONTROL='+walk(target).some(n=>n['aria-label']==='外观'));process.exit(0);}
++assert.equal(calls.length,0,'opening general settings must not fetch network, node, folders, or accounts');
++const appearance=byLabel(target,'外观');appearance.value='dark';await appearance.fire('change');assert.equal(html['data-appearance'],'dark');assert.equal(ctx.state.settings.appearance,'dark');assert.deepEqual(ctx.state.queue,[],'settings response must not replace live queue');
++console.log('PASS general has no side-effecting RPC; explicit dark appearance persists without replacing queue');
++saveError=Error('save failed');appearance.value='light';await appearance.fire('change');assert.equal(html['data-appearance'],'dark');assert.equal(appearance.value,'dark');assert.equal(appearance.disabled,false);assert.equal(toasts.at(-1),'save failed');saveError=null;
++const shell=walk(target).find(n=>n.className==='settings-shell');await shell.fire('keydown',{ctrlKey:true,key:'f'});assert.equal(byLabel(target,'搜索设置').focused,true);
++console.log('PASS failed preference save restores control and existing appearance; keyboard search focuses actual input');
++await byLabel(target,'网络').fire();assert.equal(routes.at(-1).settingsPage,'network');
++calls.length=0;target=await render({view:'settings',settingsPage:'network'});assert.deepEqual(calls.map(c=>c.route),['network']);byLabel(target,'启用应用代理');
++console.log('PASS page navigation retains source and network opens only its existing network API');
++calls.length=0;target=await render();const search=byLabel(target,'搜索设置');search.value='代理';await search.fire('input');await drain();byLabel(target,'启用应用代理');assert.equal(walk(target).filter(n=>n['aria-label']==='外观').length,0);assert.deepEqual(calls.map(c=>c.route),['network']);
++search.value='没有这个设置';await search.fire('input');await drain();assert.match(text(target),/未找到设置/);search.value='';await search.fire('input');await drain();byLabel(target,'外观');
++console.log('PASS search filters real controls, no-match is explicit, clearing restores selected page');
++ctx.boot.sources=[{info:{id:'fixture',name:'Fixture',settings:[{key:'greeting',label:'问候语',type:'text'}]},can:['account','signIn'],enabled:true}];
++calls.length=0;target=await render({view:'settings',plugin:'fixture'});assert.equal(calls.filter(c=>c.method==='account').length,1);byLabel(target,'Fixture 问候语');assert.equal(calls.some(c=>c.route==='node'||c.route==='network'),false);
++console.log('PASS source setup deep-link preserves account and existing plugin setting controls without unrelated RPC');
++calls.length=0;target=await render({view:'settings',settingsPage:'backup'});assert.deepEqual(calls.map(c=>c.route),['node']);assert.match(text(target),/导出备份/);assert.doesNotMatch(text(target),/MB Server 地址/);
++console.log('PASS backup retains review/export contract without rendering node credential fields');
++target=await render({view:'settings',settingsPage:'playback'});byLabel(target,'音频音质');byLabel(target,'视频画质');byLabel(target,'解码方式');
++console.log('PASS playback keeps all existing quality and packaged VLC choices');
++let finish;custom=(route)=>route==='network'?new Promise(r=>finish=r):undefined;target=await render();const input=byLabel(target,'搜索设置');input.value='代理';const old=input.fire('input');await drain();input.value='外观';await input.fire('input');await drain();finish({explicitProxy:false});await old;await drain();byLabel(target,'外观');assert.equal(walk(target).filter(n=>n['aria-label']==='启用应用代理').length,0);
++console.log('PASS late section response after new search cannot replace current results');
++custom=route=>{if(route==='network')throw Error('network settings failed');};target=await render({view:'settings',settingsPage:'network'});assert.match(text(target),/network settings failed/);const retry=walk(target).find(n=>n.textContent==='重试');custom=null;await retry.fire();byLabel(target,'启用应用代理');
++console.log('PASS failed section retains navigation and retries only on explicit action');
 diff --git a/scripts/test-nas-shell.mjs b/scripts/test-nas-shell.mjs
 new file mode 100644
 index 0000000..2e16db7
@@ -61278,7 +61547,7 @@ index 0000000..3c6f31a
 +}
 diff --git a/scripts/test-nas-source-selection.mjs b/scripts/test-nas-source-selection.mjs
 new file mode 100644
-index 0000000..9f85c3f
+index 0000000..f624283
 --- /dev/null
 +++ b/scripts/test-nas-source-selection.mjs
 @@ -0,0 +1,48 @@
@@ -61296,7 +61565,7 @@ index 0000000..9f85c3f
 +const sources=[{info:{id:'local',name:'本地文件'},enabled:true,can:['home']},{info:{id:'owned',name:'自有来源'},enabled:true,can:['home']},{info:{id:'off',name:'停用来源'},enabled:false,can:['home']}];
 +const copy=d=>JSON.parse(JSON.stringify(d)),tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
 +async function boot(saved='owned'){
-+ const nodes=new Map(),doc={body:new Node(),querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s);},addEventListener(){}};
++ const nodes=new Map(),doc={body:new Node(),documentElement:new Node(),querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s);},addEventListener(){}};
 + let settings={source:saved,theme:'dark'},renders=[],writes=[],restores=0,captured;
 + const events=new EventTarget();
 + const api={events,requestApi:async()=>({version:'owned',sources:copy(sources),state:{settings:copy(settings),queue:[],index:-1,position:0}}),sourceApi:async()=>[],stateApi:async(input,options)=>{writes.push({input:copy(input),options:copy(options)});Object.assign(settings,input.settings);return{settings:copy(settings),queue:[]};},el:(...a)=>new Node(...a),button:(label,action,c)=>{const n=new Node('button',c,label);n.addEventListener('click',action);return n;},toast(){},navigate:detail=>events.dispatchEvent(Object.assign(new Event('navigate'),{detail}))};
