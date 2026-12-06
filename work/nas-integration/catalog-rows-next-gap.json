@@ -1,0 +1,33 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "89700f5a34897c0b587370531f2be611249620c8",
+  "desktopReference": "main:97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "referenceSymbols": [
+    "ui_pages.go trackRow/artistLinks/album column/current/unavailable",
+    "ui_like.go wantLike/askLikes/canLike",
+    "ui_songmenu.go songItems"
+  ],
+  "provenGaps": [
+    "Web row heart is local library favorite unlike desktop source-like",
+    "artist labels are trapped inside play button; no album column/metadata navigation",
+    "no current-track row indicator; unavailable tracks still call play",
+    "always-visible local heart/plus/more crowd rows instead of desktop hover actions"
+  ],
+  "requestedChange": "Desktop-like rows; source capability/context-gated inline source likes, preserve library star/menu semantics; metadata links/current/unavailable/responsive rows; bounded owned-only tests",
+  "baselineSHA": {
+    "internal/nas/web/views.mjs": "485a7a508a8e4eebe94c27d010b2c81a2b46704163cab795fb6784e2a1d4fe79",
+    "internal/nas/web/main.mjs": "1555ef7a025e2633aa4e16f7ba96e6eef64c2f629e9cd4be25f2bcffc310c11e",
+    "internal/nas/web/style.css": "84bc154f3cdda352d0c7b62fae035a67d1c70221ab10bf8eed9e518b0d5272b6",
+    "internal/nas/server.go": "f218822911a741b7713a79767a70c7002c93acd5c2383847c828d7785a3b0116",
+    "nas/app.json": "d1f53ccb8cdec234e94b08b34e74fa4cb55861782c2051931d8e31229b69c991"
+  },
+  "diskBudget": {
+    "freeBytes": 351092736,
+    "scope": "Node + one bounded linked-source IAB probe only; no native package, no runtime download",
+    "maxPlannedNewLargeProbeBytes": 104857600,
+    "fullBackupSuiteWillRequire512MiBReserve": true
+  },
+  "noMasterBranchExists": true,
+  "allExistingOwnedManagedCleanupPreview": "zero safely rotatable entries; no retained runtime/DATA/package deletion"
+}

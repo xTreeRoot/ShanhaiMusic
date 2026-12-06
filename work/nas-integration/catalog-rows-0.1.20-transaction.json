@@ -1,0 +1,240 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "89700f5a34897c0b587370531f2be611249620c8",
+  "changedSymbol": "createViews.trackList desktop source likes, metadata links, current/unavailable rows, preserved library menu and dispose lifecycle",
+  "scope": "same real player DOM inputs; only disposable source copies, no native-package or live DATA rollback",
+  "BASELINE": {
+    "label": "BASELINE",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "ROW_SOURCE_LIKE=false\nROW_ARTIST_LINK=false\nROW_ALBUM_LINK=false\nUNAVAILABLE_PLAY_CALLS=1\n",
+    "stderr": "(node:68715) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "MODIFIED": {
+    "label": "MODIFIED",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "ROW_SOURCE_LIKE=true\nROW_ARTIST_LINK=true\nROW_ALBUM_LINK=true\nUNAVAILABLE_PLAY_CALLS=0\n",
+    "stderr": "(node:68718) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "ROLLBACK": {
+    "label": "ROLLBACK",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "ROW_SOURCE_LIKE=false\nROW_ARTIST_LINK=false\nROW_ALBUM_LINK=false\nUNAVAILABLE_PLAY_CALLS=1\n",
+    "stderr": "(node:68842) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "REAPPLIED": {
+    "label": "REAPPLIED",
+    "command": [
+      "env",
+      "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+      "node",
+      "--experimental-vm-modules",
+      "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "ROW_SOURCE_LIKE=true\nROW_ARTIST_LINK=true\nROW_ALBUM_LINK=true\nUNAVAILABLE_PLAY_CALLS=0\n",
+    "stderr": "(node:68845) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  "commands": [
+    {
+      "label": "SYNTAX",
+      "command": [
+        "sh",
+        "-n",
+        "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "label": "BASELINE",
+      "command": [
+        "env",
+        "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+        "node",
+        "--experimental-vm-modules",
+        "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "ROW_SOURCE_LIKE=false\nROW_ARTIST_LINK=false\nROW_ALBUM_LINK=false\nUNAVAILABLE_PLAY_CALLS=1\n",
+      "stderr": "(node:68715) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    {
+      "label": "APPLY",
+      "command": [
+        "git",
+        "apply",
+        "--binary",
+        "/Users/xugenyin/file/MB/work/nas-integration/revisions/catalog-rows-0.1.20/catalog-rows.patch"
+      ],
+      "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+      "stdout": "",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "label": "MODIFIED",
+      "command": [
+        "env",
+        "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+        "node",
+        "--experimental-vm-modules",
+        "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "ROW_SOURCE_LIKE=true\nROW_ARTIST_LINK=true\nROW_ALBUM_LINK=true\nUNAVAILABLE_PLAY_CALLS=0\n",
+      "stderr": "(node:68718) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    {
+      "label": "ROLLBACK_BYTES",
+      "command": [
+        "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+        "--catalog-rows-previous",
+        "/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "ROLLBACK: pristine019 catalog rows restored on source copy; no account DATA touched\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "label": "ROLLBACK",
+      "command": [
+        "env",
+        "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+        "node",
+        "--experimental-vm-modules",
+        "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "ROW_SOURCE_LIKE=false\nROW_ARTIST_LINK=false\nROW_ALBUM_LINK=false\nUNAVAILABLE_PLAY_CALLS=1\n",
+      "stderr": "(node:68842) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    {
+      "label": "REAPPLY",
+      "command": [
+        "git",
+        "apply",
+        "--binary",
+        "/Users/xugenyin/file/MB/work/nas-integration/revisions/catalog-rows-0.1.20/catalog-rows.patch"
+      ],
+      "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+      "stdout": "",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "label": "REAPPLIED",
+      "command": [
+        "env",
+        "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+        "node",
+        "--experimental-vm-modules",
+        "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+        "--probe"
+      ],
+      "cwd": "/Users/xugenyin/file/MB",
+      "stdout": "ROW_SOURCE_LIKE=true\nROW_ARTIST_LINK=true\nROW_ALBUM_LINK=true\nUNAVAILABLE_PLAY_CALLS=0\n",
+      "stderr": "(node:68845) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "exitStatus": 0
+    },
+    {
+      "label": "FULL_PATCH",
+      "command": [
+        "git",
+        "apply",
+        "--binary",
+        "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+      ],
+      "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-fullpatch-3jmn1_7y",
+      "stdout": "",
+      "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:25371: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:25378: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:32375: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:32380: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:50646: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+      "exitStatus": 0
+    }
+  ],
+  "pristineHashesRestored": true,
+  "cumulativePatchExact": true,
+  "baselineSHA256": {
+    "internal/nas/web/views.mjs": "485a7a508a8e4eebe94c27d010b2c81a2b46704163cab795fb6784e2a1d4fe79",
+    "internal/nas/web/main.mjs": "1555ef7a025e2633aa4e16f7ba96e6eef64c2f629e9cd4be25f2bcffc310c11e",
+    "internal/nas/web/style.css": "84bc154f3cdda352d0c7b62fae035a67d1c70221ab10bf8eed9e518b0d5272b6",
+    "internal/nas/server.go": "f218822911a741b7713a79767a70c7002c93acd5c2383847c828d7785a3b0116",
+    "nas/app.json": "d1f53ccb8cdec234e94b08b34e74fa4cb55861782c2051931d8e31229b69c991",
+    "scripts/test-nas-catalog-rows.mjs": null,
+    "scripts/test-nas-source-selection.mjs": "4759b0fe9500e87f007f6e9069b80c655750c5edf79dfa80da4157db9d15458b",
+    "scripts/test-nas-browse-views.mjs": "8e74c09c11cf868408d752e49453c783a690ca2d29a24ab77ae050c5fd240b4e",
+    "scripts/test-nas-queue-pages-view.mjs": "ab55e4ec3cf7011fbbd0bf8031f11125115dd0b045644aebd1e6c6b7b902d124",
+    "internal/nas/queue_browser_test.go": "b6a1437f2c570464780b7612464183520b9e62da113b392fff3a0b15b7932518"
+  },
+  "modifiedSHA256": {
+    "internal/nas/web/views.mjs": "771924a1b60a675ba8fc6785a9266d44f44ba90697a7ac4be593489794c6419b",
+    "internal/nas/web/main.mjs": "a3591215029c7dfaa26e67ebaa106ea44aa1ec272a9faf34f6c389092b285424",
+    "internal/nas/web/style.css": "6b5eb4dd45b9d38b5e8517e4abd6c52b264f31337233ac9638ba9355423f5676",
+    "internal/nas/server.go": "af0adb843c30cd5609ba1a8cd15c3cc3ebcf53ab163f3a77cd1800d2f60391aa",
+    "nas/app.json": "308e425c7ab86916b82ae61e6b240644af1e73e66871288942bbfb4cefb43101",
+    "scripts/test-nas-catalog-rows.mjs": "843583b76829582a69dda0a25d8c74c6cec4603c2662ec8e3e62d138a6f392bd",
+    "scripts/test-nas-source-selection.mjs": "731c301298dab9c0c3aa3bc0c38e1450a47c0ba476b2a57769e75ba7ba2b201c",
+    "scripts/test-nas-browse-views.mjs": "bba1d8924bd2554aae592356423cf3deb62f9ee20db397c88e383aac10704024",
+    "scripts/test-nas-queue-pages-view.mjs": "7099ed8ef84f65e265dafa7fae2a8dc68cead72d6b73bf8bf4f57358da5ff640",
+    "internal/nas/queue_browser_test.go": "4e39f990ddaadaa71059e4976a5d9a89b0fa165a9d0f280ffe6e75aad51836d2"
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3777247,
+      "sha256": "5381028c26ee4ff3f0a0a5ba7215410aa661da035da20440b02088875c863a49"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7492026,
+      "sha256": "75ada673ae9d86415f0bc7c358f71038692acbc1933ae125fbfccf61363c55a8"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 2735953,
+      "sha256": "30cda17407ab0c047cdcc0b15188553057e6a3e209e3ce6dea5e1e29167cc6f5"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2437314,
+      "sha256": "d14f3f7ddceaaf9db6083c715144a622c74bdacf32f1d411e35413554bcb790a"
+    }
+  ]
+}

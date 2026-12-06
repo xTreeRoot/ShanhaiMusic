@@ -48350,3 +48350,2436 @@ VIDEO_CONTROLS_FULL_PATCH
     "seconds": 0.04240729194134474
   }
 ]
+
+CATALOG_ROWS_SYNTAX
+{
+  "label": "SYNTAX",
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CATALOG_ROWS_BASELINE
+{
+  "label": "BASELINE",
+  "command": [
+    "env",
+    "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+    "node",
+    "--experimental-vm-modules",
+    "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROW_SOURCE_LIKE=false\nROW_ARTIST_LINK=false\nROW_ALBUM_LINK=false\nUNAVAILABLE_PLAY_CALLS=1\n",
+  "stderr": "(node:68715) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+CATALOG_ROWS_APPLY
+{
+  "label": "APPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/catalog-rows-0.1.20/catalog-rows.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CATALOG_ROWS_MODIFIED
+{
+  "label": "MODIFIED",
+  "command": [
+    "env",
+    "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+    "node",
+    "--experimental-vm-modules",
+    "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROW_SOURCE_LIKE=true\nROW_ARTIST_LINK=true\nROW_ALBUM_LINK=true\nUNAVAILABLE_PLAY_CALLS=0\n",
+  "stderr": "(node:68718) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+CATALOG_ROWS_ROLLBACK_BYTES
+{
+  "label": "ROLLBACK_BYTES",
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--catalog-rows-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine019 catalog rows restored on source copy; no account DATA touched\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CATALOG_ROWS_ROLLBACK
+{
+  "label": "ROLLBACK",
+  "command": [
+    "env",
+    "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+    "node",
+    "--experimental-vm-modules",
+    "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROW_SOURCE_LIKE=false\nROW_ARTIST_LINK=false\nROW_ALBUM_LINK=false\nUNAVAILABLE_PLAY_CALLS=1\n",
+  "stderr": "(node:68842) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+CATALOG_ROWS_REAPPLY
+{
+  "label": "REAPPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/catalog-rows-0.1.20/catalog-rows.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+CATALOG_ROWS_REAPPLIED
+{
+  "label": "REAPPLIED",
+  "command": [
+    "env",
+    "NAS_SOURCE_ROOT=/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-roles-_w_z4pwr",
+    "node",
+    "--experimental-vm-modules",
+    "/Users/xugenyin/file/MB/scripts/test-nas-catalog-rows.mjs",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROW_SOURCE_LIKE=true\nROW_ARTIST_LINK=true\nROW_ALBUM_LINK=true\nUNAVAILABLE_PLAY_CALLS=0\n",
+  "stderr": "(node:68845) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "exitStatus": 0
+}
+
+CATALOG_ROWS_FULL_PATCH
+{
+  "label": "FULL_PATCH",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-rows-fullpatch-3jmn1_7y",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:25371: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:25378: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:32375: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:32380: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:50646: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+020_CATALOG_ROWS_AND_FULL_NATIVE_ACCEPTANCE
+{
+  "evidence": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/final-node-five.json",
+      "bytes": 104393,
+      "sha256": "808ebec09256faefa26d38c564d42c4be1150b79df92e53f471026a48bfa9416"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/first-node-sweep.json",
+      "bytes": 20889,
+      "sha256": "da34ad6d9fc604e6153e35e0f40954ba26e33e66e35b77e4cf13569ce7b6253f"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/corrected-focused-tests.json",
+      "bytes": 3000,
+      "sha256": "9e8877150080d1095a9bbd7c422100128cdc00f65236f59751a27f4f5f3dc498"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/final-checks.json",
+      "bytes": 2223,
+      "sha256": "7a8d59f8795fedc180d86cc9613d43bd2f0bd65172cd1968f8ebecd41fdcc3cb"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/source-hashes.json",
+      "bytes": 1028,
+      "sha256": "50318f3468d74537e0e6033332937731f15f2a7a599c2acae17d36c8603f0652"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/real-builds.json",
+      "bytes": 1915,
+      "sha256": "040d207fb2f987283cb72c829edb9cf1124750e8ed21604f294bd1581d52ca63"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/native-verify.stdout",
+      "bytes": 1625,
+      "sha256": "b1afea0c617c01ff2b2d9c0c02bab65421dc3b734056505687226ee024ded584"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/native-verify.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/browser.log",
+      "bytes": 272,
+      "sha256": "ba55a31560a625468cb4bc0db67a56e93b2f6f7124e941614e9da51868a49bda"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/browser-state-readback.json",
+      "bytes": 302,
+      "sha256": "2a049ff562c62273b4673a3b51e84dbf38bb2e556f61699a5ec47466f0daf69f"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/first-browser-findings.json",
+      "bytes": 471,
+      "sha256": "42776a570b378b87ba38f7bd2f24142146f35cc7636fb36d07e8ede8458c727c"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/frozen-browser.log",
+      "bytes": 233,
+      "sha256": "1e0a622a942a1743f2b28fd02c49fbc9b4932502330cb55f913e7dcd4510aef9"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/frozen-http-readback.json",
+      "bytes": 870,
+      "sha256": "c9031da39a44a56cc2d541cf45b9ac0af6817707d70488d7ef2f32697374dbdf"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/frozen-extraction.json",
+      "bytes": 1084,
+      "sha256": "08c3688a4f4569f5cea91a62122b8eefdc44ebc74a33696f7a26d8026a552cd0"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/cleanup.json",
+      "bytes": 442,
+      "sha256": "7129584469077cbddaf892e85828857bc52966d52fb4dd26277ec9aadfaab1aa"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/disk-external-change.json",
+      "bytes": 345,
+      "sha256": "d4bfdce8f677ac2ce27346134731d090e5d01f8e305217895d165e3a08b48f52"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/transaction.stdout",
+      "bytes": 859,
+      "sha256": "ccba8dbe77c6df09a22db2ab706cba2c336a1bd9a09e3f58da6b3bc28f3775ec"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/transaction.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/late-screenshot-excluded.json",
+      "bytes": 495,
+      "sha256": "9149bb36172712ba5fd4bc08e93fd53f7b70ae1e55719776bffe634b3c1296c4"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-wide.jpg",
+      "bytes": 44879,
+      "sha256": "7e778e865e0b457418f92c897ee97dc34b2bcbb9f9e9d753d409c80ee233b2e0"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-narrow.jpg",
+      "bytes": 26483,
+      "sha256": "4ca10b4bfa44c7891c54e5753d7e88844b3a1980411dd9dbc70bb69713ecadf9"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-list-detail.jpg",
+      "bytes": 51866,
+      "sha256": "82b9350c65fcf154c3cbd34d1b87a92892b21507740f20cd1aac6ee1d2eafce5"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-list-detail.json",
+      "bytes": 292,
+      "sha256": "cc91f1c956db906bfbb81719dcfdc0cd40db1b0cf9e83f342f5a8a69d4a9cbb3"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-browser.json",
+      "bytes": 1374,
+      "sha256": "3d948915533907e022cdd975703e74826563361febc0f2623e3e14dbb753ea57"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-frozen-arm64-browser.json",
+      "bytes": 687,
+      "sha256": "5f206b1ae1d69bbcb9867d568c4bdab52d3fd402c5aa7b0d77869c57c38b9e6b"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/cross-repository-0.1.20.json",
+      "bytes": 766,
+      "sha256": "43278429443b890ac9d9692d26310abe6fd25341330a0c2e1da106cc222d499c"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-current-state-0.1.20.json",
+      "bytes": 4249,
+      "sha256": "117036108582f9ae440aa8c3a553390feb559d743ecbec99b6985fd68d419cdf"
+    }
+  ],
+  "peer": {
+    "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.20-upgrade/FINAL.json",
+    "bytes": 27808,
+    "sha256": "0291ada54222c816b2fb687f350d30658f3b8f2cdcc67a9ca91f0bc819d282ee",
+    "scope": "Intel original18796 same full package backend/all232static/preserved DATA only; no Intel new catalog UI/native rerun",
+    "packageSHA256": "28cfe62c9e34207126fa5670b7d490e19e478d259e1679b25ec1b82c0e3a9f1a",
+    "healthHTTP": 200,
+    "anonymousHTTP": 401,
+    "fourPhaseStorageStateHashesAllEqual": true,
+    "staticCount": 232,
+    "sameHostPID": 53813,
+    "appPIDBefore": 86698,
+    "appPIDAfter": 89782,
+    "previous018Preserved": true,
+    "productionFingerprintUnchangedInPeerWindow": true,
+    "cleanupAllowed": false,
+    "liveRollback": false
+  },
+  "correctedObservedFailures": [
+    "Two old fake DOMs lacked native classList.toggle; added actual class state implementation, no assertions removed.",
+    "First real IAB found row aria-disabled inherited by artists/menu; scoped disabled to play button and reran actual IAB.",
+    "First owned state read used //apps from naive URL concatenation and got404/exit1; same endpoint with urljoin succeeded.",
+    "An early server.json read preceded Go probe readiness; verified same live process and continued, did not restart on missing metadata.",
+    "Optional screenshot after probe cleanup observed a different cached page/bounds; no cause assumed, capture stopped and excluded. Original functional images/reports unchanged."
+  ],
+  "oldFailuresRemain": "015 MIME false/013 state deviation and018ARM/019 disk errors not rewritten; latest020 full archives supersede intermediate package delivery without fabricating old artifacts.",
+  "boundaries": "No production deployment; no real platform write or account transfer; Intel UI and fresh native engine behavior not claimed."
+}
+
+020_LITERAL_RECORDS first-node-sweep.json
+[
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-attachment-save.mjs"
+    ],
+    "stdout": "PASS actual attachment child: authenticated parent/origin handshake, native fallback, exact request/result, requested-not-saved, duplicate/cancel/reject/timeout/late, bfcache, destroy, stale state, malicious paths\n",
+    "stderr": "(node:64240) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-pages.mjs"
+    ],
+    "stdout": "PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-queue.mjs"
+    ],
+    "stdout": "PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token\n",
+    "stderr": "(node:64243) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-views.mjs"
+    ],
+    "stdout": "",
+    "stderr": "(node:64245) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nvm:module(0):293\n      row.classList.toggle(\"unavailable\", title.disabled);\n                    ^\n\nTypeError: row.classList.toggle is not a function\n    at vm:module(0):293:21\n    at Array.forEach (<anonymous>)\n    at trackList (vm:module(0):277:12)\n    at browse (vm:module(0):430:24)\n    at paint (vm:module(0):484:7)\n    at browseDetail (vm:module(0):488:5)\n    at Object.render (vm:module(0):787:34)\n    at async make (file:///Users/xugenyin/file/MB/scripts/test-nas-browse-views.mjs:13:425)\n    at async file:///Users/xugenyin/file/MB/scripts/test-nas-browse-views.mjs:14:18\n\nNode.js v18.18.1\n",
+    "exitStatus": 1
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "stdout": "PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "stdout": "PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored\n",
+    "stderr": "(node:64249) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:64250) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-epub-reader.mjs"
+    ],
+    "stdout": "PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL\n",
+    "stderr": "(node:64251) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-modal-lifetime.mjs"
+    ],
+    "stdout": "PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content\n",
+    "stderr": "(node:64252) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-now.mjs"
+    ],
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:64253) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-pdf-reader.mjs"
+    ],
+    "stdout": "PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared\n",
+    "stderr": "(node:64255) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "stdout": "PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback\n",
+    "stderr": "(node:64256) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player-bar.mjs"
+    ],
+    "stdout": "PASS volume settings reply does not rewind a newer state/queue/clock\nPASS current menu dispatches exact track; source likes toggle via actual declared Source methods/context\nPASS mute restores previous nonzero volume and keeps playback running\nPASS rapid volume writes serialize and never repaint an older local gesture\nPASS menu-origin heart notification is shared; stale identity notification is ignored\nPASS episode uses likeEpisode, never falls through to a source song-like method\nPASS read-only likes stay disabled; write-only source starts with explicit like, never undeclared read\nPASS disabled source stays hidden; incomplete liked map never guesses or writes, explicit retry recovers\nPASS sign-in refusal preserves known heart and opens existing source settings, no auto-login/retry\nPASS old background liked response cannot overwrite a newer explicit successful action\nPASS stale liked lookup cannot repaint another track\nPASS account/code context change discards late like result instead of repainting new identity\nPASS remote device unknown current track disables stale song actions instead of liking the old queue entry\nPASS dispose detaches bar handlers and prevents old UI from sending writes\n",
+    "stderr": "(node:64257) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player.mjs"
+    ],
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+    "stderr": "(node:64258) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:64260) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "stdout": "",
+    "stderr": "(node:64261) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nvm:module(0):293\n      row.classList.toggle(\"unavailable\", title.disabled);\n                    ^\n\nTypeError: row.classList.toggle is not a function\n    at vm:module(0):293:21\n    at Array.forEach (<anonymous>)\n    at trackList (vm:module(0):277:12)\n    at listKinds (vm:module(0):388:24)\n    at Object.render (vm:module(0):929:10)\n    at async file:///Users/xugenyin/file/MB/scripts/test-nas-queue-pages-view.mjs:11:101\n\nNode.js v18.18.1\n",
+    "exitStatus": 1
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "stdout": "PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end\n",
+    "stderr": "(node:64262) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-radio.mjs"
+    ],
+    "stdout": "PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload\n",
+    "stderr": "(node:64263) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:64264) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resource-file.mjs"
+    ],
+    "stdout": "PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download\n",
+    "stderr": "(node:64267) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resources.mjs"
+    ],
+    "stdout": "PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected\n",
+    "stderr": "(node:64270) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "stdout": "PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist\n",
+    "stderr": "(node:64271) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-flush.mjs"
+    ],
+    "stdout": "PASS hidden player checkpoint\n",
+    "stderr": "(node:64276) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-writer.mjs"
+    ],
+    "stdout": "PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-settings.mjs"
+    ],
+    "stdout": "PASS general has no side-effecting RPC; explicit dark appearance persists without replacing queue\nPASS failed preference save restores control and existing appearance; keyboard search focuses actual input\nPASS page navigation retains source and network opens only its existing network API\nPASS search filters real controls, no-match is explicit, clearing restores selected page\nPASS source setup deep-link preserves account and existing plugin setting controls without unrelated RPC\nPASS backup retains review/export contract without rendering node credential fields\nPASS playback keeps all existing quality and packaged VLC choices\nPASS late section response after new search cannot replace current results\nPASS failed section retains navigation and retries only on explicit action\n",
+    "stderr": "(node:64278) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\nPASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "stdout": "PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog\n",
+    "stderr": "(node:64280) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-source-selection.mjs"
+    ],
+    "stdout": "PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed\nPASS keyboard routing: button Space preserved, background Space toggles, handled section shortcut not stolen\n",
+    "stderr": "(node:64282) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-video-controls.mjs"
+    ],
+    "stdout": "PASS no-track/audio-only has no video action or undeclared video request; unsupported browser controls hidden\nPASS preparation deduplicated; pressed/stage/metadata readiness and supported native APIs follow actual video lifecycle\nPASS disabled, universal-resource, unavailable and remote tracks never call the MV endpoint\nPASS source context refresh cancels late video preparation without mounting old media\nPASS explicit retry recovers request failure; browser policy-disabled actions do not invoke native APIs\nPASS capability removal closes active stage; dispose cancels pending work and prevents subsequent requests\n",
+    "stderr": "(node:64283) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-rows.mjs"
+    ],
+    "stdout": "PASS batched real Source read; explicit like uses actual track source/context; menu/bar notifications sync without library writes\nPASS metadata navigation never starts playback; unavailable row cannot play; current highlight uses source and id\nPASS queue/library operations remain in actual menu and local favorite response cannot rewind current queue\nPASS incomplete read never guesses/writes; failed write recovers; episodes use declared likeEpisode only\nPASS retired view or changed account/code context cannot send a late source write\nPASS no undeclared source capability or metadata route; local-only star preserved; dispose detaches actions\n",
+    "stderr": "(node:64284) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  }
+]
+
+
+020_LITERAL_RECORDS final-checks.json
+[
+  {
+    "command": [
+      "go",
+      "test",
+      "-p=1",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "stdout": "?   \tmygo-music\t[no test files]\n?   \tmygo-music/cmd/shanhai-nas\t[no test files]\n?   \tmygo-music/icon\t[no test files]\n?   \tmygo-music/icon/tray\t[no test files]\nok  \tmygo-music/internal/app\t76.881s\nok  \tmygo-music/internal/cenc\t0.506s\nok  \tmygo-music/internal/desktopmcp\t0.616s\nok  \tmygo-music/internal/devicebackup\t0.502s\nok  \tmygo-music/internal/discoveryprefs\t0.912s\nok  \tmygo-music/internal/edge\t0.744s\n?   \tmygo-music/internal/fusion\t[no test files]\nok  \tmygo-music/internal/i18n\t0.673s\nok  \tmygo-music/internal/local\t1.034s\nok  \tmygo-music/internal/lyrics\t0.538s\nok  \tmygo-music/internal/music\t0.560s\nok  \tmygo-music/internal/nas\t7.721s\nok  \tmygo-music/internal/network\t0.559s\nok  \tmygo-music/internal/player\t2.228s\nok  \tmygo-music/internal/plugin\t1.944s\nok  \tmygo-music/internal/pluginprefs\t0.592s\nok  \tmygo-music/internal/speech\t0.761s\n?   \tmygo-music/internal/torrent\t[no test files]\nok  \tmygo-music/internal/vlc\t0.556s\n?   \tmygo-music/scripts/sherpa\t[no test files]\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 126.71308170899283
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "stdout": "\n> test:plugins\n> go test ./internal/plugin\n\nok  \tmygo-music/internal/plugin\t1.928s\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 4.641709833056666
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "env": {},
+    "stdout": "",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 13.023141082958318
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-p=1",
+      "./internal/nas",
+      "-run",
+      "^TestMaintainedUniversalPluginPackages$",
+      "-count=5"
+    ],
+    "env": {
+      "CGO_ENABLED": "0",
+      "SHANHAI_UNIVERSAL_PACKAGE_INDEX": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-packages.json"
+    },
+    "stdout": "ok  \tmygo-music/internal/nas\t3.960s\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 4.870755458017811
+  }
+]
+
+
+020_LITERAL_RECORDS real-builds.json
+[
+  {
+    "command": [
+      "sh",
+      "scripts/build-nas.sh",
+      "darwin",
+      "amd64"
+    ],
+    "env": {
+      "SHANHAI_NAS_RUNTIME_PACKAGE": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.18-darwin-amd64.tar.gz"
+    },
+    "stdout": "PACKAGE_BUDGET available=12170887168 required=847249408 stagedRuntime=0\n{\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.20-darwin-amd64.tar.gz\",\n  \"sha256\": \"28cfe62c9e34207126fa5670b7d490e19e478d259e1679b25ec1b82c0e3a9f1a\",\n  \"bytes\": 179735872,\n  \"platform\": \"darwin\",\n  \"arch\": \"amd64\",\n  \"version\": \"0.1.20\",\n  \"source\": \"af9fd5d14b62b865bf1c6dc78beb4e145de78038\"\n}\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 44.037,
+    "sampledPeakStageBytes": 203837167,
+    "sampledPeakNativeMirrorBytes": 0,
+    "minimumFreeBytesObserved": 11713974272,
+    "newStagesAbsentAtExit": true,
+    "samples": 214
+  },
+  {
+    "command": [
+      "sh",
+      "scripts/build-nas.sh",
+      "darwin",
+      "arm64"
+    ],
+    "env": {
+      "SHANHAI_NAS_RUNTIME_PACKAGE": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.17-darwin-arm64.tar.gz"
+    },
+    "stdout": "PACKAGE_BUDGET available=11753426944 required=847249408 stagedRuntime=0\n{\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.20-darwin-arm64.tar.gz\",\n  \"sha256\": \"0bef8563dbe98740bb7e2160e5d8822b5f958bf5e0610bc2e0686d950fa6969a\",\n  \"bytes\": 165494280,\n  \"platform\": \"darwin\",\n  \"arch\": \"arm64\",\n  \"version\": \"0.1.20\",\n  \"source\": \"af9fd5d14b62b865bf1c6dc78beb4e145de78038\"\n}\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 36.541,
+    "sampledPeakStageBytes": 188395901,
+    "sampledPeakNativeMirrorBytes": 0,
+    "minimumFreeBytesObserved": 11303292928,
+    "newStagesAbsentAtExit": true,
+    "samples": 178
+  }
+]
+
+
+020_LITERAL_RECORDS frozen-http-readback.json
+{
+  "static": [
+    {
+      "asset": "views.mjs",
+      "HTTP": 200,
+      "mime": "text/javascript",
+      "CORS": "null",
+      "sha256": "771924a1b60a675ba8fc6785a9266d44f44ba90697a7ac4be593489794c6419b"
+    },
+    {
+      "asset": "main.mjs",
+      "HTTP": 200,
+      "mime": "text/javascript",
+      "CORS": "null",
+      "sha256": "a3591215029c7dfaa26e67ebaa106ea44aa1ec272a9faf34f6c389092b285424"
+    },
+    {
+      "asset": "style.css",
+      "HTTP": 200,
+      "mime": "text/css",
+      "CORS": "null",
+      "sha256": "6b5eb4dd45b9d38b5e8517e4abd6c52b264f31337233ac9638ba9355423f5676"
+    }
+  ],
+  "bootstrap": {
+    "version": "0.1.20",
+    "nativeCapabilities": {
+      "nativeVLC": true,
+      "nativeWebSignIn": true,
+      "torrentEnginePackaged": true
+    }
+  },
+  "state": {
+    "favoritesCount": 0,
+    "queueCount": 1,
+    "position": 11.188163
+  }
+}
+
+
+020_LITERAL_RECORDS cleanup.json
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/frozen-payload",
+  "ownedExtractedLogicalBytesRemoved": 395224262,
+  "rootAbsent": true,
+  "ownedGoDATAAbsent": true,
+  "ownedAppPIDExited": true,
+  "originalArchiveSHAStillExact": true,
+  "freeBefore": 10805198848,
+  "freeAfter": 11202338816,
+  "fullNativePackageKept": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.20-darwin-arm64.tar.gz"
+}
+
+
+020_FINAL_FRONTEND_LITERAL_RECORDS
+[
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-attachment-save.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual attachment child: authenticated parent/origin handshake, native fallback, exact request/result, requested-not-saved, duplicate/cancel/reject/timeout/late, bfcache, destroy, stale state, malicious paths\n",
+    "stderr": "(node:67989) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-attachment-save.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual attachment child: authenticated parent/origin handshake, native fallback, exact request/result, requested-not-saved, duplicate/cancel/reject/timeout/late, bfcache, destroy, stale state, malicious paths\n",
+    "stderr": "(node:67990) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-attachment-save.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual attachment child: authenticated parent/origin handshake, native fallback, exact request/result, requested-not-saved, duplicate/cancel/reject/timeout/late, bfcache, destroy, stale state, malicious paths\n",
+    "stderr": "(node:67991) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-attachment-save.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual attachment child: authenticated parent/origin handshake, native fallback, exact request/result, requested-not-saved, duplicate/cancel/reject/timeout/late, bfcache, destroy, stale state, malicious paths\n",
+    "stderr": "(node:67992) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-attachment-save.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual attachment child: authenticated parent/origin handshake, native fallback, exact request/result, requested-not-saved, duplicate/cancel/reject/timeout/late, bfcache, destroy, stale state, malicious paths\n",
+    "stderr": "(node:67993) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-pages.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-pages.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-pages.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-pages.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-pages.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual Browse contract: single-detail-only continuation, multi-section links unchanged, all7item kinds merged/deduped, stable section identity, shared pending/retry/stale response, visited cycle+UTF8 bounds, serialized next token and eight no-track page limit\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-queue.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token\n",
+    "stderr": "(node:67999) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-queue.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token\n",
+    "stderr": "(node:68000) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-queue.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token\n",
+    "stderr": "(node:68001) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-queue.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token\n",
+    "stderr": "(node:68002) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-queue.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual player Browse restore: page tokens/visited sets persist across two reloads, paused8s, new tracks deduped, cycle terminates, active selection stable, changed source context never resumes old token\n",
+    "stderr": "(node:68003) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-views.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation\nPASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext\n",
+    "stderr": "(node:68004) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-views.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation\nPASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext\n",
+    "stderr": "(node:68005) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-views.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation\nPASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext\n",
+    "stderr": "(node:68006) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-views.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation\nPASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext\n",
+    "stderr": "(node:68007) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-browse-views.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual views Browse: inline continuation/merged queue index, no invented heading, shared pending/stale-epoch rejection/retry, multi-column and Home more remain independent collection navigation\nPASS actual station view starts the generic cancellable radio controller, not raw uncancelled StationNext\n",
+    "stderr": "(node:68008) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-pages.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual catalog feed: noncontinuous cursor707->990, failed cursor retry, source/query snapshot, de-duplication, shared pending request, eight-empty-page bound, invalid cursor refusal and podcast episodes\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored\n",
+    "stderr": "(node:68014) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored\n",
+    "stderr": "(node:68015) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored\n",
+    "stderr": "(node:68016) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored\n",
+    "stderr": "(node:68017) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-clipboard.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual copyText: Clipboard API when allowed; opaque-policy skip and native pure-text fallback; denial fallback; failure never succeeds; temporary field/focus/input-selection/document-selection restored\n",
+    "stderr": "(node:68018) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:68019) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:68020) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:68021) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:68022) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-discovery.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual discovery editor: opening/toggling/reordering performs no source or HTTP calls; save sends immutable before plus edited draft\nPASS reset modifies draft only; cancel makes no persistent request and keeps source bootstrap immutable\nPASS failed save keeps editor open and re-enables retry, without emitting a refresh/success\n",
+    "stderr": "(node:68023) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-epub-reader.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL\n",
+    "stderr": "(node:68024) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-epub-reader.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL\n",
+    "stderr": "(node:68025) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-epub-reader.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL\n",
+    "stderr": "(node:68026) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-epub-reader.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL\n",
+    "stderr": "(node:68027) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-epub-reader.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual EPUB controller: scoped IR/text/raster/internal links, linear+selected chapters, keyboard/RTL, font bounds, restore/scroll/close save, stale/no-save, cancel/late, permission errors and invalid metadata/structure/URL\n",
+    "stderr": "(node:68028) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-modal-lifetime.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content\n",
+    "stderr": "(node:68029) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-modal-lifetime.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content\n",
+    "stderr": "(node:68030) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-modal-lifetime.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content\n",
+    "stderr": "(node:68031) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-modal-lifetime.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content\n",
+    "stderr": "(node:68032) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-modal-lifetime.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual modal replace/queued-close: old task released exactly once; late close never cancels newly opened content\n",
+    "stderr": "(node:68033) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-now.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:68034) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-now.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:68035) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-now.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:68036) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-now.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:68037) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-now.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual now page: missing lyrics keeps quality/video actions; undeclared lyrics not requested; timed lyric click/highlight and obsolete-page removal\n",
+    "stderr": "(node:68038) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-pdf-reader.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared\n",
+    "stderr": "(node:68039) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-pdf-reader.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared\n",
+    "stderr": "(node:68040) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-pdf-reader.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared\n",
+    "stderr": "(node:68041) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-pdf-reader.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared\n",
+    "stderr": "(node:68042) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-pdf-reader.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual PDF controller: first/next/prev/page bounds/zoom/keyboard/text, no document script/annotation HTML, fixed scoped assets, cancel/late, canvas/page limits, password memory-only/cleared\n",
+    "stderr": "(node:68043) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback\n",
+    "stderr": "(node:68044) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback\n",
+    "stderr": "(node:68045) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback\n",
+    "stderr": "(node:68046) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback\n",
+    "stderr": "(node:68047) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-play-order.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual createPlayer: fixed shuffle cycle/Previous, visible order, independent RepeatOff/All/One, manual skip, paused reload order/position, mode toggles without remount, pages/edits/duplicates/radio, legacy migration/corrupt-order fallback\n",
+    "stderr": "(node:68048) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player-bar.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS volume settings reply does not rewind a newer state/queue/clock\nPASS current menu dispatches exact track; source likes toggle via actual declared Source methods/context\nPASS mute restores previous nonzero volume and keeps playback running\nPASS rapid volume writes serialize and never repaint an older local gesture\nPASS menu-origin heart notification is shared; stale identity notification is ignored\nPASS episode uses likeEpisode, never falls through to a source song-like method\nPASS read-only likes stay disabled; write-only source starts with explicit like, never undeclared read\nPASS disabled source stays hidden; incomplete liked map never guesses or writes, explicit retry recovers\nPASS sign-in refusal preserves known heart and opens existing source settings, no auto-login/retry\nPASS old background liked response cannot overwrite a newer explicit successful action\nPASS stale liked lookup cannot repaint another track\nPASS account/code context change discards late like result instead of repainting new identity\nPASS remote device unknown current track disables stale song actions instead of liking the old queue entry\nPASS dispose detaches bar handlers and prevents old UI from sending writes\n",
+    "stderr": "(node:68049) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player-bar.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS volume settings reply does not rewind a newer state/queue/clock\nPASS current menu dispatches exact track; source likes toggle via actual declared Source methods/context\nPASS mute restores previous nonzero volume and keeps playback running\nPASS rapid volume writes serialize and never repaint an older local gesture\nPASS menu-origin heart notification is shared; stale identity notification is ignored\nPASS episode uses likeEpisode, never falls through to a source song-like method\nPASS read-only likes stay disabled; write-only source starts with explicit like, never undeclared read\nPASS disabled source stays hidden; incomplete liked map never guesses or writes, explicit retry recovers\nPASS sign-in refusal preserves known heart and opens existing source settings, no auto-login/retry\nPASS old background liked response cannot overwrite a newer explicit successful action\nPASS stale liked lookup cannot repaint another track\nPASS account/code context change discards late like result instead of repainting new identity\nPASS remote device unknown current track disables stale song actions instead of liking the old queue entry\nPASS dispose detaches bar handlers and prevents old UI from sending writes\n",
+    "stderr": "(node:68050) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player-bar.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS volume settings reply does not rewind a newer state/queue/clock\nPASS current menu dispatches exact track; source likes toggle via actual declared Source methods/context\nPASS mute restores previous nonzero volume and keeps playback running\nPASS rapid volume writes serialize and never repaint an older local gesture\nPASS menu-origin heart notification is shared; stale identity notification is ignored\nPASS episode uses likeEpisode, never falls through to a source song-like method\nPASS read-only likes stay disabled; write-only source starts with explicit like, never undeclared read\nPASS disabled source stays hidden; incomplete liked map never guesses or writes, explicit retry recovers\nPASS sign-in refusal preserves known heart and opens existing source settings, no auto-login/retry\nPASS old background liked response cannot overwrite a newer explicit successful action\nPASS stale liked lookup cannot repaint another track\nPASS account/code context change discards late like result instead of repainting new identity\nPASS remote device unknown current track disables stale song actions instead of liking the old queue entry\nPASS dispose detaches bar handlers and prevents old UI from sending writes\n",
+    "stderr": "(node:68051) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player-bar.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS volume settings reply does not rewind a newer state/queue/clock\nPASS current menu dispatches exact track; source likes toggle via actual declared Source methods/context\nPASS mute restores previous nonzero volume and keeps playback running\nPASS rapid volume writes serialize and never repaint an older local gesture\nPASS menu-origin heart notification is shared; stale identity notification is ignored\nPASS episode uses likeEpisode, never falls through to a source song-like method\nPASS read-only likes stay disabled; write-only source starts with explicit like, never undeclared read\nPASS disabled source stays hidden; incomplete liked map never guesses or writes, explicit retry recovers\nPASS sign-in refusal preserves known heart and opens existing source settings, no auto-login/retry\nPASS old background liked response cannot overwrite a newer explicit successful action\nPASS stale liked lookup cannot repaint another track\nPASS account/code context change discards late like result instead of repainting new identity\nPASS remote device unknown current track disables stale song actions instead of liking the old queue entry\nPASS dispose detaches bar handlers and prevents old UI from sending writes\n",
+    "stderr": "(node:68052) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player-bar.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS volume settings reply does not rewind a newer state/queue/clock\nPASS current menu dispatches exact track; source likes toggle via actual declared Source methods/context\nPASS mute restores previous nonzero volume and keeps playback running\nPASS rapid volume writes serialize and never repaint an older local gesture\nPASS menu-origin heart notification is shared; stale identity notification is ignored\nPASS episode uses likeEpisode, never falls through to a source song-like method\nPASS read-only likes stay disabled; write-only source starts with explicit like, never undeclared read\nPASS disabled source stays hidden; incomplete liked map never guesses or writes, explicit retry recovers\nPASS sign-in refusal preserves known heart and opens existing source settings, no auto-login/retry\nPASS old background liked response cannot overwrite a newer explicit successful action\nPASS stale liked lookup cannot repaint another track\nPASS account/code context change discards late like result instead of repainting new identity\nPASS remote device unknown current track disables stale song actions instead of liking the old queue entry\nPASS dispose detaches bar handlers and prevents old UI from sending writes\n",
+    "stderr": "(node:68053) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+    "stderr": "(node:68054) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+    "stderr": "(node:68055) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+    "stderr": "(node:68056) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+    "stderr": "(node:68057) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-player.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual createPlayer: mixed-source remote index, pause/resume, seek/volume, switching to real media transport, local seek, restore without remote autoplay\nPASS real player handlers: pending restore position, failed quality recovery, paused intent and obsolete response rejection\nPASS actual video lifecycle: one transport load, early metadata restore, no seek thrash, actual quality request forwarded\nPASS pending restored playback: early click joins one source request and resumes the saved position\nPASS pending restore cancellation: obsolete play intent ignored; rejected job released; explicit retry succeeds\n",
+    "stderr": "(node:68058) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:68059) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:68060) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:68061) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:68062) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-plugins.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS community first page, append page two, search resets page and escapes query\nPASS catalog error, explicit retry, empty/manual-repository recovery, input reenabled\nPASS stale community response ignored after route change\nPASS disabled plugin can revoke process grant using server digest; safe header scopes displayed\nPASS clean profile exposes community, GitHub and ZIP install actions; no bundled source\nPASS closing before login-start response cancels exact attempt and never polls/reopens\nPASS late login completion after close is ignored and cannot update current account UI\nPASS closing permission review discards staged package exactly once\nPASS confirmed install is not discarded mid-write; closing cannot close or navigate a later dialog\n",
+    "stderr": "(node:68063) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection\n",
+    "stderr": "(node:68064) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection\n",
+    "stderr": "(node:68065) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection\n",
+    "stderr": "(node:68066) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection\n",
+    "stderr": "(node:68067) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue-pages-view.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual views->player paging: row and play-all pass fresh factories; subsequent source/query edits cannot retarget queued collection\n",
+    "stderr": "(node:68068) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end\n",
+    "stderr": "(node:68069) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end\n",
+    "stderr": "(node:68070) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end\n",
+    "stderr": "(node:68071) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end\n",
+    "stderr": "(node:68072) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-queue.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual createPlayer: removed pending media rejected; duplicate-entry move index/time preserved; lazy queue pages/prefetch/retry/stale feed rejection; manual next vs automatic end\n",
+    "stderr": "(node:68073) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-radio.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload\n",
+    "stderr": "(node:68074) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-radio.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload\n",
+    "stderr": "(node:68075) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-radio.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload\n",
+    "stderr": "(node:68076) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-radio.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload\n",
+    "stderr": "(node:68077) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-radio.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual radio player: persisted paused7s/sequential order with shuffle preference,3-batch playable/dedup bound, shared start/Next, same-station resume, prefetch/retry/empty, pause/exit/new-selection/account cancellation, stop trims future without media reload\n",
+    "stderr": "(node:68078) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:68079) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:68080) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:68081) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:68082) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-remote.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS mixed-source/duplicate-ID queue maps exact index; pause then resume follows real state; remote seek/volume forwarded; restore never starts playback\nPASS stopping invalidates late remote status; no fake playing state or polling task survives\nPASS real capability navigation: builtins get labels, no duplicate home/liked/custom page, saved albums exposed, unsupported pages hidden\nPASS browser-like timer receiver contract: scheduling and clearing do not cause Illegal invocation\n",
+    "stderr": "(node:68084) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resource-file.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download\n",
+    "stderr": "(node:68085) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resource-file.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download\n",
+    "stderr": "(node:68086) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resource-file.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download\n",
+    "stderr": "(node:68087) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resource-file.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download\n",
+    "stderr": "(node:68088) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resource-file.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual resource-file module: scoped relative attachment/no buffering, textContent not HTML, raster-only blob/revoke, no SVG, cancel/stale, bounded streaming, permission error, HEIF converted subresource preserves original download\n",
+    "stderr": "(node:68089) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resources.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected\n",
+    "stderr": "(node:68090) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resources.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected\n",
+    "stderr": "(node:68091) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resources.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected\n",
+    "stderr": "(node:68092) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resources.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected\n",
+    "stderr": "(node:68093) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resources.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual resource views: folder create/rename/remove/undo, per-task pause/resume/remove, history correct queue-index+position,777cursor/dedup, selected-file favorite/folder, stale view response rejected\n",
+    "stderr": "(node:68094) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist\n",
+    "stderr": "(node:68095) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist\n",
+    "stderr": "(node:68096) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist\n",
+    "stderr": "(node:68097) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist\n",
+    "stderr": "(node:68098) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-resume-pages.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual createPlayer/catalog: persisted707->1400 across two reloads, exact paused position, query snapshot, de-duplication, explicit failed-cursor retry, source revision/pending response rejection,409 cursor cleanup, disabled-source refusal, strict metadata whitelist\n",
+    "stderr": "(node:68099) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-flush.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS hidden player checkpoint\n",
+    "stderr": "(node:68100) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-flush.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS hidden player checkpoint\n",
+    "stderr": "(node:68101) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-flush.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS hidden player checkpoint\n",
+    "stderr": "(node:68102) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-flush.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS hidden player checkpoint\n",
+    "stderr": "(node:68103) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-flush.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS hidden player checkpoint\n",
+    "stderr": "(node:68104) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-writer.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-writer.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-writer.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-writer.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-session-writer.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual session writer: hidden full keepalive, late lower sequence ignored,2000entry compact progress<1KiB, unconfirmed structural change regular-save fallback, cross-page fencing, disposed-page no publication/write\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-settings.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS general has no side-effecting RPC; explicit dark appearance persists without replacing queue\nPASS failed preference save restores control and existing appearance; keyboard search focuses actual input\nPASS page navigation retains source and network opens only its existing network API\nPASS search filters real controls, no-match is explicit, clearing restores selected page\nPASS source setup deep-link preserves account and existing plugin setting controls without unrelated RPC\nPASS backup retains review/export contract without rendering node credential fields\nPASS playback keeps all existing quality and packaged VLC choices\nPASS late section response after new search cannot replace current results\nPASS failed section retains navigation and retries only on explicit action\n",
+    "stderr": "(node:68134) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-settings.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS general has no side-effecting RPC; explicit dark appearance persists without replacing queue\nPASS failed preference save restores control and existing appearance; keyboard search focuses actual input\nPASS page navigation retains source and network opens only its existing network API\nPASS search filters real controls, no-match is explicit, clearing restores selected page\nPASS source setup deep-link preserves account and existing plugin setting controls without unrelated RPC\nPASS backup retains review/export contract without rendering node credential fields\nPASS playback keeps all existing quality and packaged VLC choices\nPASS late section response after new search cannot replace current results\nPASS failed section retains navigation and retries only on explicit action\n",
+    "stderr": "(node:68135) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-settings.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS general has no side-effecting RPC; explicit dark appearance persists without replacing queue\nPASS failed preference save restores control and existing appearance; keyboard search focuses actual input\nPASS page navigation retains source and network opens only its existing network API\nPASS search filters real controls, no-match is explicit, clearing restores selected page\nPASS source setup deep-link preserves account and existing plugin setting controls without unrelated RPC\nPASS backup retains review/export contract without rendering node credential fields\nPASS playback keeps all existing quality and packaged VLC choices\nPASS late section response after new search cannot replace current results\nPASS failed section retains navigation and retries only on explicit action\n",
+    "stderr": "(node:68136) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-settings.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS general has no side-effecting RPC; explicit dark appearance persists without replacing queue\nPASS failed preference save restores control and existing appearance; keyboard search focuses actual input\nPASS page navigation retains source and network opens only its existing network API\nPASS search filters real controls, no-match is explicit, clearing restores selected page\nPASS source setup deep-link preserves account and existing plugin setting controls without unrelated RPC\nPASS backup retains review/export contract without rendering node credential fields\nPASS playback keeps all existing quality and packaged VLC choices\nPASS late section response after new search cannot replace current results\nPASS failed section retains navigation and retries only on explicit action\n",
+    "stderr": "(node:68137) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-settings.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS general has no side-effecting RPC; explicit dark appearance persists without replacing queue\nPASS failed preference save restores control and existing appearance; keyboard search focuses actual input\nPASS page navigation retains source and network opens only its existing network API\nPASS search filters real controls, no-match is explicit, clearing restores selected page\nPASS source setup deep-link preserves account and existing plugin setting controls without unrelated RPC\nPASS backup retains review/export contract without rendering node credential fields\nPASS playback keeps all existing quality and packaged VLC choices\nPASS late section response after new search cannot replace current results\nPASS failed section retains navigation and retries only on explicit action\n",
+    "stderr": "(node:68138) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\nPASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\nPASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\nPASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\nPASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-shell.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS cross-source back/forward preserves query/source; duplicate route not pushed; new branch clears forward\nPASS search debounce, deduplication, source change, clearing and dismiss reject late suggestions\nPASS capability routes are deduplicated; source-independent tools do not pollute source navigation\nPASS retiring a source preserves app-level manager/settings/now routes while dropping its stale catalog query\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog\n",
+    "stderr": "(node:68144) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog\n",
+    "stderr": "(node:68145) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog\n",
+    "stderr": "(node:68146) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog\n",
+    "stderr": "(node:68147) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-song-menu.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual views: copy exact desktop credits/public link; capability+metadata-gated cross-source routes; podcast; right-click/Shift+F10/ContextMenu without playback; copy rejection keeps dialog\n",
+    "stderr": "(node:68148) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-source-selection.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed\nPASS keyboard routing: button Space preserved, background Space toggles, handled section shortcut not stolen\n",
+    "stderr": "(node:68149) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-source-selection.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed\nPASS keyboard routing: button Space preserved, background Space toggles, handled section shortcut not stolen\n",
+    "stderr": "(node:68150) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-source-selection.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed\nPASS keyboard routing: button Space preserved, background Space toggles, handled section shortcut not stolen\n",
+    "stderr": "(node:68151) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-source-selection.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed\nPASS keyboard routing: button Space preserved, background Space toggles, handled section shortcut not stolen\n",
+    "stderr": "(node:68152) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-source-selection.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed\nPASS keyboard routing: button Space preserved, background Space toggles, handled section shortcut not stolen\n",
+    "stderr": "(node:68153) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-video-controls.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS no-track/audio-only has no video action or undeclared video request; unsupported browser controls hidden\nPASS preparation deduplicated; pressed/stage/metadata readiness and supported native APIs follow actual video lifecycle\nPASS disabled, universal-resource, unavailable and remote tracks never call the MV endpoint\nPASS source context refresh cancels late video preparation without mounting old media\nPASS explicit retry recovers request failure; browser policy-disabled actions do not invoke native APIs\nPASS capability removal closes active stage; dispose cancels pending work and prevents subsequent requests\n",
+    "stderr": "(node:68155) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-video-controls.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS no-track/audio-only has no video action or undeclared video request; unsupported browser controls hidden\nPASS preparation deduplicated; pressed/stage/metadata readiness and supported native APIs follow actual video lifecycle\nPASS disabled, universal-resource, unavailable and remote tracks never call the MV endpoint\nPASS source context refresh cancels late video preparation without mounting old media\nPASS explicit retry recovers request failure; browser policy-disabled actions do not invoke native APIs\nPASS capability removal closes active stage; dispose cancels pending work and prevents subsequent requests\n",
+    "stderr": "(node:68156) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-video-controls.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS no-track/audio-only has no video action or undeclared video request; unsupported browser controls hidden\nPASS preparation deduplicated; pressed/stage/metadata readiness and supported native APIs follow actual video lifecycle\nPASS disabled, universal-resource, unavailable and remote tracks never call the MV endpoint\nPASS source context refresh cancels late video preparation without mounting old media\nPASS explicit retry recovers request failure; browser policy-disabled actions do not invoke native APIs\nPASS capability removal closes active stage; dispose cancels pending work and prevents subsequent requests\n",
+    "stderr": "(node:68157) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-video-controls.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS no-track/audio-only has no video action or undeclared video request; unsupported browser controls hidden\nPASS preparation deduplicated; pressed/stage/metadata readiness and supported native APIs follow actual video lifecycle\nPASS disabled, universal-resource, unavailable and remote tracks never call the MV endpoint\nPASS source context refresh cancels late video preparation without mounting old media\nPASS explicit retry recovers request failure; browser policy-disabled actions do not invoke native APIs\nPASS capability removal closes active stage; dispose cancels pending work and prevents subsequent requests\n",
+    "stderr": "(node:68158) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-video-controls.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS no-track/audio-only has no video action or undeclared video request; unsupported browser controls hidden\nPASS preparation deduplicated; pressed/stage/metadata readiness and supported native APIs follow actual video lifecycle\nPASS disabled, universal-resource, unavailable and remote tracks never call the MV endpoint\nPASS source context refresh cancels late video preparation without mounting old media\nPASS explicit retry recovers request failure; browser policy-disabled actions do not invoke native APIs\nPASS capability removal closes active stage; dispose cancels pending work and prevents subsequent requests\n",
+    "stderr": "(node:68159) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-rows.mjs"
+    ],
+    "round": 1,
+    "stdout": "PASS batched real Source read; explicit like uses actual track source/context; menu/bar notifications sync without library writes\nPASS metadata navigation never starts playback; unavailable row cannot play; current highlight uses source and id\nPASS queue/library operations remain in actual menu and local favorite response cannot rewind current queue\nPASS incomplete read never guesses/writes; failed write recovers; episodes use declared likeEpisode only\nPASS retired view or changed account/code context cannot send a late source write\nPASS stale background read cannot overwrite successful action; write-only capability starts with explicit like without undeclared reads\nPASS no undeclared source capability or metadata route; local-only star preserved; dispose detaches actions\n",
+    "stderr": "(node:68160) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-rows.mjs"
+    ],
+    "round": 2,
+    "stdout": "PASS batched real Source read; explicit like uses actual track source/context; menu/bar notifications sync without library writes\nPASS metadata navigation never starts playback; unavailable row cannot play; current highlight uses source and id\nPASS queue/library operations remain in actual menu and local favorite response cannot rewind current queue\nPASS incomplete read never guesses/writes; failed write recovers; episodes use declared likeEpisode only\nPASS retired view or changed account/code context cannot send a late source write\nPASS stale background read cannot overwrite successful action; write-only capability starts with explicit like without undeclared reads\nPASS no undeclared source capability or metadata route; local-only star preserved; dispose detaches actions\n",
+    "stderr": "(node:68161) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-rows.mjs"
+    ],
+    "round": 3,
+    "stdout": "PASS batched real Source read; explicit like uses actual track source/context; menu/bar notifications sync without library writes\nPASS metadata navigation never starts playback; unavailable row cannot play; current highlight uses source and id\nPASS queue/library operations remain in actual menu and local favorite response cannot rewind current queue\nPASS incomplete read never guesses/writes; failed write recovers; episodes use declared likeEpisode only\nPASS retired view or changed account/code context cannot send a late source write\nPASS stale background read cannot overwrite successful action; write-only capability starts with explicit like without undeclared reads\nPASS no undeclared source capability or metadata route; local-only star preserved; dispose detaches actions\n",
+    "stderr": "(node:68162) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-rows.mjs"
+    ],
+    "round": 4,
+    "stdout": "PASS batched real Source read; explicit like uses actual track source/context; menu/bar notifications sync without library writes\nPASS metadata navigation never starts playback; unavailable row cannot play; current highlight uses source and id\nPASS queue/library operations remain in actual menu and local favorite response cannot rewind current queue\nPASS incomplete read never guesses/writes; failed write recovers; episodes use declared likeEpisode only\nPASS retired view or changed account/code context cannot send a late source write\nPASS stale background read cannot overwrite successful action; write-only capability starts with explicit like without undeclared reads\nPASS no undeclared source capability or metadata route; local-only star preserved; dispose detaches actions\n",
+    "stderr": "(node:68163) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "node",
+      "--experimental-vm-modules",
+      "scripts/test-nas-catalog-rows.mjs"
+    ],
+    "round": 5,
+    "stdout": "PASS batched real Source read; explicit like uses actual track source/context; menu/bar notifications sync without library writes\nPASS metadata navigation never starts playback; unavailable row cannot play; current highlight uses source and id\nPASS queue/library operations remain in actual menu and local favorite response cannot rewind current queue\nPASS incomplete read never guesses/writes; failed write recovers; episodes use declared likeEpisode only\nPASS retired view or changed account/code context cannot send a late source write\nPASS stale background read cannot overwrite successful action; write-only capability starts with explicit like without undeclared reads\nPASS no undeclared source capability or metadata route; local-only star preserved; dispose detaches actions\n",
+    "stderr": "(node:68164) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "exitStatus": 0
+  }
+]

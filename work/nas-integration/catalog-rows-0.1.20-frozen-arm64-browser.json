@@ -1,0 +1,26 @@
+{
+  "version": "0.1.20",
+  "packageSHA256": "0bef8563dbe98740bb7e2160e5d8822b5f958bf5e0610bc2e0686d950fa6969a",
+  "scope": "full frozen ARM package extracted and actual executable with full native runtime present; owned external ZIP/JS/WAV; engine behavior not repeated",
+  "rowLike": "true",
+  "playing": {
+    "duration": 24,
+    "paused": false,
+    "ready": 4,
+    "time": 11.14364
+  },
+  "pausedPosition": 11.188163,
+  "reload": {
+    "like": "true",
+    "current": "true",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 11.188163
+    }
+  },
+  "consoleErrorsWarnings": [],
+  "nativeBehaviorRerun": false,
+  "realAccountsOr18796": false
+}

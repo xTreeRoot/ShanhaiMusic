@@ -1,0 +1,18 @@
+{
+  "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.20-upgrade/FINAL.json",
+  "bytes": 27808,
+  "sha256": "0291ada54222c816b2fb687f350d30658f3b8f2cdcc67a9ca91f0bc819d282ee",
+  "scope": "Intel original18796 same full package backend/all232static/preserved DATA only; no Intel new catalog UI/native rerun",
+  "packageSHA256": "28cfe62c9e34207126fa5670b7d490e19e478d259e1679b25ec1b82c0e3a9f1a",
+  "healthHTTP": 200,
+  "anonymousHTTP": 401,
+  "fourPhaseStorageStateHashesAllEqual": true,
+  "staticCount": 232,
+  "sameHostPID": 53813,
+  "appPIDBefore": 86698,
+  "appPIDAfter": 89782,
+  "previous018Preserved": true,
+  "productionFingerprintUnchangedInPeerWindow": true,
+  "cleanupAllowed": false,
+  "liveRollback": false
+}

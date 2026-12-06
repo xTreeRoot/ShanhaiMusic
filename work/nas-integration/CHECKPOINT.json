@@ -1,16 +1,17 @@
 {
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
-  "version": "0.1.19-source-verified-native-package-pending-disk",
-  "LAST_CONFIRMED_RESULT": "018 source/archive pushed as xTreeRoot a5105f78 exact origin/nas; Intel samefullpackage232static/persistence pass, ARM standaloneWAVbarIAB pass, fullARM018 refused disk guard. New019 genericvideo capability/context/dispose cancellation actualcode+29frontendgroupsx5=145 pass; final serialCGO0fullGo/plugins/vet pass after preserved first512MiBreserve failure; realopaque linkedsource24sWAV IAB6.187995ready4, reload6.252861pausedready4, no falsevideoaction/consoleempty. StandaloneARM019 build+version0, exactprobe removed. Same4roles true/1/late-mountedtrue -> false/0/false -> rollbacktrue/1/true -> reapplyfalse/0/false exactpristineSHA+patch; no liveDATA/NASenvironment/production changes. 019fullnativepackage pending budget; all historical failures retained.",
-  "NEXT_EXECUTABLE_ACTION": "Resume first unfinished package step only after actual budget: full ARM018 and same-source019 native archive require original build-nas guard budget, no safety lowering/engine removal/userDATA/history deletion. Existing safe old-index cleanup has tiny physical yield, do not claim logicalbytes as space gained. Can continue bounded source/behavior audit while fullpackage leaf awaits disk. No user questions/QR/real platform writes/production/NASenvironment engineering.",
+  "version": "0.1.20-full-native-scoped-acceptance-complete-goal-still-active",
+  "LAST_CONFIRMED_RESULT": "020 sourceaf9fd5d desktop catalog rows completed; final30frontendgroupsx5=150/fullGo/plugins/vet/eightrealuniversalZIPJSisolationrestart5 pass. Both fullnative020 archives330SOURCE+578/572payload+573/567native exactSHA, streamed0mirror. Actual source opaque ownedWAV7.14645ready4/like not library write, metadata navigation, menuqueue13/reload7.201753pausedready4,54pxrow/390narrow nooverflow; fullARM archive actualexe+runtime IAB11.14364playingready4/reload11.188163pausedready4+liketrue/currenttrue/consoleempty. Intel peer original18796 true018->020 host53813/app89782,4phase storage/state exact,232static+health200/anon401+previous018+productionfingerprint pass FINAL0291ada54222c816b2fb687f350d30658f3b8f2cdcc67a9ca91f0bc819d282ee; backendonly no IntelUI. Same4roles false3/unavailable1->true3/0->rollbackfalse3/1->reapplytrue3/0 exactSHA+patch. Expanded395224262B+ownedDATA cleaned, fullarchives kept, realDATA cleanupAllowed=false. Source firstfakeDOM/ARIA/read404/late-screenshot errors preserved. Broad goal not complete; no production/real account transfer/new platform writes.",
+  "NEXT_EXECUTABLE_ACTION": "Reuse handed-back original020 launch private file for bounded actual Intel UI read/play acceptance if current auth permits, no source-like/platform writes outside dedicated testlists or user prompts. Do not repeat source row implementation. Audit actual main ui_album/ui_playlist/detail/library layouts against Web views.render and implement proven whole-page gaps next, without explanatory copy; keep eight plugin artifacts and per-host evidence scoped, read repo instructions before any plugin publication. No NAS environment/roles/production changes. First revalidate live state/ownership before touching18796; original root/DATA/forward cleanupAllowed=false.",
   "INPUT_PATHS": [
-    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.19-source.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/video-controls-0.1.19-transaction.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/video-controls-0.1.19-browser.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.18.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.18-packages.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-delivery.json"
+    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.20.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.20-packages.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-transaction.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-frozen-arm64-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/cross-repository-0.1.20.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-current-state-0.1.20.json"
   ],
   "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
   "ROLE_PATHS": {
@@ -19,7 +20,7 @@
     "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
     "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
   },
-  "sourceCommit": "eaf452d91f5e609685495fe2d477191cc9a00472",
+  "sourceCommit": "af9fd5d14b62b865bf1c6dc78beb4e145de78038",
   "HISTORICAL_INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",

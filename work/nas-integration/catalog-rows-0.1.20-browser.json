@@ -1,0 +1,58 @@
+{
+  "version": "0.1.20",
+  "scope": "source linked Go + owned ZIP/JS/WAV in real opaque Codex IAB, not frozen package",
+  "likeBeforePlayback": {
+    "pressed": "true",
+    "audio": {
+      "paused": true,
+      "src": null
+    }
+  },
+  "playing": {
+    "duration": 24,
+    "paused": false,
+    "ready": 4,
+    "time": 7.14645
+  },
+  "currentPlaying": "true",
+  "synchronizedRowAndBarLike": {
+    "row": "false",
+    "bar": "false"
+  },
+  "unavailableTitleDisabledMetadataEnabled": true,
+  "artistNavigationDidNotChangeAudioPosition": 7.201753,
+  "albumPageHidesRepeatedAlbumColumn": true,
+  "menuEnqueueCount": "13",
+  "wide": {
+    "albumVisible": "block",
+    "rowHeight": 54.078125,
+    "scroll": 985,
+    "width": 985
+  },
+  "narrow": {
+    "albumDisplay": "none",
+    "listScroll": 351,
+    "listWidth": 351,
+    "scroll": 374,
+    "width": 374
+  },
+  "reload": {
+    "version": "0.1.20",
+    "queue": "13",
+    "current": "true",
+    "rowLike": "false",
+    "audio": {
+      "duration": 24,
+      "paused": true,
+      "ready": 4,
+      "time": 7.201753
+    }
+  },
+  "consoleErrorsWarnings": [],
+  "screenshots": [
+    "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-wide.jpg",
+    "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-narrow.jpg"
+  ],
+  "realAccountOr18796Access": false,
+  "initialARIAFailureRetained": true
+}

@@ -1,0 +1,308 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "version": "0.1.20",
+  "sourceCommit": "af9fd5d14b62b865bf1c6dc78beb4e145de78038",
+  "goalComplete": false,
+  "status": "desktop catalog row iteration and both full-native artifacts accepted within recorded per-architecture scopes; broader client parity remains active",
+  "desktopReference": {
+    "actualBranch": "main",
+    "commit": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+    "masterBranchExists": false,
+    "symbols": [
+      "internal/app/ui_pages.go trackRow",
+      "internal/app/ui_like.go canLike/askLikes",
+      "internal/app/ui_songmenu.go songItems"
+    ]
+  },
+  "changedSymbols": [
+    "createViews.trackList",
+    "batched/context-guarded row source-like state",
+    "source-like menu/bar synchronization",
+    "artist/album capability-gated routes",
+    "current/unavailable row state",
+    "field-only local-favorite replies",
+    "createViews.dispose + main render lifecycle"
+  ],
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.20-darwin-amd64.tar.gz",
+      "arch": "amd64",
+      "platform": "darwin",
+      "version": "0.1.20",
+      "bytes": 179735872,
+      "sha256": "28cfe62c9e34207126fa5670b7d490e19e478d259e1679b25ec1b82c0e3a9f1a",
+      "sourceCommit": "af9fd5d14b62b865bf1c6dc78beb4e145de78038",
+      "sourceInputCount": 330,
+      "sourceInputsEqualCommitAndCurrentTree": true,
+      "nativePayloads": 573,
+      "nativeEveryPayloadSHAEqual017": true,
+      "runtimeManifestSemanticallyEqual017": true,
+      "payloadFileCount": 578,
+      "expandedBytes": 421443389,
+      "allPayloadSHA256Verified": true,
+      "noLinksOrUndeclaredOrTraversal": true,
+      "streamedRuntime": true,
+      "nativeMirrorBytes": 0,
+      "freshFrozenRuntimeAndUIAcceptancePending": true,
+      "nativeFreshBehaviorRetested": false,
+      "nativePayloadAllSHAReverified": true,
+      "backendStaticPersistenceAccepted": true,
+      "intelUIAcceptancePending": true,
+      "acceptedScope": "same full archive actual Intel backend/static/data preservation; not Intel catalog UI"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.20-darwin-arm64.tar.gz",
+      "arch": "arm64",
+      "platform": "darwin",
+      "version": "0.1.20",
+      "bytes": 165494280,
+      "sha256": "0bef8563dbe98740bb7e2160e5d8822b5f958bf5e0610bc2e0686d950fa6969a",
+      "sourceCommit": "af9fd5d14b62b865bf1c6dc78beb4e145de78038",
+      "sourceInputCount": 330,
+      "sourceInputsEqualCommitAndCurrentTree": true,
+      "nativePayloads": 567,
+      "nativeEveryPayloadSHAEqual017": true,
+      "runtimeManifestSemanticallyEqual017": true,
+      "payloadFileCount": 572,
+      "expandedBytes": 395224262,
+      "allPayloadSHA256Verified": true,
+      "noLinksOrUndeclaredOrTraversal": true,
+      "streamedRuntime": true,
+      "nativeMirrorBytes": 0,
+      "freshFrozenRuntimeAndUIAcceptancePending": false,
+      "nativeFreshBehaviorRetested": false,
+      "nativePayloadAllSHAReverified": true,
+      "acceptedScope": "full frozen archive/executable+all native payload present, owned ZIP/JS/WAV row-like/current/reload IAB; engines not freshly executed"
+    }
+  ],
+  "validation": {
+    "frontendGroups": 30,
+    "roundsPerGroup": 5,
+    "frontendExecutions": 150,
+    "fullCGO0Go": true,
+    "plugins": true,
+    "mygoVet": true,
+    "eightActualUniversalZIPInstallerJSIsolationRestartRounds": 5
+  },
+  "sourceUI": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-browser.json",
+    "bytes": 1374,
+    "sha256": "3d948915533907e022cdd975703e74826563361febc0f2623e3e14dbb753ea57"
+  },
+  "fullFrozenARMUI": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-frozen-arm64-browser.json",
+    "bytes": 687,
+    "sha256": "5f206b1ae1d69bbcb9867d568c4bdab52d3fd402c5aa7b0d77869c57c38b9e6b"
+  },
+  "intelPeer": {
+    "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.20-upgrade/FINAL.json",
+    "bytes": 27808,
+    "sha256": "0291ada54222c816b2fb687f350d30658f3b8f2cdcc67a9ca91f0bc819d282ee",
+    "scope": "Intel original18796 same full package backend/all232static/preserved DATA only; no Intel new catalog UI/native rerun",
+    "packageSHA256": "28cfe62c9e34207126fa5670b7d490e19e478d259e1679b25ec1b82c0e3a9f1a",
+    "healthHTTP": 200,
+    "anonymousHTTP": 401,
+    "fourPhaseStorageStateHashesAllEqual": true,
+    "staticCount": 232,
+    "sameHostPID": 53813,
+    "appPIDBefore": 86698,
+    "appPIDAfter": 89782,
+    "previous018Preserved": true,
+    "productionFingerprintUnchangedInPeerWindow": true,
+    "cleanupAllowed": false,
+    "liveRollback": false
+  },
+  "BASELINE": "ROW_SOURCE_LIKE=false\nROW_ARTIST_LINK=false\nROW_ALBUM_LINK=false\nUNAVAILABLE_PLAY_CALLS=1\n",
+  "MODIFIED": "ROW_SOURCE_LIKE=true\nROW_ARTIST_LINK=true\nROW_ALBUM_LINK=true\nUNAVAILABLE_PLAY_CALLS=0\n",
+  "ROLLBACK": "ROW_SOURCE_LIKE=false\nROW_ARTIST_LINK=false\nROW_ALBUM_LINK=false\nUNAVAILABLE_PLAY_CALLS=1\n",
+  "REAPPLIED": "ROW_SOURCE_LIKE=true\nROW_ARTIST_LINK=true\nROW_ALBUM_LINK=true\nUNAVAILABLE_PLAY_CALLS=0\n",
+  "transactionExitStatusAll": 0,
+  "pristineSourceHashesRestoredOnCopy": true,
+  "cumulativePatchByteExact": true,
+  "liveRollback": false,
+  "fourRoles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3777247,
+      "sha256": "5381028c26ee4ff3f0a0a5ba7215410aa661da035da20440b02088875c863a49"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7492026,
+      "sha256": "75ada673ae9d86415f0bc7c358f71038692acbc1933ae125fbfccf61363c55a8"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 2735953,
+      "sha256": "30cda17407ab0c047cdcc0b15188553057e6a3e209e3ce6dea5e1e29167cc6f5"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2437314,
+      "sha256": "d14f3f7ddceaaf9db6083c715144a622c74bdacf32f1d411e35413554bcb790a"
+    }
+  ],
+  "maintainedPlugins": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-current-state-0.1.20.json",
+  "evidence": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/final-node-five.json",
+      "bytes": 104393,
+      "sha256": "808ebec09256faefa26d38c564d42c4be1150b79df92e53f471026a48bfa9416"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/first-node-sweep.json",
+      "bytes": 20889,
+      "sha256": "da34ad6d9fc604e6153e35e0f40954ba26e33e66e35b77e4cf13569ce7b6253f"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/corrected-focused-tests.json",
+      "bytes": 3000,
+      "sha256": "9e8877150080d1095a9bbd7c422100128cdc00f65236f59751a27f4f5f3dc498"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/final-checks.json",
+      "bytes": 2223,
+      "sha256": "7a8d59f8795fedc180d86cc9613d43bd2f0bd65172cd1968f8ebecd41fdcc3cb"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/source-hashes.json",
+      "bytes": 1028,
+      "sha256": "50318f3468d74537e0e6033332937731f15f2a7a599c2acae17d36c8603f0652"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/real-builds.json",
+      "bytes": 1915,
+      "sha256": "040d207fb2f987283cb72c829edb9cf1124750e8ed21604f294bd1581d52ca63"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/native-verify.stdout",
+      "bytes": 1625,
+      "sha256": "b1afea0c617c01ff2b2d9c0c02bab65421dc3b734056505687226ee024ded584"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/native-verify.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/browser.log",
+      "bytes": 272,
+      "sha256": "ba55a31560a625468cb4bc0db67a56e93b2f6f7124e941614e9da51868a49bda"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/browser-state-readback.json",
+      "bytes": 302,
+      "sha256": "2a049ff562c62273b4673a3b51e84dbf38bb2e556f61699a5ec47466f0daf69f"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/first-browser-findings.json",
+      "bytes": 471,
+      "sha256": "42776a570b378b87ba38f7bd2f24142146f35cc7636fb36d07e8ede8458c727c"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/frozen-browser.log",
+      "bytes": 233,
+      "sha256": "1e0a622a942a1743f2b28fd02c49fbc9b4932502330cb55f913e7dcd4510aef9"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/frozen-http-readback.json",
+      "bytes": 870,
+      "sha256": "c9031da39a44a56cc2d541cf45b9ac0af6817707d70488d7ef2f32697374dbdf"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/frozen-extraction.json",
+      "bytes": 1084,
+      "sha256": "08c3688a4f4569f5cea91a62122b8eefdc44ebc74a33696f7a26d8026a552cd0"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/cleanup.json",
+      "bytes": 442,
+      "sha256": "7129584469077cbddaf892e85828857bc52966d52fb4dd26277ec9aadfaab1aa"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/disk-external-change.json",
+      "bytes": 345,
+      "sha256": "d4bfdce8f677ac2ce27346134731d090e5d01f8e305217895d165e3a08b48f52"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/transaction.stdout",
+      "bytes": 859,
+      "sha256": "ccba8dbe77c6df09a22db2ab706cba2c336a1bd9a09e3f58da6b3bc28f3775ec"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/transaction.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/late-screenshot-excluded.json",
+      "bytes": 495,
+      "sha256": "9149bb36172712ba5fd4bc08e93fd53f7b70ae1e55719776bffe634b3c1296c4"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-wide.jpg",
+      "bytes": 44879,
+      "sha256": "7e778e865e0b457418f92c897ee97dc34b2bcbb9f9e9d753d409c80ee233b2e0"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-narrow.jpg",
+      "bytes": 26483,
+      "sha256": "4ca10b4bfa44c7891c54e5753d7e88844b3a1980411dd9dbc70bb69713ecadf9"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-list-detail.jpg",
+      "bytes": 51866,
+      "sha256": "82b9350c65fcf154c3cbd34d1b87a92892b21507740f20cd1aac6ee1d2eafce5"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-list-detail.json",
+      "bytes": 292,
+      "sha256": "cc91f1c956db906bfbb81719dcfdc0cd40db1b0cf9e83f342f5a8a69d4a9cbb3"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-browser.json",
+      "bytes": 1374,
+      "sha256": "3d948915533907e022cdd975703e74826563361febc0f2623e3e14dbb753ea57"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/catalog-rows-0.1.20-frozen-arm64-browser.json",
+      "bytes": 687,
+      "sha256": "5f206b1ae1d69bbcb9867d568c4bdab52d3fd402c5aa7b0d77869c57c38b9e6b"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/cross-repository-0.1.20.json",
+      "bytes": 766,
+      "sha256": "43278429443b890ac9d9692d26310abe6fd25341330a0c2e1da106cc222d499c"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-current-state-0.1.20.json",
+      "bytes": 4249,
+      "sha256": "117036108582f9ae440aa8c3a553390feb559d743ecbec99b6985fd68d419cdf"
+    }
+  ],
+  "screenshots": {
+    "catalogAreaCrop": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-list-detail.jpg",
+    "originalWide": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-wide.jpg",
+    "narrow": "/Users/xugenyin/file/MB/work/nas-integration/private/rows020/catalog-narrow.jpg"
+  },
+  "remainingNotClaimed": [
+    "full desktop/client parity completed",
+    "new actual Intel catalog UI acceptance",
+    "every community plugin or all physical-device UIs",
+    "real platform HTML sign-in completion",
+    "VIP/EME/Widevine rights",
+    "fresh repeated BT/VLC/native browser execution"
+  ],
+  "productionDeployed": false,
+  "realAccountDataCopiedOrCleared": false,
+  "nativePayloadsRemovedForPackaging": false,
+  "disk": {
+    "newNativePackageBytes": 345230152,
+    "ownedExpandedBytesRemoved": 395224262,
+    "cleanupMeasuredNetFreeDelta": 397139968,
+    "externalSpaceRecoveryNotAttributedToThisTask": true,
+    "freeBytesNow": 11123400704,
+    "retained": "020 both full archives +018Intel/017ARM rollback and referenced history/failures; real18796DATA/root/forward cleanupAllowed=false"
+  }
+}
