@@ -1,4 +1,133 @@
 #!/bin/sh
+if [ "$#" -eq 2 ] && [ "$1" = --runtime-stream-previous ]; then
+ root=$(CDPATH='' cd -- "$2" && pwd -P); [ "$root" != / ] || exit 2
+ hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }
+ cat <<'CACHE_CURRENT' | while read -r expected relative; do
+33f46c981834811b340f1837ac3b77d8f40d6f678a17e62d4712fb1bd5b1bbcd scripts/build-nas.sh
+a8a8ba318bdfecf5a6753f06e14cdc3c6329fd85030634159dea337a5613643e scripts/test_nas_package.py
+0d89ba9f8b73b015f513f57b475465ec8f45b408eb8d7acfb780b93733fc9c0e internal/nas/frozen_resource_browser_test.go
+CACHE_CURRENT
+ part=$relative; while [ "$part" != . ]; do [ ! -L "$root/$part" ] || exit 3; part=$(dirname "$part"); done
+ [ -f "$root/$relative" ] && [ "$(hash "$root/$relative")" = "$expected" ] || exit 4
+ done
+ tmp=$(mktemp -d "${TMPDIR:-/tmp}/shanhai-cache-rollback.XXXXXX")
+ trap 'rm -f "$tmp/baseline.tar.gz"; rmdir "$tmp" 2>/dev/null || true' EXIT HUP INT TERM
+ if [ "$(uname -s)" = Darwin ]; then flag=-D; else flag=-d; fi
+ base64 "$flag" > "$tmp/baseline.tar.gz" <<'CACHE_PAYLOAD'
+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
+AAA=
+CACHE_PAYLOAD
+ tar -xzf "$tmp/baseline.tar.gz" -C "$root"
+ rm -f -- "$root/scripts/test_nas_package.py"
+ cat <<'CACHE_RESTORED' | while read -r expected relative; do
+f8ffea2afb5ac37ea08acdfd509ad19dcf5a2134503c926f4a8b9e995bbf2efc scripts/build-nas.sh
+474391bd763f66b2f13f8972a8f9a22b366db3d10b6cf34c95840cc982e659f4 internal/nas/frozen_resource_browser_test.go
+CACHE_RESTORED
+ [ "$(hash "$root/$relative")" = "$expected" ] || exit 5
+ done
+ printf 'ROLLBACK: pristine pre-stream packaging source restored; no live cache or account DATA rollback\n'
+ exit 0
+fi
 if [ "$#" -eq 2 ] && [ "$1" = --static-script-previous ]; then
  root=$(CDPATH='' cd -- "$2" && pwd -P); [ "$root" != / ] || exit 2
  hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi; }

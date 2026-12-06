@@ -1,0 +1,100 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "967396ab9c678486b24d1145bfb06094ab76c2c9",
+  "changedSymbol": "build-nas.sh runtime package streaming+atomic publish; no runtime payload removed",
+  "scope": "actual packaging code with explicit format-only fixture; frozen real runtime tests separate",
+  "BASELINE": {
+    "label": "BASELINE",
+    "command": [
+      "env",
+      "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo/scripts/build-nas.sh",
+      "python3",
+      "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "NATIVE_RUNTIME_MIRRORED=true\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "MODIFIED": {
+    "label": "MODIFIED",
+    "command": [
+      "env",
+      "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo/scripts/build-nas.sh",
+      "python3",
+      "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "NATIVE_RUNTIME_MIRRORED=false\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "ROLLBACK": {
+    "label": "ROLLBACK",
+    "command": [
+      "env",
+      "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo/scripts/build-nas.sh",
+      "python3",
+      "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "NATIVE_RUNTIME_MIRRORED=true\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "REAPPLIED": {
+    "label": "REAPPLIED",
+    "command": [
+      "env",
+      "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo/scripts/build-nas.sh",
+      "python3",
+      "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+      "--probe"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "NATIVE_RUNTIME_MIRRORED=false\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "pristineHashesRestored": true,
+  "cumulativePatchExact": true,
+  "baselineSHA256": {
+    "scripts/build-nas.sh": "f8ffea2afb5ac37ea08acdfd509ad19dcf5a2134503c926f4a8b9e995bbf2efc",
+    "scripts/test_nas_package.py": null,
+    "internal/nas/frozen_resource_browser_test.go": "474391bd763f66b2f13f8972a8f9a22b366db3d10b6cf34c95840cc982e659f4"
+  },
+  "modifiedSHA256": {
+    "scripts/build-nas.sh": "33f46c981834811b340f1837ac3b77d8f40d6f678a17e62d4712fb1bd5b1bbcd",
+    "scripts/test_nas_package.py": "a8a8ba318bdfecf5a6753f06e14cdc3c6329fd85030634159dea337a5613643e",
+    "internal/nas/frozen_resource_browser_test.go": "0d89ba9f8b73b015f513f57b475465ec8f45b408eb8d7acfb780b93733fc9c0e"
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3759527,
+      "sha256": "ed95244e5666b6f7d272a838edf6a9aab44d2b607ebdcf0f225ac9170a701a67"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7401250,
+      "sha256": "694376f95dd99d2598a4385be18965cb66515705ff9cf93fd0d76ea33749bf11"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1956697,
+      "sha256": "e3374228241d9516ccedcbc3806308ef3fdfe028a0cd93d9d7627b6edc2e696d"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2270107,
+      "sha256": "744970dd4072ef35af3994744770a6184cad8882f81fedadff046109216dc4f7"
+    }
+  ],
+  "firstSpaceFailurePreserved": true,
+  "unitFiveRoundsPassed": true,
+  "currentFreeBytes": 1606574080
+}

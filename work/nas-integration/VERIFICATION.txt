@@ -36335,3 +36335,464 @@ STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime0
   "browserDecodeNotYetProven": true
 }
 
+
+RUNTIME_STREAM_SYNTAX
+{
+  "label": "SYNTAX",
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_BASELINE
+{
+  "label": "BASELINE",
+  "command": [
+    "env",
+    "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bdlm653d/scripts/build-nas.sh",
+    "python3",
+    "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NATIVE_RUNTIME_MIRRORED=true\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_APPLY
+{
+  "label": "APPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/runtime-stream-0.1.16/runtime-stream.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bdlm653d",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_MODIFIED
+{
+  "label": "MODIFIED",
+  "command": [
+    "env",
+    "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bdlm653d/scripts/build-nas.sh",
+    "python3",
+    "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "Insufficient archive disk budget;512MiB reserve retained\n",
+  "exitStatus": 1
+}
+
+RUNTIME_STREAM_SYNTAX
+{
+  "label": "SYNTAX",
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_BASELINE
+{
+  "label": "BASELINE",
+  "command": [
+    "env",
+    "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-7924qj8d/scripts/build-nas.sh",
+    "python3",
+    "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NATIVE_RUNTIME_MIRRORED=true\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_APPLY
+{
+  "label": "APPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/runtime-stream-0.1.16/runtime-stream.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-7924qj8d",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_MODIFIED
+{
+  "label": "MODIFIED",
+  "command": [
+    "env",
+    "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-7924qj8d/scripts/build-nas.sh",
+    "python3",
+    "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NATIVE_RUNTIME_MIRRORED=false\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_ROLLBACK_BYTES
+{
+  "label": "ROLLBACK_BYTES",
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--runtime-stream-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-7924qj8d"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine pre-stream packaging source restored; no live cache or account DATA rollback\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_ROLLBACK
+{
+  "label": "ROLLBACK",
+  "command": [
+    "env",
+    "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-7924qj8d/scripts/build-nas.sh",
+    "python3",
+    "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NATIVE_RUNTIME_MIRRORED=true\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_REAPPLY
+{
+  "label": "REAPPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/runtime-stream-0.1.16/runtime-stream.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-7924qj8d",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_REAPPLIED
+{
+  "label": "REAPPLIED",
+  "command": [
+    "env",
+    "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-7924qj8d/scripts/build-nas.sh",
+    "python3",
+    "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NATIVE_RUNTIME_MIRRORED=false\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_FULL_PATCH
+{
+  "label": "FULL_PATCH",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-fullpatch-0k0lspy6",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24694: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24701: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31698: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31703: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:49969: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_SYNTAX
+{
+  "label": "SYNTAX",
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_BASELINE
+{
+  "label": "BASELINE",
+  "command": [
+    "env",
+    "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo/scripts/build-nas.sh",
+    "python3",
+    "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NATIVE_RUNTIME_MIRRORED=true\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_APPLY
+{
+  "label": "APPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/runtime-stream-0.1.16/runtime-stream.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_MODIFIED
+{
+  "label": "MODIFIED",
+  "command": [
+    "env",
+    "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo/scripts/build-nas.sh",
+    "python3",
+    "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NATIVE_RUNTIME_MIRRORED=false\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_ROLLBACK_BYTES
+{
+  "label": "ROLLBACK_BYTES",
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--runtime-stream-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine pre-stream packaging source restored; no live cache or account DATA rollback\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_ROLLBACK
+{
+  "label": "ROLLBACK",
+  "command": [
+    "env",
+    "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo/scripts/build-nas.sh",
+    "python3",
+    "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NATIVE_RUNTIME_MIRRORED=true\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_REAPPLY
+{
+  "label": "REAPPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/runtime-stream-0.1.16/runtime-stream.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_REAPPLIED
+{
+  "label": "REAPPLIED",
+  "command": [
+    "env",
+    "NAS_BUILD_SCRIPT=/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-bikgpzzo/scripts/build-nas.sh",
+    "python3",
+    "/Users/xugenyin/file/MB/scripts/test_nas_package.py",
+    "--probe"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "NATIVE_RUNTIME_MIRRORED=false\nNATIVE_PAYLOAD_BYTES_EXACT=true\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM_FULL_PATCH
+{
+  "label": "FULL_PATCH",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-fullpatch-l58k2jfl",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24694: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24701: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31698: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31703: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:49969: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+RUNTIME_STREAM016_SCOPE: packaging fixture uses actual packing code but dummy native bytes; not app/runtime execution. Real full frozen packages are separately gated.
+
+STREAM016_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/stream016/unit-first.stdout
+
+
+STREAM016_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/stream016/unit-first.stderr
+......
+----------------------------------------------------------------------
+Ran 6 tests in 7.740s
+
+OK
+
+
+STREAM016_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/stream016/unit-five-first-space-failure.json
+[
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_package.py"
+    ],
+    "round": 1,
+    "stdout": "",
+    "stderr": "E.E..E\n======================================================================\nERROR: test_actual_full_payload_manifest_and_modes_without_native_mirror (__main__.PackageTests.test_actual_full_payload_manifest_and_modes_without_native_mirror)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/xugenyin/file/MB/scripts/test_nas_package.py\", line 86, in test_actual_full_payload_manifest_and_modes_without_native_mirror\n    self.execute()\n  File \"/Users/xugenyin/file/MB/scripts/test_nas_package.py\", line 81, in execute\n    exec(compile(body(self.root/'scripts/build-nas.sh'),str(SOURCE),'exec'),{'__name__':'__main__'})\n  File \"/Users/xugenyin/file/MB/scripts/build-nas.sh\", line 94, in <module>\n    name=pathlib.PurePosixPath(item.name)\n                                          \nSystemExit: Insufficient archive disk budget;512MiB reserve retained\n\n======================================================================\nERROR: test_collision_during_atomic_publish_does_not_replace_winner (__main__.PackageTests.test_collision_during_atomic_publish_does_not_replace_winner)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/xugenyin/file/MB/scripts/test_nas_package.py\", line 139, in test_collision_during_atomic_publish_does_not_replace_winner\n    with self.assertRaises(FileExistsError):self.execute()\n                                            ^^^^^^^^^^^^^^\n  File \"/Users/xugenyin/file/MB/scripts/test_nas_package.py\", line 81, in execute\n    exec(compile(body(self.root/'scripts/build-nas.sh'),str(SOURCE),'exec'),{'__name__':'__main__'})\n  File \"/Users/xugenyin/file/MB/scripts/build-nas.sh\", line 94, in <module>\n    name=pathlib.PurePosixPath(item.name)\n                                          \nSystemExit: Insufficient archive disk budget;512MiB reserve retained\n\n======================================================================\nERROR: test_write_failure_has_no_frozen_output_or_partial (__main__.PackageTests.test_write_failure_has_no_frozen_output_or_partial)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/xugenyin/file/MB/scripts/test_nas_package.py\", line 129, in test_write_failure_has_no_frozen_output_or_partial\n    with self.assertRaises(OSError):self.execute()\n                                    ^^^^^^^^^^^^^^\n  File \"/Users/xugenyin/file/MB/scripts/test_nas_package.py\", line 81, in execute\n    exec(compile(body(self.root/'scripts/build-nas.sh'),str(SOURCE),'exec'),{'__name__':'__main__'})\n  File \"/Users/xugenyin/file/MB/scripts/build-nas.sh\", line 94, in <module>\n    name=pathlib.PurePosixPath(item.name)\n                                          \nSystemExit: Insufficient archive disk budget;512MiB reserve retained\n\n----------------------------------------------------------------------\nRan 6 tests in 5.788s\n\nFAILED (errors=3)\n",
+    "exitStatus": 1
+  }
+]
+
+
+STREAM016_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/stream016/transaction-first-space-failure.log
+SYNTAX 0
+BASELINE 0
+APPLY 0
+MODIFIED 1
+Traceback (most recent call last):
+  File "/Users/xugenyin/file/MB/work/nas-integration/private/stream016/verify-roles.py", line 55, in <module>
+    modified=probe('MODIFIED');assert 'NATIVE_RUNTIME_MIRRORED=false' in modified['stdout']
+             ^^^^^^^^^^^^^^^^^
+  File "/Users/xugenyin/file/MB/work/nas-integration/private/stream016/verify-roles.py", line 51, in probe
+    assert x['exitStatus']==0 and 'NATIVE_PAYLOAD_BYTES_EXACT=true' in x['stdout']
+AssertionError
+
+
+STREAM016_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/stream016/unit-five-final.json
+[
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_package.py"
+    ],
+    "round": 1,
+    "stdout": "",
+    "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 7.948s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_package.py"
+    ],
+    "round": 2,
+    "stdout": "",
+    "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 6.730s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_package.py"
+    ],
+    "round": 3,
+    "stdout": "",
+    "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 6.424s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_package.py"
+    ],
+    "round": 4,
+    "stdout": "",
+    "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 6.834s\n\nOK\n",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "python3",
+      "scripts/test_nas_package.py"
+    ],
+    "round": 5,
+    "stdout": "",
+    "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 7.065s\n\nOK\n",
+    "exitStatus": 0
+  }
+]
+
+
+STREAM016_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/stream016/targeted-cache-cleanup.json
+{
+  "records": [
+    {
+      "command": [
+        "python3",
+        "scripts/artifacts.py",
+        "--nas-test-input-cache"
+      ],
+      "stdout": "\u78c1\u76d8\u53ef\u7528 0.37 GiB\u3002\n\u4f4e\u4e8e 15 GiB\uff1a\u53ea\u8fd0\u884c\u6709\u9884\u7b97\u7684\u56fa\u5b9a\u76ee\u5f55\u6784\u5efa\uff1b\u4e0d\u8981\u65b0\u589e\u5927\u578b\u4e0b\u8f7d\u6216\u591a\u5957\u6784\u5efa\u3002\n\u4ec5\u5c71\u6d77 NAS \u65e7\u6d4b\u8bd5\u8bbf\u95ee\u7d22\u5f15\uff1b\u7f16\u8bd1\u7f13\u5b58\u3001\u6700\u65b0\u4e24\u5c0f\u65f6\u7d22\u5f15\u4e0e\u6b63\u5f0f\u9a8c\u6536\u65e5\u5fd7\u5747\u4fdd\u7559\u3002\n\u9884\u89c8 32777900 B /Users/xugenyin/Library/Caches/go-build/16/16ec7ab4cf17ab8a004adb38205dfa2281c64a20b58fe814d75d4bc2a572455e-d SHA256=16ec7ab4cf17ab8a004adb38205dfa2281c64a20b58fe814d75d4bc2a572455e\n\u9884\u89c8 32779483 B /Users/xugenyin/Library/Caches/go-build/bb/bb5b31ab2afb1932931180871281059f5f92a8c26f7ede572c28b8cbc1477854-d SHA256=bb5b31ab2afb1932931180871281059f5f92a8c26f7ede572c28b8cbc1477854\n\u9884\u89c8 32643272 B /Users/xugenyin/Library/Caches/go-build/bf/bfff174ccfeefe81d1d33b3bab85701fbad123092dfe724e649328ba4b51171e-d SHA256=bfff174ccfeefe81d1d33b3bab85701fbad123092dfe724e649328ba4b51171e\n\u9884\u89c8 32781162 B /Users/xugenyin/Library/Caches/go-build/c8/c8e7fb47d45a5d418ea612af32983b727ddef7ba9fb8ff074cb37cd84040b505-d SHA256=c8e7fb47d45a5d418ea612af32983b727ddef7ba9fb8ff074cb37cd84040b505\n\u8ba1\u5212 4 \u9879\uff0c130981817 B\u3002\n",
+      "stderr": "",
+      "exitStatus": 0
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/artifacts.py",
+        "--nas-test-input-cache",
+        "--apply"
+      ],
+      "stdout": "\u78c1\u76d8\u53ef\u7528 0.37 GiB\u3002\n\u4f4e\u4e8e 15 GiB\uff1a\u53ea\u8fd0\u884c\u6709\u9884\u7b97\u7684\u56fa\u5b9a\u76ee\u5f55\u6784\u5efa\uff1b\u4e0d\u8981\u65b0\u589e\u5927\u578b\u4e0b\u8f7d\u6216\u591a\u5957\u6784\u5efa\u3002\n\u4ec5\u5c71\u6d77 NAS \u65e7\u6d4b\u8bd5\u8bbf\u95ee\u7d22\u5f15\uff1b\u7f16\u8bd1\u7f13\u5b58\u3001\u6700\u65b0\u4e24\u5c0f\u65f6\u7d22\u5f15\u4e0e\u6b63\u5f0f\u9a8c\u6536\u65e5\u5fd7\u5747\u4fdd\u7559\u3002\n\u5f85\u5220\u9664 32777900 B /Users/xugenyin/Library/Caches/go-build/16/16ec7ab4cf17ab8a004adb38205dfa2281c64a20b58fe814d75d4bc2a572455e-d SHA256=16ec7ab4cf17ab8a004adb38205dfa2281c64a20b58fe814d75d4bc2a572455e\n\u5f85\u5220\u9664 32779483 B /Users/xugenyin/Library/Caches/go-build/bb/bb5b31ab2afb1932931180871281059f5f92a8c26f7ede572c28b8cbc1477854-d SHA256=bb5b31ab2afb1932931180871281059f5f92a8c26f7ede572c28b8cbc1477854\n\u5f85\u5220\u9664 32643272 B /Users/xugenyin/Library/Caches/go-build/bf/bfff174ccfeefe81d1d33b3bab85701fbad123092dfe724e649328ba4b51171e-d SHA256=bfff174ccfeefe81d1d33b3bab85701fbad123092dfe724e649328ba4b51171e\n\u5f85\u5220\u9664 32781162 B /Users/xugenyin/Library/Caches/go-build/c8/c8e7fb47d45a5d418ea612af32983b727ddef7ba9fb8ff074cb37cd84040b505-d SHA256=c8e7fb47d45a5d418ea612af32983b727ddef7ba9fb8ff074cb37cd84040b505\n\u8ba1\u5212 4 \u9879\uff0c130981817 B\u3002\n\u5df2\u5220\u9664\u7d22\u5f15 130981817 B\uff1b\u5931\u8d25\u6216\u5360\u7528 0 \u9879\u3002\n\u78c1\u76d8\u53ef\u7528 0.40 GiB\u3002\n\u4f4e\u4e8e 15 GiB\uff1a\u53ea\u8fd0\u884c\u6709\u9884\u7b97\u7684\u56fa\u5b9a\u76ee\u5f55\u6784\u5efa\uff1b\u4e0d\u8981\u65b0\u589e\u5927\u578b\u4e0b\u8f7d\u6216\u591a\u5957\u6784\u5efa\u3002\n",
+      "stderr": "",
+      "exitStatus": 0
+    }
+  ],
+  "availableAfter": 427675648
+}
+

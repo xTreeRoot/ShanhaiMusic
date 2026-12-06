@@ -107,9 +107,9 @@ func TestFrozenResourceActualOpaqueBrowser(t *testing.T) {
 		prefix := "http://" + r.Request.Host + launch
 		r.Header.Set("Content-Security-Policy", "default-src 'none'; script-src "+prefix+"; style-src "+prefix+"; connect-src "+prefix+"; img-src "+prefix+" data: blob:; media-src "+prefix+" blob:; object-src 'none'; base-uri 'none'; form-action "+prefix+"; frame-ancestors http://"+r.Request.Host+"; sandbox allow-scripts allow-forms allow-downloads")
 		r.Header.Set("Access-Control-Allow-Origin", "null")
-		if strings.HasPrefix(r.Request.URL.Path, "/apps/shanhai/media/") {
+		if strings.HasPrefix(r.Request.URL.Path, "/apps/shanhai/media/") || strings.HasPrefix(r.Request.URL.Path, "/apps/shanhai/vendor/pdfjs/wasm/") {
 			mu.Lock()
-			observed = append(observed, map[string]any{"status": r.StatusCode, "method": r.Request.Method, "contentType": r.Header.Get("Content-Type"), "attachment": strings.HasPrefix(r.Header.Get("Content-Disposition"), "attachment"), "length": r.ContentLength})
+			observed = append(observed, map[string]any{"status": r.StatusCode, "method": r.Request.Method, "contentType": r.Header.Get("Content-Type"), "attachment": strings.HasPrefix(r.Header.Get("Content-Disposition"), "attachment"), "length": r.ContentLength, "asset": strings.TrimPrefix(r.Request.URL.Path, "/apps/shanhai/")})
 			mu.Unlock()
 		}
 		return nil
