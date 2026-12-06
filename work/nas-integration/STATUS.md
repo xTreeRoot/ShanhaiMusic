@@ -1,3 +1,13 @@
+# 0.1.16 源码修复：通用 .js MIME，016 完整冻结与真实 JPX 解码仍待完成
+
+Server.static 现在对 .mjs 和 .js 一致返回 text/javascript;charset=utf-8，不靠嗅探。两份真实 PDF fallback 原字节 GET/HEAD/JS MIME/nosniff/匿名401各5轮通过，官方196文件校验补齐.js检查，未改vendor/CSP/sandbox。015失败源于旧测试只覆盖.mjs，原失败与冻结包不覆盖、不改绿。
+
+同一真实HTTP输入两资产 MIME：text/plain→text/javascript→副本回退text/plain→reapplytext/javascript，全部exit0、原hash恢复、累计patch重建精确。全Go、三包race、插件和vet通过；两NAS架构编译，arm64实际--version0.1.16。自有1654B JPEG2000/JPXDecode四色PDF已生成并独立PIL解码逐像素同源，受保护附件HTTP5轮通过；尚未证明其浏览器备用解码成功，下一步必须实际渲染验证，不拿静态header代替。
+
+015 peer Intel HEIF两个同包worker已通过320×180/180×320并正式交回，private root/账号DATA/forward保留，原整体015验收仍false（两项MIME），不外推成全部PDF通过。当前016尚未封包或生产部署。清单DELIVERY-0.1.16-mime-source.json，冻结015失败仍见DELIVERY-0.1.15-frozen.json。
+
+---
+
 # 0.1.15 完整冻结验收：发现两个脚本 MIME 缺陷，未通过整体验收
 
 两架构真实包已冻结，328项编译/嵌入源码及全部payload SHA核完，567/573 native载荷逐SHA同014。空间不足经仅本项目旧Go测试访问索引定向清理解决，编译依赖/正式日志/原包/真人DATA未删。真实arm64冻结exe+完整runtime在opaque IAB渲染PDF两页、EPUB内链到山路、HEIF180×320；父确认真实保存735B原HEIF而非PNG，独立SHA同原件；PDFfake-worker警告保留。临时展开395MB、probe/DATA/PID均清。

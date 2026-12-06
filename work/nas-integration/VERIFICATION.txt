@@ -35588,3 +35588,750 @@ FROZEN015_PEER_STATIC_FAILURE
   "nativeIntelHEIFPendingPeerHandoff": true,
   "roles": []
 }
+
+STATIC_SCRIPT_MIME_SYNTAX
+{
+  "label": "SYNTAX",
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_BASELINE
+{
+  "label": "BASELINE",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-p=1",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-kypabzq8/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestStaticScriptMIMETransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/plain\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/plain\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t3.664s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_APPLY
+{
+  "label": "APPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/static-script-mime-0.1.16/static-script-mime.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-kypabzq8",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_MODIFIED
+{
+  "label": "MODIFIED",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-p=1",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-kypabzq8/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestStaticScriptMIMETransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.615s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_ROLLBACK_BYTES
+{
+  "label": "ROLLBACK_BYTES",
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--static-script-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-kypabzq8"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine static-script MIME source restored; no live cache or account DATA rollback\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_ROLLBACK
+{
+  "label": "ROLLBACK",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-p=1",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-kypabzq8/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestStaticScriptMIMETransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/plain\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/plain\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.632s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_REAPPLY
+{
+  "label": "REAPPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/static-script-mime-0.1.16/static-script-mime.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-kypabzq8",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_REAPPLIED
+{
+  "label": "REAPPLIED",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-p=1",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-kypabzq8/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestStaticScriptMIMETransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.628s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_FULL_PATCH
+{
+  "label": "FULL_PATCH",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-fullpatch-uml4sre0",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24640: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24647: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31644: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31649: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:49915: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_SYNTAX
+{
+  "label": "SYNTAX",
+  "command": [
+    "sh",
+    "-n",
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_BASELINE
+{
+  "label": "BASELINE",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-p=1",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestStaticScriptMIMETransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/plain\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/plain\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.689s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_APPLY
+{
+  "label": "APPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/static-script-mime-0.1.16/static-script-mime.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_MODIFIED
+{
+  "label": "MODIFIED",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-p=1",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestStaticScriptMIMETransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.630s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_ROLLBACK_BYTES
+{
+  "label": "ROLLBACK_BYTES",
+  "command": [
+    "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+    "--static-script-previous",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "ROLLBACK: pristine static-script MIME source restored; no live cache or account DATA rollback\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_ROLLBACK
+{
+  "label": "ROLLBACK",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-p=1",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestStaticScriptMIMETransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/plain\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/plain\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.632s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_REAPPLY
+{
+  "label": "REAPPLY",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/revisions/static-script-mime-0.1.16/static-script-mime.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih",
+  "stdout": "",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_REAPPLIED
+{
+  "label": "REAPPLIED",
+  "command": [
+    "env",
+    "CGO_ENABLED=0",
+    "go",
+    "test",
+    "-p=1",
+    "-overlay",
+    "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih/overlay.json",
+    "./internal/nas",
+    "-run",
+    "^TestStaticScriptMIMETransactionProbe$",
+    "-count=1",
+    "-v"
+  ],
+  "cwd": "/Users/xugenyin/file/MB",
+  "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.624s\n",
+  "stderr": "",
+  "exitStatus": 0
+}
+
+STATIC_SCRIPT_MIME_FULL_PATCH
+{
+  "label": "FULL_PATCH",
+  "command": [
+    "git",
+    "apply",
+    "--binary",
+    "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch"
+  ],
+  "cwd": "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-fullpatch-y_gtctb6",
+  "stdout": "",
+  "stderr": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24694: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:24701: trailing whitespace.\n \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31698: trailing whitespace.\n%%Copyright: provided with the distribution. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:31703: trailing whitespace.\n%%Copyright: written permission. \n/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch:49969: trailing whitespace.\n 1. The Software and License Exception. LIBERATION font software  (the \"Software\") consists of TrueType-OpenType formatted font software for rendering LIBERATION typefaces in sans-serif, serif, and monospaced character styles. You are licensed to use, modify, copy, and distribute the Software pursuant to the GNU General Public License v.2 with the following exceptions:  \nwarning: squelched 18 whitespace errors\nwarning: 23 lines add whitespace errors.\n",
+  "exitStatus": 0
+}
+
+INTEL015_NATIVE_PEER_READONLY_RECEIPT
+{
+  "scope": "peer actual Intel015 HEIF worker, not browser; original015 static failure unchanged",
+  "reports": [
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/FINAL.json",
+      "bytes": 22639,
+      "sha256": "7302c55edf8c4ade05c19591713fc2ebf8903ccbdd47b9c75bacba854b4fa737"
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/HEIF-NATIVE.json",
+      "bytes": 13847,
+      "sha256": "d3d88d02852d5589ae2e94a2a081d941dc8156eccbbe7fc9201057f47ea5ab94"
+    }
+  ],
+  "expectedDimensions": [
+    [
+      320,
+      180
+    ],
+    [
+      180,
+      320
+    ]
+  ],
+  "peerReturnedInstance": {
+    "hostPID": 53813,
+    "appPID": 82373,
+    "version": "0.1.15",
+    "previous": "0.1.14",
+    "cleanupAllowed": false
+  },
+  "producerAccessedLive18796": false
+}
+
+STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime016/baseline.stdout
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/plain
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/plain
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+PASS
+ok  	mygo-music/internal/nas	0.700s
+
+
+STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime016/baseline.stderr
+
+
+STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime016/current-five.stdout
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:306: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js
+--- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js (0.00s)
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:306: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js
+--- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js (0.00s)
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:306: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js
+--- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js (0.00s)
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:306: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js
+--- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js (0.00s)
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:306: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js
+--- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js (0.00s)
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+PASS
+ok  	mygo-music/internal/nas	0.750s
+
+
+STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime016/current-five.stderr
+
+
+STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime016/with-jpx-five.stdout
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:312: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.02s)
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js
+--- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js (0.00s)
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+=== RUN   TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment
+--- PASS: TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment (0.07s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:312: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js
+--- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js (0.00s)
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+=== RUN   TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment
+--- PASS: TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment (0.03s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:312: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js
+--- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js (0.00s)
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+=== RUN   TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment
+--- PASS: TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment (0.03s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:312: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js
+--- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js (0.00s)
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+=== RUN   TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment
+--- PASS: TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment (0.03s)
+=== RUN   TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization
+    resource_file_test.go:312: 196 upstream vendor files exactSHA/bytes/embedded GET200/MIME, license notices retained, anonymous401, 4331195B below40MiB
+--- PASS: TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization (0.01s)
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js
+=== RUN   TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js
+--- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/main.mjs (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js (0.00s)
+    --- PASS: TestBundledJavaScriptMIMEAndHeadAuthorization/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js (0.00s)
+=== RUN   TestStaticScriptMIMETransactionProbe
+SCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript
+SCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript
+--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)
+=== RUN   TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment
+--- PASS: TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment (0.03s)
+PASS
+ok  	mygo-music/internal/nas	1.872s
+
+
+STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime016/with-jpx-five.stderr
+
+
+STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime016/validation.json
+[
+  {
+    "command": [
+      "go",
+      "test",
+      "-p=1",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "stdout": "?   \tmygo-music\t[no test files]\n?   \tmygo-music/cmd/shanhai-nas\t[no test files]\n?   \tmygo-music/icon\t[no test files]\n?   \tmygo-music/icon/tray\t[no test files]\nok  \tmygo-music/internal/app\t(cached)\nok  \tmygo-music/internal/cenc\t(cached)\nok  \tmygo-music/internal/desktopmcp\t(cached)\nok  \tmygo-music/internal/devicebackup\t(cached)\nok  \tmygo-music/internal/discoveryprefs\t(cached)\nok  \tmygo-music/internal/edge\t(cached)\n?   \tmygo-music/internal/fusion\t[no test files]\nok  \tmygo-music/internal/i18n\t0.651s\nok  \tmygo-music/internal/local\t(cached)\nok  \tmygo-music/internal/lyrics\t(cached)\nok  \tmygo-music/internal/music\t(cached)\nok  \tmygo-music/internal/nas\t6.265s\nok  \tmygo-music/internal/network\t(cached)\nok  \tmygo-music/internal/player\t(cached)\nok  \tmygo-music/internal/plugin\t(cached)\nok  \tmygo-music/internal/pluginprefs\t(cached)\nok  \tmygo-music/internal/speech\t(cached)\n?   \tmygo-music/internal/torrent\t[no test files]\nok  \tmygo-music/internal/vlc\t(cached)\n?   \tmygo-music/scripts/sherpa\t[no test files]\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-p=1",
+      "-race",
+      "-ldflags=-linkmode=external",
+      "./internal/nas",
+      "./internal/plugin",
+      "./internal/network"
+    ],
+    "env": {
+      "CGO_ENABLED": "1"
+    },
+    "stdout": "ok  \tmygo-music/internal/nas\t15.011s\nok  \tmygo-music/internal/plugin\t(cached)\nok  \tmygo-music/internal/network\t(cached)\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "test:plugins"
+    ],
+    "env": {},
+    "stdout": "\n> test:plugins\n> go test ./internal/plugin\n\nok  \tmygo-music/internal/plugin\t(cached)\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "go",
+      "tool",
+      "mygo",
+      "vet",
+      "."
+    ],
+    "env": {},
+    "stdout": "",
+    "stderr": "",
+    "exitStatus": 0
+  }
+]
+
+
+STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime016/validation-final.json
+[
+  {
+    "command": [
+      "go",
+      "test",
+      "-p=1",
+      "./..."
+    ],
+    "env": {
+      "CGO_ENABLED": "0"
+    },
+    "stdout": "?   \tmygo-music\t[no test files]\n?   \tmygo-music/cmd/shanhai-nas\t[no test files]\n?   \tmygo-music/icon\t[no test files]\n?   \tmygo-music/icon/tray\t[no test files]\nok  \tmygo-music/internal/app\t(cached)\nok  \tmygo-music/internal/cenc\t(cached)\nok  \tmygo-music/internal/desktopmcp\t(cached)\nok  \tmygo-music/internal/devicebackup\t(cached)\nok  \tmygo-music/internal/discoveryprefs\t(cached)\nok  \tmygo-music/internal/edge\t(cached)\n?   \tmygo-music/internal/fusion\t[no test files]\nok  \tmygo-music/internal/i18n\t0.578s\nok  \tmygo-music/internal/local\t(cached)\nok  \tmygo-music/internal/lyrics\t(cached)\nok  \tmygo-music/internal/music\t(cached)\nok  \tmygo-music/internal/nas\t6.442s\nok  \tmygo-music/internal/network\t(cached)\nok  \tmygo-music/internal/player\t(cached)\nok  \tmygo-music/internal/plugin\t(cached)\nok  \tmygo-music/internal/pluginprefs\t(cached)\nok  \tmygo-music/internal/speech\t(cached)\n?   \tmygo-music/internal/torrent\t[no test files]\nok  \tmygo-music/internal/vlc\t(cached)\n?   \tmygo-music/scripts/sherpa\t[no test files]\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  {
+    "command": [
+      "go",
+      "test",
+      "-p=1",
+      "-race",
+      "-ldflags=-linkmode=external",
+      "./internal/nas",
+      "./internal/plugin",
+      "./internal/network"
+    ],
+    "env": {
+      "CGO_ENABLED": "1"
+    },
+    "stdout": "ok  \tmygo-music/internal/nas\t17.841s\nok  \tmygo-music/internal/plugin\t(cached)\nok  \tmygo-music/internal/network\t(cached)\n",
+    "stderr": "",
+    "exitStatus": 0
+  }
+]
+
+
+STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime016/builds.json
+{
+  "records": [
+    {
+      "command": [
+        "go",
+        "build",
+        "-trimpath",
+        "-ldflags=-s -w",
+        "-o",
+        "/Users/xugenyin/file/MB/work/nas-integration/private/mime016/compile-probe",
+        "./cmd/shanhai-nas"
+      ],
+      "arch": "arm64",
+      "env": {
+        "CGO_ENABLED": "0",
+        "GOOS": "darwin",
+        "GOARCH": "arm64"
+      },
+      "stdout": "",
+      "stderr": "",
+      "exitStatus": 0,
+      "bytes": 22574546,
+      "sha256": "5adff505941cda1e2fafa79bdd2e4cb5d9b2b1ad0c78503ea98cc666de7e711f",
+      "nativeVersion": {
+        "stdout": "0.1.16\n",
+        "stderr": "",
+        "exitStatus": 0
+      }
+    },
+    {
+      "command": [
+        "go",
+        "build",
+        "-trimpath",
+        "-ldflags=-s -w",
+        "-o",
+        "/Users/xugenyin/file/MB/work/nas-integration/private/mime016/compile-probe",
+        "./cmd/shanhai-nas"
+      ],
+      "arch": "amd64",
+      "env": {
+        "CGO_ENABLED": "0",
+        "GOOS": "darwin",
+        "GOARCH": "amd64"
+      },
+      "stdout": "",
+      "stderr": "",
+      "exitStatus": 0,
+      "bytes": 23772304,
+      "sha256": "d6a7ea9586f9be16a12dac0c1a507d8b5d52872f4b30b37ae82f9fb4687b16c3"
+    }
+  ],
+  "probeBinariesRemoved": true,
+  "frozen016": false
+}
+
+
+STATIC_SCRIPT_MIME016 /Users/xugenyin/file/MB/work/nas-integration/private/mime016/jpx-fixture.json
+{
+  "path": "/Users/xugenyin/file/MB/internal/nas/testdata/resource-jpx.pdf",
+  "bytes": 1654,
+  "sha256": "f77b616ac7dff3934805ce309cca3bd6a954cccf35511e37487ca79b0f804d2f",
+  "codec": "owned lossless JPEG2000, PDF JPXDecode image",
+  "decodedSourcePixelsExact": true,
+  "dimensions": [
+    64,
+    48
+  ],
+  "quadrantsRGB": [
+    [
+      240,
+      20,
+      20
+    ],
+    [
+      20,
+      220,
+      50
+    ],
+    [
+      20,
+      70,
+      230
+    ],
+    [
+      230,
+      210,
+      20
+    ]
+  ],
+  "license": "CC0 authored for this test",
+  "browserDecodeNotYetProven": true
+}
+

@@ -1,10 +1,31 @@
 {
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
-  "version": "0.1.15-source-candidate",
-  "LAST_CONFIRMED_RESULT": "015 source attachment save done: actual opaque Go/ZIP/JS -> frozen real host0489791/4ce4f module default parent DOM confirmation+anchor -> trusted IAB native download62B SHA c62567c4... original bytes; scoped top and plain top native fallback also saved. cancel1800ms/leavepending1600ms noevents. sandbox/autoplay/no-referrer unchanged, nofetch/Blobtransport/secret or protocol extension. 33required behavior groups/27frontend5rounds; raw resource old href assertion and reserve-race failures preserved; corrected expectation5pass, same full race binaries3packages pass after external-link temporaries exit. twoNAScmdMachO builds,arm64help0. original4roles sameZIPJSdownload404->200->rollback404->reapply200, pristinehash/patch exact. 2ownprobes DATA/PIDs removed;103983592B owned superseded intermediates removed retaining exact packages/sources/logs. 015unfrozen, noNAS18796/realDATA/production/env access. Packaging disk blocker corrected by exact old NAS Go test-input-cache cleanup: --nas-test-input-cache preview32/1024494953B, standard Go cache only, header+2NAS markers+content SHA+age2h+owner+singlelink; compiled deps/official evidence/realDATA all kept; no activeGo processes. New7+existing5 Python tests each5rounds; old wrapper fixture missing engine preparation scripts error preserved, corrected orchestration stubs only and actual call order proven. Same4roles CLI unsupportedexit2->preview0->rollback2->reapply0, pristinehash+patch exact. Disk now about1.4GiB permits bounded sequential015freeze; noNASmount writes.",
-  "NEXT_EXECUTABLE_ACTION": "Finish the uncompleted015 release step: inspect current freeze script and measured disk/owned artifact retention budget; reuse existing verified native payloads and same source, never download/rebuild a new runtime or delete referenced accounts/evidence. Freeze arm64+Intel015 only with an explicit sufficient transient/persistent budget, then verify manifest/source/payload/static MIME and request the existing NAS peer to test that same hash on the preserved independent instance (not production). Keep native IntelHEIF runtime, opaque real saved file, and package-vs-source scopes distinct. Current disk around0.5GiB is insufficient for unbounded package expansion; if no safe owned reclaim is possible, retain a concrete disk execution error rather than skip reserve/tests or delete external task artifacts.",
+  "version": "0.1.16-source-candidate",
+  "LAST_CONFIRMED_RESULT": "Previous turn progress. 015 full native arm64+Intel packages frozen from3a2456;328source inputs and all572/578payloads exact, native567/573 identical014. Actual frozenARM PDF2pages/EPUBinternalchapter/HEIF180x320/defaultparentconfirmed original735B SHA6df00a44 saved; full extracted395MB/ownDATA/PIDs cleaned. Intel original18796 upgraded015,4stage storage/state exact and230staticSHA/CORS pass BUT2fallback.js MIME plain; originalFINAL overallfalse retained. Intel same015 HEIF systemworker320x180/180x320 pass;peer handoff no moreaccess, realroot/accountDATA retained cleanupAllowedfalse. Source016 now fixes Server.static .js text/javascript, exact2fallback+HEAD/auth/nosniff/vendor1965rounds; realHTTP plain->JS->rollbackplain->reapplyJS originalhash/patch exact. FullGo/race/plugins/vet pass,2architecturesbuilt/arm64version016. Authored losslessJPX1654B/pdf protectedHTTP fixture ready, realbrowserdecoder pending;016unfrozen/produntouched. Targeted32oldNASGoTestInputIndexes1024494953B deleted withcontenthash/markers/age2h/owner and noGoactive;formalreports/deps/archives/DATA retained.",
+  "NEXT_EXECUTABLE_ACTION": "Finish016 full native candidate, not another source-only pass: current packing script mirrors400MB verified runtime, still tight disk after keeping015failure. Inspect and implement bounded streaming reuse of existing verified runtime tar entries into the new archive (preserve every native payload, manifest/source SHA, host limits, frozen collision/error cleanup and512MiB safety; no newruntime/environment). Test real package bytes, freezeIntel016 first then samehash request existingNASpeer isolated18796 tests, no production/account/source/play/statePOST; previous015+realDATA retained. Also use authored resource-jpx.pdf through actual016 opaque IAB and verify fallbackopenjpegJS is loaded withJS MIME and decoded quadrant colors; staticheaders/PIL alone are not browser acceptance. Then complete botharch016 freeze and broader desktopUI/function/eightpluginfourhost audit without shrinking goal. Do not touch older live native017or realNASDATA, ask sleepinguser or weaken safety to get green.",
   "INPUT_PATHS": [
+    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.16-mime-source.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.15-frozen.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.15-packages.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.15-frozen-arm64-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/PEER-0.1.15-native-acceptance.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/static-script-mime-0.1.16-transaction.json",
+    "/Users/xugenyin/file/MB/scripts/build-nas.sh",
+    "/Users/xugenyin/file/MB/internal/nas/testdata/resource-jpx.pdf",
+    "/Users/xugenyin/file/MB/internal/nas/frozen_resource_browser_test.go",
+    "/Users/xugenyin/file/MB/internal/nas/web/pdf-reader.mjs",
+    "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/actual-cache-cleanup.json"
+  ],
+  "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
+  "ROLE_PATHS": {
+    "MODIFIED_FILE.tar.gz": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+    "DIFF_FILE.patch": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+    "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+    "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
+  },
+  "sourceCommit": "pending-current-MIME016",
+  "HISTORICAL_INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",
     "/Users/xugenyin/file/MB/work/nas-integration/parity-0.1.7-public-plugins.json",
@@ -97,13 +118,5 @@
     "/Users/xugenyin/file/MB/work/nas-integration/private/save015/broker-iab-actual-save.json",
     "/Users/xugenyin/file/MB/work/nas-integration/nas-test-cache-0.1.15-transaction.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/freeze015/actual-cache-cleanup.json"
-  ],
-  "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
-  "ROLE_PATHS": {
-    "MODIFIED_FILE.tar.gz": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
-    "DIFF_FILE.patch": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
-    "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
-    "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
-  },
-  "sourceCommit": "f2536f2064d0af56cbc0161e9958e4c87cf3e05e"
+  ]
 }

@@ -26,7 +26,7 @@ import (
 	"time"
 )
 
-const Version = "0.1.15"
+const Version = "0.1.16"
 
 // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
 const SourceCompatibility = "0.1.30"
@@ -289,7 +289,7 @@ func (s *Server) static(w http.ResponseWriter, r *http.Request, name string) {
 	switch filepath.Ext(name) {
 	case ".html":
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	case ".mjs":
+	case ".mjs", ".js":
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	case ".css":
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")

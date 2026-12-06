@@ -1,0 +1,143 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "state": "0.1.16 source MIME fix validated; not frozen/deployed",
+  "baseCommit": "85bf4fc",
+  "changedSymbol": "Server.static switch .mjs/.js; Content-Type=text/javascript; Version/app.json0.1.16",
+  "sourceSHA256": {
+    "internal/nas/server.go": "30536ac7bc4b9cb5ce20b651efccbe88ca1a3b72aa712b42bcbaac4c0e9c6ce6",
+    "internal/nas/resource_file_test.go": "9f4ba03c05a185fc824e4f3da82799ec87d915ea1e2c81ffbcd0b4d80db9e3d6",
+    "internal/nas/static_script_test.go": "22d0dd573c8fdd85b8f733c1afa90f75f0fe821cd72478bc0f34510dd2f89fb9",
+    "internal/nas/testdata/resource-jpx.pdf": "f77b616ac7dff3934805ce309cca3bd6a954cccf35511e37487ca79b0f804d2f",
+    "nas/app.json": "c8b063f64b6767505f2027f93c0d4a0c5d3e4d6ff55e2f6d9d6536b81be9ebf2"
+  },
+  "actualBothFallbackScriptsBefore": "text/plain",
+  "actualBothFallbackScriptsAfter": "text/javascript",
+  "actualBothFallbackScriptsRollback": "text/plain",
+  "sameProbeAllExitStatusesZero": true,
+  "sameInputOriginalHashRestored": true,
+  "fiveRoundTests": [
+    "both fallbackJS/main.mjs GET exactbytes/JS MIME/nosniff+HEAD+anon401",
+    "all196official vendor exactSHA/bytes including both.js MIME",
+    "authored actual JPEG2000 PDF exposed through protectedResourceFile"
+  ],
+  "fullGoRacePluginVetPassed": true,
+  "validation": "/Users/xugenyin/file/MB/work/nas-integration/private/mime016/validation-final.json",
+  "previousValidation": "/Users/xugenyin/file/MB/work/nas-integration/private/mime016/validation.json",
+  "builds": {
+    "records": [
+      {
+        "command": [
+          "go",
+          "build",
+          "-trimpath",
+          "-ldflags=-s -w",
+          "-o",
+          "/Users/xugenyin/file/MB/work/nas-integration/private/mime016/compile-probe",
+          "./cmd/shanhai-nas"
+        ],
+        "arch": "arm64",
+        "env": {
+          "CGO_ENABLED": "0",
+          "GOOS": "darwin",
+          "GOARCH": "arm64"
+        },
+        "stdout": "",
+        "stderr": "",
+        "exitStatus": 0,
+        "bytes": 22574546,
+        "sha256": "5adff505941cda1e2fafa79bdd2e4cb5d9b2b1ad0c78503ea98cc666de7e711f",
+        "nativeVersion": {
+          "stdout": "0.1.16\n",
+          "stderr": "",
+          "exitStatus": 0
+        }
+      },
+      {
+        "command": [
+          "go",
+          "build",
+          "-trimpath",
+          "-ldflags=-s -w",
+          "-o",
+          "/Users/xugenyin/file/MB/work/nas-integration/private/mime016/compile-probe",
+          "./cmd/shanhai-nas"
+        ],
+        "arch": "amd64",
+        "env": {
+          "CGO_ENABLED": "0",
+          "GOOS": "darwin",
+          "GOARCH": "amd64"
+        },
+        "stdout": "",
+        "stderr": "",
+        "exitStatus": 0,
+        "bytes": 23772304,
+        "sha256": "d6a7ea9586f9be16a12dac0c1a507d8b5d52872f4b30b37ae82f9fb4687b16c3"
+      }
+    ],
+    "probeBinariesRemoved": true,
+    "frozen016": false
+  },
+  "authoredJPEG2000PDF": {
+    "path": "/Users/xugenyin/file/MB/internal/nas/testdata/resource-jpx.pdf",
+    "bytes": 1654,
+    "sha256": "f77b616ac7dff3934805ce309cca3bd6a954cccf35511e37487ca79b0f804d2f",
+    "codec": "owned lossless JPEG2000, PDF JPXDecode image",
+    "decodedSourcePixelsExact": true,
+    "dimensions": [
+      64,
+      48
+    ],
+    "quadrantsRGB": [
+      [
+        240,
+        20,
+        20
+      ],
+      [
+        20,
+        220,
+        50
+      ],
+      [
+        20,
+        70,
+        230
+      ],
+      [
+        230,
+        210,
+        20
+      ]
+    ],
+    "license": "CC0 authored for this test",
+    "browserDecodeNotYetProven": true
+  },
+  "browserJPXDecodeStillPending": true,
+  "frozen016StillPending": true,
+  "failedFrozen015NotOverwrittenOrGreenwashed": true,
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3755693,
+      "sha256": "850fec377c0a6439a1094ed7ad4c2f213eeb85c20b8dc1cac2246b37d0547eba"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7385912,
+      "sha256": "e024e6120c0838c7853706f6276315a69e2554ecb8e904902054618b9f850fca"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1936945,
+      "sha256": "34fbeb6367494fcd046a1fc49497e71a3d5b2857c0a57f35c4270ff9629a7d0a"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2260655,
+      "sha256": "5fc0e977af4a37960706b6a25b749534468c5bed1a2608c6c10015c995a50f1a"
+    }
+  ],
+  "freeBytes": 762970112
+}

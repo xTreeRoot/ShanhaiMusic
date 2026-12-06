@@ -1,0 +1,33 @@
+{
+  "scope": "peer actual Intel015 HEIF worker, not browser; original015 static failure unchanged",
+  "reports": [
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/FINAL.json",
+      "bytes": 22639,
+      "sha256": "7302c55edf8c4ade05c19591713fc2ebf8903ccbdd47b9c75bacba854b4fa737"
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/HEIF-NATIVE.json",
+      "bytes": 13847,
+      "sha256": "d3d88d02852d5589ae2e94a2a081d941dc8156eccbbe7fc9201057f47ea5ab94"
+    }
+  ],
+  "expectedDimensions": [
+    [
+      320,
+      180
+    ],
+    [
+      180,
+      320
+    ]
+  ],
+  "peerReturnedInstance": {
+    "hostPID": 53813,
+    "appPID": 82373,
+    "version": "0.1.15",
+    "previous": "0.1.14",
+    "cleanupAllowed": false
+  },
+  "producerAccessedLive18796": false
+}

@@ -17785,10 +17785,10 @@ index 0000000..71b2bd6
 +}
 diff --git a/internal/nas/resource_file_test.go b/internal/nas/resource_file_test.go
 new file mode 100644
-index 0000000..f512079
+index 0000000..452ca0d
 --- /dev/null
 +++ b/internal/nas/resource_file_test.go
-@@ -0,0 +1,307 @@
+@@ -0,0 +1,313 @@
 +package nas
 +
 +import (
@@ -17821,7 +17821,7 @@ index 0000000..f512079
 +		t.Fatal(err)
 +	}
 +	files := []music.ResourceFile{}
-+	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub", "photo.heic", "oriented.heif", "broken.heic", "disguised.heic", "shanhai-save-015-owned.txt"} {
++	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub", "photo.heic", "oriented.heif", "broken.heic", "disguised.heic", "shanhai-save-015-owned.txt", "codec-jpx.pdf"} {
 +		data := []byte("<script>window.ownedFileMustNotRun=true</script>\n自有文件\n")
 +		if name == "photo.heic" || name == "oriented.heif" {
 +			fixture := "resource-photo.heic"
@@ -17851,6 +17851,12 @@ index 0000000..f512079
 +		}
 +		if name == "broken.pdf" {
 +			data = []byte("%PDF-1.7\nnot-a-valid-document")
++		}
++		if name == "codec-jpx.pdf" {
++			data, err = os.ReadFile("testdata/resource-jpx.pdf")
++			if err != nil {
++				t.Fatal(err)
++			}
 +		}
 +		if name == "document.pdf" {
 +			data, err = os.ReadFile("testdata/resource-two-pages.pdf")
@@ -18087,7 +18093,7 @@ index 0000000..f512079
 +		if out.Code != 200 || !bytes.Equal(data, out.Body.Bytes()) || strings.Contains(out.Header().Get("Content-Type"), "text/html") {
 +			t.Fatal("vendor static MIME/bytes", name, out.Code)
 +		}
-+		if strings.HasSuffix(name, ".mjs") && !strings.Contains(out.Header().Get("Content-Type"), "javascript") {
++		if (strings.HasSuffix(name, ".mjs") || strings.HasSuffix(name, ".js")) && !strings.Contains(out.Header().Get("Content-Type"), "javascript") {
 +			t.Fatal("module MIME", name)
 +		}
 +	}
@@ -18399,7 +18405,7 @@ index 0000000..147b6bb
 +	}
 +}
 diff --git a/internal/nas/server.go b/internal/nas/server.go
-index b48b264..c4a8641 100644
+index b48b264..fc96721 100644
 --- a/internal/nas/server.go
 +++ b/internal/nas/server.go
 @@ -2,6 +2,7 @@
@@ -18415,7 +18421,7 @@ index b48b264..c4a8641 100644
  )
  
 -const Version = "0.1.6"
-+const Version = "0.1.15"
++const Version = "0.1.16"
  
  // SourceCompatibility follows the reused desktop protocol, not the NAS package version.
  const SourceCompatibility = "0.1.30"
@@ -18528,6 +18534,15 @@ index b48b264..c4a8641 100644
  		http.NotFound(w, r)
  		return
  	}
+@@ -248,7 +289,7 @@ func (s *Server) static(w http.ResponseWriter, r *http.Request, name string) {
+ 	switch filepath.Ext(name) {
+ 	case ".html":
+ 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+-	case ".mjs":
++	case ".mjs", ".js":
+ 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+ 	case ".css":
+ 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 diff --git a/internal/nas/server_test.go b/internal/nas/server_test.go
 index 260ae36..19ffc2c 100644
 --- a/internal/nas/server_test.go
@@ -19282,6 +19297,70 @@ index 966a5e5..20cf7a9 100644
  	s.users[subject] = u
  	return u, nil
  }
+diff --git a/internal/nas/static_script_test.go b/internal/nas/static_script_test.go
+new file mode 100644
+index 0000000..5644eb2
+--- /dev/null
++++ b/internal/nas/static_script_test.go
+@@ -0,0 +1,58 @@
++package nas
++
++import (
++	"bytes"
++	"fmt"
++	"mime"
++	"strings"
++	"testing"
++)
++
++func TestBundledJavaScriptMIMEAndHeadAuthorization(t *testing.T) {
++	s := testServer(t, "")
++	for _, name := range []string{"main.mjs", "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js", "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js"} {
++		t.Run(name, func(t *testing.T) {
++			want, err := assets.ReadFile("web/" + name)
++			if err != nil {
++				t.Fatal(err)
++			}
++			out := request(t, s, "alice", "GET", name, nil)
++			if out.Code != 200 || out.Header().Get("Content-Type") != "text/javascript; charset=utf-8" || !bytes.Equal(want, out.Body.Bytes()) || out.Header().Get("X-Content-Type-Options") != "nosniff" {
++				t.Fatal("actual script response MIME/bytes/isolation", out.Code, out.Header())
++			}
++			head := request(t, s, "alice", "HEAD", name, nil)
++			if head.Code != 200 || head.Header().Get("Content-Type") != out.Header().Get("Content-Type") || head.Body.Len() != 0 {
++				t.Fatal("HEAD changed script contract", head.Code, head.Header())
++			}
++			if request(t, s, "", "GET", name, nil).Code != 401 {
++				t.Fatal("script asset became anonymous")
++			}
++		})
++	}
++}
++
++// Same existing immutable asset, authorization and input for every source state.
++func TestStaticScriptMIMETransactionProbe(t *testing.T) {
++	s := testServer(t, "")
++	for _, name := range []string{"jbig2_nowasm_fallback.js", "openjpeg_nowasm_fallback.js"} {
++		out := request(t, s, "alice", "GET", "vendor/pdfjs/wasm/"+name, nil)
++		typ, _, err := mime.ParseMediaType(out.Header().Get("Content-Type"))
++		if out.Code != 200 || err != nil || !strings.HasPrefix(typ, "text/") {
++			t.Fatal("unexpected existing script response", out.Code, typ, err)
++		}
++		fmt.Printf("SCRIPT_MIME[%s]=%s\n", name, typ)
++	}
++}
++
++func TestOwnedJPEG2000PDFResourceIsAnActualProtectedPDFAttachment(t *testing.T) {
++	s := testServer(t, "")
++	installResourceFileFixture(t, s, "alice")
++	file := prepareOwnedResourceFile(t, s, 28)
++	if file["preview"] != "pdf" {
++		t.Fatal("JPX regression fixture is not exposed as PDF", file)
++	}
++	out := request(t, s, "alice", "GET", strings.TrimPrefix(file["url"].(string), "./"), nil)
++	if out.Code != 200 || !bytes.Contains(out.Body.Bytes(), []byte("/JPXDecode")) || out.Header().Get("Content-Type") != "application/pdf" {
++		t.Fatal("not an actual JPEG2000 PDF response", out.Code, out.Header())
++	}
++}
 diff --git a/internal/nas/subtitles.go b/internal/nas/subtitles.go
 new file mode 100644
 index 0000000..400908a
@@ -19807,6 +19886,41 @@ z6waYDd?~E$H~{{6Fz9nSR~qer(I4Vr`2Vt>cFO)5xZ6Lb|6Bt0y?!tGfBMkT;cjct
 zmcPFM9K<-NwD&QN(0bW#boW7kgKBjjfRQGOeggcLc0K5RP(kgxm(b|ucY5j|!oj|~
 zk5G5`7lePh@Ii!wWWA5jcH|d?ed<04agZbTArff0`aNTs86IZ(v5%Sd9H#xNb((OX
 Gqx(1bq8?cQ
+
+literal 0
+HcmV?d00001
+
+diff --git a/internal/nas/testdata/resource-jpx.pdf b/internal/nas/testdata/resource-jpx.pdf
+new file mode 100644
+index 0000000000000000000000000000000000000000..95ac0a9dcd3b60c677ebfb121695ee1438d987bb
+GIT binary patch
+literal 1654
+zcmZWpdr%Wc7{8cc>Jb}}N_DERDp45*?h*(O9}poB5>!I4gEXSe<MKd~3zx%+mPb*k
+zt<C`QM~jLIZEdDbskN=>bcBqRQmZAI%E*X+SOu$;Dr#pOmBMv528+70ci*?){l3@U
+z?oXmsX2(h6lX1z-LEmLu0#=u^HkzT#ATyH$7P_2?D=Rmc8H1Ar8f}(JMv^2jQzqI>
+zF@T}04CQv)X=gkx1tg%2CHTsffLLGQq5zR;U=5|T6%bm3m2v|a1n59o8csRQ2#D4%
+zIy}P>xpuP~=o1jU7)GJXVQT3VNA%@YN0f%4AoN)tVl8F18#3r^Ku<z^QX)u9fzfo7
+z8@6PE<)At@<QYpS6C2Rg4iY4yoG=rbFtL+`@!UWjv`!X|P%q}6j6)QZ8`(hbY6t8Y
+z5QTO#YeUJ29LjFBv9JgfxRhoJTm};aD5<S>6QxsS03yTAy0sLONjqG$6Ey;%+4fQv
+z?lYm$ZcqmH91v?LrxnIbm62#m+$=*G95{wyq7p3tGw~0R{)PosQR0#TsAEAH2c-=z
+zBkVRa10@L`1;!T&p~Nt;i7sV$0d*FJ@pB>A#N~1M7!j~3;2Swi4h2;HU-N}L-m}T+
+zFcJL3!$JfCjK^)n!WD{~9PQM}nK22*%Y<dK@Q@iRK%R?oqLT%-QVcpuKo&2LPv9Cb
+z)Co52JdD$Hy@nK=^F^E0P!aAu*D@|fievYV>@7ZTL>1;5Q+W9+F4o@+!Sz_nik^W`
+zv1hihR}|71sdzGdoU6u}E@({0QYw$WE9Pb$r>Bqi<L<RR1L0ziOzZ)#bE?CMHRAPz
+zsCeE)^Q9SwTGHy?ob7#}lAmt<8lw0^Vc6rWS>f>wiVMzeeJIr(;<%Ne3cI)M?WmrC
+zFtI0I*gHRb!@aBH_5W@THD4K>GhCK(dF~<zXl?Y;KCh-~TEkcdw)kk%oS5HMeJ4+H
+z9D7icykNL%@nONWiG2q@JMfS1_tnSzrKw{hM;5nk`g?Hy#GgF_ZwY&s^M^zW9esri
+z=m@JwI&FO_jHtWO9x<}CJ;(UXX!W9pt@Ar>Lu8a~Uz9c{da1Fk&@`v-`?d12A0cvR
+zkZL<(_xFDy-hFbN7=k0;A1$t^_IZs}{Km%utag7hFSMrfilwjShZ}qI{T*5^rQN6L
+zs@>1q6{?QBrOVyE+`lLGr#)vLox1OjR~9_drq?zZ^&z1rTY3g!#U72Ycdq<l`srfz
+z%uJ3xKe2|jeXvZ~ziwHrl_wC9+;)j;qmZAo@Ygo7)~5H~f&U>ko#&}+#dfZ*SB%u1
+zz5nERnk8n(-LoV9<^$CMFR7sO(r{K=bJ2KZ;d{g#-R-81j_b&Kc*%^YK<V1C)r!s&
+zqZg0+;!4^Y%j#<kAhB*qex;{8GOzQ*;Mf-Rt<BtQ{a+2DXz<mSuNQ6VQ-*ZwI={tt
+zb@U9x2zxdBq1QG&?Oye9RR*{_KV`a3dZj><8+)YvuqV7L?$N$8o39DZi5`%1Rh<Vv
+z^1+g$Y@bJIm;Dm+&d*2P4XvtG;x+Tm7ODRz>bL9+`h0O}hJV4K3(;YpwngL6>tZ^0
+z6;Vd;iUwH^k;x=^1h29zb;?aHLu`Q<3o-=~CI=u8H7RM3|7x^t3}wL~yWx<Pg99YV
+z<q2|N0ncs8kTB5z&gV9%46@|Qw&c`TYzbuY%Qk63>J(p=G1yBfCcydy_U#l%f*ecJ
+Zh_Hif?`91Q8>my7m`vglNmgDq{vVz(JR1N2
 
 literal 0
 HcmV?d00001
@@ -59662,7 +59776,7 @@ index 4ac57f0..6d5b4c3 100644
 +
 +这是主图浏览替代，不宣称 Live Photo、序列、深度图、HDR 编辑或原尺寸无损编辑等价；Linux 构建没有系统 HEIF 解码器时只保留原件附件。arm64 实际 ImageIO 解码、方向/色块/缩放、取消与 HTTP 权限由自有夹具验证；Intel 编译不等于 Intel 真机执行完成。通用附件保存已有独立源码/IAB落盘证据，HEIF本身的Intel真实解码与015冻结包验收仍待完成。
 diff --git a/nas/app.json b/nas/app.json
-index c828553..7beea45 100644
+index c828553..8602213 100644
 --- a/nas/app.json
 +++ b/nas/app.json
 @@ -2,7 +2,7 @@
@@ -59670,7 +59784,7 @@ index c828553..7beea45 100644
    "id": "shanhai",
    "name": "山海",
 -  "version": "0.1.6",
-+  "version": "0.1.15",
++  "version": "0.1.16",
    "basePath": "/apps/shanhai/",
    "runtime": {
      "platform": "darwin",

@@ -30,7 +30,7 @@ func installResourceFileFixture(t *testing.T, s *Server, subject string) string 
 		t.Fatal(err)
 	}
 	files := []music.ResourceFile{}
-	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub", "photo.heic", "oriented.heif", "broken.heic", "disguised.heic", "shanhai-save-015-owned.txt"} {
+	for i, name := range []string{"notes.txt", "active.html", "book.epub", "partial.txt", "empty.txt", "directory", "picture.png", "oversize.txt", "document.pdf", "encrypted.pdf", "scripted.pdf", "broken.pdf", "novel.epub", "legacy.epub", "scripted.epub", "encrypted.epub", "photo.heic", "oriented.heif", "broken.heic", "disguised.heic", "shanhai-save-015-owned.txt", "codec-jpx.pdf"} {
 		data := []byte("<script>window.ownedFileMustNotRun=true</script>\n自有文件\n")
 		if name == "photo.heic" || name == "oriented.heif" {
 			fixture := "resource-photo.heic"
@@ -60,6 +60,12 @@ func installResourceFileFixture(t *testing.T, s *Server, subject string) string 
 		}
 		if name == "broken.pdf" {
 			data = []byte("%PDF-1.7\nnot-a-valid-document")
+		}
+		if name == "codec-jpx.pdf" {
+			data, err = os.ReadFile("testdata/resource-jpx.pdf")
+			if err != nil {
+				t.Fatal(err)
+			}
 		}
 		if name == "document.pdf" {
 			data, err = os.ReadFile("testdata/resource-two-pages.pdf")
@@ -296,7 +302,7 @@ func TestResourcePDFVendorProvenanceEmbeddedMIMEAndAuthorization(t *testing.T) {
 		if out.Code != 200 || !bytes.Equal(data, out.Body.Bytes()) || strings.Contains(out.Header().Get("Content-Type"), "text/html") {
 			t.Fatal("vendor static MIME/bytes", name, out.Code)
 		}
-		if strings.HasSuffix(name, ".mjs") && !strings.Contains(out.Header().Get("Content-Type"), "javascript") {
+		if (strings.HasSuffix(name, ".mjs") || strings.HasSuffix(name, ".js")) && !strings.Contains(out.Header().Get("Content-Type"), "javascript") {
 			t.Fatal("module MIME", name)
 		}
 	}

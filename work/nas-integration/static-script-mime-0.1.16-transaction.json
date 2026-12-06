@@ -1,0 +1,128 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "baseCommit": "85bf4fcee85449bdb4c6d57376370214ba411a47",
+  "changedSymbol": "Server.static .js Content-Type=text/javascript; Version/app.json0.1.16",
+  "BASELINE": {
+    "label": "BASELINE",
+    "command": [
+      "env",
+      "CGO_ENABLED=0",
+      "go",
+      "test",
+      "-p=1",
+      "-overlay",
+      "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih/overlay.json",
+      "./internal/nas",
+      "-run",
+      "^TestStaticScriptMIMETransactionProbe$",
+      "-count=1",
+      "-v"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/plain\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/plain\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.689s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "MODIFIED": {
+    "label": "MODIFIED",
+    "command": [
+      "env",
+      "CGO_ENABLED=0",
+      "go",
+      "test",
+      "-p=1",
+      "-overlay",
+      "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih/overlay.json",
+      "./internal/nas",
+      "-run",
+      "^TestStaticScriptMIMETransactionProbe$",
+      "-count=1",
+      "-v"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.630s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "ROLLBACK": {
+    "label": "ROLLBACK",
+    "command": [
+      "env",
+      "CGO_ENABLED=0",
+      "go",
+      "test",
+      "-p=1",
+      "-overlay",
+      "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih/overlay.json",
+      "./internal/nas",
+      "-run",
+      "^TestStaticScriptMIMETransactionProbe$",
+      "-count=1",
+      "-v"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/plain\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/plain\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.632s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "REAPPLIED": {
+    "label": "REAPPLIED",
+    "command": [
+      "env",
+      "CGO_ENABLED=0",
+      "go",
+      "test",
+      "-p=1",
+      "-overlay",
+      "/Users/xugenyin/file/MB/work/nas-integration/.nas-cache-roles-1ulzk0ih/overlay.json",
+      "./internal/nas",
+      "-run",
+      "^TestStaticScriptMIMETransactionProbe$",
+      "-count=1",
+      "-v"
+    ],
+    "cwd": "/Users/xugenyin/file/MB",
+    "stdout": "=== RUN   TestStaticScriptMIMETransactionProbe\nSCRIPT_MIME[jbig2_nowasm_fallback.js]=text/javascript\nSCRIPT_MIME[openjpeg_nowasm_fallback.js]=text/javascript\n--- PASS: TestStaticScriptMIMETransactionProbe (0.00s)\nPASS\nok  \tmygo-music/internal/nas\t0.624s\n",
+    "stderr": "",
+    "exitStatus": 0
+  },
+  "pristineHashesRestored": true,
+  "cumulativePatchExact": true,
+  "baselineSHA256": {
+    "internal/nas/server.go": "88755a81fa2a3a572bb128ac837a9dd7bb9f4f497f576e224fd6950273336d46",
+    "internal/nas/resource_file_test.go": "708183dd20f6ad5b3be6067ef772f38df206a99708e84a76c3a563e74f7b54a1",
+    "internal/nas/static_script_test.go": null,
+    "internal/nas/testdata/resource-jpx.pdf": null,
+    "nas/app.json": "3a58c5c62ed69f1a3aea20666195a37ab2ecc340933180141707d3a572b116f1"
+  },
+  "modifiedSHA256": {
+    "internal/nas/server.go": "30536ac7bc4b9cb5ce20b651efccbe88ca1a3b72aa712b42bcbaac4c0e9c6ce6",
+    "internal/nas/resource_file_test.go": "9f4ba03c05a185fc824e4f3da82799ec87d915ea1e2c81ffbcd0b4d80db9e3d6",
+    "internal/nas/static_script_test.go": "22d0dd573c8fdd85b8f733c1afa90f75f0fe821cd72478bc0f34510dd2f89fb9",
+    "internal/nas/testdata/resource-jpx.pdf": "f77b616ac7dff3934805ce309cca3bd6a954cccf35511e37487ca79b0f804d2f",
+    "nas/app.json": "c8b063f64b6767505f2027f93c0d4a0c5d3e4d6ff55e2f6d9d6536b81be9ebf2"
+  },
+  "roles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3755693,
+      "sha256": "850fec377c0a6439a1094ed7ad4c2f213eeb85c20b8dc1cac2246b37d0547eba"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7385912,
+      "sha256": "e024e6120c0838c7853706f6276315a69e2554ecb8e904902054618b9f850fca"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 1916193,
+      "sha256": "b04ab7263805568ff68b6c090ce175b3098ff8e0cb9f74b96a35690df1b0ee2d"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2260655,
+      "sha256": "5fc0e977af4a37960706b6a25b749534468c5bed1a2608c6c10015c995a50f1a"
+    }
+  ]
+}
