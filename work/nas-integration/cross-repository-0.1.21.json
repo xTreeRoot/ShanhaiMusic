@@ -1,0 +1,11 @@
+{
+  "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.21-upgrade/FINAL.json",
+  "bytes": 30204,
+  "sha256": "fc49e284f2aa6ca1c927eded6564ce6fdb870c0f01a85f962231eb67c30e3808",
+  "scope": "same frozen Intel package installed on original18796/root DATA; backend/static/existing DATA preservation only, no UI/play/login/production",
+  "packageSHA256": "c0eae643e611c327ae462fad0444bc3aa13200151509153a3ee861309a94da19",
+  "fourPhaseStorageStateHashesAllEqual": true,
+  "allStaticSHA_MIME_CORS_Passed": true,
+  "staticCount": 235,
+  "noLiveRollback": true
+}

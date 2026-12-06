@@ -1,0 +1,61 @@
+{
+  "version": "0.1.21",
+  "scope": "actual Go server + real owned plugin JS + Codex IAB; source fixture only, not frozen native or external platform",
+  "album": {
+    "coverDecoded": [
+      212,
+      212
+    ],
+    "released": "2026-12-06",
+    "trackCount": 3,
+    "minutes": 2,
+    "saveChangedToUnsave": true
+  },
+  "playlist": {
+    "title": "晨光",
+    "owner": "自有测试",
+    "totalCount": 20,
+    "firstPageTracks": 5,
+    "nextOffset": 707,
+    "secondPageTracks": 15,
+    "playing": {
+      "duration": 24,
+      "paused": false,
+      "ready": 4,
+      "time": 0.125297
+    }
+  },
+  "sidebar": {
+    "initial": [
+      "晨光",
+      "海岸",
+      "夜航"
+    ],
+    "opaqueIframeAltArrow": [
+      "晨光",
+      "夜航",
+      "海岸"
+    ],
+    "topLevelMouseDrag": [
+      "海岸",
+      "晨光",
+      "夜航"
+    ],
+    "sameAfterWholeReload": true
+  },
+  "discovery": {
+    "opaqueKeyboardMovedAndSaved": true,
+    "topLevelMouseDragMovedAndSaved": true
+  },
+  "consoleErrorsWarnings": [],
+  "firstIssuesPreserved": [
+    {
+      "issue": "iframe pointer drag tool could not inspect fractional input coordinates",
+      "result": "no claim of iframe mouse drag; keyboard verified there, mouse verified top-level same app/CSP"
+    },
+    {
+      "issue": "last paginated chunk displayed duration of partial list as total",
+      "result": "fixed source condition to hide incomplete-total duration; regression retest pending"
+    }
+  ]
+}

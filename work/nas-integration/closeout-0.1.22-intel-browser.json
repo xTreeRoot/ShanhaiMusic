@@ -1,0 +1,30 @@
+{
+  "version": "0.1.22",
+  "packageSHA256": "23a2520c0957d9cf519e2fb9041a5a087858d5714dcad32873eff9f522828f80",
+  "sourceCommit": "a7978758514c54513dfd36fbe6050e5de62569b1",
+  "scope": "actual original Intel native app package, same real account DATA, Codex IAB whole-card mouse drag and refresh",
+  "pluginVersionBilibili": "1.1.7",
+  "before": [
+    "哔哩哔哩",
+    "磁力资源",
+    "网易云音乐"
+  ],
+  "draggedViaCardBlankArea": [
+    "哔哩哔哩",
+    "网易云音乐",
+    "磁力资源"
+  ],
+  "wholeReloadSameOrder": true,
+  "restoredViaAltArrowDown": [
+    "哔哩哔哩",
+    "磁力资源",
+    "网易云音乐"
+  ],
+  "consoleErrorsWarnings": [],
+  "earlierHandleAndTitleDragsNoObservedMoveKept": true,
+  "pointerDragAccepted": true,
+  "platformPlaylistWrite": false,
+  "realWebLoginProof": false,
+  "videoPassClaim": false,
+  "original021DetailAndSideHomeProof": "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.21-intel-browser-first.json"
+}

@@ -1,0 +1,417 @@
+{
+  "target": "/Users/xugenyin/file/MB",
+  "branch": "nas",
+  "version": "0.1.22",
+  "sourceCommit": "a7978758514c54513dfd36fbe6050e5de62569b1",
+  "sourcePushedAs": "xTreeRoot",
+  "latestUserScope": [
+    "album detail",
+    "playlist detail",
+    "plugin/home/sidebar drag",
+    "true webpage cookie login",
+    "publication and production app delivery"
+  ],
+  "goalComplete": false,
+  "desktopReference": "main (no master branch), actual ui_album/sidebar_order/source playlist pages, no changes to desktop branch",
+  "implemented": {
+    "album": "212px artwork/real artist/release/count/duration + common play/save; no explanatory subtitles",
+    "playlist": "real artwork/name/owner/count + unified play/save/rename/delete; preserves paging707/continuation and permission gates",
+    "threeReorderSites": "real HTML DnD whole rows/cards + handles, AltArrow and up/down alternatives; reuses pluginprefs/discoveryprefs; sidebar local order source/account/user/mine-saved scoped and never edits remote playlists",
+    "backupURLs": "generic audio/video JSON preserved; bounded permission-checked HTTP fallback; Range/HEAD/conditional/cancel/header-isolation/manifest-child handling"
+  },
+  "tests": {
+    "fullGo": "/Users/xugenyin/file/MB/work/nas-integration/private/close021/final022-checks.json",
+    "pluginsEight": "/Users/xugenyin/file/MB/work/nas-integration/private/close021/plugins-eight-final-tests.json",
+    "nodeFive": "/Users/xugenyin/file/MB/work/nas-integration/private/close021/final022-node-five.json",
+    "race": "/Users/xugenyin/file/MB/work/nas-integration/private/close021/race.txt",
+    "sourceIAB": "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.21-browser-source.json",
+    "intel021IAB": "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.21-intel-browser-first.json",
+    "022wholeCardSourceIAB": "/Users/xugenyin/file/MB/work/nas-integration/private/close021/reorder022-browser.json",
+    "NASNativePayloadsReverifiedNotFreshEngineExecution": true,
+    "desktopNativeWholeAppRebuildNotRun": "current BT source SDK absent; existing full desktop entry would redownload/rebuild SDKs below15GiB, outside NAS-only scope. CGO0 desktop/shared build tests passed, both full native NAS archives built and verified.",
+    "intel022IAB": "/Users/xugenyin/file/MB/work/nas-integration/closeout-0.1.22-intel-browser.json",
+    "intel022Backend": "/Users/xugenyin/file/MB/work/nas-integration/cross-repository-0.1.22.json"
+  },
+  "packages": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.22-darwin-amd64.tar.gz",
+      "arch": "amd64",
+      "platform": "darwin",
+      "version": "0.1.22",
+      "bytes": 179763372,
+      "sha256": "23a2520c0957d9cf519e2fb9041a5a087858d5714dcad32873eff9f522828f80",
+      "sourceCommit": "a7978758514c54513dfd36fbe6050e5de62569b1",
+      "sourceInputCount": 335,
+      "sourceInputsEqualCommitAndCurrentTree": true,
+      "nativePayloads": 573,
+      "nativeEveryPayloadSHAEqual017": true,
+      "runtimeManifestSemanticallyEqual017": true,
+      "payloadFileCount": 578,
+      "expandedBytes": 421485403,
+      "allPayloadSHA256Verified": true,
+      "noLinksOrUndeclaredOrTraversal": true,
+      "streamedRuntime": true,
+      "nativeMirrorBytes": 0,
+      "freshFrozenRuntimeAndUIAcceptancePending": true
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.22-darwin-arm64.tar.gz",
+      "arch": "arm64",
+      "platform": "darwin",
+      "version": "0.1.22",
+      "bytes": 165516932,
+      "sha256": "619e41de58c729cd7c006c9269790229cfe1af9fab7017ba8f46a76018cdd4ef",
+      "sourceCommit": "a7978758514c54513dfd36fbe6050e5de62569b1",
+      "sourceInputCount": 335,
+      "sourceInputsEqualCommitAndCurrentTree": true,
+      "nativePayloads": 567,
+      "nativeEveryPayloadSHAEqual017": true,
+      "runtimeManifestSemanticallyEqual017": true,
+      "payloadFileCount": 572,
+      "expandedBytes": 395274852,
+      "allPayloadSHA256Verified": true,
+      "noLinksOrUndeclaredOrTraversal": true,
+      "streamedRuntime": true,
+      "nativeMirrorBytes": 0,
+      "freshFrozenRuntimeAndUIAcceptancePending": true
+    }
+  ],
+  "pluginPublication": {
+    "scope": "seven independently installed four-host public plugin releases, not embedded sources; YouTube held on unresolved original license",
+    "releases": [
+      {
+        "id": "qqmusic",
+        "repo": "mygo-music-qqmusic",
+        "tag": "v0.3.13",
+        "sourceCommit": "fb0b017852029f245125878c14c6c21589692e28",
+        "push": {
+          "stdout": "",
+          "stderr": "To https://github.com/xTreeRoot/mygo-music-qqmusic.git\n   db40a58..fb0b017  HEAD -> main\n",
+          "exitStatus": 0
+        },
+        "assets": [
+          {
+            "name": "plugin-universal.zip",
+            "bytes": 162493,
+            "sha256": "ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-qqmusic/releases/download/untagged-742a89e0c27d5d5abc41/plugin-universal.zip"
+          },
+          {
+            "name": "SHA256SUMS",
+            "bytes": 87,
+            "sha256": "f4425125a26e89796fe9935d421ab3dd45b66fc8bd2875d9e6d01e39a40885a1",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-qqmusic/releases/download/untagged-742a89e0c27d5d5abc41/SHA256SUMS"
+          },
+          {
+            "name": "universal-package.json",
+            "bytes": 1837,
+            "sha256": "3105cf5dcf2595c86c0801749c8f81197000bba719c4c3057aadfa457c2b3a4f",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-qqmusic/releases/download/untagged-742a89e0c27d5d5abc41/universal-package.json"
+          }
+        ],
+        "releaseURL": "https://github.com/xTreeRoot/mygo-music-qqmusic/releases/tag/v0.3.13",
+        "releaseID": 470863615,
+        "published": true,
+        "remoteMainExact": true
+      },
+      {
+        "id": "youtube-music",
+        "blocked": "Original/upstream source license unresolved; keep tested candidate local, do not invent license or publish"
+      },
+      {
+        "id": "soda",
+        "repo": "mygo-music-soda",
+        "tag": "v0.4.8",
+        "sourceCommit": "716b2687acf3f3420d9629c504fecc9529528cf4",
+        "push": {
+          "stdout": "",
+          "stderr": "To https://github.com/xTreeRoot/mygo-music-soda.git\n   00407e9..716b268  HEAD -> main\n",
+          "exitStatus": 0
+        },
+        "assets": [
+          {
+            "name": "plugin-universal.zip",
+            "bytes": 84847,
+            "sha256": "f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-soda/releases/download/untagged-5392ae62bf93dd329854/plugin-universal.zip"
+          },
+          {
+            "name": "SHA256SUMS",
+            "bytes": 87,
+            "sha256": "c9220fa3c791f96c88b38fd6ae43d2b73e08e02801f133260c1a582be2165009",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-soda/releases/download/untagged-5392ae62bf93dd329854/SHA256SUMS"
+          },
+          {
+            "name": "universal-package.json",
+            "bytes": 845,
+            "sha256": "e248cf79456ce8e063173393967251d518e28fd130b6fda82ec5ccb8daad20b2",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-soda/releases/download/untagged-5392ae62bf93dd329854/universal-package.json"
+          }
+        ],
+        "releaseURL": "https://github.com/xTreeRoot/mygo-music-soda/releases/tag/v0.4.8",
+        "releaseID": 470863758,
+        "published": true,
+        "remoteMainExact": true
+      },
+      {
+        "id": "bodian",
+        "repo": "mygo-music-bodian",
+        "tag": "v0.3.7",
+        "sourceCommit": "47bdad5527333e11ef5cb2ca73643d40d4e246f0",
+        "push": {
+          "stdout": "",
+          "stderr": "To https://github.com/xTreeRoot/mygo-music-bodian.git\n   632dc15..47bdad5  HEAD -> main\n",
+          "exitStatus": 0
+        },
+        "assets": [
+          {
+            "name": "plugin-universal.zip",
+            "bytes": 25490,
+            "sha256": "06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-bodian/releases/download/untagged-50ecc191fa7d309f2e94/plugin-universal.zip"
+          },
+          {
+            "name": "SHA256SUMS",
+            "bytes": 87,
+            "sha256": "9072e477e53fb8410b8da38a8a8da1e89e5ba1db199a2c1e8c4b86ae891d91d0",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-bodian/releases/download/untagged-50ecc191fa7d309f2e94/SHA256SUMS"
+          },
+          {
+            "name": "universal-package.json",
+            "bytes": 927,
+            "sha256": "94f79eddb4fa57ff2029c8af28fd8c0d770a727dbf99d4c85dfbe2204c39adb1",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-bodian/releases/download/untagged-50ecc191fa7d309f2e94/universal-package.json"
+          }
+        ],
+        "releaseURL": "https://github.com/xTreeRoot/mygo-music-bodian/releases/tag/v0.3.7",
+        "releaseID": 470863933,
+        "published": true,
+        "remoteMainExact": true
+      },
+      {
+        "id": "netease",
+        "repo": "mygo-music-netease",
+        "tag": "v0.1.21",
+        "sourceCommit": "f5aa82473587d0fb03f8760ddbb9452b36e40403",
+        "push": {
+          "stdout": "",
+          "stderr": "To https://github.com/xTreeRoot/mygo-music-netease.git\n   22b4523..f5aa824  HEAD -> main\n",
+          "exitStatus": 0
+        },
+        "assets": [
+          {
+            "name": "plugin-universal.zip",
+            "bytes": 34465,
+            "sha256": "3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-netease/releases/download/untagged-a95af52b78c23cbbf56f/plugin-universal.zip"
+          },
+          {
+            "name": "SHA256SUMS",
+            "bytes": 87,
+            "sha256": "d7309c530f6388d17d80f5563a4e14106e6e30fa0714e8b537049f47b89bcc04",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-netease/releases/download/untagged-a95af52b78c23cbbf56f/SHA256SUMS"
+          },
+          {
+            "name": "universal-package.json",
+            "bytes": 747,
+            "sha256": "674bbb14921317a1aacaa9c21af0d9b66428d5c6a855fe0dd5de6325ed93412c",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-netease/releases/download/untagged-a95af52b78c23cbbf56f/universal-package.json"
+          }
+        ],
+        "releaseURL": "https://github.com/xTreeRoot/mygo-music-netease/releases/tag/v0.1.21",
+        "releaseID": 470864081,
+        "published": true,
+        "remoteMainExact": true
+      },
+      {
+        "id": "bilibili",
+        "repo": "mygo-music-bilibili",
+        "tag": "v1.1.7",
+        "sourceCommit": "a8472fc912261d2527d33701140f2c3e062f1bb0",
+        "push": {
+          "stdout": "",
+          "stderr": "To https://github.com/xTreeRoot/mygo-music-bilibili.git\n   017f81c..a8472fc  HEAD -> main\n",
+          "exitStatus": 0
+        },
+        "assets": [
+          {
+            "name": "plugin-universal.zip",
+            "bytes": 32404,
+            "sha256": "1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-bilibili/releases/download/untagged-d55f3bb2a30e12a58d50/plugin-universal.zip"
+          },
+          {
+            "name": "SHA256SUMS",
+            "bytes": 87,
+            "sha256": "557f8a2ee01ad50d7a5990808988c4f8d14d5ba60edc1adb06c2a5e20a116961",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-bilibili/releases/download/untagged-d55f3bb2a30e12a58d50/SHA256SUMS"
+          },
+          {
+            "name": "universal-package.json",
+            "bytes": 829,
+            "sha256": "4c0c4cb2e76bf3c8ed2fb4afbd679d44d46f278b5f1ceb50432c87c7c0f0798b",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-music-bilibili/releases/download/untagged-d55f3bb2a30e12a58d50/universal-package.json"
+          }
+        ],
+        "releaseURL": "https://github.com/xTreeRoot/mygo-music-bilibili/releases/tag/v1.1.7",
+        "releaseID": 470864234,
+        "published": true,
+        "remoteMainExact": true
+      },
+      {
+        "id": "ximalaya",
+        "repo": "mygo-ximalaya",
+        "tag": "v0.1.11",
+        "sourceCommit": "444ddc9c5d53af576aedeb3a3f70397d0df5bfaf",
+        "push": {
+          "stdout": "",
+          "stderr": "To https://github.com/xTreeRoot/mygo-ximalaya.git\n   cd38916..444ddc9  HEAD -> main\n",
+          "exitStatus": 0
+        },
+        "assets": [
+          {
+            "name": "plugin-universal.zip",
+            "bytes": 33896,
+            "sha256": "bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-ximalaya/releases/download/untagged-561f80df8512551dcbf1/plugin-universal.zip"
+          },
+          {
+            "name": "SHA256SUMS",
+            "bytes": 87,
+            "sha256": "8074caf91c814406a240066b4083e053f6a441bc2af45fd3cf4bae8cb9a65925",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-ximalaya/releases/download/untagged-561f80df8512551dcbf1/SHA256SUMS"
+          },
+          {
+            "name": "universal-package.json",
+            "bytes": 845,
+            "sha256": "73655a961a8d7d23c1bc26ed42a69d0ec643066444588f877db5855f16def18d",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-ximalaya/releases/download/untagged-561f80df8512551dcbf1/universal-package.json"
+          }
+        ],
+        "releaseURL": "https://github.com/xTreeRoot/mygo-ximalaya/releases/tag/v0.1.11",
+        "releaseID": 470864379,
+        "published": true,
+        "remoteMainExact": true
+      },
+      {
+        "id": "bittorrent",
+        "repo": "mygo-resource-bittorrent",
+        "tag": "v0.2.6",
+        "sourceCommit": "476809ea2044b71077978323f6926c7b09c447f2",
+        "push": {
+          "stdout": "",
+          "stderr": "To https://github.com/xTreeRoot/mygo-resource-bittorrent.git\n   fde5d11..476809e  HEAD -> main\n",
+          "exitStatus": 0
+        },
+        "assets": [
+          {
+            "name": "plugin-universal.zip",
+            "bytes": 25970,
+            "sha256": "7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-resource-bittorrent/releases/download/untagged-bfdaa710a089e1ece77f/plugin-universal.zip"
+          },
+          {
+            "name": "SHA256SUMS",
+            "bytes": 87,
+            "sha256": "bbc58c778a03ad6e23be074d14330b1a54af378ecc7e634dedab909195881d3f",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-resource-bittorrent/releases/download/untagged-bfdaa710a089e1ece77f/SHA256SUMS"
+          },
+          {
+            "name": "universal-package.json",
+            "bytes": 739,
+            "sha256": "6dafdc04e928b520131575a832607214b2fe4e500d36ea1465a9decfe8c3cf7b",
+            "downloadSHA256Verified": true,
+            "url": "https://github.com/xTreeRoot/mygo-resource-bittorrent/releases/download/untagged-bfdaa710a089e1ece77f/universal-package.json"
+          }
+        ],
+        "releaseURL": "https://github.com/xTreeRoot/mygo-resource-bittorrent/releases/tag/v0.2.6",
+        "releaseID": 470864519,
+        "published": true,
+        "remoteMainExact": true
+      }
+    ]
+  },
+  "remaining": {
+    "Intel022UI": "Accepted actual frozen Intel card blank-area mouse drag, whole reload, keyboard restore; see closeout-0.1.22-intel-browser.json",
+    "trueWebCookie": "No complete real website authentication proof; QR session/owned synthetic HTML forbidden as substitute; no credential/Cookie migration and no new user action requested",
+    "youtubePublication": "Original/upstream license unresolved, actual repository /license HTTP404; verified candidate retained local; seven other formal releases delivered",
+    "production": "Authorized exact022 application upgrade and minimal frozen attachment-module wiring dispatched to NAS peer; not yet accepted/deployed in this report"
+  },
+  "knownFailuresKept": [
+    "020 actual video HTTP502",
+    "021 narrow plugin mouse handle unproven despite keyboard success",
+    "021 Bili1.1.6 and updated1.1.7 actual video error4 ready0 despite audio ready4; not expanded into network/DRM task",
+    "first API test guessed route404 corrected to actualapi/play",
+    "first module loader missing onModalEnd corrected",
+    "first role script unfiltered evidence paths fixed and preserved",
+    "022 reused diagnostic build names noted separately, package archives/SHA unaffected"
+  ],
+  "BASELINE": {
+    "media": "audio/video502",
+    "collectionHeaders": 0,
+    "dragCommits": 0
+  },
+  "MODIFIED": {
+    "media": "audio/video200 exact16044B",
+    "collectionHeaders": 2,
+    "dragCommits": 1,
+    "rowDraggable": true
+  },
+  "ROLLBACK": {
+    "media": "audio/video502",
+    "collectionHeaders": 0,
+    "dragCommits": 0,
+    "pristineHashesRestored": true
+  },
+  "liveDataRollback": false,
+  "fourRoles": [
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/MODIFIED_FILE.tar.gz",
+      "bytes": 3789177,
+      "sha256": "e433a99b2a9e68ee35b7585be72b427278307224981a39cc5939047ca344dce5"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/DIFF_FILE.patch",
+      "bytes": 7549952,
+      "sha256": "9ff08a8374553c320a94b832053df852d702bce946efdeb893af3d69805857ac"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
+      "bytes": 2780133,
+      "sha256": "de75ca70daeae6af65bf120a777e7a08d23f955172df93273bfac57f0e9f8fac"
+    },
+    {
+      "path": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh",
+      "bytes": 2547129,
+      "sha256": "ee01eb4ee939cee75e07287c850fd9f2d211f6fbd01f4a1ceb77388e1c7947c5"
+    }
+  ],
+  "disk": {
+    "newNativeArchiveBytes": 690560239,
+    "fullNativeStagesRemovedAtExit": true,
+    "newNativeMirrorBytes": 0,
+    "ownedGoFixtureRootsRemoved": true,
+    "currentFreeBytes": 9466023936,
+    "kept": "latest022 + explicit021 rollback and all still-referenced historical evidence/real account roots; no user/cache broad deletion"
+  }
+}

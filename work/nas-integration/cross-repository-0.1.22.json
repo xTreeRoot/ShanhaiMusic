@@ -1,0 +1,11 @@
+{
+  "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.22-upgrade/FINAL.json",
+  "sha256": "4d5ca9c5b9987c405ff8dbb87184a9766bb400217b15fc6021df3fb460db3cdf",
+  "packageSHA256": "23a2520c0957d9cf519e2fb9041a5a087858d5714dcad32873eff9f522828f80",
+  "fourPhaseStorageStateHashesAllEqual": true,
+  "staticCount": 235,
+  "allStaticSHA_MIME_CORS_Passed": true,
+  "previous021Preserved": true,
+  "hostPIDUnchanged": true,
+  "scope": "backend/static/known data only; independent UI report separate"
+}

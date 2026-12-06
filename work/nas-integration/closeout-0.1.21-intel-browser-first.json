@@ -1,0 +1,98 @@
+{
+  "scope": "same frozen Intel021 SHA c0eae643... original18796 real account through Codex IAB; no QR/login/cookie copy/platform playlist writes",
+  "version": "0.1.21",
+  "packageSHA256": "c0eae643e611c327ae462fad0444bc3aa13200151509153a3ee861309a94da19",
+  "playlist": {
+    "name": "负重一万斤长大 (Live版)",
+    "owner": "人也随风事也随风",
+    "count": 1,
+    "minutes": 6,
+    "coverNaturalSize": [
+      1000,
+      1000
+    ],
+    "renameDeletePresent": true
+  },
+  "album": {
+    "name": "天赐的声音第四季 第10期",
+    "artist": "天赐的声音",
+    "released": "2023-06-29",
+    "count": 16,
+    "minutes": 69,
+    "coverNaturalSize": [
+      1000,
+      1000
+    ],
+    "playing": {
+      "time": 6.645627,
+      "duration": 286.399854,
+      "paused": false,
+      "ready": 4,
+      "error": null
+    }
+  },
+  "sidebarPointer": {
+    "beforeFirstThree": [
+      "人也随风事也随风喜欢的音乐",
+      "负重一万斤长大 (Live版)",
+      "18年的夏天"
+    ],
+    "after": [
+      "人也随风事也随风喜欢的音乐",
+      "18年的夏天",
+      "负重一万斤长大 (Live版)"
+    ],
+    "wholeReloadPreserved": true,
+    "restoredViaUpButton": true
+  },
+  "discovery": {
+    "mouseSwappedFirstTwo": true,
+    "saveToastObserved": true,
+    "wholeReloadFirstTwo": [
+      "喜欢的音乐",
+      "平台歌单"
+    ],
+    "restoredViaAltArrowAndSave": true
+  },
+  "plugins": {
+    "initial": [
+      "哔哩哔哩",
+      "磁力资源",
+      "网易云音乐"
+    ],
+    "keyboardMoved": [
+      "哔哩哔哩",
+      "网易云音乐",
+      "磁力资源"
+    ],
+    "restoredViaAltArrowDown": true,
+    "pointerAttemptNoObservedMove": true,
+    "pointerAccepted": false
+  },
+  "bilibili": {
+    "track": "BV1W4kWzcE3h",
+    "audio": {
+      "time": 6.254304,
+      "duration": 1212.053333,
+      "paused": false,
+      "ready": 4
+    },
+    "video": {
+      "ready": 0,
+      "width": 0,
+      "height": 0,
+      "toast": "浏览器无法解码媒体（4）",
+      "passed": false
+    },
+    "finalAudioPaused": {
+      "time": 31.154879,
+      "ready": 4,
+      "paused": true
+    },
+    "installedPluginVersion": "1.1.6",
+    "latestReleasedPlugin": "1.1.7"
+  },
+  "consoleErrorsWarningsObservedDuringSort": [],
+  "nativeAuthProof": false,
+  "productionDeployed": false
+}
