@@ -134,19 +134,22 @@ export const createViews = (ctx, target, epoch) => {
           showModal(picker);
         }),
       );
-    if (can("like", track.source))
+    const likeMethod = track.showId ? "likeEpisode" : "like";
+    if (can(likeMethod, track.source))
       content.append(
-        button("切换源内喜欢", async () => {
-          const known = await sourceApi(track.source, "isLiked", {
-            ids: [track.id],
-          });
-          if (typeof known[track.id] !== "boolean")
+        button(can("isLiked", track.source) ? "切换源内喜欢" : "源内喜欢", async () => {
+          const context = info(track.source)?.context || "", guard = context ? { context } : {};
+          const readable = can("isLiked", track.source);
+          const known = readable ? await sourceApi(track.source, "isLiked", { ids: [track.id], ...guard }) : {};
+          if (readable && typeof known[track.id] !== "boolean")
             throw new Error("源没有返回完整喜欢状态，未盲目覆盖");
-          await sourceApi(track.source, "like", {
+          const on = readable ? !known[track.id] : true;
+          await sourceApi(track.source, likeMethod, {
             id: track.id,
-            on: !known[track.id],
+            on, ...guard,
           });
-          toast(known[track.id] ? "已取消源内喜欢" : "源内喜欢成功");
+          events.dispatchEvent(new CustomEvent("source-like", { detail: { source: track.source, id: track.id, on, context } }));
+          toast(on ? "源内喜欢成功" : "已取消源内喜欢");
         }),
       );
     showModal(content);

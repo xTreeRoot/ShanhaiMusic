@@ -40,7 +40,7 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 	}
 	if req.Context != "" {
 		switch req.Method {
-		case "search", "liked", "playlist", "artist", "show", "browse", "stationNext":
+		case "search", "liked", "playlist", "artist", "show", "browse", "stationNext", "isLiked", "like", "likeEpisode":
 			if req.Method == "stationNext" && (req.ID == "" || len(req.ID) > 4096) {
 				problem(w, 400, "invalid station identity")
 				return
@@ -50,7 +50,7 @@ func (s *Server) callSource(w http.ResponseWriter, r *http.Request, u *user) {
 				return
 			}
 		default:
-			problem(w, 400, "source context is only valid for catalog reads")
+			problem(w, 400, "source context is only valid for catalog and like operations")
 			return
 		}
 	}

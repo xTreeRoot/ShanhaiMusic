@@ -18,6 +18,7 @@ import { createPlayOrder } from "./play-order.mjs";
 import { restoreTrackPageFeed } from "./catalog-pages.mjs";
 import { createRadioFeed } from "./radio.mjs";
 import { createSessionWriter } from "./session.mjs";
+import { createPlayerBar } from "./player-bar.mjs";
 export const createPlayer = (ctx) => {
   const audio = document.querySelector("#audio"),
     video = document.querySelector("#video");
@@ -45,6 +46,7 @@ export const createPlayer = (ctx) => {
     document.querySelector("#repeat-one").classList.toggle("hidden", repeat !== "one");
   };
   const current = () => ctx.queue[ctx.index];
+  let bar;
   const writer = createSessionWriter({initial: ctx.state,
     snapshot: () => ({operation: "session", queue: [...ctx.queue], order: order.entries(), continuation: feed?.snapshot?.() || null, settings: {shuffle: String(shuffled), repeat}, index: ctx.index, position: pendingPosition !== null ? pendingPosition : isRemote() ? Math.max(0, Number(remoteState?.position || 0) / 1000) : Number.isFinite(audio.currentTime) ? audio.currentTime : 0}),
     send: stateApi, publish: next => { ctx.state = next; },
@@ -71,7 +73,7 @@ export const createPlayer = (ctx) => {
     const source = ctx.boot.sources.find(item => item.info.id === page.source);
     return source && source.enabled !== false && source.context === page.context && source.can.includes(page.method);
   };
-  const refreshSources = () => { if (feed && !contextCurrent(feed.snapshot?.())) { cancelFeed(); renderQueue(); } };
+  const refreshSources = () => { if (feed && !contextCurrent(feed.snapshot?.())) { cancelFeed(); renderQueue(); } bar?.refresh(true); };
   const loadPage = () => {
     if (pageJob) return pageJob.promise;
     if (!feed) return Promise.resolve(false);
@@ -184,6 +186,7 @@ export const createPlayer = (ctx) => {
     cover.replaceChildren();
     if (track?.album?.imageUrl) cover.append(image(track.album.imageUrl));
     else cover.textContent = "♫";
+    bar?.refresh();
     renderQueue();
   };
   const isRemote = () => ctx.boot.sources.find((item) => item.info.id === current()?.source)?.info.playback === "remote";
@@ -193,13 +196,14 @@ export const createPlayer = (ctx) => {
     const matched = current()?.source === source && current()?.id === state.trackId ? ctx.index : ctx.queue.findIndex((track) => track.source === source && track.id === state.trackId);
     if (matched >= 0 && matched !== ctx.index) { ctx.index = matched; title(); events.dispatchEvent(new CustomEvent("track", {detail: current()})); }
     if (state.trackId && matched < 0) { document.querySelector("#track-name").textContent="远程设备正在播放其他内容"; document.querySelector("#track-artist").textContent=state.device || state.trackId; }
+    bar?.refresh();
     const playing = Boolean(state.playing);
     const control = document.querySelector("#play-pause");
     control.textContent = playing ? "Ⅱ" : "▶"; control.setAttribute("aria-label", playing ? "暂停" : "播放");
     seek.value = String(state.duration > 0 ? state.position / state.duration * 1000 : 0);
     document.querySelector("#elapsed").textContent = formatTime(state.position / 1000);
     document.querySelector("#duration").textContent = formatTime(state.duration / 1000);
-    if (Number.isFinite(state.volume) && document.activeElement !== volume) volume.value=String(state.volume);
+    if (Number.isFinite(state.volume)) bar?.remoteVolume(state.volume);
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState=playing ? "playing" : "paused";
     events.dispatchEvent(new CustomEvent("time", {detail:state.position / 1000}));
     if (Date.now()-lastSave>5000) {lastSave=Date.now();void save().catch((error) => toast(error.message));}
@@ -494,16 +498,6 @@ video.pause();
   seek.addEventListener("change", () =>
     Promise.resolve(seekTo((Number(seek.value) / 1000) * (isRemote() ? Number(remoteState?.duration || 0) / 1000 : audio.duration || 0))).catch((error) => toast(error.message)),
   );
-  volume.addEventListener("input", () => {
-    audio.volume = Number(volume.value) / 100;
-  });
-  volume.addEventListener("change", async () => {
-    if (isRemote()) await remote.volume(Number(volume.value));
-    ctx.state = await stateApi({
-      operation: "settings",
-      settings: { volume: volume.value },
-    });
-  });
   shuffleControl.addEventListener("click", () => {
     ++orderEpoch;
     shuffled = !shuffled;
@@ -629,6 +623,8 @@ video.pause();
   if (contextCurrent(ctx.state.continuation)) feed = restoreTrackPageFeed(ctx.state.continuation, ctx.queue, sourceApi);
   ctx.radio = feed?.radio ? feed.snapshot() : null;
   if (ctx.radio) order.reset(ctx.queue.length, ctx.index, false);
+  bar = createPlayerBar(ctx, { current, audio, volume, isRemote, remoteVolume: value => remote.volume(value),
+    trackReady: () => !isRemote() || !remoteState?.trackId || remoteState.trackId === current()?.id });
   paintModes(); title();
   return {
     play,
@@ -641,7 +637,7 @@ video.pause();
     seekTo,
     toggleVideo,
     save,
-    dispose: () => {resourceHistoryDisposed=true;writer.dispose();document.removeEventListener?.("visibilitychange",hidden);globalThis.removeEventListener?.("pagehide",flushSession);cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
+    dispose: () => {bar.dispose();resourceHistoryDisposed=true;writer.dispose();document.removeEventListener?.("visibilitychange",hidden);globalThis.removeEventListener?.("pagehide",flushSession);cancelFeed(false);++generation;remote.dispose();audioTransport?.destroy();videoTransport?.destroy();events.removeEventListener("quality-change",qualityChanged);},
     restore: () => {
       if (current())
         return playIndex(ctx.index, ctx.state.position || 0, false);

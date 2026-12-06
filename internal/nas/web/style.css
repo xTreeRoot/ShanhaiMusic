@@ -340,3 +340,32 @@ dialog:has(.epub-reader){width:min(960px,calc(100vw - 32px))}dialog[open]:has(.e
   .settings-navigation button { width: auto; white-space: nowrap; flex-shrink: 0; }
   .settings-search { max-width: 280px; }
 }
+/* 播放栏沿用桌面图标操作；窄屏把传输控件置于第二行，不丢失歌曲操作。 */
+.player { grid-template-columns: minmax(100px, 1fr) minmax(212px, 320px) minmax(max-content, 1fr); gap: 12px; padding-inline: 20px; }
+.player-actions { display: flex; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0; }
+.player-actions > button { flex: 0 0 28px; width: 28px; height: 30px; padding: 5px; background: transparent; color: var(--muted); }
+.player-actions > button:hover { background: var(--hover); color: var(--text); }
+.player-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#current-like[aria-pressed="true"] { color: var(--accent); }
+#current-like[aria-pressed="true"] svg { fill: currentColor; }
+#mute .mute-cross, #mute[aria-pressed="true"] .volume-waves { display: none; }
+#mute[aria-pressed="true"] .mute-cross { display: initial; }
+.player-actions .volume { margin-left: 4px; }
+.transport-buttons #play-pause { background: transparent; color: var(--text); }
+.transport-buttons #play-pause:hover { background: var(--hover); color: var(--text); }
+@media (max-width: 1000px) {
+  :root { --player: 108px; }
+  .player { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 30px minmax(0, 1fr); gap: 5px 6px; }
+  .now-title { grid-column: 1; grid-row: 1; }
+  .transport { grid-column: 1 / -1; grid-row: 2; }
+  .player-actions { grid-column: 2; grid-row: 1; gap: 1px; }
+  .player-actions > button { flex-basis: 26px; width: 26px; }
+  .cover-placeholder { width: 30px; height: 30px; font-size: 18px; }
+}
+@media (max-width: 700px) {
+  :root { --player: 112px; }
+  .player { grid-template-rows: 32px 48px; padding: 10px 16px; }
+  .player .track-identity { display: block; }
+  .player .now-title strong { max-width: 100%; }
+  .player .now-title small { display: none; }
+}

@@ -159,6 +159,10 @@ events.addEventListener("navigate", (event) => {
 events.addEventListener("track-menu", event => {
   void createViews(ctx, view, ctx.epoch).moreTrack(event.detail).catch(error => toast(error.message));
 });
+events.addEventListener("source-like", event => {
+  if (ctx.route.source === event.detail.source && ctx.route.method === "liked")
+    void render(ctx.route, false).catch(error => toast(error.message));
+});
 events.addEventListener("track", () => {
   if (ctx.route.view === "now") void render(ctx.route, false).catch(error => toast(error.message));
 });
@@ -223,11 +227,12 @@ queryInput.addEventListener("keydown", (event) => {
 document.addEventListener("pointerdown", (event) => { if (!document.querySelector("#search-form").contains(event.target)) suggestions.dismiss(); });
 document.querySelector("#search-form").addEventListener("submit", (event) => { event.preventDefault(); search(); });
 document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented) return;
   const editable = event.target.closest("input, textarea, select, [contenteditable=true]");
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") { event.preventDefault(); queryInput.focus(); queryInput.select(); }
   else if ((event.metaKey || event.altKey) && ["[", "]", "ArrowLeft", "ArrowRight"].includes(event.key) && !editable) {
     event.preventDefault(); document.querySelector(["[", "ArrowLeft"].includes(event.key) ? "#back" : "#forward").click();
-  } else if (event.code === "Space" && !editable && !document.querySelector("dialog[open]")) { event.preventDefault(); document.querySelector("#play-pause").click(); }
+  } else if (event.code === "Space" && !editable && !event.target.closest("button, a, summary, [role=button], [role=menuitem]") && !document.querySelector("dialog[open]")) { event.preventDefault(); document.querySelector("#play-pause").click(); }
 });
 try {
   await refresh();

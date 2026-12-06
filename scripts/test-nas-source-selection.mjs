@@ -7,12 +7,12 @@ import {fileURLToPath} from 'node:url';
 const root=process.env.NAS_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 class Node{
  constructor(tag='',className='',textContent=''){Object.assign(this,{tag,className,textContent,children:[],listeners:{},value:'',disabled:false,open:false});this.classList={add(){},remove(){},toggle(){}};}
- append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this[k]=v;}removeAttribute(k){delete this[k];}addEventListener(e,f){(this.listeners[e]||=[]).push(f);}contains(){return false;}close(){this.open=false;}async fire(e,event={}){for(const f of this.listeners[e]||[])await f({target:this,...event});}
+ append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this[k]=v;}removeAttribute(k){delete this[k];}addEventListener(e,f){(this.listeners[e]||=[]).push(f);}contains(){return false;}close(){this.open=false;}focus(){this.focused=true;}select(){}click(){return this.fire('click');}async fire(e,event={}){for(const f of this.listeners[e]||[])await f({target:this,...event});}
 }
 const sources=[{info:{id:'local',name:'本地文件'},enabled:true,can:['home']},{info:{id:'owned',name:'自有来源'},enabled:true,can:['home']},{info:{id:'off',name:'停用来源'},enabled:false,can:['home']}];
 const copy=d=>JSON.parse(JSON.stringify(d)),tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
 async function boot(saved='owned'){
- const nodes=new Map(),doc={body:new Node(),documentElement:new Node(),querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s);},addEventListener(){}};
+ const nodes=new Map(),listeners={},doc={body:new Node(),documentElement:new Node(),querySelector:s=>{if(s==='dialog[open]')return null;if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s);},addEventListener:(event,fn)=>(listeners[event]||=[]).push(fn),listeners};
  let settings={source:saved,theme:'dark'},renders=[],writes=[],restores=0,captured;
  const events=new EventTarget();
  const api={events,requestApi:async()=>({version:'owned',sources:copy(sources),state:{settings:copy(settings),queue:[],index:-1,position:0}}),sourceApi:async()=>[],stateApi:async(input,options)=>{writes.push({input:copy(input),options:copy(options)});Object.assign(settings,input.settings);return{settings:copy(settings),queue:[]};},el:(...a)=>new Node(...a),button:(label,action,c)=>{const n=new Node('button',c,label);n.addEventListener('click',action);return n;},toast(){},navigate:detail=>events.dispatchEvent(Object.assign(new Event('navigate'),{detail}))};
@@ -45,4 +45,14 @@ else{
  const a=select('a'),b=select('b'),c=select('c');await tick();assert.equal(order.join(','),'a');pending[0].reject(Error('old failure'));await a.catch(()=>{});await tick();assert.equal(order.join(','),'a,b');assert.equal(errors.length,0);pending[1].resolve();await b;await tick();assert.equal(order.join(','),'a,b,c');pending[2].resolve();await c;
  const bad=select('last');await tick();pending[3].reject(Error('latest failure'));await bad.catch(()=>{});await tick();assert.deepEqual(errors,['latest failure']);
  console.log('PASS actual main bootstrap saved source/default-home/history-start; disabled/missing fallback; no initial write/autoplay; keepalive settings preserve unrelated fields; rapid source writes serial and stale errors suppressed');
+ let toggles=0;app.doc.querySelector('#play-pause').addEventListener('click',()=>toggles++);
+ const key=target=>({key:' ',code:'Space',target,preventDefault(){this.defaultPrevented=true;}});
+ for(const listener of app.doc.listeners.keydown)listener(key({closest:selector=>selector.startsWith('button')?{}:null}));
+ assert.equal(toggles,0,'native button Space must not also toggle media');
+ for(const listener of app.doc.listeners.keydown)listener(key({closest:()=>null}));
+ assert.equal(toggles,1,'background Space remains the player shortcut');
+ const query=app.nodes.get('#query');query.focused=false;
+ for(const listener of app.doc.listeners.keydown)listener({defaultPrevented:true,ctrlKey:true,key:'f'});
+ assert.equal(query.focused,false,'section-handled Ctrl+F must not be stolen by global search');
+ console.log('PASS keyboard routing: button Space preserved, background Space toggles, handled section shortcut not stolen');
 }

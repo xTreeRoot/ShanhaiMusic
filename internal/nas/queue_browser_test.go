@@ -21,6 +21,10 @@ import (
 // parent counter observes completed playback responses without exposing grants.
 func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	directory := os.Getenv("SHANHAI_QUEUE_BROWSER_PROBE")
+	barMode := os.Getenv("SHANHAI_PLAYER_BAR_BROWSER_PROBE") != ""
+	if barMode {
+		directory = os.Getenv("SHANHAI_PLAYER_BAR_BROWSER_PROBE")
+	}
 	resourceMode := os.Getenv("SHANHAI_RESOURCE_BROWSER_PROBE") != ""
 	resourceFileMode := os.Getenv("SHANHAI_RESOURCE_FILE_BROWSER_PROBE") != ""
 	if resourceFileMode {
@@ -51,6 +55,8 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
  export function browse({page}){const seen=host.storage.get('browsePages')||[];seen.push(page);host.storage.set('browsePages',seen);if(page==='browse-root')return{title:'目录验收',sections:[{tracks:directory,morePage:'browse-next'}]};if(page==='browse-next')return{title:'Later title',sections:[{tracks:[directory[19],{id:'directory-21',name:'目录21',duration:24000}],morePage:'browse-last'}]};if(page==='browse-last')return{sections:[{tracks:[{id:'directory-21',name:'目录21',duration:24000},{id:'directory-22',name:'目录22',duration:24000}],morePage:'browse-root'}]};throw Error('unexpected browse token')};
  export function search({offset=0,query}){const seen=host.storage.get('offsets')||[];seen.push(offset);host.storage.set('offsets',seen);if(query==='resume'){if(offset===0)return{tracks,more:true,nextOffset:990};if(offset===990)return{tracks:[tracks[2],{id:'d',name:'雨后',duration:24000}],more:true,nextOffset:1400};if(offset===1400)return{tracks:[{id:'d',name:'雨后',duration:24000},{id:'e',name:'山间',duration:24000}],more:false};throw Error('unexpected resume cursor')};if(offset===0)return{tracks:tracks.slice(0,1),more:true,nextOffset:707};if(offset===707)return{tracks,more:false};throw Error('unexpected cursor')};
  export async function stream({id}){if(id==='c')await new Promise(resolve=>setTimeout(resolve,1600));return{url:'file://'+host.dir+'/owned.wav',type:'wav'}};
+ export function isLiked({ids}){const likes=host.storage.get('likes')||{};return Object.fromEntries(ids.map(id=>[id,!!likes[id]]))};
+ export function like({id,on}){const likes=host.storage.get('likes')||{};likes[id]=on;host.storage.set('likes',likes)};
  export function lyrics({id}){return{lines:[{start:0,text:'歌词-'+id}]}};
  export function artist(){return{artist:{id:'author',name:'自有测试'},tracks}};`
 		raw := wavBytes()
@@ -80,7 +86,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 	resourceCalls := []map[string]any{}
 	mediaRequests := []map[string]any{}
 	launchPath := "/apps/shanhai/"
-	if resourceFileMode && os.Getenv("SHANHAI_RESOURCE_FILE_PLAIN_ENTRY") == "" {
+	if (resourceFileMode || barMode) && os.Getenv("SHANHAI_RESOURCE_FILE_PLAIN_ENTRY") == "" {
 		launchPath += "_session/" + strings.Repeat("a", 43) + "/"
 	}
 	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -165,7 +171,7 @@ func TestQueueActualOpaqueBrowserProbe(t *testing.T) {
 		r.Header.Del("Sec-Fetch-Site")
 		r.Header.Set("X-NAS-App-Token", testToken)
 		r.Header.Set("X-NAS-User", "queue-browser")
-		if resourceFileMode && strings.HasPrefix(r.URL.Path, launchPath) {
+		if (resourceFileMode || barMode) && strings.HasPrefix(r.URL.Path, launchPath) {
 			r.URL.Path = "/apps/shanhai/" + strings.TrimPrefix(r.URL.Path, launchPath)
 		}
 		catalogRead := false
