@@ -44239,3 +44239,21 @@ ok  	mygo-music/internal/vlc	(cached)
 stderr:
 
 exitStatus: 0 (recorded execution, not newly rerun during archival)
+
+018_ARCHIVAL_CHECK_CORRECTIONS
+{
+  "firstArchiveAssertion": "/Users/xugenyin/file/MB/work/nas-integration/private/bar018/final-archive-first-assertion.json",
+  "reason": "Node source hashes included Go-only fixture later expanded with owned WAV; only test fixture differs, all production input SHA exact. Later Go/fullGo and transaction include final fixture.",
+  "firstCredentialHeuristicFailure": "/Users/xugenyin/file/MB/work/nas-integration/private/bar018/credential-scan-first-failure.json",
+  "secondCredentialHeuristicFailure": "/Users/xugenyin/file/MB/work/nas-integration/private/bar018/credential-scan-second-failure.json",
+  "credentialScan": {
+    "status": "passed scoped heuristic, synthetic-prefixed and exact pre-existing fetchMock test line verified",
+    "firstAndSecondErrorsPreserved": true,
+    "scannedChangedFiles": 27,
+    "syntheticMatches": 96,
+    "exactPreexistingMockLineMatches": 3,
+    "credentialBodiesPrinted": false,
+    "notAFormalSecretAbsenceProof": true
+  },
+  "commandCorrection": "First shell omitted set -e, local commit completed after scan assertion, but no push. Later guarded command stopped correctly. This corrected Python operation raises before push on any failure."
+}
