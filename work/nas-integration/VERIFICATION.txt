@@ -38820,3 +38820,767 @@ SETTINGS_017_AND_FROZEN016_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration
   "freeAfter": 1424343040
 }
 
+
+SETTINGS017_FINAL_ARTIFACTS_AND_FROZEN_ACCEPTANCE
+/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.17-frozen-arm64-browser.json SHA256 991fdfc1af7e3565c5a0167c8eb0060272711bd740657741ab30640bd05dd4a9
+{
+  "version": "0.1.17",
+  "frozenPackage": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.17-darwin-arm64.tar.gz",
+    "arch": "arm64",
+    "platform": "darwin",
+    "version": "0.1.17",
+    "bytes": 165500035,
+    "sha256": "a043a95f6ee82697e36820465974b7dec65fb65c140f33274f482c7fdc1411ca",
+    "sourceCommit": "931fdb9446b41c53b97ff1b2cc9675985a735541",
+    "sourceInputCount": 329,
+    "sourceInputsEqualCommitAndCurrentTree": true,
+    "nativePayloads": 567,
+    "nativeEveryPayloadSHAEqual016": true,
+    "runtimeManifestSemanticallyEqual016": true,
+    "payloadFileCount": 572,
+    "expandedBytes": 395207627,
+    "allPayloadSHA256Verified": true,
+    "noLinksOrUndeclaredOrTraversal": true,
+    "streamedRuntime": true,
+    "nativeMirrorBytes": 0,
+    "freshFrozenRuntimeAndUIAcceptancePending": true
+  },
+  "scope": "exact frozen arm64 executable and embedded UI from complete archive; native payloads all SHA-verified but only main exe extracted for this UI run; no browser/BT/VLC native rerun claim",
+  "actualCodexOpaqueIAB": true,
+  "actualActions": [
+    "settings open classified7categories",
+    "appearance system->dark via select and authenticated state API",
+    "search 代理 -> actual proxy controls",
+    "select playback -> existing audio/video quality controls",
+    "whole reload -> html data-appearance=dark",
+    "reopen settings -> select dark",
+    "390px viewport -> iframe374/scroll374, settings342/scroll342"
+  ],
+  "rawObservations": {
+    "iframeWidth": 374,
+    "iframeScrollWidth": 374,
+    "settingsWidth": 342,
+    "settingsScrollWidth": 342,
+    "rootAppearanceAfterReload": "dark",
+    "consoleErrorsWarnings": [],
+    "runtimeEngineControls": "not claimed in binary-only UI probe; full native availability checked by Intel peer"
+  },
+  "testToolCorrections": [
+    {
+      "error": "getByRole button name播放 matched setting navigation and transport; strict selector refused (no action executed)",
+      "fix": "scoped to observed .settings-navigation before clicking"
+    }
+  ],
+  "real18796ProductionOrAccountAccess": false
+}
+
+/Users/xugenyin/file/MB/work/nas-integration/private/settings017/real-builds.json SHA256 eaa7091563ab6854c45e12632da177ec398eb02dc5ab1aa78087fd6e5f8368bb
+[
+  {
+    "command": [
+      "sh",
+      "scripts/build-nas.sh",
+      "darwin",
+      "amd64"
+    ],
+    "env": {
+      "SHANHAI_NAS_RUNTIME_PACKAGE": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.16-darwin-amd64.tar.gz"
+    },
+    "stdout": "PACKAGE_BUDGET available=1305030656 required=847249408 stagedRuntime=0\n{\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.17-darwin-amd64.tar.gz\",\n  \"sha256\": \"b8f8117cea2f0d68135fd9f752e7bb358572b9686b9f19416abf8c736ed55a97\",\n  \"bytes\": 179735467,\n  \"platform\": \"darwin\",\n  \"arch\": \"amd64\",\n  \"version\": \"0.1.17\",\n  \"source\": \"931fdb9446b41c53b97ff1b2cc9675985a735541\"\n}\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 35.966,
+    "sampledPeakStageBytes": 203816159,
+    "sampledPeakNativeMirrorBytes": 0,
+    "minimumFreeBytesObserved": 1086427136,
+    "newStagesAbsentAtExit": true,
+    "samples": 172
+  },
+  {
+    "command": [
+      "sh",
+      "scripts/build-nas.sh",
+      "darwin",
+      "arm64"
+    ],
+    "env": {
+      "SHANHAI_NAS_RUNTIME_PACKAGE": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.16-darwin-arm64.tar.gz"
+    },
+    "stdout": "PACKAGE_BUDGET available=1110622208 required=847249408 stagedRuntime=0\n{\n  \"path\": \"/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.17-darwin-arm64.tar.gz\",\n  \"sha256\": \"a043a95f6ee82697e36820465974b7dec65fb65c140f33274f482c7fdc1411ca\",\n  \"bytes\": 165500035,\n  \"platform\": \"darwin\",\n  \"arch\": \"arm64\",\n  \"version\": \"0.1.17\",\n  \"source\": \"931fdb9446b41c53b97ff1b2cc9675985a735541\"\n}\n",
+    "stderr": "",
+    "exitStatus": 0,
+    "seconds": 28.773,
+    "sampledPeakStageBytes": 188385021,
+    "sampledPeakNativeMirrorBytes": 0,
+    "minimumFreeBytesObserved": 908177408,
+    "newStagesAbsentAtExit": true,
+    "samples": 138
+  }
+]
+
+/Users/xugenyin/file/MB/work/nas-integration/private/settings017/real-verified.stdout SHA256 06a46808f007618ba980f7df77673c34676cc59ba635cdbf5d89592b150b8a25
+[
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.17-darwin-amd64.tar.gz",
+    "arch": "amd64",
+    "platform": "darwin",
+    "version": "0.1.17",
+    "bytes": 179735467,
+    "sha256": "b8f8117cea2f0d68135fd9f752e7bb358572b9686b9f19416abf8c736ed55a97",
+    "sourceCommit": "931fdb9446b41c53b97ff1b2cc9675985a735541",
+    "sourceInputCount": 329,
+    "sourceInputsEqualCommitAndCurrentTree": true,
+    "nativePayloads": 573,
+    "nativeEveryPayloadSHAEqual016": true,
+    "runtimeManifestSemanticallyEqual016": true,
+    "payloadFileCount": 578,
+    "expandedBytes": 421422786,
+    "allPayloadSHA256Verified": true,
+    "noLinksOrUndeclaredOrTraversal": true,
+    "streamedRuntime": true,
+    "nativeMirrorBytes": 0,
+    "freshFrozenRuntimeAndUIAcceptancePending": true
+  },
+  {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.17-darwin-arm64.tar.gz",
+    "arch": "arm64",
+    "platform": "darwin",
+    "version": "0.1.17",
+    "bytes": 165500035,
+    "sha256": "a043a95f6ee82697e36820465974b7dec65fb65c140f33274f482c7fdc1411ca",
+    "sourceCommit": "931fdb9446b41c53b97ff1b2cc9675985a735541",
+    "sourceInputCount": 329,
+    "sourceInputsEqualCommitAndCurrentTree": true,
+    "nativePayloads": 567,
+    "nativeEveryPayloadSHAEqual016": true,
+    "runtimeManifestSemanticallyEqual016": true,
+    "payloadFileCount": 572,
+    "expandedBytes": 395207627,
+    "allPayloadSHA256Verified": true,
+    "noLinksOrUndeclaredOrTraversal": true,
+    "streamedRuntime": true,
+    "nativeMirrorBytes": 0,
+    "freshFrozenRuntimeAndUIAcceptancePending": true
+  }
+]
+
+/Users/xugenyin/file/MB/work/nas-integration/private/settings017/frozen-cleanup.json SHA256 48dbaaf420641d085bafcdf2c1ce6eccb0295cdeaf5da8c4a49dce1d58b6d8ee
+{
+  "path": "/Users/xugenyin/file/MB/work/nas-integration/private/settings017/frozen-arm64",
+  "bytesRemoved": 22591366,
+  "reason": "only owned frozen017 UI executable extraction; archive retained; probe94.357s exit0 and app/testPIDs gone",
+  "pathAbsent": true,
+  "freeBefore": 900304896,
+  "freeAfter": 922882048
+}
+
+/Users/xugenyin/file/MB/work/nas-integration/private/settings017/github-identity.json SHA256 f5373e216913031c1f2f9ee43534d240c0c7ffc7fe3619aebac5b33f927d88d0
+{
+  "githubLogin": "xTreeRoot",
+  "githubIdentityTLSVerifiedBySystemCurl": true,
+  "authorName": "TreeRoot",
+  "authorEmail": "79004055+xTreeRoot@users.noreply.github.com",
+  "targetBranch": "nas",
+  "remote": "https://github.com/xTreeRoot/ShanhaiMusic.git"
+}
+
+COMMAND_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/settings017/eight-plugins-five.stdout
+=== RUN   TestMaintainedUniversalPluginPackages
+=== RUN   TestMaintainedUniversalPluginPackages/qqmusic
+    universal_plugins_test.go:165: ZIP=ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946 version=0.3.13 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/youtube-music
+    universal_plugins_test.go:165: ZIP=4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a version=0.2.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/soda
+    universal_plugins_test.go:165: ZIP=f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14 version=0.4.8 actual-JS-account/restart=PASS settings-persisted storage-absent=true anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bodian
+    universal_plugins_test.go:165: ZIP=06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9 version=0.3.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/netease
+    universal_plugins_test.go:165: ZIP=3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7 version=0.1.21 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bilibili
+    universal_plugins_test.go:165: ZIP=1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960 version=1.1.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/ximalaya
+    universal_plugins_test.go:165: ZIP=bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628 version=0.1.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bittorrent
+    universal_plugins_test.go:165: ZIP=7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594 version=0.2.6 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+--- PASS: TestMaintainedUniversalPluginPackages (0.70s)
+    --- PASS: TestMaintainedUniversalPluginPackages/qqmusic (0.18s)
+    --- PASS: TestMaintainedUniversalPluginPackages/youtube-music (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/soda (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bodian (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/netease (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bilibili (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/ximalaya (0.11s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bittorrent (0.06s)
+=== RUN   TestMaintainedUniversalPluginPackages
+=== RUN   TestMaintainedUniversalPluginPackages/qqmusic
+    universal_plugins_test.go:165: ZIP=ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946 version=0.3.13 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/youtube-music
+    universal_plugins_test.go:165: ZIP=4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a version=0.2.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/soda
+    universal_plugins_test.go:165: ZIP=f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14 version=0.4.8 actual-JS-account/restart=PASS settings-persisted storage-absent=true anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bodian
+    universal_plugins_test.go:165: ZIP=06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9 version=0.3.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/netease
+    universal_plugins_test.go:165: ZIP=3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7 version=0.1.21 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bilibili
+    universal_plugins_test.go:165: ZIP=1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960 version=1.1.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/ximalaya
+    universal_plugins_test.go:165: ZIP=bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628 version=0.1.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bittorrent
+    universal_plugins_test.go:165: ZIP=7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594 version=0.2.6 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+--- PASS: TestMaintainedUniversalPluginPackages (0.65s)
+    --- PASS: TestMaintainedUniversalPluginPackages/qqmusic (0.13s)
+    --- PASS: TestMaintainedUniversalPluginPackages/youtube-music (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/soda (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bodian (0.06s)
+    --- PASS: TestMaintainedUniversalPluginPackages/netease (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bilibili (0.06s)
+    --- PASS: TestMaintainedUniversalPluginPackages/ximalaya (0.11s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bittorrent (0.06s)
+=== RUN   TestMaintainedUniversalPluginPackages
+=== RUN   TestMaintainedUniversalPluginPackages/qqmusic
+    universal_plugins_test.go:165: ZIP=ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946 version=0.3.13 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/youtube-music
+    universal_plugins_test.go:165: ZIP=4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a version=0.2.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/soda
+    universal_plugins_test.go:165: ZIP=f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14 version=0.4.8 actual-JS-account/restart=PASS settings-persisted storage-absent=true anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bodian
+    universal_plugins_test.go:165: ZIP=06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9 version=0.3.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/netease
+    universal_plugins_test.go:165: ZIP=3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7 version=0.1.21 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bilibili
+    universal_plugins_test.go:165: ZIP=1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960 version=1.1.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/ximalaya
+    universal_plugins_test.go:165: ZIP=bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628 version=0.1.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bittorrent
+    universal_plugins_test.go:165: ZIP=7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594 version=0.2.6 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+--- PASS: TestMaintainedUniversalPluginPackages (0.65s)
+    --- PASS: TestMaintainedUniversalPluginPackages/qqmusic (0.13s)
+    --- PASS: TestMaintainedUniversalPluginPackages/youtube-music (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/soda (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bodian (0.06s)
+    --- PASS: TestMaintainedUniversalPluginPackages/netease (0.06s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bilibili (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/ximalaya (0.11s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bittorrent (0.06s)
+=== RUN   TestMaintainedUniversalPluginPackages
+=== RUN   TestMaintainedUniversalPluginPackages/qqmusic
+    universal_plugins_test.go:165: ZIP=ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946 version=0.3.13 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/youtube-music
+    universal_plugins_test.go:165: ZIP=4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a version=0.2.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/soda
+    universal_plugins_test.go:165: ZIP=f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14 version=0.4.8 actual-JS-account/restart=PASS settings-persisted storage-absent=true anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bodian
+    universal_plugins_test.go:165: ZIP=06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9 version=0.3.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/netease
+    universal_plugins_test.go:165: ZIP=3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7 version=0.1.21 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bilibili
+    universal_plugins_test.go:165: ZIP=1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960 version=1.1.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/ximalaya
+    universal_plugins_test.go:165: ZIP=bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628 version=0.1.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bittorrent
+    universal_plugins_test.go:165: ZIP=7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594 version=0.2.6 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+--- PASS: TestMaintainedUniversalPluginPackages (0.65s)
+    --- PASS: TestMaintainedUniversalPluginPackages/qqmusic (0.13s)
+    --- PASS: TestMaintainedUniversalPluginPackages/youtube-music (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/soda (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bodian (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/netease (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bilibili (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/ximalaya (0.11s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bittorrent (0.06s)
+=== RUN   TestMaintainedUniversalPluginPackages
+=== RUN   TestMaintainedUniversalPluginPackages/qqmusic
+    universal_plugins_test.go:165: ZIP=ac52408e0f30e5028a722898b66d7283ed8d99aa76a77d367cd40c5541ac3946 version=0.3.13 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/youtube-music
+    universal_plugins_test.go:165: ZIP=4a7b6af6aa5e59baffb85326f5c0c25d917205c9ed575965136a55e8c011a20a version=0.2.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/soda
+    universal_plugins_test.go:165: ZIP=f18ce68560358653098a1b49ddc38858f3d6d8b3c79bc91f1050498ee79d8e14 version=0.4.8 actual-JS-account/restart=PASS settings-persisted storage-absent=true anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bodian
+    universal_plugins_test.go:165: ZIP=06c2e097edb6575e4e03a27b665d7cf9752166a4411dde70e9fe4e27ca07bee9 version=0.3.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/netease
+    universal_plugins_test.go:165: ZIP=3b1d5077b72352b811652772aec451ba9108056be80831414b9193e2ddfed5a7 version=0.1.21 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bilibili
+    universal_plugins_test.go:165: ZIP=1fcb43e4b23a13b8a162d68e3696413c06359b4ae01c33e720c52e3124140960 version=1.1.7 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/ximalaya
+    universal_plugins_test.go:165: ZIP=bf59237c47cce68ce6c156e7e92df690970d63e03f872b3be9c6abde8c0b5628 version=0.1.11 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+=== RUN   TestMaintainedUniversalPluginPackages/bittorrent
+    universal_plugins_test.go:165: ZIP=7a0b7522ad47b38d418c48e2ad2f6366e75b8446100d4bd0a55c683674578594 version=0.2.6 actual-JS-account/restart=PASS settings-persisted storage-absent=false anonymous401 bob404 external-requests=0; platform login/playback NOT tested
+--- PASS: TestMaintainedUniversalPluginPackages (0.65s)
+    --- PASS: TestMaintainedUniversalPluginPackages/qqmusic (0.13s)
+    --- PASS: TestMaintainedUniversalPluginPackages/youtube-music (0.08s)
+    --- PASS: TestMaintainedUniversalPluginPackages/soda (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bodian (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/netease (0.06s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bilibili (0.07s)
+    --- PASS: TestMaintainedUniversalPluginPackages/ximalaya (0.11s)
+    --- PASS: TestMaintainedUniversalPluginPackages/bittorrent (0.06s)
+PASS
+ok  	mygo-music/internal/nas	5.018s
+
+EXIT_STATUS=0
+COMMAND_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/settings017/eight-plugins-five.stderr
+
+EXIT_STATUS=0
+COMMAND_EVIDENCE /Users/xugenyin/file/MB/work/nas-integration/private/settings017/frozen-browser.log
+=== RUN   TestFrozenResourceActualOpaqueBrowser
+    frozen_resource_browser_test.go:157: FROZEN_RESOURCE_READY http://127.0.0.1:58360
+--- PASS: TestFrozenResourceActualOpaqueBrowser (91.74s)
+PASS
+ok  	mygo-music/internal/nas	94.357s
+
+EXIT_STATUS=0
+READ_CORRECTION: main:internal/app/ui_songs.go absent, git show exit128; corrected git grep -> actual main:internal/app/ui_like.go and git show exit0. No source changed by audit.
+PEER_FINAL /Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/FINAL.json SHA256 104e8af3776734c658393f516da1d966d2b6f38d8eb8bd7e153df54a6fc7afcc
+{
+  "status": "completed017-existing-backend-static-persistence-scoped-acceptance",
+  "scope": "same frozen Intel package installed on original18796/realDATA; backend/static/preserved existing persistence only, no Intel UI or new appearance writes",
+  "overallAcceptancePassed": true,
+  "ACTIVE_OBJECT": "/tmp/shanhai-017-native-20261205.YQhMAd",
+  "package": {
+    "packagePath": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.17-darwin-amd64.tar.gz",
+    "packageSHA256": "b8f8117cea2f0d68135fd9f752e7bb358572b9686b9f19416abf8c736ed55a97",
+    "packageBytes": 179735467,
+    "packageVersion": "0.1.17",
+    "manifestFileCount": 578,
+    "archiveMembers": 579,
+    "allPackageFileHashesVerified": true,
+    "declaredSourceCommit": "931fdb9446b41c53b97ff1b2cc9675985a735541",
+    "sourceInputCount": 329,
+    "sourceInputsExactCommit": true,
+    "sourceInputsCurrentTreeExact": true,
+    "runtimeManifestPayloadCount": 573,
+    "nativeRuntimePayloadsExactSHAEqual016": true,
+    "runtimeManifestSemanticallyEqual016": true,
+    "nativeRuntimePayloadCount": 573,
+    "webSOURCEcount": 231
+  },
+  "changedFields": [
+    "temporary registry.shanhai.manifest.version0.1.16->0.1.17",
+    "temporary registry.shanhai.digest",
+    "temporary registry.shanhai.previous=0.1.16",
+    "temporary app executable release path"
+  ],
+  "hostPID": 53813,
+  "hostPIDUnchanged": true,
+  "appPIDBefore": 84279,
+  "appPIDAfter": 85172,
+  "appPort": 51625,
+  "baselineBootstrap": {
+    "version": "0.1.16",
+    "sourceIDs": [
+      "local",
+      "bilibili",
+      "bittorrent",
+      "netease"
+    ],
+    "localCount": 0,
+    "limits": {
+      "nativeVLC": true,
+      "nativeWebSignIn": true,
+      "torrentEnginePackaged": true
+    },
+    "sha256": "d12d444a1ea33e2db8a8822c940be4418cc014efe5487d8ae26b9cc96e7b5b3c"
+  },
+  "modifiedBootstrap": {
+    "version": "0.1.17",
+    "sourceIDs": [
+      "local",
+      "bilibili",
+      "bittorrent",
+      "netease"
+    ],
+    "localCount": 0,
+    "limits": {
+      "nativeVLC": true,
+      "nativeWebSignIn": true,
+      "torrentEnginePackaged": true
+    },
+    "sha256": "31a64f54da105148f3dda68b153e64713c9aff564a7f2ee99fb0b7534f8e8563"
+  },
+  "healthHTTP": 200,
+  "anonymousDirectAppHTTP": 401,
+  "anonymousHostAndGatewayHTTP": 401,
+  "fourPhaseStorageStateHashesAllEqual": true,
+  "accountStorageHashes": {
+    "./users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/bilibili/storage.json": "2795672fa0eb4dea91caf5749620b77e22219263eb12055fdcbe9b37fe4956b7",
+    "./users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/netease/storage.json": "3fa9c01261e024e2d0545765bf21a0913e5132372af7bc857e07ee7d157a466a",
+    "./users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/plugin-data/bittorrent/storage.json": "c28eae6d17f12c6ffb78b3243f7ac32c9f5f21d786da1f5d203b942cb2ace8a6"
+  },
+  "stateFileHashes": {
+    "./users/6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b/state.json": "edece61e3041c04bc4637471616d57c4012d477c5a94f49864971064972d8f33"
+  },
+  "changedDATAPaths": [
+    "./service.log"
+  ],
+  "sourceInputCount": 329,
+  "allSourceInputsExactFrozenCommit": true,
+  "embeddedWebAssetCount": 231,
+  "allStaticSHA_MIME_CORS_Passed": true,
+  "settingsPagesModuleProof": {
+    "asset": "settings-pages.mjs",
+    "label": "static settings-pages.mjs",
+    "method": "GET",
+    "HTTP": 200,
+    "mime": "text/javascript; charset=utf-8",
+    "CORS": "null",
+    "bytes": 4212,
+    "sha256": "da8993f58297fae083b5df10580fafc5352287a2dbdec1b4374f2bee9b580260",
+    "seconds": 0.021,
+    "SOURCEsha256": "da8993f58297fae083b5df10580fafc5352287a2dbdec1b4374f2bee9b580260",
+    "expectedServerMIME": "text/javascript",
+    "javascriptRequired": true,
+    "issues": []
+  },
+  "upgradeProcessExit": 0,
+  "previous016RegisteredAndBinarySHARechecked": true,
+  "runtime573PayloadsSHAEqual016": true,
+  "runtimeManifestSemanticallyEqual016": true,
+  "nativeFreshExecutionRetested": false,
+  "productionFingerprintByteEqualDuringUpgrade": true,
+  "requestScope": {
+    "platformAccountSourcePlayStatePOST": 0,
+    "newPluginInstall": 0,
+    "newHostEnvironmentForward": false,
+    "systemProxyRoleHostUISourceChanges": false,
+    "productionDeployment": false
+  },
+  "privateLaunchURLFile": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/private-launch-url.txt",
+  "privateLaunchFileMode": "0600",
+  "launchExpiresAt": 1796522920,
+  "privateGrantNotRecorded": true,
+  "sameRealRootDATAForwardRetained": true,
+  "cleanupAllowed": false,
+  "noLiveRollback": true,
+  "registryCopyRollback": {
+    "baselineSHA256": "98d390bd9775fafe247a94d48fdd847cb1bb87f324a1095c85ffee9bea3a31e2",
+    "modifiedSHA256": "4d0d3013b217a3526bfface1c9c8295f89ef7182ec301eeceb94fc9021ccb7d4",
+    "restoredSHA256": "98d390bd9775fafe247a94d48fdd847cb1bb87f324a1095c85ffee9bea3a31e2",
+    "allRestoredExactly": true,
+    "patchReconstructsModifiedExactly": true,
+    "candidateCopyReapplied": true,
+    "commandsAndLiteralOutputs": [
+      {
+        "label": "BASELINE_REGISTRY_COPY",
+        "command": [
+          "python3",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/registry-probe.py",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/transaction-copy/registry.json"
+        ],
+        "stdout": "{\"digest\": \"fc1ea5735994d7fecda9882694242a08cb35a02d5aca81607807dca4ebf70f43\", \"enabled\": true, \"previousVersion\": \"0.1.15\", \"version\": \"0.1.16\"}\n",
+        "stderr": "",
+        "exit": 0
+      },
+      {
+        "label": "MODIFIED_REGISTRY_COPY",
+        "command": [
+          "python3",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/registry-probe.py",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/transaction-copy/registry.json"
+        ],
+        "stdout": "{\"digest\": \"b8f8117cea2f0d68135fd9f752e7bb358572b9686b9f19416abf8c736ed55a97\", \"enabled\": true, \"previousVersion\": \"0.1.16\", \"version\": \"0.1.17\"}\n",
+        "stderr": "",
+        "exit": 0
+      },
+      {
+        "label": "ROLLBACK_EXECUTION",
+        "command": [
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/roles/ROLLBACK.sh",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/transaction-copy/registry.json"
+        ],
+        "stdout": "REGISTRY_COPY_ROLLBACK=true\n",
+        "stderr": "",
+        "exit": 0
+      },
+      {
+        "label": "ROLLBACK_REGISTRY_COPY",
+        "command": [
+          "python3",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/registry-probe.py",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/transaction-copy/registry.json"
+        ],
+        "stdout": "{\"digest\": \"fc1ea5735994d7fecda9882694242a08cb35a02d5aca81607807dca4ebf70f43\", \"enabled\": true, \"previousVersion\": \"0.1.15\", \"version\": \"0.1.16\"}\n",
+        "stderr": "",
+        "exit": 0
+      },
+      {
+        "label": "REAPPLY_REGISTRY_COPY",
+        "command": [
+          "python3",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/registry-probe.py",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/transaction-copy/registry.json"
+        ],
+        "stdout": "{\"digest\": \"b8f8117cea2f0d68135fd9f752e7bb358572b9686b9f19416abf8c736ed55a97\", \"enabled\": true, \"previousVersion\": \"0.1.16\", \"version\": \"0.1.17\"}\n",
+        "stderr": "",
+        "exit": 0
+      },
+      {
+        "label": "PATCH_RECONSTRUCTION",
+        "command": [
+          "patch",
+          "-p1",
+          "-t",
+          "-d",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/patch-copy",
+          "-i",
+          "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/roles/DIFF_FILE.patch"
+        ],
+        "stdout": "patching file registry.json\n",
+        "stderr": "",
+        "exit": 0
+      }
+    ]
+  },
+  "priorRolePathsReopenedWithoutModification": [
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/app-dock-windows/roles/MODIFIED_FILE.tar.gz",
+      "sha256": "fc31396cac1423adf5852efbb9f32e31130e9ee5b2faef52d30e609344723941",
+      "bytes": 48752
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/app-dock-windows/roles/DIFF_FILE.patch",
+      "sha256": "b802c55cfeddf2d2cc0ccbb642393c6b61a1def55e3d602d4f86b698ebb632f4",
+      "bytes": 49613
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/app-dock-windows/roles/VERIFICATION.txt",
+      "sha256": "004d9ee23cafcff6b9b81da2c46d0d48e0225c93cee44e9f11991b7dec8ba03e",
+      "bytes": 215554
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/app-dock-windows/roles/ROLLBACK.sh",
+      "sha256": "ceb42a12590d9252529bf3e95c6e1c931c2f878444a8cbbb73a2c2f39fcfdf35",
+      "bytes": 1775
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/roles/MODIFIED_FILE.html",
+      "sha256": "2bd5953d1c7653c36b8b9e9ab7c1583b45665cc2107f78d09641b83432210bc4",
+      "bytes": 5341
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/roles/DIFF_FILE.patch",
+      "sha256": "a18b45c4524ba94e2a5a7789470344e54a8336611fb170d271b74d13131dfa90",
+      "bytes": 6525
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/roles/VERIFICATION.txt",
+      "sha256": "556c0ea0f8b47397e7008fbde6395a6b3bf2c87eda14c489b02b0a639232497f",
+      "bytes": 289945
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/roles/ROLLBACK.sh",
+      "sha256": "53b2734730c38a61cc71f9ba5cd27f6b23b1797ae87a6ea4f49bdbd6b59c56b1",
+      "bytes": 176
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.14-upgrade/roles/MODIFIED_FILE.registry.json",
+      "sha256": "045b125ce10516d8a6aad133f88890bf78f955d291d0aca5316613a8f11f3a99",
+      "bytes": 146801
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.14-upgrade/roles/DIFF_FILE.patch",
+      "sha256": "22fa2ebf7b0a29188427aa87db84b35b67f38133b7ad93ec6f27060d96ec2a64",
+      "bytes": 3181
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.14-upgrade/roles/VERIFICATION.txt",
+      "sha256": "dd654234169316f1a53e94b41118387becf6865c1d735df52fc24bd1fe73437a",
+      "bytes": 553513
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.14-upgrade/roles/ROLLBACK.sh",
+      "sha256": "14266ec8faaeb70372510911ae80286814287d4bfb170fd702b149310ea27e43",
+      "bytes": 625
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/download-interop/implementation-v1/roles/MODIFIED_FILE.tar.gz",
+      "sha256": "6bd0c563a2e0c2e839f582e027e5f3672158f2c57185492d9a22cf38d9c2c3de",
+      "bytes": 49412
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/download-interop/implementation-v1/roles/DIFF_FILE.patch",
+      "sha256": "7efbad67b9927121c669a9a5ff580ca80b6aee8e87823f46a63761b3ffa807e4",
+      "bytes": 35889
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/download-interop/implementation-v1/roles/VERIFICATION.txt",
+      "sha256": "5bce8c9f994b666265741d36f28c5aabe9a3aa52901cb76a1506d26e18ade07d",
+      "bytes": 17225
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/download-interop/implementation-v1/roles/ROLLBACK.sh",
+      "sha256": "3bf1c43882567d251d4c58703a897cdebc2cfc0a09ceb0c1611f953fe1e795a7",
+      "bytes": 1617
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/roles/MODIFIED_FILE.registry.json",
+      "sha256": "ed0d17f3eb751c2409622751de63930ab2e537f9cde628219f649cff6c385993",
+      "bytes": 146801
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/roles/DIFF_FILE.patch",
+      "sha256": "4a90f132cbd8ce25f295fc6aeca1bc84285793c69f12d3c9debab2c4199f6276",
+      "bytes": 3177
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/roles/VERIFICATION.txt",
+      "sha256": "b99d17d7b215b0ced1cd2840c8ed3803d38f2bc7808c2164e208d64ca9b05cbe",
+      "bytes": 607710
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/roles/ROLLBACK.sh",
+      "sha256": "14266ec8faaeb70372510911ae80286814287d4bfb170fd702b149310ea27e43",
+      "bytes": 625
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.16-upgrade/roles/MODIFIED_FILE.registry.json",
+      "sha256": "98d390bd9775fafe247a94d48fdd847cb1bb87f324a1095c85ffee9bea3a31e2",
+      "bytes": 146801
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.16-upgrade/roles/DIFF_FILE.patch",
+      "sha256": "75a10d7139cdc7af85c4e7e74277e3ecef9514161e56a2fb516826dda03c287d",
+      "bytes": 3181
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.16-upgrade/roles/VERIFICATION.txt",
+      "sha256": "5459125dfeb403b51a9ab381c667b23117aac921b6ad40dcb690c514bfc3c88b",
+      "bytes": 608756
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.16-upgrade/roles/ROLLBACK.sh",
+      "sha256": "14266ec8faaeb70372510911ae80286814287d4bfb170fd702b149310ea27e43",
+      "bytes": 625
+    }
+  ],
+  "priorHistoricalReportsPreserved": {
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/FINAL.json": "7302c55edf8c4ade05c19591713fc2ebf8903ccbdd47b9c75bacba854b4fa737",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/UPGRADE.json": "fd0d081c00c1c03615b02db18f3b58acc490d423e7cd50261f70ed3c3f03979e",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/static-mime-source.json": "9e4d380340d961a7f20ed8c352b138682d1838246eb8bc1e5b90948baa1a1e71",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/HEIF-NATIVE.json": "d3d88d02852d5589ae2e94a2a081d941dc8156eccbbe7fc9201057f47ea5ab94",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/upgrade-stdout.txt": "1875dc54fd8394e5c181513eadec0d122ae6899f5d33ef51e244a93b1d9e55f0",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.15-upgrade/upgrade-stderr.txt": "3fd9ec7f897b541773b030b2e5d1735c214e4540d63e5ad09e172a5133c74a7e",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.14-upgrade/FINAL.json": "86e98e995ba8af5821ec000687cebe87fd2af67b5d9db501c61237e0d13449ee",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.13-upgrade/FINAL.json": "970b9e2beb335286c6ee4159f5c77a8b8d869139370409087cdbde45cad7b06f",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.13-upgrade/UPGRADE-FIRST-STATE-ASSERTION.json": "4805cd1f5deb129aff7673d14e899a5f7769f51db65cb78e5e4d65d4214af5ee",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.16-upgrade/FINAL.json": "f544b94ed444adfd6283ec746e2b4e968bf9ed62e9773158e8b80ae430d60cda",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.16-upgrade/UPGRADE.json": "8c8f4b6f2fe046fe11e8aaf5293fc9a34272ab4e76727a26f2e5f3ee6662c91e",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.16-upgrade/static-mime-source.json": "46777aa4c65bdc861d7322bd305f3d1a70714390fa5da6bd20568103e3c01d83",
+    "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.16-upgrade/HEIF-NATIVE.json": "83b5ae3d05aed2fe68250e0c182c5693e5206d433c5afe5096b6551b07d71b67"
+  },
+  "prior015OverallAcceptanceRemainsFalse": true,
+  "prior013StateDeviationRemainsUnresolved": true,
+  "notClaimed": [
+    "017Intel settings/search/appearance UI and new appearance persistence",
+    "source UI generalized to frozen Intel package",
+    "HEIF/BT/VLC or browser native tests repeated",
+    "production deployment",
+    "retroactively resolving015MIME failure or013state deviation"
+  ],
+  "evidence": {
+    "PACKAGE.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/PACKAGE.json",
+      "sha256": "9366bca3453fa993824c25cdee0b6861ea851c7c3c6450165f0d3fc1585511c3",
+      "bytes": 129340
+    },
+    "SOURCE-COMMIT-CHECK.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/SOURCE-COMMIT-CHECK.json",
+      "sha256": "704b088b6d03f27a07da900936552abdafdefa0e712b4e31f6f312cd097c11c8",
+      "bytes": 67131
+    },
+    "UPGRADE.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/UPGRADE.json",
+      "sha256": "ce1f10c61cff18efbdf56e4d45a35696876edf499c573331199ef38f8b52c8d5",
+      "bytes": 571245
+    },
+    "PROGRESS.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/PROGRESS.json",
+      "sha256": "d7c6b2897114a94f26ba733c09af65f76dd3cfba99f157e05b97632bf82e42ff",
+      "bytes": 4123
+    },
+    "static-mime-source.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/static-mime-source.json",
+      "sha256": "75efbabb1d37bbbc9174521f2b377aa4d43c27679d57cabac0fddb8217278afe",
+      "bytes": 128977
+    },
+    "baseline-hashes.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/baseline-hashes.json",
+      "sha256": "3f6234df5172189084c5c194324361aa9c89ce75d6054b807d9b0f5c5472a47d",
+      "bytes": 5690
+    },
+    "preinstall-hashes.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/preinstall-hashes.json",
+      "sha256": "862cd76e8dffaf7122bd007ca83bff4192f7ccc0678beb83a9ebe5007258aba0",
+      "bytes": 5692
+    },
+    "installed-before-enable-hashes.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/installed-before-enable-hashes.json",
+      "sha256": "6857415709db9327513c06a526a94bb67e145d5fd6356e9b640a788434c75fca",
+      "bytes": 5705
+    },
+    "enabled-before-app-requests-hashes.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/enabled-before-app-requests-hashes.json",
+      "sha256": "92b991593e407ffa992e129941aa13c85085579e543435c9b166315999e26866",
+      "bytes": 5709
+    },
+    "after-readonly-checks-hashes.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/after-readonly-checks-hashes.json",
+      "sha256": "757e2375eaf4d46583a5707fa16fee1ce987cb720bb47955feb460f7689e2d1f",
+      "bytes": 5703
+    },
+    "data-hash-delta.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/data-hash-delta.json",
+      "sha256": "724e77f20dd5fdc58dfd25c881a01099f61b4c1bfa8210dd024dafcbb307b744",
+      "bytes": 196
+    },
+    "BASELINE.registry.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/BASELINE.registry.json",
+      "sha256": "98d390bd9775fafe247a94d48fdd847cb1bb87f324a1095c85ffee9bea3a31e2",
+      "bytes": 146801
+    },
+    "DISABLED.registry.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/DISABLED.registry.json",
+      "sha256": "6ba6acbbffaeb3aa808e5ce9dec916e9993c8df0c49607c72ef8f9df53974299",
+      "bytes": 146802
+    },
+    "MODIFIED.registry.json": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/MODIFIED.registry.json",
+      "sha256": "4d0d3013b217a3526bfface1c9c8295f89ef7182ec301eeceb94fc9021ccb7d4",
+      "bytes": 146801
+    },
+    "upgrade-stdout.txt": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/upgrade-stdout.txt",
+      "sha256": "7fbc64861f947572ebf8d1eef7589a1a61cf42c5537bd8c169fdeca8b88ccc4b",
+      "bytes": 61459
+    },
+    "upgrade-stderr.txt": {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/upgrade-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "fourRolePathsReopened": [
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/roles/MODIFIED_FILE.registry.json",
+      "sha256": "4d0d3013b217a3526bfface1c9c8295f89ef7182ec301eeceb94fc9021ccb7d4",
+      "bytes": 146801
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/roles/DIFF_FILE.patch",
+      "sha256": "5b9428409d5fae779fa99e43594a7db09bc2bfa71a2268b0b283120ebd63d15f",
+      "bytes": 3077
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/roles/VERIFICATION.txt",
+      "sha256": "b1f8260f9d7309a2b800e07ec48bf9830d1d854062e49ff685077df03f140f15",
+      "bytes": 593287
+    },
+    {
+      "path": "/Users/xugenyin/file/OpenList-Desktop/.private/nas-apps-integration/desktop-access/0.1.17-upgrade/roles/ROLLBACK.sh",
+      "sha256": "77715219aa00354887ee32f091eac6ac5e3fefcb13376b67d34be7366b260cf8",
+      "bytes": 642
+    }
+  ]
+}
+

@@ -1,16 +1,16 @@
 {
   "ACTIVE_OBJECT": "/Users/xugenyin/file/MB",
   "branch": "nas",
-  "version": "0.1.17-settings-source",
-  "LAST_CONFIRMED_RESULT": "016 dual fullnative frozen/source328+573Intel/567ARM SHA exact; ARM opaque actual JPX quadrants+fallbackJS MIME200, Intel230static+HEIF pass;015failure kept.017 settingsShell classified lazy panels/search/appearance system-light-dark implemented;28frontend groups5rounds/fullGo/plugin/vet/appearance race pass; actual source opaque IAB desktop+390px/nooverflow/light reload/consoleempty pass; same4roles false->true->rollbackfalse->reapplytrue exact. Initial looseGo backup failed fullgo, exact archive+remove corrected; original failure retained. No real18796/production/otherbranch writes.",
-  "NEXT_EXECUTABLE_ACTION": "Freeze017 same source, both complete native archives using bounded streaming. Validate every manifest/SOURCE/nativeSHA. Ask existing authorized NASpeer sameIntel package original18796 backend/static/persistence only; no production/account/source/play/statePOST, previous016+realDATA retained. Independently frozenARM opaque IAB settings/classification/search/appearance actual reload, no user questions. Continue desktop UI/function gap audit, do not equate synthetic tests to true platform HTML/VIP/fourdevices.",
+  "version": "0.1.17-frozen-accepted-scopes",
+  "LAST_CONFIRMED_RESULT": "017 both fullnative archives exact329SOURCE/578Intel573native/572ARM567native SHA; source931fdb9. ARM frozenexe opaque settings7categories/search/dark+reload/narrow nooverflow consoleempty; native behavior notrerun. Intel original18796 samepackage actual231staticSHA/MIME/CORS/4phase storage+state/hash health200/anon401 previous016+productionfingerprint allpass FINAL104e8af3. 27frontendgroupsx5=135/fullGo/plugin/vet/appearance5/race5 and8actualZIP JSinstall/restart5pass. Original4roles reopened false3->true3->rollbackfalse3->reapplytrue3 exact. Own395191178+22591366 expandedbytes cleaned, realDATA retained. Source/UI initialtestfailures preserved;015/013 historicalfailures notgreenwashed.",
+  "NEXT_EXECUTABLE_ACTION": "Implement next unfrozen018 desktop playbackbar parity on same nas source: inspect bound playback-bar-next-gap.json and actual main ui_player.go/ui_like.go; baseline current source-like/currenttrack menu/reversiblemute behavior; reuse Source.can/isLiked/like and existing track-menu (do not conflate source likes with local favorites), avoid full-state snapshot overwrite on volume save. Small focused change+real DOM/ownedWAV IAB+same4roles rollback. Preserve frozen017/016, real18796accountDATA, no production/platformwrites/NASenvironment/userquestions. Before large build check <1GiB disk; only owned safe rebuildablecleanup withpreview+hash, never other worktrees/userDATA/caches blanket.",
   "INPUT_PATHS": [
-    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.16-frozen.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.16-frozen-arm64-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/DELIVERY-0.1.17.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.17-packages.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.17-frozen-arm64-browser.json",
+    "/Users/xugenyin/file/MB/work/nas-integration/playback-bar-next-gap.json",
     "/Users/xugenyin/file/MB/work/nas-integration/settings-pages-0.1.17-transaction.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/ui-0.1.17-source-browser.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/private/settings017/validation.json",
-    "/Users/xugenyin/file/MB/work/nas-integration/private/settings017/validation-go-final.json"
+    "/Users/xugenyin/file/MB/work/nas-integration/plugin-four-in-one-delivery.json"
   ],
   "ACCEPTANCE_EVENT": "Desktop-parity requested operations and eight maintained plugin packages have actual host behavior tests with per-platform limitations recorded; no production/account copying or new user prompts.",
   "ROLE_PATHS": {
@@ -19,7 +19,7 @@
     "VERIFICATION.txt": "/Users/xugenyin/file/MB/work/nas-integration/VERIFICATION.txt",
     "ROLLBACK.sh": "/Users/xugenyin/file/MB/work/nas-integration/ROLLBACK.sh"
   },
-  "sourceCommit": "56855cf00f159915aaf47bf37015c2e1ad478fd8",
+  "sourceCommit": "931fdb9446b41c53b97ff1b2cc9675985a735541",
   "HISTORICAL_INPUT_PATHS": [
     "/Users/xugenyin/file/MB/work/nas-integration/baseline-0.1.7.json",
     "/Users/xugenyin/file/MB/work/nas-integration/private/parity-0.1.7/OWNER.json",

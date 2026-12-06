@@ -1,0 +1,51 @@
+{
+  "version": "0.1.17",
+  "frozenPackage": {
+    "path": "/Users/xugenyin/file/MB/work/nas-integration/packages/shanhai-nas-0.1.17-darwin-arm64.tar.gz",
+    "arch": "arm64",
+    "platform": "darwin",
+    "version": "0.1.17",
+    "bytes": 165500035,
+    "sha256": "a043a95f6ee82697e36820465974b7dec65fb65c140f33274f482c7fdc1411ca",
+    "sourceCommit": "931fdb9446b41c53b97ff1b2cc9675985a735541",
+    "sourceInputCount": 329,
+    "sourceInputsEqualCommitAndCurrentTree": true,
+    "nativePayloads": 567,
+    "nativeEveryPayloadSHAEqual016": true,
+    "runtimeManifestSemanticallyEqual016": true,
+    "payloadFileCount": 572,
+    "expandedBytes": 395207627,
+    "allPayloadSHA256Verified": true,
+    "noLinksOrUndeclaredOrTraversal": true,
+    "streamedRuntime": true,
+    "nativeMirrorBytes": 0,
+    "freshFrozenRuntimeAndUIAcceptancePending": true
+  },
+  "scope": "exact frozen arm64 executable and embedded UI from complete archive; native payloads all SHA-verified but only main exe extracted for this UI run; no browser/BT/VLC native rerun claim",
+  "actualCodexOpaqueIAB": true,
+  "actualActions": [
+    "settings open classified7categories",
+    "appearance system->dark via select and authenticated state API",
+    "search 代理 -> actual proxy controls",
+    "select playback -> existing audio/video quality controls",
+    "whole reload -> html data-appearance=dark",
+    "reopen settings -> select dark",
+    "390px viewport -> iframe374/scroll374, settings342/scroll342"
+  ],
+  "rawObservations": {
+    "iframeWidth": 374,
+    "iframeScrollWidth": 374,
+    "settingsWidth": 342,
+    "settingsScrollWidth": 342,
+    "rootAppearanceAfterReload": "dark",
+    "consoleErrorsWarnings": [],
+    "runtimeEngineControls": "not claimed in binary-only UI probe; full native availability checked by Intel peer"
+  },
+  "testToolCorrections": [
+    {
+      "error": "getByRole button name播放 matched setting navigation and transport; strict selector refused (no action executed)",
+      "fix": "scoped to observed .settings-navigation before clicking"
+    }
+  ],
+  "real18796ProductionOrAccountAccess": false
+}

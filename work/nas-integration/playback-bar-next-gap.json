@@ -1,0 +1,29 @@
+{
+  "referenceCommit": "97dfab5ef150ded11881d21f7532e9ed92415ca8",
+  "referenceFiles": [
+    "main:internal/app/ui_player.go playerBar/volumeSlider/muteButton",
+    "main:internal/app/ui_like.go likeButton",
+    "main:internal/app/ui_songmenu.go songItems"
+  ],
+  "target": "/Users/xugenyin/file/MB/internal/nas/web/player.mjs",
+  "related": [
+    "/Users/xugenyin/file/MB/internal/nas/web/index.html",
+    "/Users/xugenyin/file/MB/internal/nas/web/main.mjs",
+    "/Users/xugenyin/file/MB/internal/nas/web/views.mjs"
+  ],
+  "provenGaps": [
+    {
+      "desktop": "current-track capability-gated source like/unlike in playerBar",
+      "nas": "source like exists only inside moreTrack menu; no playerbar current-source like control; local library favorite is not same operation"
+    },
+    {
+      "desktop": "current track songItems menu available without opening queue/list",
+      "nas": "moreTrack exposed and track-menu event exists for list/queue; playerbar no direct action menu"
+    },
+    {
+      "desktop": "speaker button mutes/restores previous volume",
+      "nas": "volume wrapper has only decorative span and slider; player volume commits old full state snapshot, which can roll ctx.state queue back"
+    }
+  ],
+  "nextAction": "On same nas branch next unfrozen018, implement focused playbackbar generic source-like/menu and reversible mute using actual existing Source.can/isLiked/like and track-menu; preserve library-vs-source semantics and real accounts; use synthetic-only Source+WAV IAB so no real platform write. Keep latest017+016 frozen; no new environment or user prompts. Record baseline tests then same four roles changed/rollback/reapply. Do not hide remaining HTML/VIP/four-device limits."
+}
