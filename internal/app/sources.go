@@ -328,6 +328,13 @@ func (a *app) actionFailed(lib *library, err error, msg string) {
 		a.openSourceSettings(lib.id)
 	default:
 		a.toast = msg
+		reason := music.Reason(err)
+		if reason == "" {
+			reason = err.Error()
+		}
+		if reason != "" && reason != msg {
+			a.toast += ": " + reason
+		}
 	}
 }
 

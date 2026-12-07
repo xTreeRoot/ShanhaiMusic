@@ -53,6 +53,46 @@ func TestAddSongToPlaylist(t *testing.T) {
 	}
 }
 
+func TestPlaylistAddFailureRetainsSourceReason(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		err  error
+	}{
+		{"plain", errors.New("Source returned HTTP 412; refresh before retrying")},
+		{"typed", music.Fail(music.ErrNetwork, "Writes paused for 300 seconds (HTTP 429)")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := editTestApp()
+			ch := posts(a)
+			without(a, "isLiked")
+			fake(a).addTo = func(string, []string) error { return tc.err }
+			view := ui.NewTester(a.view, 1200, 800)
+			view.Frame()
+			if err := view.RightClick("宝船"); err != nil {
+				t.Fatal(err)
+			}
+			if err := view.ChooseMenuItem("Add to Platform Playlist", "睡前"); err != nil {
+				t.Fatal(err)
+			}
+			runPost(t, ch)
+			view.Frame()
+			reason := music.Reason(tc.err)
+			if reason == "" {
+				reason = tc.err.Error()
+			}
+			want := "Couldn't add it to the playlist. Try again later.: " + reason
+			if _, found := view.Find(want); !found {
+				t.Fatalf("source reason missing from feedback: %q", view.Texts())
+			}
+			if dir := os.Getenv("MM_FRAMES"); dir != "" {
+				view.Advance(250 * time.Millisecond)
+				view.Frame()
+				saveFrame(t, dir, "playlist-write-error-"+tc.name+".png", view.Image())
+			}
+		})
+	}
+}
+
 // Removing a song from the listener's playlist takes its row away at once,
 // and asks the source to take it out.
 func TestRemoveSongFromPlaylist(t *testing.T) {
