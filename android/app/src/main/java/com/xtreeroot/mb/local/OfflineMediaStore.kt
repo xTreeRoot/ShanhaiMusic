@@ -49,7 +49,7 @@ internal class OfflineMediaStore(private val directory: File, private val extern
     @Synchronized
     fun cacheTicket(trackId: String, manual: Boolean = false): CacheTicket? {
         val current = load()
-        return if (!manual && !current.automaticCaching || current.entries.any { it.track.id == trackId }) null
+        return if (!manual && !current.automaticCaching || current.entries.any { it.track.id == trackId && intact(it) }) null
         else CacheTicket(cacheEpoch, current.limitMb * bytesPerMb, manual, clearEpoch)
     }
 
@@ -77,7 +77,7 @@ internal class OfflineMediaStore(private val directory: File, private val extern
         val size = staged.length()
         if (size <= 0) throw IOException("没有收到完整的音频")
         if (cache != null && (cache.clearEpoch != clearEpoch || !cache.manual && cache.epoch != cacheEpoch || size > current.limitMb * bytesPerMb ||
-                current.entries.any { it.track.id == track.id })) return
+                current.entries.any { it.track.id == track.id && intact(it) })) return
         val suffix = extension.takeIf { it in audioExtensions } ?: "m4a"
         val name = restoreName?.takeIf { validName.matches(it) && !file(it).exists() } ?: "${UUID.randomUUID()}.$suffix"
         val now = stamp(current)

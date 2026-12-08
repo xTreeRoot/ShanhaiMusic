@@ -69,6 +69,7 @@ internal class OfflineTransfers(
 
     fun cache(track: Track) {
         if (track.id in jobs || track.sourceId == localSourceId) return
+        failure.value = null
         active.update { it + (track.id to Transfer(track)) }
         jobs[track.id] = scope.launch {
             try {

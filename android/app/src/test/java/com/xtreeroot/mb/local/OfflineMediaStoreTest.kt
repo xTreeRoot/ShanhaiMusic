@@ -60,6 +60,17 @@ class OfflineMediaStoreTest {
         assertTrue(chosen.listFiles().orEmpty().isEmpty())
     }
 
+    @Test fun manualDownloadRepairsATruncatedCache() {
+        val directory = folder.newFolder()
+        val store = OfflineMediaStore(directory)
+        val track = track("repair")
+        store.save(store.staging().apply { writeText("complete") },track,"m4a",store.cacheTicket(track.id,manual=true))
+        directory.listFiles().orEmpty().single { it.extension == "m4a" }.writeText("cut")
+        val ticket = checkNotNull(store.cacheTicket(track.id,manual=true))
+        store.save(store.staging().apply { writeText("repaired") },track,"m4a",ticket)
+        assertEquals("repaired",store.lease(track.id)?.use { it.path.readText() })
+    }
+
     @Test
     fun clearingCacheCannotInterruptLeasedFileOrRevivePendingWrite() {
         val directory = folder.newFolder()
