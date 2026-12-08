@@ -16,7 +16,7 @@ public struct AppPreferences: Codable, Equatable, Sendable {
     public var backgroundOpacity: Double? = nil
     public var backgroundStyle = BackgroundSkinStyle()
     public var volume = 0.8
-    public var cacheMegabytes = 2_048
+    public var cacheMegabytes = 0
     public var searchHistory: [String] = []
     public var playerStyle = PlayerVisualStyle.cover
     public var lyricStyle = LyricVisualStyle.flow
@@ -45,7 +45,7 @@ public struct AppPreferences: Codable, Equatable, Sendable {
         selectedSourceID = try values.decodeIfPresent(String.self, forKey: .selectedSourceID)
         appearance = try values.decodeIfPresent(AppAppearance.self, forKey: .appearance) ?? .system
         volume = min(1, max(0, try values.decodeIfPresent(Double.self, forKey: .volume) ?? 0.8))
-        cacheMegabytes = min(50_000, max(0, try values.decodeIfPresent(Int.self, forKey: .cacheMegabytes) ?? 2_048))
+        cacheMegabytes = min(50_000, max(0, try values.decodeIfPresent(Int.self, forKey: .cacheMegabytes) ?? 0))
         searchHistory = Array((try values.decodeIfPresent([String].self, forKey: .searchHistory) ?? []).prefix(20))
         playerStyle = try values.decodeIfPresent(PlayerVisualStyle.self, forKey: .playerStyle) ?? .cover
         lyricStyle = try values.decodeIfPresent(LyricVisualStyle.self, forKey: .lyricStyle) ?? .flow

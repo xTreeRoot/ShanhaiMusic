@@ -19,7 +19,7 @@ public actor MediaLibrary {
     private var entries: [SavedMedia] = []
     private var loaded = false
     private var pendingArtwork: Set<String> = []
-    private var cacheLimit: Int64 = 2_048 * 1_024 * 1_024
+    private var cacheLimit: Int64 = 0
     public init(directory: URL? = nil) {
         root = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("MBMobile/media", isDirectory: true)
