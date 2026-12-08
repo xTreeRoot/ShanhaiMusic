@@ -42,6 +42,9 @@ public struct MBRootView: View {
     @State private var systemPlayback = SystemPlaybackCoordinator()
     @State private var downloads: DownloadModel
     @State private var preferences = PreferencesModel()
+    @State private var cachedAudioIDs: Set<String> = []
+    private let cacheLibrary: MediaLibrary
+    @State private var cacheDownloads: CacheDownloadModel
     #if os(iOS)
     @State private var pictureInPicture = VideoPictureInPicture()
     #endif
@@ -80,7 +83,9 @@ public struct MBRootView: View {
 
     public init(source: any MusicSource, sourceID: String = "demo", demo: Bool = false) {
         let preview = demo ? DemoLibrary() : nil
+        cacheLibrary = preview?.media ?? .shared
         let router = SourceRouter()
+        _cacheDownloads = State(initialValue: CacheDownloadModel(library: preview?.media ?? .shared, source: router))
         #if DEBUG
         if let preview, ProcessInfo.processInfo.arguments.contains("--demo-device-settings") {
             let store = AppPersistence(directory: preview.pluginDirectory.deletingLastPathComponent())
@@ -548,6 +553,16 @@ public struct MBRootView: View {
 
     public var body: some View {
         AnyView(playbackSurface)
+            .environment(\.cacheDownloads, cacheDownloads)
+            .environment(\.cachedAudioIDs, cachedAudioIDs)
+            .task {
+                do {
+                    for await ids in try await cacheLibrary.cacheUpdates() {
+                        guard !Task.isCancelled else { break }
+                        cachedAudioIDs = ids
+                    }
+                } catch { cachedAudioIDs = [] }
+            }
             .environment(\.sourceNames, sourceDisplayNames)
             .environment(\.resourcePluginSources, plugins.sources)
             .environment(\.resourceSelection, { resourceDetail = $0 })
@@ -765,6 +780,7 @@ public struct MBRootView: View {
         else {
             List {
                 Group {
+                    SongListActions(tracks: search.tracks) { selectSearch(search.tracks, 0, pages: search.playbackPages()) }
                     if search.tracks.contains(where: { $0.resourceURL == nil }) {
                         PlaylistResumeRow(resume: playback.playlistResume(searchResumeKey), action: resumeSearch).id(searchResumeKey)
                     }

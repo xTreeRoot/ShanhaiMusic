@@ -52,11 +52,14 @@ struct SettingsView: View {
                         Text("主标题按播放时间逐句更新歌词，副标题显示歌名；无歌词时主标题显示歌名。")
                     }
                     Section("缓存") {
+                        AudioDownloadLocationPicker(library: preferences.media)
+                        Toggle("边放边下载", isOn: $preferences.values.cacheEnabled)
+                        if preferences.values.cacheEnabled {
                         Picker("缓存上限", selection: $preferences.values.cacheMegabytes) {
-                            Text("不缓存").tag(0)
                             ForEach([256, 512, 1_024, 2_048, 4_096, 8_192], id: \.self) { size in Text("\(size) MB").tag(size) }
                         }
-                        Text("播放缓存按最近使用清理，已下载和导入的音频单独保留。").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text("关闭后保留已有缓存并优先播放，开启后按容量清理最久未使用的缓存。").font(.caption).foregroundStyle(.secondary)
                     }
                     Section("视频小窗") {
                         Toggle("应用内视频小窗", isOn: $preferences.values.inAppVideoWindow)

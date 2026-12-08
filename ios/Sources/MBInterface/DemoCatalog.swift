@@ -240,6 +240,11 @@ enum DemoCatalog {
             append(UInt32(16)); append(UInt16(1)); append(UInt16(1)); append(UInt32(44_100)); append(UInt32(88_200)); append(UInt16(2)); append(UInt16(16))
             bytes.append(Data("data".utf8)); append(count); bytes.append(Data(repeating: 0, count: Int(count)))
             try bytes.write(to: file)
+            if ProcessInfo.processInfo.arguments.contains("--demo-cache-fixture"), let track = DemoCatalog.tracks.first {
+                try await media.setCacheLimit(megabytes: 2)
+                try await media.cache(file: file, track: track)
+                try await media.setCacheLimit(megabytes: 0)
+            }
             var tracks: [Track] = []
             let focusFixture = ProcessInfo.processInfo.arguments.contains("--playlist-focus-fixture")
             let originals = focusFixture ? (0..<48).map { DemoCatalog.tracks[$0 % DemoCatalog.tracks.count] } : DemoCatalog.tracks

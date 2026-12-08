@@ -36,7 +36,7 @@ actor NodeDeviceBackupCoordinator {
             let local = try await library.snapshot()
             var entries = packages
             var known = Set<String>()
-            for (item, file) in try await media.deviceBackupFiles() {
+            for (item, file) in try await media.deviceBackupFiles(to: directory) {
                 let digest = try Self.digest(file)
                 let asset = "media/" + digest + "." + file.pathExtension.lowercased()
                 manifest.library.tracks.append(DeviceArchiveTrack(item.track, asset: asset, kind: item.kind.rawValue))

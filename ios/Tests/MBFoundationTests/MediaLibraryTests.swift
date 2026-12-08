@@ -58,6 +58,36 @@ import Testing
     func snapshot() -> AudioEngineSnapshot { AudioEngineSnapshot(positionMilliseconds: 0, durationMilliseconds: 1_000) }
 }
 
+@Test @MainActor func disabledCachePreservesCompleteReplayAndPublishesRemoval() async throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let file = directory.appendingPathComponent("fixture.m4a")
+    try Data([1, 2, 3, 4]).write(to: file)
+    let store = MediaLibrary(directory: directory.appendingPathComponent("library"))
+    var updates = try await store.cacheUpdates().makeAsyncIterator()
+    #expect(await updates.next() == [])
+    let track = Track(sourceID: "remote", sourceTrackID: "cached", title: "cached", artist: "test")
+    try await store.setCacheLimit(megabytes: 1)
+    _ = await updates.next()
+    try await store.cache(file: file, track: track)
+    #expect(await updates.next() == [track.id])
+    try await store.setCacheLimit(megabytes: 0)
+    #expect(!(await store.cacheEnabled()))
+    #expect(try await store.cacheBytes() == 4)
+    let engine = LocalEngine()
+    let playback = PlaybackModel(source: nil, engine: engine, mediaLibrary: store, download: { _ in
+        Issue.record("cached playback requested the network"); throw URLError(.badURL)
+    })
+    playback.select([track], index: 0)
+    await playback.waitUntilLoaded()
+    #expect(playback.state == .playing)
+    #expect(engine.url?.isFileURL == true)
+    playback.removeQueue(IndexSet(integer: 0))
+    try await store.clearCache()
+    #expect(await updates.next() == [])
+}
+
 @Test @MainActor func importedAudioPlaysWithoutAnyRemoteSourceOrDownload() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -94,4 +124,55 @@ import Testing
     #expect(try Data(contentsOf: #require(item.track.artworkURL)) == Data([1,2,3]))
     try await reopened.remove(item)
     #expect(!FileManager.default.fileExists(atPath: item.track.artworkURL!.path))
+}
+
+@Test func manualCacheWorksWhenOffAndClearRejectsInFlightWrite() async throws {
+ let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+ defer { try? FileManager.default.removeItem(at: root) }
+ try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+ let input = root.appendingPathComponent("fixture.m4a")
+ try Data([1,2,3,4]).write(to: input)
+ let store = MediaLibrary(directory: root.appendingPathComponent("library"))
+ let track = Track(sourceID: "fixture", sourceTrackID: "manual", title: "Manual", artist: "Fixture")
+ #expect(!(await store.cacheEnabled()))
+ try await store.cache(file: input, track: track, manual: true)
+ #expect(try await store.cacheBytes() == 4)
+ let generation = await store.cacheGeneration()
+ try await store.clearCache()
+ await #expect(throws: CancellationError.self) {
+  try await store.cache(file: input, track: track, manual: true, generation: generation)
+ }
+ #expect(try await store.cacheBytes() == 0)
+ #expect(!(await store.cacheEnabled()))
+}
+
+@Test func changingAudioFolderKeepsBothLocationsPlayableAcrossRestart() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let chosen = root.appendingPathComponent("chosen")
+    try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+    let input = root.appendingPathComponent("input.m4a")
+    try Data([1,2,3,4]).write(to: input)
+    let directory = root.appendingPathComponent("library")
+    let store = MediaLibrary(directory: directory)
+    let first = Track(sourceID:"fixture",sourceTrackID:"first",title:"Old",artist:"Artist")
+    let second = Track(sourceID:"fixture",sourceTrackID:"second",title:"New",artist:"Artist")
+    try await store.cache(file:input,track:first,manual:true)
+    try await store.selectDownloadFolder(chosen)
+    try await store.cache(file:input,track:second,manual:true)
+    #expect(try FileManager.default.contentsOfDirectory(atPath:chosen.path).count == 1)
+    let reopened = MediaLibrary(directory:directory)
+    #expect(try await reopened.downloadFolderName() == "chosen")
+    for track in [first,second] {
+        let copy = try #require(try await reopened.playbackFile(for:track))
+        #expect(try Data(contentsOf:copy) == Data([1,2,3,4]))
+        try FileManager.default.removeItem(at:copy)
+    }
+    let unrelated = chosen.appendingPathComponent("personal.m4a")
+    try Data([9]).write(to:unrelated)
+    try await reopened.clearCache()
+    #expect(try FileManager.default.contentsOfDirectory(atPath:chosen.path) == ["personal.m4a"])
+    try await reopened.selectDownloadFolder(nil)
+    #expect(try await reopened.downloadFolderName() == "应用音频目录")
 }

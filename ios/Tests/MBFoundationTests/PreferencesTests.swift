@@ -14,7 +14,7 @@ import Testing
     model.recordSearch(" \n ")
     model.values.volume = 0.27
     model.values.appearance = .dark
-    model.values.cacheMegabytes = 0
+    model.values.cacheEnabled = false
     model.values.playerStyle = .vinyl
     model.values.lyricStyle = .tilt
     model.values.normalization = .dynamic
@@ -32,7 +32,7 @@ import Testing
     #expect(restored.values.searchHistory.filter { $0 == "20" }.count == 1)
     #expect(restored.values.volume == 0.27)
     #expect(restored.values.appearance == .dark)
-    #expect(restored.values.cacheMegabytes == 0)
+    #expect(!restored.values.cacheEnabled)
     #expect(restored.values.playerStyle == .vinyl)
     #expect(restored.values.lyricStyle == .tilt)
     #expect(restored.values.normalization == .dynamic)

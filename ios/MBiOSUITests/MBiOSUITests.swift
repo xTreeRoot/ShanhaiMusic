@@ -631,7 +631,8 @@ final class MBiOSUITests: XCTestCase {
         let albumsBar = app.navigationBars["专辑"]
         XCTAssertTrue(albumsBar.waitForExistence(timeout: 5))
         albumsBar.buttons.firstMatch.tap()
-        app.buttons["返回资料库"].tap()
+        if app.buttons["返回资料库"].exists { app.buttons["返回资料库"].tap() }
+        else { app.buttons["BackButton"].tap() }
         list.tap()
         XCTAssertTrue(app.buttons["fusion-track-preview-source-example"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["fusion-track-preview-source-example"].label.contains("需要插件"))
@@ -1535,6 +1536,11 @@ final class MBiOSUITests: XCTestCase {
         selectTab("设置", app: app)
         capture("设置-上部-演示数据", app: app)
         for key in ["音质", "响度标准化", "缓存上限", "播放器样式", "歌词舞台"] {
+            if key == "缓存上限" {
+                let cache = app.switches["边放边下载"]
+                for _ in 0..<3 { if !cache.isHittable { app.swipeUp() } }
+                if cache.value as? String == "0" { cache.tap() }
+            }
             let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", key)).firstMatch
             for _ in 0..<3 { if !picker.isHittable { app.swipeUp() } }
             picker.tap(); capture("设置-" + key + "选择-演示数据", app: app)
@@ -1547,6 +1553,46 @@ final class MBiOSUITests: XCTestCase {
         XCTAssertTrue(app.textViews["系统代理域名白名单"].waitForExistence(timeout: 5))
         capture("设置-网络代理-演示数据", app: app)
         app.buttons["完成"].tap()
+    }
+
+    @MainActor func testCacheSwitchPreservesCachedTrackStatus() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--demo-cache-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["查看更多为你推荐"].waitForExistence(timeout: 15))
+        selectTab("搜索", app: app)
+        let search = app.textFields["搜索视频、音乐、UP 主"]
+        search.tap(); search.typeText("music\n")
+        XCTAssertTrue(app.buttons["选择 晚风里的片刻"].waitForExistence(timeout: 5))
+        XCTAssertTrue((app.buttons["选择 晚风里的片刻"].value as? String)?.contains("已缓存") == true)
+        capture("缓存-列表保留标识", app: app)
+        XCTAssertTrue(app.buttons["播放全部"].exists)
+        XCTAssertTrue(app.buttons["下载"].exists)
+        app.buttons["更多列表操作"].tap()
+        app.buttons["批量操作"].tap()
+        XCTAssertTrue(app.buttons["全选"].waitForExistence(timeout: 5))
+        app.buttons["全选"].tap()
+        capture("歌曲列表-批量选择", app: app)
+        app.buttons["完成"].tap()
+
+        selectTab("设置", app: app)
+        let cache = app.switches["边放边下载"]
+        for _ in 0..<5 { if !cache.isHittable { app.swipeUp() } }
+        XCTAssertTrue(cache.isHittable)
+        if cache.value as? String == "1" { cache.tap() }
+        XCTAssertEqual(cache.value as? String, "0")
+        capture("缓存-默认关闭", app: app)
+        cache.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertEqual(cache.value as? String, "1")
+        let capacity = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "缓存上限")).firstMatch
+        if !capacity.exists { app.swipeUp() }
+        XCTAssertTrue(capacity.waitForExistence(timeout: 5))
+        capture("缓存-开启与容量", app: app)
+        if !cache.isHittable { app.swipeDown() }
+        cache.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        selectTab("搜索", app: app)
+        XCTAssertTrue((app.buttons["选择 晚风里的片刻"].value as? String)?.contains("已缓存") == true)
     }
 
     @MainActor func testPluginInstallSettingsSourceSwitchAndBrowse() throws {

@@ -25,6 +25,7 @@ struct PlayerTrackMetadata: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(track.title).font(compact ? .headline : .title2.bold()).lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    CachedAudioBadge(track: track)
                     if let openCreator {
                         Button(action: openCreator) {
                             HStack(spacing: 3) {

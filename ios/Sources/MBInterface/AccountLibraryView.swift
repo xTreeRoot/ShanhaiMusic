@@ -169,7 +169,7 @@ struct LibraryPageView: View {
                     }
                 }
                 if !model.tracks.isEmpty {
-                    Button { play(0) } label: { MusicActionLabel(title: "播放全部", symbol: "play.fill") }.buttonStyle(.borderedProminent)
+                    SongListActions(tracks: model.tracks) { play(0) }
                 }
                 ForEach(Array(model.tracks.enumerated()), id: \.element.id) { index, track in
                     HStack(spacing: 4) {

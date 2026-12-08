@@ -152,12 +152,52 @@ extension PlatformDataModel {
     public private(set) var document = FusionLibrary()
     public private(set) var isBusy = false
     public private(set) var message: String?
+    public private(set) var artwork: [FusionReference: Track] = [:]
     private var bindingRevision: Int?
     public init() {}
+
+    public func loadArtwork(plugins: [String: PluginSource]) async {
+        let links = document.links
+        var found: [FusionReference: Track] = [:]
+        for id in Set(links.map(\.source)) {
+            guard let source = plugins[id] else { continue }
+            let page = try? await source.collection("playlists").0
+            let entities = page?.sections.flatMap(\.entities) ?? []
+            for link in links where link.source == id {
+                var cover = entities.first(where: { $0.kind == .playlist && $0.sourceID == link.id })?.artworkTrack(sourceID: id)
+                if cover?.artworkURL == nil && link.artwork == nil {
+                    cover = try? await source.fusionEntries(link, firstPageOnly: true).first(where: { $0.artworkURL != nil })
+                }
+                guard !Task.isCancelled, document.links == links else { return }
+                if let cover, cover.artworkURL != nil { found[link.reference] = cover }
+            }
+        }
+        guard !Task.isCancelled, document.links == links else { return }
+        artwork = found
+    }
+
+    public func addPlaylists(_ links: [FusionLink], to id: String, plugins: [String: PluginSource], node: PlatformDataModel) async -> Bool {
+        guard !links.isEmpty, !isBusy else { return false }
+        isBusy = true
+        var tracks: [FusionTrack] = []
+        do {
+            for link in links {
+                guard let source = plugins[link.source] else { throw FusionFailure.message("此插件尚未安装或已停用") }
+                tracks += try await source.fusionEntries(link).map { FusionTrack($0) }
+            }
+        } catch {
+            isBusy = false
+            if !(error is CancellationError) { message = error.localizedDescription }
+            return false
+        }
+        isBusy = false
+        return await add(tracks, to: id, node: node)
+    }
 
     public func refresh(_ node: PlatformDataModel) async {
         if bindingRevision != node.revision {
             document = FusionLibrary()
+            artwork = [:]
             bindingRevision = node.revision
         }
         guard node.authorized else { return }
@@ -293,7 +333,7 @@ extension PluginSource {
         }
     }
 
-    public func fusionEntries(_ link: FusionLink) async throws -> [Track] {
+    public func fusionEntries(_ link: FusionLink, firstPageOnly: Bool = false) async throws -> [Track] {
         let generation = accountGeneration
         var entries: [Track] = []
         var offset = 0
@@ -309,7 +349,7 @@ extension PluginSource {
                 return video
             }
             guard entries.count <= 2500 else { throw FusionFailure.message("平台歌单超过当前容量") }
-            guard data["more"] == .bool(true) else { return entries }
+            guard !firstPageOnly, data["more"] == .bool(true) else { return entries }
             guard let next = catalogNextOffset(data, offset: offset, count: batch.count) else { throw PlatformDataFailure.invalid }
             offset = next
         }

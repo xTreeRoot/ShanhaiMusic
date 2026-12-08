@@ -42,7 +42,10 @@ struct VideoTrackGrid: View {
                     VStack(alignment: .leading, spacing: 5) {
                         VideoArtwork(track: track)
                         Text(track.title).font(.subheadline.weight(.medium)).lineLimit(2)
-                        Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        HStack(spacing: 6) {
+                            Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            CachedAudioBadge(track: track).fixedSize()
+                        }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }.id(track.id).buttonStyle(.plain).contextMenu {
                     let video: Track = {
@@ -68,7 +71,10 @@ struct VideoTrackRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(track.title).font(.subheadline.weight(.medium)).lineLimit(2)
                     .foregroundStyle(selected ? skinAccent : .primary)
-                Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    CachedAudioBadge(track: track).fixedSize()
+                }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.contentShape(Rectangle())
     }
@@ -127,12 +133,13 @@ struct RemoteArtwork: View {
 
 struct TrackProblemAccessibility: ViewModifier {
     @Environment(\.stationPlayback) private var playback
+    @Environment(\.cachedAudioIDs) private var cachedIDs
     let track: Track
     var enabled = true
 
     func body(content: Content) -> some View {
         let problem = enabled ? (playback?.trackProblem(for: track) ?? track.declaredProblem) : nil
-        content.accessibilityValue(problem?.label ?? "")
+        content.accessibilityValue([problem?.label, cachedIDs.contains(track.id) ? String(localized: "已缓存") : nil].compactMap { $0 }.joined(separator: "，"))
     }
 }
 
@@ -154,7 +161,10 @@ struct TrackRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(track.title).font(.body.weight(.medium)).lineLimit(2)
                     .foregroundStyle(selected ? skinAccent : .primary)
-                Text(track.artist.isEmpty ? "未知作者" : track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(track.artist.isEmpty ? "未知作者" : track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    CachedAudioBadge(track: track).fixedSize()
+                }
                 if let problem {
                     Text(problem.label).font(.caption.weight(.medium)).foregroundStyle(skinAccent)
                 }

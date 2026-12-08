@@ -362,6 +362,7 @@ public final class PlaybackModel {
         loadingTask = Task {
             defer { prepared?.cancel(); stateDidChange?() }
             do {
+                let cacheGeneration = await mediaLibrary?.cacheGeneration()
                 var file: URL?
                 var streamingResource: MediaResource?
                 if let cached = try await mediaLibrary?.playbackFile(for: track) { file = cached }
@@ -401,7 +402,7 @@ public final class PlaybackModel {
                 if let file {
                     localFile = file
                     try await engine.load(url: file, at: start)
-                    if track.localFileID == nil { try? await mediaLibrary?.cache(file: file, track: track) }
+                    if track.localFileID == nil { try? await mediaLibrary?.cache(file: file, track: track, generation: cacheGeneration) }
                 }
                 guard current == generation, !Task.isCancelled else { return }
                 // 加载时拖动进度也要保留，不能被开始下载时的旧位置盖回去。
@@ -420,7 +421,7 @@ public final class PlaybackModel {
                             let cached = try await download(resource)
                             defer { try? FileManager.default.removeItem(at: cached) }
                             try Task.checkCancellation()
-                            try await mediaLibrary.cache(file: cached, track: track)
+                            try await mediaLibrary.cache(file: cached, track: track, generation: cacheGeneration)
                         } catch { /* 缓存失败不打断已经开始的分段播放。 */ }
                     }
                 }

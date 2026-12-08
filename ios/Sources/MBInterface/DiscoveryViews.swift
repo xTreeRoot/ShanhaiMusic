@@ -114,7 +114,7 @@ struct DiscoveryPageView: View {
                                     Text("\(section.tracks.count) 首").font(.caption).foregroundStyle(.secondary)
                                 }
                             }.padding(.vertical, 8)
-                            Button { select(section.tracks, 0) } label: { MusicActionLabel(title: "播放全部", symbol: "play.fill") }.buttonStyle(.borderedProminent)
+                            SongListActions(tracks: section.tracks) { select(section.tracks, 0) }
                         }.listRowSeparator(.hidden)
                         Section {
                             ForEach(Array(section.tracks.enumerated()), id: \.element.id) { index, track in

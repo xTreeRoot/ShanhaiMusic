@@ -146,6 +146,7 @@ private struct VideoDetailsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Label(track.artist, systemImage: "person.crop.circle").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             Text(track.title).font(.title3.bold())
+            CachedAudioBadge(track: track)
             if let message = playback.errorMessage { Text(LocalizedStringKey(message)).font(.caption).foregroundStyle(.red) }
             if let message = video.persistenceMessage { Text(LocalizedStringKey(message)).font(.caption).foregroundStyle(.secondary) }
             Divider()

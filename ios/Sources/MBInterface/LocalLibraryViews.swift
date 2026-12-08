@@ -70,10 +70,7 @@ struct LocalLibraryPage: View {
                                     }
                                 }.padding(.vertical, 12)
                             }
-                            HStack(spacing: 12) {
-                                Button { playPlaylist() } label: { MusicActionLabel(title: "播放全部", symbol: "play.fill") }.buttonStyle(.borderedProminent)
-                                Button { playPlaylist(); if !playback.queue.shuffled { playback.toggleShuffle() } } label: { MusicActionLabel(title: "随机播放", symbol: "shuffle") }.buttonStyle(.bordered)
-                            }.disabled(filtered.isEmpty)
+                            SongListActions(tracks: filtered) { playPlaylist() }.disabled(filtered.isEmpty)
                         }.listRowSeparator(.hidden)
                     }
                     Section {

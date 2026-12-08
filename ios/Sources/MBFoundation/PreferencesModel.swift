@@ -16,7 +16,8 @@ public struct AppPreferences: Codable, Equatable, Sendable {
     public var backgroundOpacity: Double? = nil
     public var backgroundStyle = BackgroundSkinStyle()
     public var volume = 0.8
-    public var cacheMegabytes = 0
+    public var cacheMegabytes = 2_048
+    public var cacheEnabled = false
     public var searchHistory: [String] = []
     public var playerStyle = PlayerVisualStyle.cover
     public var lyricStyle = LyricVisualStyle.flow
@@ -33,7 +34,7 @@ public struct AppPreferences: Codable, Equatable, Sendable {
     public var automaticUpdateChecks = true
     public var nowPlayingLyrics = true
     public init() {}
-    private enum CodingKeys: String, CodingKey { case pauseOtherSourcesOnSwitch, videoQuality, inAppVideoWindow, systemVideoWindow, backgroundOpacity, backgroundStyle, automaticUpdateChecks, selectedSourceID, appearance, volume, cacheMegabytes, searchHistory, playerStyle, lyricStyle, normalization, language, quality, stageSparks, lyricsStage, nowPlayingLyrics, smoke, fog, growFromCover, hotComments }
+    private enum CodingKeys: String, CodingKey { case cacheEnabled, pauseOtherSourcesOnSwitch, videoQuality, inAppVideoWindow, systemVideoWindow, backgroundOpacity, backgroundStyle, automaticUpdateChecks, selectedSourceID, appearance, volume, cacheMegabytes, searchHistory, playerStyle, lyricStyle, normalization, language, quality, stageSparks, lyricsStage, nowPlayingLyrics, smoke, fog, growFromCover, hotComments }
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         inAppVideoWindow = try values.decodeIfPresent(Bool.self, forKey: .inAppVideoWindow) ?? true
@@ -45,7 +46,9 @@ public struct AppPreferences: Codable, Equatable, Sendable {
         selectedSourceID = try values.decodeIfPresent(String.self, forKey: .selectedSourceID)
         appearance = try values.decodeIfPresent(AppAppearance.self, forKey: .appearance) ?? .system
         volume = min(1, max(0, try values.decodeIfPresent(Double.self, forKey: .volume) ?? 0.8))
-        cacheMegabytes = min(50_000, max(0, try values.decodeIfPresent(Int.self, forKey: .cacheMegabytes) ?? 0))
+        let savedCache = try values.decodeIfPresent(Int.self, forKey: .cacheMegabytes)
+        cacheMegabytes = min(50_000, max(1, savedCache.flatMap { $0 > 0 ? $0 : nil } ?? 2_048))
+        cacheEnabled = try values.decodeIfPresent(Bool.self, forKey: .cacheEnabled) ?? (savedCache.map { $0 > 0 } ?? false)
         searchHistory = Array((try values.decodeIfPresent([String].self, forKey: .searchHistory) ?? []).prefix(20))
         playerStyle = try values.decodeIfPresent(PlayerVisualStyle.self, forKey: .playerStyle) ?? .cover
         lyricStyle = try values.decodeIfPresent(LyricVisualStyle.self, forKey: .lyricStyle) ?? .flow
@@ -70,14 +73,14 @@ public final class PreferencesModel {
     public private(set) var isRestored = false
     public private(set) var errorMessage: String?
     @ObservationIgnored private let store: AppPersistence
-    @ObservationIgnored private let media: MediaLibrary
+    @ObservationIgnored public let media: MediaLibrary
     @ObservationIgnored private var writing: Task<Void, Never>?
     @ObservationIgnored private var revision = 0
     public init(store: AppPersistence = .shared, media: MediaLibrary = .shared) { self.store = store; self.media = media }
     public func restore() async {
         do {
             if let saved = try await store.loadPreferences() { values = saved }
-            try await media.setCacheLimit(megabytes: values.cacheMegabytes)
+            try await media.setCacheLimit(megabytes: values.cacheMegabytes, enabled: values.cacheEnabled)
             isRestored = true
         } catch { errorMessage = error.localizedDescription }
     }
@@ -98,7 +101,7 @@ public final class PreferencesModel {
                 let current = revision, snapshot = values
                 do {
                     try await store.savePreferences(snapshot)
-                    try await media.setCacheLimit(megabytes: snapshot.cacheMegabytes)
+                    try await media.setCacheLimit(megabytes: snapshot.cacheMegabytes, enabled: snapshot.cacheEnabled)
                     errorMessage = nil
                 } catch { errorMessage = error.localizedDescription }
                 if current == revision { break }

@@ -147,11 +147,12 @@ struct FusionLibrarySections: View {
                                 let source = plugins.sources[link.source]?.displayName ?? link.source
                                 let detail = (link.count ?? 0) > 0 ? "\(source) · \(link.count ?? 0) 项" : source
                                 LibraryPlaylistCard(title: link.title, subtitle: detail,
-                                                    artwork: cardArtwork(link.artwork, id: link.id, title: link.title))
+                                                    artwork: model.artwork[link.reference] ?? cardArtwork(link.artwork, id: link.id, title: link.title))
                             }.buttonStyle(.plain).accessibilityLabel(link.title)
                         }
                     }
                 }
+                Color.clear.frame(height: 0).task(id: model.document.links) { await model.loadArtwork(plugins: plugins.sources) }
                 if model.isBusy { ProgressView() }
                 if let message = model.message { Text(message).font(.caption).foregroundStyle(.secondary) }
             }
@@ -328,7 +329,10 @@ private struct LibraryMediaLabel: View {
             ArtworkView(track: track, size: 36)
             VStack(alignment: .leading, spacing: 3) {
                 Text(track.title).font(.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(.primary)
-                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                HStack(spacing: 5) {
+                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    CachedAudioBadge(track: track).fixedSize()
+                }
             }.frame(maxWidth: .infinity, alignment: .leading)
             Label(status, systemImage: ready ? "checkmark.circle" : "info.circle")
                 .font(.caption2.weight(.semibold)).lineLimit(2)
@@ -351,6 +355,7 @@ struct FusionPlatformPicker: View {
     let node: PlatformDataModel
     let plugins: PluginModel
     let saved: (String?) -> Void
+    var targetID: String? = nil
     @State private var sourceID = ""
     @State private var choices: [FusionLink] = []
     @State private var selected: [FusionLink] = []
@@ -383,12 +388,18 @@ struct FusionPlatformPicker: View {
                 if model.isBusy { ProgressView() }
                 if let message = failure ?? model.message { Text(message).font(.caption).foregroundStyle(.secondary) }
                 Section {
+                    if let targetID {
+                        Button("添加到当前融合歌单") {
+                            Task { if await model.addPlaylists(selected, to: targetID, plugins: plugins.sources, node: node) { saved(targetID) } }
+                        }.disabled(selected.isEmpty || model.isBusy)
+                    } else {
                     Button("分别加入资料库") { Task { if await model.link(selected, node: node) { saved(nil) } } }
                         .disabled(selected.isEmpty || model.isBusy)
                     Button("合并为一个歌单") { name = ""; naming = true }.disabled(selected.count < 2 || model.isBusy)
+                    }
                 } header: { Text("已选 \(selected.count) 份歌单") }
             }
-            .navigationTitle("添加平台歌单")
+            .navigationTitle(targetID == nil ? "添加平台歌单" : "添加到融合歌单")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
             .task(id: sourceID) {
                 choices = []
@@ -449,6 +460,7 @@ struct FusionPlaylistDetail: View {
                         }.disabled(model.isBusy)
                     }
                     LibraryItemsHeader(kind: $kind)
+                    SongListActions(tracks: playable.compactMap { $0 }) { let tracks = playable.compactMap { $0 }; if !tracks.isEmpty { select(tracks, 0) } }
                     if visible.isEmpty { Text("暂无条目").font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 8) }
                     ForEach(Array(visible.enumerated()), id: \.element.reference) { offset, item in
                         trackRow(item, offset: offset, playable: playable)
@@ -460,7 +472,7 @@ struct FusionPlaylistDetail: View {
             }
             .modifier(LibrarySurface())
             .modifier(LibraryDetailNavigation(title: "融合歌单"))
-            .sheet(isPresented: $adding) { FusionBrowsePicker(id: id, model: model, node: node, plugins: plugins, library: library) }
+            .sheet(isPresented: $adding) { FusionPlatformPicker(model: model, node: node, plugins: plugins, saved: { _ in adding = false }, targetID: id) }
             .alert("重命名歌单", isPresented: $renaming) {
                 TextField("歌单名称", text: $name)
                 Button("取消", role: .cancel) {}
@@ -530,7 +542,7 @@ struct FusionPlatformDetail: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 5) {
                 LibraryPlaylistBanner(title: link.title, subtitle: count + " · " + source,
-                                      artwork: cardArtwork(link.artwork, id: link.id, title: link.title)) {
+                                      artwork: model.artwork[link.reference] ?? cardArtwork(link.artwork, id: link.id, title: link.title)) {
                     Menu {
                         Button("从资料库移除", role: .destructive) {
                             Task { if await model.unlink(link, node: node) { dismiss() } }
@@ -540,6 +552,7 @@ struct FusionPlatformDetail: View {
                     }.buttonStyle(.plain).accessibilityLabel("歌单操作")
                 }
                 LibraryItemsHeader(kind: $kind)
+                SongListActions(tracks: visible) { if !visible.isEmpty { select(visible, 0) } }
                 if loading { ProgressView() }
                 if let message { Text(message).font(.subheadline).foregroundStyle(.secondary) }
                 if !loading && message == nil && visible.isEmpty { Text("暂无条目").font(.subheadline).foregroundStyle(.secondary) }

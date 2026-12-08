@@ -438,3 +438,30 @@
 "没有可编辑的收藏夹" = "No editable favorite folders";
 
 "没有可编辑的平台歌单" = "No editable platform playlists";
+"边放边下载" = "Cache While Playing";
+"已缓存" = "Cached";
+"关闭后保留已有缓存并优先播放，开启后按容量清理最久未使用的缓存。" = "Existing cached audio is kept and played first when off. When on, the oldest cache is removed to fit the limit.";
+
+"下载位置" = "Download Location";
+
+"应用音频目录" = "App Audio Folder";
+
+"使用应用音频目录" = "Use App Audio Folder";
+
+"保存位置不可用" = "Download Location Unavailable";
+
+"下载" = "Download";
+
+"批量操作" = "Batch Actions";
+
+"添加全部到播放列表" = "Add All to Queue";
+
+"更多列表操作" = "More List Actions";
+
+"取消下载" = "Cancel Download";
+
+"取消全选" = "Clear Selection";
+
+"添加到播放列表" = "Add to Queue";
+
+"已取消下载" = "Download Cancelled";
