@@ -12,12 +12,15 @@ import java.io.IOException
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import com.xtreeroot.mb.playback.PlaybackPages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -34,6 +37,10 @@ internal class OfflineTransfers(
     private val resolve: suspend (Track) -> MediaResource,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val collectionJobs = mutableMapOf<String, Job>()
+    private val reading = MutableStateFlow(emptySet<String>())
+    val readingCacheLists = reading.asStateFlow()
+    private val cacheJobs = mutableSetOf<String>()
     private val jobs = mutableMapOf<String, Job>()
     private val active = MutableStateFlow(emptyMap<String, Transfer>())
     private val failure = MutableStateFlow<String?>(null)
@@ -67,9 +74,35 @@ internal class OfflineTransfers(
 
     fun cancel(id: String) { jobs[id]?.cancel() }
 
+    fun cacheAll(tracks: List<Track>, pages: PlaybackPages? = null, collectionID: String? = null) {
+        val key = collectionID ?: tracks.joinToString("\n") { it.id }
+        if (collectionJobs[key]?.isActive == true) return
+        failure.value = null
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            reading.update { it + key }
+            try {
+                val all = collectCacheTracks(tracks, pages)
+                reading.update { it - key }
+                all.filterNot { it.isUnavailable }.forEach { currentCoroutineContext().ensureActive(); cache(it) }
+                val identities = all.mapTo(mutableSetOf()) { it.id }
+                active.first { tasks -> identities.none(tasks::containsKey) }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { failure.value = "读取完整歌单失败：${error.localizedMessage.orEmpty()}" }
+            finally { reading.update { it - key }; collectionJobs.remove(key) }
+        }
+        collectionJobs[key] = job
+        job.start()
+    }
+
+    fun cancelCacheDownloads() {
+        collectionJobs.values.toList().forEach(Job::cancel)
+        cacheJobs.toList().forEach(::cancel)
+    }
+
     fun cache(track: Track) {
         if (track.id in jobs || track.sourceId == localSourceId) return
         failure.value = null
+        cacheJobs += track.id
         active.update { it + (track.id to Transfer(track)) }
         jobs[track.id] = scope.launch {
             try {
@@ -83,7 +116,7 @@ internal class OfflineTransfers(
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { failure.value = "下载失败：${track.title}" }
-            finally { jobs.remove(track.id); active.update { it - track.id } }
+            finally { cacheJobs.remove(track.id); jobs.remove(track.id); active.update { it - track.id } }
         }
     }
 
@@ -202,4 +235,21 @@ internal class OfflineTransfers(
     }
 
     private val URL.effectivePort get() = if (port == -1) defaultPort else port
+}
+
+/** 下载前完整读取分页，保留来源身份并过滤跨页重叠。 */
+internal suspend fun collectCacheTracks(initial: List<Track>, pages: PlaybackPages?): List<Track> {
+    val known = mutableSetOf<String>()
+    val all = initial.filterTo(mutableListOf()) { known.add(it.id) }
+    var next = pages
+    var count = 0
+    while (next != null) {
+        currentCoroutineContext().ensureActive()
+        check(count++ < 10_000) { "歌单分页异常，未完成下载" }
+        val page = next.load()
+        currentCoroutineContext().ensureActive()
+        all += page.tracks.filter { known.add(it.id) }
+        next = page.next
+    }
+    return all
 }

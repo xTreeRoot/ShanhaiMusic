@@ -223,7 +223,7 @@ internal fun Search(model: BrowseModel, activeSource: String, plugin: PluginSour
                         }
                     }
                     items(result.value.warnings) { Text(it, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall) }
-                    if (queue.isNotEmpty()) item("song-actions") { SongListActions(queue, play = { play(queue, queue.first()) }) }
+                    if (queue.isNotEmpty()) item("song-actions") { SongListActions(queue, play = { play(queue, queue.first()) }, pages = model.searchPlaybackPages(result.value), collectionID = resumeKey) }
                     items(result.value.tracks, key = Track::id) { track ->
                         ResourceRow(track, saved) {
                             val continuation = model.searchPlaybackPages(result.value)

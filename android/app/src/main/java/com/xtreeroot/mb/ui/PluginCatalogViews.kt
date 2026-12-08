@@ -204,7 +204,7 @@ private fun PluginCatalogContent(source: PluginSource, destination: CatalogDesti
     val content: LazyGridScope.() -> Unit = {
         if (page != null) {
             if (tracks.isNotEmpty() && destination.request != PluginCatalogRequest.Home) item(span = { GridItemSpan(maxLineSpan) }, key = "song-actions") {
-                SongListActions(tracks, play = { select(tracks, tracks.first()) })
+                SongListActions(tracks, play = { select(tracks, tracks.first()) }, pages = continuation, collectionID = playlistKey)
             }
             if (playlistKey != null && playPlaylist != null && tracks.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "playlist-resume") {
                 PlaylistResumeRow(playlistKey) { saved ->

@@ -93,8 +93,7 @@ internal fun AccountLibraryView(model: LibraryPages, open: (LibraryRoute) -> Uni
         }
         val first = page.tracks.firstOrNull { !it.isUnavailable }
         if (first != null) item {
-            TextButton(onClick = { play(page.tracks, first) },
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { Text(mb("播放全部", "Play All")) }
+            SongListActions(page.tracks, play = { play(page.tracks, first) }, pages = model.playbackPages())
         }
         items(page.tracks, key = Track::id) { track -> TrackRow(track) { play(page.tracks, track) } }
         when {

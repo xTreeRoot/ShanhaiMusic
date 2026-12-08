@@ -54,6 +54,15 @@ internal class LibraryPages(private val scope: CoroutineScope, private val inval
         if (!mutable.value.loading && mutable.value.error != null) load(failedCursor)
     }
 
+    fun playbackPages(): com.xtreeroot.mb.playback.PlaybackPages? {
+        val route = currentRoute ?: return null
+        val cursor = mutable.value.value.nextCursor ?: return null
+        return com.xtreeroot.mb.playback.playbackPages(cursor) { next ->
+            val page = fetch(route, next)
+            page.tracks to page.nextCursor
+        }
+    }
+
     fun loadMore() {
         if (!mutable.value.loading) mutable.value.value.nextCursor?.let { load(it) }
     }

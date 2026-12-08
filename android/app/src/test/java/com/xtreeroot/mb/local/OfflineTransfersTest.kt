@@ -1,5 +1,7 @@
 package com.xtreeroot.mb.local
 
+import com.xtreeroot.mb.playback.playbackPages
+import kotlinx.coroutines.delay
 import com.xtreeroot.mb.music.MediaResource
 import com.xtreeroot.mb.music.Track
 import java.io.ByteArrayInputStream
@@ -10,6 +12,7 @@ import java.security.cert.Certificate
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.HttpsURLConnection
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +26,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
@@ -36,6 +40,56 @@ class OfflineTransfersTest {
 
     @Before fun setMain() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     @After fun resetMain() { Dispatchers.resetMain() }
+
+    @Test fun cacheAllWalksEveryPageAndSkipsCachedAudioAndCrossPageDuplicates() = runBlocking {
+        val directory = folder.newFolder()
+        val store = OfflineMediaStore(directory)
+        val cached = Track("one", "same", "Cached", "Fixture")
+        val fresh = Track("one", "new", "New", "Fixture")
+        val other = Track("two", "same", "Other Source", "Fixture")
+        store.save(store.staging().apply { writeText("cached") },cached,"m4a",store.cacheTicket(cached.id,manual=true))
+        val input = folder.newFile("full.m4a").apply { writeText("complete audio") }
+        val resolved = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val offsets = mutableListOf<Int>()
+        val transfers = OfflineTransfers(store,{ error("file fixture must not request HTTP") }) {
+            resolved += it.id
+            MediaResource(input.toURI().toString(),emptyMap())
+        }
+        fun pages() = playbackPages(2) { offset ->
+            offsets += offset
+            if (offset == 2) listOf(cached,fresh) to 3 else listOf(fresh,other) to null
+        }
+        transfers.cacheAll(listOf(cached),pages(),"playlist")
+        withTimeout(5000) { while (store.snapshot.value.cachedTrackIds.size != 3) delay(20) }
+        assertEquals(listOf(2,3),offsets)
+        assertEquals(setOf(fresh.id,other.id),resolved.toSet())
+        assertEquals(2,resolved.size)
+        assertFalse(store.snapshot.value.automaticCaching)
+        transfers.cacheAll(listOf(cached),pages(),"playlist")
+        withTimeout(5000) { while (offsets.size < 4 || transfers.transfers.value.isNotEmpty()) delay(20) }
+        assertEquals(2,resolved.size)
+    }
+
+    @Test fun cancellingFullListReadNeverStartsAudioAndRepeatingAnActiveListFetchesOnce() = runBlocking {
+        val store = OfflineMediaStore(folder.newFolder())
+        val started = CompletableDeferred<Unit>()
+        val stopped = CompletableDeferred<Unit>()
+        var reads = 0
+        val transfers = OfflineTransfers(store,{ error("No HTTP expected") }) { error("Cancelled list requested audio") }
+        val pages = playbackPages(2) { _: Int ->
+            reads++
+            started.complete(Unit)
+            try { awaitCancellation() } finally { stopped.complete(Unit) }
+        }
+        transfers.cacheAll(listOf(track),pages,"same-playlist")
+        started.await()
+        transfers.cacheAll(listOf(track),pages,"same-playlist")
+        assertEquals(1,reads)
+        transfers.cancelCacheDownloads()
+        withTimeout(5000) { stopped.await() }
+        assertTrue(store.snapshot.value.cachedTrackIds.isEmpty())
+        assertTrue(transfers.transfers.value.isEmpty())
+    }
 
     @Test fun preparedLocalAudioIsSavedWithoutRemovingItsPlaybackCache() = runBlocking {
         val cached = folder.newFile("prepared.m4a").apply { writeText("prepared audio fixture") }
