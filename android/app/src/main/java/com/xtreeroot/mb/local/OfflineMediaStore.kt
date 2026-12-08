@@ -25,11 +25,11 @@ internal data class SavedAudio(
 internal data class OfflineSnapshot(
     val downloads: List<SavedAudio> = emptyList(),
     val cacheBytes: Long = 0,
-    val limitMb: Int = 2048,
+    val limitMb: Int = 0,
 )
 
 internal class OfflineMediaStore(private val directory: File) {
-    private data class Index(val entries: List<SavedAudio> = emptyList(), val limitMb: Int = 2048)
+    private data class Index(val entries: List<SavedAudio> = emptyList(), val limitMb: Int = 0)
     class CacheTicket internal constructor(internal val epoch: Long, val maximumBytes: Long)
 
     private val indexFile = File(directory, "index.json")

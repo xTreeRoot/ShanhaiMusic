@@ -19,6 +19,7 @@ class OfflineMediaStoreTest {
     fun clearingCacheCannotInterruptLeasedFileOrRevivePendingWrite() {
         val directory = folder.newFolder()
         val store = OfflineMediaStore(directory)
+        store.setLimit(2048)
         val cached = track("cached")
         val pending = track("pending")
         val download = track("manual")
