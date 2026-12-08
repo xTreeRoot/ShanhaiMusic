@@ -370,12 +370,10 @@ func (a *app) playButtons(c *ui.Context, tracks []music.Track) {
 			a.pl.PlayQueue(tracks, firstPlayable(tracks))
 		}
 	}
-	a.playbackAction(c.Key("download-cache"), iconDownload, T("Download"), false).Disabled(len(tracks) == 0 || a.cacheBatch.cancel != nil).OnClick(func() { a.cacheTracks(tracks) })
+	a.playbackAction(c.Key("download-cache"), iconDownload, T("Download"), false).Disabled(len(tracks) == 0 || a.cacheBatch.cancel != nil).OnClick(func() { a.cacheTracksPaged(tracks, trackListPages(a.library, a.route, tracks)) })
 	a.playbackAction(c.Key("list-more"), iconMore, T("More"), false).Menu(func(m *ui.Menu) {
 		if m.Item(T("Batch Actions")).Chosen() {
-			a.cacheBatch.tracks = append([]music.Track(nil), tracks...)
-			a.cacheBatch.selected = map[string]bool{}
-			a.cacheBatch.dialog = true
+			a.openBatchTracks(tracks, trackListPages(a.library, a.route, tracks))
 		}
 		if m.Item(T("Add All to Queue")).Chosen() {
 			a.pl.Enqueue(tracks)

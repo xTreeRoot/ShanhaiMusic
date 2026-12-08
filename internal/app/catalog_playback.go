@@ -153,6 +153,14 @@ func browseTrackPages(lib *library, data *browseData) catalogNext {
 
 func trackListPages(lib *library, r route, tracks []music.Track) catalogNext {
 	switch r.page {
+	case pageBrowse, pageDiscoveryCollection:
+		key := r.id
+		if r.page == pageDiscoveryCollection {
+			key = discoveryCollectionKey(key)
+		}
+		if data := lib.browses[key]; data != nil {
+			return browseTrackPages(lib, data)
+		}
 	case pagePlaylist:
 		if list := lib.playlists[r.id]; list != nil && sameList(list.Tracks, tracks) {
 			return playlistTrackPages(lib, r.id, list)
