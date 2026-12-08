@@ -20,3 +20,23 @@ public struct PlaybackPageLoader: Sendable {
         }
     }
 }
+
+extension PlaybackPageLoader {
+    /// 完整拉取有限列表，逐页检查取消并按来源和歌曲 ID 去重。
+    public static func collect(_ initial: [Track], pages: Self?) async throws -> [Track] {
+        var seen = Set<String>()
+        var tracks = initial.filter { seen.insert($0.id).inserted }
+        var next = pages
+        var count = 0
+        while let page = next {
+            try Task.checkCancellation()
+            guard count < 10_000 else { throw PluginFailure.invalid("歌单分页异常，未完成下载") }
+            count += 1
+            let result = try await page.fetch()
+            try Task.checkCancellation()
+            tracks += result.tracks.filter { seen.insert($0.id).inserted }
+            next = result.next
+        }
+        return tracks
+    }
+}

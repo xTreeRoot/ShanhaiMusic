@@ -60,6 +60,10 @@ public actor MediaLibrary {
         return try action(root.appendingPathComponent(item.fileName))
     }
     public func cacheBytes() throws -> Int64 { try load(); return entries.filter { $0.kind == .cache }.reduce(0) { $0 + $1.bytes } }
+    public func hasCompleteAudio(for track: Track) throws -> Bool {
+        try load()
+        return entries.contains { $0.track.id == track.id && isIntact($0) }
+    }
     public func cacheEnabled() -> Bool { automaticCaching }
     public func setCacheLimit(megabytes: Int, enabled: Bool? = nil) throws {
         try load()

@@ -122,7 +122,7 @@ struct PluginCatalogPage: View {
             Group {
                 if let content {
                     let tracks = content.sections.flatMap(\.tracks)
-                    if !tracks.isEmpty { SongListActions(tracks: tracks) { play(tracks, index: 0) } }
+                    if !tracks.isEmpty { SongListActions(tracks: tracks, pages: playbackPages(), collectionID: source.manifest.id + ":" + String(describing: request)) { play(tracks, index: 0) } }
                     if let playlistKey, let playback, content.sections.contains(where: { !$0.tracks.isEmpty }) {
                         PlaylistResumeRow(resume: playback.playlistResume(playlistKey), action: resumePlaylist).id(playlistKey)
                     }

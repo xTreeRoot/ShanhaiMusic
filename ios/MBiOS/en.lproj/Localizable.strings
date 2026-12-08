@@ -465,3 +465,9 @@
 "添加到播放列表" = "Add to Queue";
 
 "已取消下载" = "Download Cancelled";
+
+"正在读取完整歌单…" = "Reading the complete playlist…";
+
+"已在下载队列中" = "Already Queued";
+
+"读取完整歌单失败：%@" = "Could not read the complete playlist: %@";

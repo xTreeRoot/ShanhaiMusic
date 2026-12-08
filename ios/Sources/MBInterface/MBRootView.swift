@@ -85,7 +85,15 @@ public struct MBRootView: View {
         let preview = demo ? DemoLibrary() : nil
         cacheLibrary = preview?.media ?? .shared
         let router = SourceRouter()
+        #if DEBUG
+        if demo && ProcessInfo.processInfo.arguments.contains("--demo-cache-queue-fixture") {
+            _cacheDownloads = State(initialValue: CacheDownloadModel(library: preview?.media ?? .shared, source: DemoCacheDownloadSource()))
+        } else {
         _cacheDownloads = State(initialValue: CacheDownloadModel(library: preview?.media ?? .shared, source: router))
+        }
+        #else
+        _cacheDownloads = State(initialValue: CacheDownloadModel(library: preview?.media ?? .shared, source: router))
+        #endif
         #if DEBUG
         if let preview, ProcessInfo.processInfo.arguments.contains("--demo-device-settings") {
             let store = AppPersistence(directory: preview.pluginDirectory.deletingLastPathComponent())
@@ -786,7 +794,7 @@ public struct MBRootView: View {
         else {
             List {
                 Group {
-                    SongListActions(tracks: search.tracks) { selectSearch(search.tracks, 0, pages: search.playbackPages()) }
+                    SongListActions(tracks: search.tracks, pages: search.playbackPages(), collectionID: searchResumeKey) { selectSearch(search.tracks, 0, pages: search.playbackPages()) }
                     if search.tracks.contains(where: { $0.resourceURL == nil }) {
                         PlaylistResumeRow(resume: playback.playlistResume(searchResumeKey), action: resumeSearch).id(searchResumeKey)
                     }

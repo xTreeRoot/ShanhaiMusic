@@ -1,45 +1,71 @@
 import Foundation
 import Observation
 
-/// 手动缓存队列独立于自动缓存开关，串行下载、去重并支持取消。
+/// 主动缓存队列遍历完整分页；重复歌单任务和歌曲身份只进入队列一次。
 @MainActor @Observable public final class CacheDownloadModel {
     public private(set) var total = 0
     public private(set) var completed = 0
     public private(set) var failures = 0
     public private(set) var active = false
+    public private(set) var readingPages = false
     public private(set) var message: String?
+    private struct Request { let id: String; let tracks: [Track]; let pages: PlaybackPageLoader? }
     private let library: MediaLibrary
     private let source: any PlaybackSource
+    private let transfer: @Sendable (MediaResource) async throws -> URL
+    private var requests: [Request] = []
+    private var requestIDs = Set<String>()
+    private var seen = Set<String>()
     private var task: Task<Void, Never>?
 
-    public init(library: MediaLibrary, source: any PlaybackSource) { self.library = library; self.source = source }
-    public func download(_ tracks: [Track]) {
-        guard !active else { return }
-        var seen = Set<String>()
-        let queue = tracks.filter { $0.localFileID == nil && $0.resourceURL == nil && seen.insert($0.id).inserted }
-        guard !queue.isEmpty else { return }
-        total = queue.count; completed = 0; failures = 0; active = true; message = nil
+    public init(library: MediaLibrary, source: any PlaybackSource,
+                download: @escaping @Sendable (MediaResource) async throws -> URL = { try await NetworkClient.shared.download($0) }) {
+        self.library = library; self.source = source; self.transfer = download
+    }
+    public func download(_ tracks: [Track], pages: PlaybackPageLoader? = nil, collectionID: String? = nil) {
+        guard !tracks.isEmpty || pages != nil else { return }
+        let key = collectionID ?? tracks.map(\.id).joined(separator: "\n")
+        guard requestIDs.insert(key).inserted else { message = "已在下载队列中"; return }
+        if !active { total = 0; completed = 0; failures = 0; seen = []; active = true; message = nil }
+        requests.append(Request(id: key, tracks: tracks, pages: pages))
+        guard task == nil else { return }
         task = Task {
-            defer { active = false; task = nil }
-            for track in queue {
-                if Task.isCancelled { break }
+            defer { active = false; readingPages = false; task = nil; requests = []; requestIDs = []; seen = [] }
+            while !requests.isEmpty && !Task.isCancelled {
+                let request = requests.removeFirst()
                 do {
-                    if let file = try await library.playbackFile(for: track) {
-                        try? FileManager.default.removeItem(at: file)
-                    } else {
-                        let generation = await library.cacheGeneration()
-                        let resource = try await source.audio(track: track)
-                        let file = try await NetworkClient.shared.download(resource)
-                        defer { try? FileManager.default.removeItem(at: file) }
+                    readingPages = true
+                    let tracks = try await PlaybackPageLoader.collect(request.tracks, pages: request.pages)
+                    readingPages = false
+                    let queue = tracks.filter { $0.localFileID == nil && $0.resourceURL == nil && seen.insert($0.id).inserted }
+                    total += queue.count
+                    for track in queue {
                         try Task.checkCancellation()
-                        try await library.cache(file: file, track: track, manual: true, generation: generation)
+                        do {
+                            if try await library.hasCompleteAudio(for: track) == false {
+                                let generation = await library.cacheGeneration()
+                                let resource = try await source.audio(track: track)
+                                let file = try await transfer(resource)
+                                defer { try? FileManager.default.removeItem(at: file) }
+                                try Task.checkCancellation()
+                                try await library.cache(file: file, track: track, manual: true, generation: generation)
+                            }
+                            completed += 1
+                        } catch is CancellationError { throw CancellationError() }
+                        catch { try Task.checkCancellation(); failures += 1; completed += 1 }
                     }
-                    completed += 1
+                    requestIDs.remove(request.id)
                 } catch is CancellationError { break }
-                catch { if Task.isCancelled { break }; failures += 1; completed += 1 }
+                catch {
+                    readingPages = false
+                    requestIDs.remove(request.id)
+                    message = "读取完整歌单失败：" + error.localizedDescription
+                }
             }
-            message = Task.isCancelled ? "已取消下载" : "已处理 \(completed) / \(total)，失败 \(failures)"
+            if Task.isCancelled { message = "已取消下载" }
+            else if message == nil || message == "已在下载队列中" { message = "已处理 \(completed) / \(total)，失败 \(failures)" }
         }
     }
-    public func cancel() { task?.cancel() }
+    public func cancel() { requests = []; task?.cancel() }
+    public func waitUntilIdle() async { await task?.value }
 }

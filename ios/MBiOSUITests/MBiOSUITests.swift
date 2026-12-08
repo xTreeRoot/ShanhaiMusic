@@ -1555,6 +1555,26 @@ final class MBiOSUITests: XCTestCase {
         app.buttons["完成"].tap()
     }
 
+    @MainActor func testDownloadButtonStaysEnabledAndDoesNotRestartAnActiveList() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--demo-cache-queue-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        selectTab("搜索", app: app)
+        let search = app.textFields["搜索视频、音乐、UP 主"]
+        search.tap(); search.typeText("music\n")
+        let download = app.buttons["下载"].firstMatch
+        XCTAssertTrue(download.waitForExistence(timeout: 5)); XCTAssertTrue(download.isEnabled)
+        download.tap()
+        XCTAssertTrue(app.buttons["取消下载"].waitForExistence(timeout: 5))
+        XCTAssertTrue(download.isEnabled, "其他下载进行中不能把歌单下载按钮置灰")
+        download.tap()
+        capture("歌曲列表-下载中仍可加入队列", app: app)
+        app.buttons["取消下载"].tap()
+        XCTAssertTrue(app.staticTexts["已取消下载"].waitForExistence(timeout: 5))
+        XCTAssertTrue(download.isEnabled)
+    }
+
     @MainActor func testCacheSwitchPreservesCachedTrackStatus() throws {
         continueAfterFailure = false
         let app = XCUIApplication()

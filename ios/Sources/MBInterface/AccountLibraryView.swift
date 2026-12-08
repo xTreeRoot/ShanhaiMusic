@@ -169,7 +169,7 @@ struct LibraryPageView: View {
                     }
                 }
                 if !model.tracks.isEmpty {
-                    SongListActions(tracks: model.tracks) { play(0) }
+                    SongListActions(tracks: model.tracks, pages: model.playbackPages(), collectionID: model.sourceID + ":" + String(describing: route)) { play(0) }
                 }
                 ForEach(Array(model.tracks.enumerated()), id: \.element.id) { index, track in
                     HStack(spacing: 4) {

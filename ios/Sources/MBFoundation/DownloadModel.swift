@@ -23,8 +23,10 @@ public final class DownloadModel {
         tasks[track.id] = Task {
             defer { downloading[track.id] = nil; tasks[track.id] = nil }
             do {
-                let resource = try await source.audio(track: track)
-                let file = try await NetworkClient.shared.download(resource)
+                if items.contains(where: { $0.track.id == track.id }), try await library.hasCompleteAudio(for: track) { return }
+                let file: URL
+                if let local = try await library.playbackFile(for: track) { file = local }
+                else { file = try await NetworkClient.shared.download(try await source.audio(track: track)) }
                 defer { try? FileManager.default.removeItem(at: file) }
                 try Task.checkCancellation()
                 try await library.saveDownload(file: file, track: track)
