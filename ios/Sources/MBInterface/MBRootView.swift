@@ -242,15 +242,21 @@ public struct MBRootView: View {
         video.invalidatePreload()
     }
 
+    @ViewBuilder private var tabsContainer: some View {
+        if isTablet {
+            VStack(spacing: 0) {
+                if !video.isVisible { tabletNavigation }
+                tabsWithPlayer
+            }
+        } else { tabsWithPlayer }
+    }
+
     private var tabs: some View {
-        tabsWithPlayer
+        tabsContainer
             #if os(iOS)
             .toolbar(isTablet ? .hidden : .automatic, for: .tabBar)
             .statusBarHidden(video.isVisible && video.aspectRatio < 1)
             #endif
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if isTablet && !video.isVisible { tabletNavigation }
-            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if skin.preview != nil { BackgroundPreviewControls(skin: skin) {
                     let style = skin.previewStyle
