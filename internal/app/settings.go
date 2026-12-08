@@ -108,7 +108,7 @@ type settings struct {
 }
 
 func defaultSettings() settings {
-	s := settings{SystemProxyHosts: []string{"*.youtube.com", "*.googlevideo.com", "*.ytimg.com", "*.ggpht.com", "*.googleusercontent.com", "api.betterlyrics.org"}, Language: i18n.System, NotchActivity: true, Quality: "high", Appearance: "system", Volume: 0.8, Normalize: player.NormalizationStandard, AppIcon: "dock-and-menubar", MenuBarLyrics: true, MenuBarLyricsWidth: menuBarDefaultWidth, MenuBarVideo: true, CacheMB: 2048}
+	s := settings{SystemProxyHosts: []string{"*.youtube.com", "*.googlevideo.com", "*.ytimg.com", "*.ggpht.com", "*.googleusercontent.com", "api.betterlyrics.org"}, Language: i18n.System, NotchActivity: true, Quality: "high", Appearance: "system", Volume: 0.8, Normalize: player.NormalizationStandard, AppIcon: "dock-and-menubar", MenuBarLyrics: true, MenuBarLyricsWidth: menuBarDefaultWidth, MenuBarVideo: true, CacheMB: 0}
 	s.addGitHubProxyDefaults()
 	return s
 }
