@@ -184,6 +184,7 @@ private fun VideoInformation(track: Track, state: PlaybackState, model: Playback
                     Column(Modifier.padding(vertical = 12.dp)) {
                         Text(track.artist, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(track.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        CachedAudioBadge(track)
                         state.error?.let { Retry(it, model::retry) }
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween) {

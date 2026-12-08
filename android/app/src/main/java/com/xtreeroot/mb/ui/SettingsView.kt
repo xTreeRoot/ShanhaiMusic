@@ -166,10 +166,14 @@ internal fun SettingsView(values: AppPreferences, update: ((AppPreferences) -> A
                 }
             }
             item {
-                MBGroupedSection(mb("缓存", "Cache"), mb("播放缓存按最近使用清理，已下载和导入的音频单独保留。", "Playback cache is cleared by last use. Downloaded and imported audio is kept separately.")) {
-                    Choice(mb("缓存上限", "Cache Limit"), offline.limitMb, OfflineMediaStore.limitsMb.map { size ->
-                        size to if (size == 0) mb("不缓存", "Off") else "$size MB"
-                    }, changed = saved::setLimit)
+                MBGroupedSection(mb("缓存", "Cache"), mb("关闭后保留已有缓存并优先播放，开启后按容量清理最久未使用的缓存。", "Existing cached audio is kept and played first when off. When on, the oldest cache is removed to fit the limit.")) {
+                    AudioDownloadLocationRow()
+                    SettingSwitch(mb("边放边下载", "Cache While Playing"), offline.automaticCaching) { enabled ->
+                        saved.setAutomaticCaching(enabled)
+                    }
+                    MBFormDivider()
+                    if (offline.automaticCaching) Choice(mb("缓存上限", "Cache Limit"), offline.limitMb,
+                        OfflineMediaStore.limitsMb.filter { it > 0 }.map { size -> size to "$size MB" }, changed = saved::setLimit)
                 }
             }
             item {

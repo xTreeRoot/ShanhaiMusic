@@ -508,17 +508,7 @@ internal fun LocalCollectionHero(title: String, artist: String, tracks: List<Tra
 
 @Composable
 internal fun LocalPlaybackButtons(tracks: List<Track>, play: (List<Track>, Boolean) -> Unit) {
-    val enabled = tracks.any { !it.isUnavailable }
-    FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { play(tracks, false) }, enabled = enabled) {
-            Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
-            Text(mb("播放全部", "Play All"), Modifier.padding(start = 6.dp))
-        }
-        TextButton(onClick = { play(tracks, true) }, enabled = enabled) {
-            Icon(painterResource(R.drawable.ic_shuffle), null, Modifier.size(18.dp))
-            Text(mb("随机播放", "Shuffle Play"), Modifier.padding(start = 6.dp))
-        }
-    }
+    SongListActions(tracks, play = { play(tracks, false) }, shuffle = { play(tracks, true) })
 }
 
 @Composable

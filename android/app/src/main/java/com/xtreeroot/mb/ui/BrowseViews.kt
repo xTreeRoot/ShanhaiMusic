@@ -161,8 +161,7 @@ internal fun CategoryView(model: BrowseModel, category: DiscoveryCategory,
         }
         val first = tracks.firstOrNull { !it.isUnavailable }
         if (first != null) item(span = { GridItemSpan(maxLineSpan) }) {
-            TextButton(onClick = { if (playList == null) play(tracks, first) else playList(resumeKey, tracks, first, null, 0, false) },
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { Text(mb("播放全部", "Play All")) }
+            SongListActions(tracks, play = { if (playList == null) play(tracks, first) else playList(resumeKey, tracks, first, null, 0, false) })
         }
         gridItems(tracks, key = Track::id) { track ->
             val select = { if (playList == null) play(tracks, track) else playList(resumeKey, tracks, track, null, 0, false) }
@@ -224,6 +223,7 @@ internal fun Search(model: BrowseModel, activeSource: String, plugin: PluginSour
                         }
                     }
                     items(result.value.warnings) { Text(it, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall) }
+                    if (queue.isNotEmpty()) item("song-actions") { SongListActions(queue, play = { play(queue, queue.first()) }) }
                     items(result.value.tracks, key = Track::id) { track ->
                         ResourceRow(track, saved) {
                             val continuation = model.searchPlaybackPages(result.value)

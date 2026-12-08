@@ -67,6 +67,25 @@ internal class OfflineTransfers(
 
     fun cancel(id: String) { jobs[id]?.cancel() }
 
+    fun cache(track: Track) {
+        if (track.id in jobs || track.sourceId == localSourceId) return
+        active.update { it + (track.id to Transfer(track)) }
+        jobs[track.id] = scope.launch {
+            try {
+                slots.withPermit {
+                    withContext(Dispatchers.IO) {
+                        val ticket = store.cacheTicket(track.id, manual = true) ?: return@withContext
+                        save(track, resolve(track), ticket) { received, expected ->
+                            active.update { it + (track.id to Transfer(track, received, expected)) }
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { failure.value = "下载失败：${track.title}" }
+            finally { jobs.remove(track.id); active.update { it - track.id } }
+        }
+    }
+
     suspend fun fillCache(track: Track, resource: MediaResource) = withContext(Dispatchers.IO) {
         if (track.sourceId == localSourceId || active.value.containsKey(track.id)) return@withContext
         val ticket = store.cacheTicket(track.id) ?: return@withContext

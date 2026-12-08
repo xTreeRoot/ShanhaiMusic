@@ -96,8 +96,9 @@ internal class MBApplication : Application(), ImageLoaderFactory {
     val local by lazy { LocalAudioSource(this, LocalCatalog(this)) }
     val resourceBookmarks by lazy { com.xtreeroot.mb.local.ResourceBookmarks(File(filesDir, "resource-bookmarks.json")) }
     val playlists by lazy { LocalPlaylistStore(File(filesDir, "local-playlists.json")) }
+    val audioDownloadLocation by lazy { com.xtreeroot.mb.local.AudioDownloadLocation(this, File(filesDir,"audio-location.json")) }
     val offline by lazy {
-        OfflineTransfers(OfflineMediaStore(File(filesDir, "offline-media")), network::open) { track ->
+        OfflineTransfers(OfflineMediaStore(File(filesDir, "offline-media"), audioDownloadLocation), network::open) { track ->
             playbackSource(track.sourceId)?.audio(track.sourceTrackId, settings.values.value.quality)
                 ?: throw IOException("音源不可用")
         }

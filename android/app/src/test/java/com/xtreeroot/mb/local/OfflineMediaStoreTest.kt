@@ -15,6 +15,51 @@ import org.junit.rules.TemporaryFolder
 class OfflineMediaStoreTest {
     @get:Rule val folder = TemporaryFolder()
 
+    @Test fun manualCachingStaysAvailableWhenAutomaticIsOffAndCannotReviveAfterClear() {
+        val store = OfflineMediaStore(folder.newFolder())
+        val track = track("manual-cache")
+        assertFalse(store.snapshot.value.automaticCaching)
+        val ticket = checkNotNull(store.cacheTicket(track.id, manual = true))
+        store.save(store.staging().apply { writeText("complete") }, track, "m4a", ticket)
+        assertEquals(setOf(track.id), store.snapshot.value.cachedTrackIds)
+        assertFalse(store.snapshot.value.automaticCaching)
+        assertNull(store.cacheTicket(track.id, manual = true))
+        val pending = track("pending-manual")
+        val old = checkNotNull(store.cacheTicket(pending.id, manual = true))
+        store.clearCache()
+        val staged = store.staging().apply { writeText("late") }
+        store.save(staged, pending, "m4a", old)
+        staged.delete()
+        assertTrue(store.snapshot.value.cachedTrackIds.isEmpty())
+    }
+
+    @Test fun changingLocationKeepsExternalAndInternalAudioReadableAcrossRestart() {
+        val chosen = folder.newFolder()
+        var enabled = true
+        val external = object : ExternalAudioFiles {
+            override fun save(file: File, name: String): String? = if (enabled) File(chosen,name).also { file.copyTo(it) }.absolutePath else null
+            override fun length(uri: String) = File(uri).length()
+            override fun copyTo(uri: String, file: File) { File(uri).copyTo(file, overwrite=true) }
+            override fun delete(uri: String) { File(uri).delete() }
+        }
+        val directory = folder.newFolder()
+        val store = OfflineMediaStore(directory,external)
+        val first = track("external")
+        store.save(store.staging().apply { writeText("external audio") }, first, "m4a", store.cacheTicket(first.id,manual=true))
+        enabled = false
+        val second = track("internal")
+        store.save(store.staging().apply { writeText("internal audio") }, second, "m4a", store.cacheTicket(second.id,manual=true))
+        val reopened = OfflineMediaStore(directory,external)
+        assertEquals("external audio",reopened.lease(first.id)?.use { it.path.readText() })
+        assertEquals("internal audio",reopened.lease(second.id)?.use { it.path.readText() })
+        val active = checkNotNull(reopened.lease(first.id))
+        reopened.clearCache()
+        assertEquals("external audio",active.path.readText())
+        active.close()
+        assertFalse(active.path.exists())
+        assertTrue(chosen.listFiles().orEmpty().isEmpty())
+    }
+
     @Test
     fun clearingCacheCannotInterruptLeasedFileOrRevivePendingWrite() {
         val directory = folder.newFolder()
@@ -66,7 +111,11 @@ class OfflineMediaStoreTest {
         assertEquals(size, store.snapshot.value.cacheBytes)
         store.setLimit(0)
         assertNull(store.cacheTicket(track("new").id))
+        assertEquals(size, store.snapshot.value.cacheBytes)
+        assertEquals(setOf(last.id), store.snapshot.value.cachedTrackIds)
+        store.clearCache()
         assertEquals(0L, store.snapshot.value.cacheBytes)
+        assertTrue(store.snapshot.value.cachedTrackIds.isEmpty())
         assertEquals(path, store.lease(recent.id, downloadsOnly = true)?.use { it.path })
         assertNotNull(path)
     }

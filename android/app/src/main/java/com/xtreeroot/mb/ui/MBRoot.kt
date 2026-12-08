@@ -126,6 +126,7 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
     val preferences by settings.values.collectAsStateWithLifecycle()
     val backgroundState by background.state.collectAsStateWithLifecycle()
     val trackPlaybackIssues by app.trackPlaybackIssues.values.collectAsStateWithLifecycle()
+    val cachedAudio by saved.offline.collectAsStateWithLifecycle()
     val dark = when (preferences.appearance) {
         AppAppearance.System -> isSystemInDarkTheme()
         AppAppearance.Light -> false
@@ -158,6 +159,8 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
     val english = preferences.language.usesEnglish()
     CompositionLocalProvider(LocalMBEnglish provides english, LocalVideoBrowse provides (preferences.playbackMode == PlaybackMode.Video),
         LocalTrackPlaybackIssues provides trackPlaybackIssues,
+        LocalEnqueueTracks provides { tracks -> tracks.forEach { player.enqueue(it, next = false) } },
+        LocalCachedTrackIds provides cachedAudio.cachedTrackIds,
         LocalPlaylistPlayback provides { key, tracks, track, pages, position, shuffle ->
             player.play(tracks, track, enableShuffle = shuffle, pages = pages, playlist = key, startPositionMs = position)
         },

@@ -161,6 +161,7 @@ internal fun PortraitVideoPage(track: Track, frame: VideoFrameState?, state: Pla
             PortraitPanel.Quality -> Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) { VideoQualityOptions(frame) }
             PortraitPanel.Information -> Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
                 Text(track.title, style = MaterialTheme.typography.titleLarge)
+                CachedAudioBadge(track)
                 Text(track.artist, Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             else -> Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {

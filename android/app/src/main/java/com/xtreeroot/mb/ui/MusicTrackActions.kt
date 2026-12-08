@@ -73,6 +73,7 @@ internal fun MusicTrackMetadata(track: Track, source: InteractionSource?, creato
                 Text(track.artist + if (creator != null) " ›" else "", artistModifier.heightIn(min = 32.dp)
                     .padding(top = 4.dp).testTag("player-creator"), style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                CachedAudioBadge(track)
             }
             if (capabilities.likesReadable) CountedInteraction(summary.likes, enabled = source != null && capabilities.likes && !pending,
                 onClick = {

@@ -148,7 +148,7 @@ internal fun DownloadsPage(saved: SavedLibraryModel, play: (List<Track>, Track) 
         item {
             ListItem(headlineContent = { Text(mb("播放缓存", "Playback Cache")) }, supportingContent = { Text(mb("已用 $cacheSize", "$cacheSize used")) }, trailingContent = {
                 Box {
-                    TextButton(onClick = { cacheMenu = true }) { Text(if (offline.limitMb == 0) mb("已关闭", "Off") else "${offline.limitMb} MB") }
+                    TextButton(onClick = { cacheMenu = true }) { Text(if (!offline.automaticCaching) mb("已关闭", "Off") else "${offline.limitMb} MB") }
                     DropdownMenu(cacheMenu, { cacheMenu = false }) {
                         OfflineMediaStore.limitsMb.forEach { limit ->
                             DropdownMenuItem(text = { Text(if (limit == 0) mb("关闭自动缓存", "No Cache") else "$limit MB") }, onClick = {

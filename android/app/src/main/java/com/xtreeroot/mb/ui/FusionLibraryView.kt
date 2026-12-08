@@ -58,6 +58,8 @@ internal class FusionLibraryModel(private val app: MBApplication, val binding: N
         private set
     var error by mutableStateOf<String?>(null)
         private set
+    var artwork by mutableStateOf<Map<FusionRef, com.xtreeroot.mb.plugin.PluginImage>>(emptyMap())
+        private set
 
     suspend fun run(work: suspend () -> Unit): Boolean {
         if (busy) return false
@@ -100,6 +102,31 @@ internal class FusionLibraryModel(private val app: MBApplication, val binding: N
     }
 
     fun plugin(source: String) = app.musicSource(source) as? PluginSource
+
+    suspend fun loadArtwork() {
+        val found = mutableMapOf<FusionRef, com.xtreeroot.mb.plugin.PluginImage>()
+        val links = doc.links
+        for ((id, sourceLinks) in links.groupBy { it.ref.source }) {
+            val source = plugin(id) ?: continue
+            try {
+                val revision = source.mediaRevision
+                val page = source.catalog.load(PluginCatalogRequest.Collection(PluginCollection.Playlists, ""), 0)
+                val entities = page.sections.flatMap { it.entities }
+                for (link in sourceLinks) {
+                    val cover = entities.firstOrNull { it.id == link.ref.id }?.image
+                        ?: if (link.artwork.isBlank()) source.fusionPlaylistPage(link.ref.id, 0).first
+                            .firstOrNull { it.artworkUrl != null }?.let {
+                                com.xtreeroot.mb.plugin.PluginImage(checkNotNull(it.artworkUrl), it.artworkHeaders)
+                            } else null
+                    check(source.mediaRevision == revision) { "平台账号已切换" }
+                    if (cover != null) found[link.ref] = cover
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { }
+        }
+        if (doc.links != links) return
+        artwork = found
+    }
 
     suspend fun platformPlaylists(source: String): List<FusionLink> {
         val plugin = checkNotNull(plugin(source)) { "此插件尚未安装或已停用" }
@@ -155,7 +182,7 @@ internal fun LibraryCards(cards: List<LibraryCard>, modifier: Modifier = Modifie
                                     Box(Modifier.fillMaxSize().background(accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
                                         Icon(painterResource(R.drawable.ic_music_note), null, Modifier.size(24.dp), tint = accent)
                                     }
-                                } else Artwork(card.artwork, emptyMap(), Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp))
+                                } else Artwork(card.artwork, card.headers, Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp))
                             }
                             Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(card.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -172,7 +199,7 @@ internal fun LibraryCards(cards: List<LibraryCard>, modifier: Modifier = Modifie
     }
 }
 
-internal data class LibraryCard(val title: String, val subtitle: String, val artwork: String?, val open: () -> Unit)
+internal data class LibraryCard(val title: String, val subtitle: String, val artwork: String?, val headers: Map<String, String> = emptyMap(), val open: () -> Unit)
 
 
 @Composable
@@ -182,6 +209,7 @@ internal fun FusionLibrarySections(model: FusionLibraryModel, connect: () -> Uni
     val installed by app.installedPlugins.collectAsStateWithLifecycle()
     val names = installed.filter { it.enabled }.associate { it.id to it.displayName }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(model.doc.links) { model.loadArtwork() }
     var create by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf("") }
@@ -210,7 +238,7 @@ internal fun FusionLibrarySections(model: FusionLibraryModel, connect: () -> Uni
             } else LibraryCards(model.doc.links.filter { active.isEmpty() || it.ref.source == active }.map { link ->
                 val source = names[link.ref.source] ?: link.ref.source
                 val subtitle = if (link.count > 0) source + " · " + mb("${link.count} 项", "${link.count} items") else source
-                LibraryCard(link.title, subtitle, link.artwork.ifBlank { null }) { model.openedPlatform = link }
+                LibraryCard(link.title, subtitle, model.artwork[link.ref]?.url ?: link.artwork.ifBlank { null }, model.artwork[link.ref]?.headers.orEmpty()) { model.openedPlatform = link }
             })
             if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             model.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
@@ -271,6 +299,8 @@ internal fun FusionLibraryDetail(model: FusionLibraryModel, localTracks: Map<Str
                         }
                     }
                     LibraryItemsHeading(kind) { kind = it }
+                    val playable = available.values.filterNotNull().filterNot { it.isUnavailable }
+                    SongListActions(playable, play = { playable.firstOrNull()?.let { play(playable, it) } })
                     if (visible.isEmpty()) EmptyMessage(mb("暂无条目", "No Playlist Items"))
                 }
                 items(visible, key = { it.ref.toString() }) { item ->
@@ -305,7 +335,7 @@ internal fun FusionLibraryDetail(model: FusionLibraryModel, localTracks: Map<Str
                     }
                 }
             }
-            if (browse) FusionBrowsePicker(model, list, localTracks.values.toList(), close = { browse = false })
+            if (browse) FusionPlatformPicker(model, names, close = { browse = false }, onSaved = { browse = false }, target = list.id)
             if (rename) PlaylistNameDialog(mb("重命名歌单", "Rename Playlist"), list.title, close = { rename = false }) { name ->
                 scope.launch {
                     if (model.run { model.update { current ->
@@ -324,7 +354,7 @@ internal fun FusionLibraryDetail(model: FusionLibraryModel, localTracks: Map<Str
             LaunchedEffect(platform.ref) { model.run { tracks = model.platformTracks(platform) } }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp)) {
                 item {
-                    LibraryPlaylistBanner(platform.title, "$count · $source", platform.artwork.ifBlank { null }) {
+                    LibraryPlaylistBanner(platform.title, "$count · $source", model.artwork[platform.ref]?.url ?: platform.artwork.ifBlank { null }, model.artwork[platform.ref]?.headers.orEmpty()) {
                         LibraryMoreMenu(mb("歌单操作", "Playlist Actions"), banner = true) { close ->
                             DropdownMenuItem(text = { Text(mb("从资料库移除", "Remove from Library")) }, enabled = !model.busy, onClick = {
                                 close()
@@ -338,6 +368,7 @@ internal fun FusionLibraryDetail(model: FusionLibraryModel, localTracks: Map<Str
                         }
                     }
                     LibraryItemsHeading(kind) { kind = it }
+                    SongListActions(visible, play = { visible.firstOrNull { !it.isUnavailable }?.let { play(visible, it) } })
                     if (!model.busy && model.error == null && visible.isEmpty()) EmptyMessage(mb("暂无条目", "No Playlist Items"))
                 }
                 items(visible, key = Track::id) { track ->
@@ -434,7 +465,7 @@ private fun LibraryMediaRow(track: Track, source: String, status: String, ready:
                     overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Text(status, Modifier.padding(start = 6.dp).widthIn(max = 110.dp), maxLines = 2,
+        Text(if (track.id in LocalCachedTrackIds.current) mb("已缓存", "Cached") else status, Modifier.padding(start = 6.dp).widthIn(max = 110.dp), maxLines = 2,
             overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall,
             color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) MaterialTheme.colorScheme.onSurfaceVariant
                 else if (ready) Color(0xFF28624D) else Color(0xFF855A1F))
@@ -481,7 +512,7 @@ internal fun LibraryShelfHeading(title: String, action: String? = null, icon: Pa
 }
 
 @Composable
-private fun FusionPlatformPicker(model: FusionLibraryModel, names: Map<String, String>, close: () -> Unit, onSaved: (String?) -> Unit) {
+private fun FusionPlatformPicker(model: FusionLibraryModel, names: Map<String, String>, close: () -> Unit, onSaved: (String?) -> Unit, target: String? = null) {
     val scope = rememberCoroutineScope()
     var choices by remember { mutableStateOf(emptyList<FusionLink>()) }
     var checked by remember { mutableStateOf(emptyList<FusionLink>()) }
@@ -495,7 +526,7 @@ private fun FusionPlatformPicker(model: FusionLibraryModel, names: Map<String, S
                     model.update { it.create(id, name.trim(), tracks, checked.first().artwork) }
                 }) onSaved(id) else merging = false
         }
-    } else AlertDialog(onDismissRequest = { if (!model.busy) close() }, title = { Text(mb("添加平台歌单", "Add Platform Playlists")) }, text = {
+    } else AlertDialog(onDismissRequest = { if (!model.busy) close() }, title = { Text(if (target == null) mb("添加平台歌单", "Add Platform Playlists") else mb("添加歌曲", "Add Songs")) }, text = {
         Column {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 names.forEach { (id, name) ->
@@ -518,8 +549,16 @@ private fun FusionPlatformPicker(model: FusionLibraryModel, names: Map<String, S
             model.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }, confirmButton = {
-        TextButton(enabled = checked.size > 1 && !model.busy, onClick = { merging = true }) { Text(mb("合并为一个歌单", "Merge Playlists")) }
+        if (target != null) TextButton(enabled = checked.isNotEmpty() && !model.busy, onClick = { scope.launch {
+            if (model.run {
+                val tracks = checked.flatMap { model.platformTracks(it).map { track -> track.fusionTrack() } }
+                model.update { current -> current.edit(target) { row -> row.copy(tracks = (row.tracks + tracks).distinctBy(FusionTrack::ref)) } }
+            }) onSaved(target)
+        } }) { Text(mb("添加到当前融合歌单", "Add to This Fusion Playlist")) }
+        else TextButton(enabled = checked.size > 1 && !model.busy, onClick = { merging = true }) { Text(mb("合并为一个歌单", "Merge Playlists")) }
     }, dismissButton = {
+        if (target != null) TextButton(enabled = !model.busy, onClick = close) { Text(mb("取消", "Cancel")) }
+        else
         TextButton(enabled = checked.isNotEmpty() && !model.busy, onClick = { scope.launch {
             if (model.run { model.update { it.copy(links = (it.links + checked).distinctBy(FusionLink::ref)) } }) onSaved(null)
         } }) { Text(mb("分别加入资料库", "Add Separately")) }

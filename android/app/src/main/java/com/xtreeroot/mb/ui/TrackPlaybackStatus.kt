@@ -1,11 +1,15 @@
 package com.xtreeroot.mb.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.xtreeroot.mb.music.PlaybackIssue
 import com.xtreeroot.mb.music.Track
 import com.xtreeroot.mb.playback.TrackPlaybackFailure
@@ -13,11 +17,23 @@ import com.xtreeroot.mb.playback.PlaybackTrackKey
 import com.xtreeroot.mb.playback.playbackKey
 
 internal val LocalTrackPlaybackIssues = compositionLocalOf<Map<PlaybackTrackKey, TrackPlaybackFailure>> { emptyMap() }
+internal val LocalCachedTrackIds = compositionLocalOf<Set<String>> { emptySet() }
+
+@Composable
+internal fun CachedAudioBadge(track: Track) {
+    if (track.id in LocalCachedTrackIds.current) {
+        Text(mb("已缓存", "Cached"), color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelSmall)
+    }
+}
 
 @Composable
 internal fun TrackSubtitle(track: Track) {
     Column {
-        Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(track.artist, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            CachedAudioBadge(track)
+        }
         TrackPlaybackStatus(track)
     }
 }

@@ -86,6 +86,7 @@ internal class SavedLibraryModel(application: Application, private val downloads
     fun removeDownload(id: String) = runIO { store.removeDownload(id) }
     fun clearCache() = runIO { store.clearCache() }
     fun setLimit(mb: Int) = runIO { store.setLimit(mb) }
+    fun setAutomaticCaching(enabled: Boolean) = runIO { store.setAutomaticCaching(enabled) }
     fun create(name: String, tracks: List<String> = emptyList()) = runIO { playlistStore.create(name, tracks) }
     fun rename(id: String, name: String) = runIO { playlistStore.rename(id, name) }
     fun delete(playlist: LocalPlaylist) = runIO { playlistStore.delete(playlist.id) }
