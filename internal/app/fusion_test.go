@@ -140,4 +140,38 @@ func TestFusionSharesOnlyAnIndexedFileAndAnotherDeviceCanReadIt(t *testing.T) {
 	if !bytes.Equal(wav, download.Bytes()) {
 		t.Fatal("download did not reproduce the original audio")
 	}
+	t.Run("append-platform-playlists-to-current-fusion", func(t *testing.T) {
+		first := &fakeSource{playlist: func(id string) (*music.Playlist, error) {
+			return &music.Playlist{ID: id, Name: "First", Tracks: []music.Track{{ID: "same", Name: "One"}}, More: true, NextOffset: 1}, nil
+		}, playlists: func() ([]music.Playlist, error) {
+			return []music.Playlist{{ID: "list", Name: "First", ImageURL: "https://example.com/cover.jpg"}}, nil
+		}}
+		pager := &paginatedTestSource{fakeSource: first, page: func(id string, offset int) (*music.Playlist, error) {
+			if offset != 1 {
+				t.Fatalf("wrong page: %d", offset)
+			}
+			return &music.Playlist{Tracks: []music.Track{{ID: "same", Name: "Duplicate"}, {ID: "next", Name: "Two"}}}, nil
+		}}
+		second := &fakeSource{playlist: func(id string) (*music.Playlist, error) {
+			return &music.Playlist{Name: "Second", ImageURL: "https://example.com/other.jpg", Tracks: []music.Track{{ID: "same", Name: "Other Source"}}}, nil
+		}}
+		backend.sources = map[string]fusionSource{"one": {pager, true}, "two": {second, true}}
+		link, _, err := backend.platformPlaylist(t.Context(), fusion.Ref{Source: "one", ID: "list"}, false)
+		if err != nil || link.Artwork != "https://example.com/cover.jpg" {
+			t.Fatalf("cover fallback: %+v %v", link, err)
+		}
+		req := fusion.Request{Operation: "append", Playlist: create.Playlist, Lists: []fusion.Ref{{Source: "one", ID: "list"}, {Source: "two", ID: "list"}}}
+		result, err := backend.run(t.Context(), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Added != 3 || len(result.Library.Find(create.Playlist).Tracks) != 4 || len(result.Library.Playlists) != 1 {
+			t.Fatalf("not merged into existing list: %+v", result)
+		}
+		result, err = backend.run(t.Context(), req)
+		if err != nil || result.Added != 0 {
+			t.Fatalf("duplicates added: %+v %v", result, err)
+		}
+	})
+
 }

@@ -17,6 +17,9 @@ import (
 // they didn't pick one. It blocks, so it runs on a goroutine; tests replace it.
 var saveSongAs = func(a *app, name string) string {
 	dir, _ := mygo.App.Path(mygo.PathDownloads)
+	if a.settings.CacheDirectory != "" {
+		dir = a.settings.CacheDirectory
+	}
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 		Parent:            a.win,
 		Title:             T("Download"),

@@ -460,6 +460,16 @@ func (p *Player) Current() *music.Track { return p.track }
 // Queue returns the tracks queued, in the order they were given.
 func (p *Player) Queue() []music.Track { return p.queue }
 
+// Enqueue adds new identities without interrupting the current track.
+func (p *Player) Enqueue(tracks []music.Track) {
+	if len(p.queue) == 0 {
+		p.Cue(tracks)
+		return
+	}
+	p.appendTracks(tracks)
+	p.sync()
+}
+
 // Playing reports what the listener wants: false while paused.
 func (p *Player) Playing() bool { return p.playing }
 
@@ -1068,12 +1078,6 @@ func (p *Player) open(src music.Source, t music.Track, quality string, pre *ahea
 }
 
 func (p *Player) openContext(ctx context.Context, src music.Source, t music.Track, quality string, pre *ahead) (*music.Stream, stream, error) {
-	if src == nil {
-		if pre != nil {
-			pre.close()
-		}
-		return nil, nil, errNoSource
-	}
 	var dl *download
 	var info *music.Stream
 	ok := false
@@ -1102,6 +1106,9 @@ func (p *Player) openContext(ctx context.Context, src music.Source, t music.Trac
 		dl, info, ok = p.Cache.lookup(t.Source, t.ID, quality)
 	}
 	if !ok {
+		if src == nil {
+			return nil, nil, errNoSource
+		}
 		var err error
 		info, err = src.Stream(t.ID, quality)
 		if err != nil {

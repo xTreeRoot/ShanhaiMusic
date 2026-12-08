@@ -25,11 +25,12 @@ type fusionPanel struct {
 	checked                     map[fusion.Ref]bool
 	selected                    []fusion.Ref
 	tracks                      []fusion.Track
+	artwork                     map[fusion.Ref]string
 }
 
 func (a *app) refreshFusion() {
 	if a.edge.service != nil {
-		a.runFusion(fusion.Request{Operation: "list"}, nil)
+		a.runFusion(fusion.Request{Operation: "list"}, func(fusion.Result) { a.refreshFusionArtwork() })
 	}
 }
 
@@ -96,7 +97,11 @@ func (a *app) fusionPage(c *ui.Context) {
 				if link.Count > 0 {
 					name += " · " + Tf("%d items", link.Count)
 				}
-				a.fusionCard(c.Key(link.Source+"/"+link.ID), link.Title, link.Artwork, name, func() {
+				artwork := link.Artwork
+				if current := s.artwork[link.Ref]; current != "" {
+					artwork = current
+				}
+				a.fusionCard(c.Key(link.Source+"/"+link.ID), link.Title, artwork, name, func() {
 					if a.libOf(link.Source) == nil {
 						a.open(route{page: pageFusion, id: link.ID, query: link.Source})
 						return
@@ -304,6 +309,7 @@ func (a *app) librarySourceHeader(c *ui.Context, list *music.Playlist) {
 				})
 			}
 		} else {
+			a.playButtons(c, list.Tracks)
 			a.libraryLinkMenu(c, fusion.Ref{Source: lib.id, ID: list.ID})
 		}
 	})
@@ -332,8 +338,8 @@ func (a *app) fusionDetail(c *ui.Context, list *fusion.Playlist) {
 	a.libraryBanner(c, list.Title, fusionCount(len(list.Tracks), fusionVideoCount(list.Tracks))+" · "+T("Fusion Playlist"), list.Artwork, func() {
 		libraryCoverButton(c.Key("append"), iconPlus, T("Add Tracks"), true).OnClick(func() {
 			s := &a.fusion
-			s.mode, s.target, s.dialog, s.entryChoices, s.tracks = "items", list.ID, true, nil, nil
-			s.checkedTracks = map[fusion.Ref]bool{}
+			a.openFusionPlatform()
+			s.target = list.ID
 		})
 		libraryCoverButton(c.Key("actions"), iconMore, T("More"), false).Menu(func(m *ui.Menu) {
 			if m.Item(T("Rename")).Chosen() {
@@ -372,6 +378,8 @@ func (a *app) fusionDetail(c *ui.Context, list *fusion.Playlist) {
 		entries = append(entries, track)
 		tracks = append(tracks, actual)
 	}
+	ui.Row(c.Key("song-actions")).Gap(10).Margin(0, 0, 8, 0).Children(func() { a.playButtons(c, tracks) })
+	a.cacheProgress(c)
 	if len(entries) == 0 {
 		a.empty(c, T("No playlist items"))
 		return
@@ -415,7 +423,12 @@ func (a *app) fusionDetail(c *ui.Context, list *fusion.Playlist) {
 				ui.Column(c).MinWidth(0).Shrink(1).Gap(2).Children(func() {
 					ui.Text(c, track.Title).FontSize(13).FontWeight(600).SingleLine()
 					if track.Artist != "" {
-						ui.Text(c, track.Artist).FontSize(11).TextColor(p.muted).SingleLine()
+						ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+							ui.Text(c, track.Artist).FontSize(11).TextColor(p.muted).SingleLine().Shrink(1)
+							if a.cacheIndex.Has(actual.Source, actual.ID) {
+								ui.Text(c, T("Cached")).FontSize(10).TextColor(p.accent).Shrink(0)
+							}
+						})
 					}
 				})
 			})
@@ -475,7 +488,7 @@ func (a *app) openFusionPlatform() {
 		return
 	}
 	s := &a.fusion
-	s.mode, s.source, s.choices, s.checked, s.selected, s.dialog = "platform", "", nil, map[fusion.Ref]bool{}, nil, true
+	s.mode, s.source, s.choices, s.checked, s.selected, s.dialog, s.target = "platform", "", nil, map[fusion.Ref]bool{}, nil, true, ""
 }
 
 func (a *app) fusionAddTrack(track music.Track) {
@@ -540,7 +553,11 @@ func (a *app) fusionDialog(c *ui.Context) {
 
 func (a *app) fusionPlatformPicker(c *ui.Context) {
 	s := &a.fusion
-	ui.Text(c, T("Add Platform Playlists")).Bold().FontSize(17)
+	title := T("Add Platform Playlists")
+	if s.target != "" {
+		title = T("Add Tracks")
+	}
+	ui.Text(c, title).Bold().FontSize(17)
 	ui.Row(c).Gap(6).Wrap().Children(func() {
 		for _, lib := range a.libs {
 			if lib.src == a.local || !lib.can("playlists") {
@@ -571,6 +588,12 @@ func (a *app) fusionPlatformPicker(c *ui.Context) {
 		}
 	})
 	ui.Row(c).Gap(8).Children(func() {
+		if s.target != "" {
+			ui.PrimaryButton(c.Key("append-selected"), T("Add Tracks")).Disabled(len(s.selected) == 0 || s.busy).OnClick(func() {
+				a.fusionSubmit(fusion.Request{Operation: "append", Playlist: s.target, Lists: s.selected})
+			})
+			return
+		}
 		ui.Button(c.Key("link"), T("Add Separately")).Disabled(len(s.selected) == 0 || s.busy).OnClick(func() {
 			a.fusionSubmit(fusion.Request{Operation: "link", Lists: s.selected})
 		})
@@ -634,6 +657,7 @@ func (a *app) fusionItemPicker(c *ui.Context) {
 func (a *app) fusionSubmit(req fusion.Request) {
 	a.runFusion(req, func(result fusion.Result) {
 		a.fusion.dialog = false
+		a.refreshFusionArtwork()
 		switch req.Operation {
 		case "create", "merge":
 			a.open(route{page: pageFusion, id: result.Playlist})

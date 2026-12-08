@@ -538,21 +538,37 @@ func (a *app) settingsSections(c *ui.Context, p palette) []settingsSection {
 	})
 
 	add("cache", T("Cache"), iconDatabase, func(row settingsRow, block settingsBlock) {
-		row(T("Song Cache"), Tf("Songs from elsewhere are kept here to play again at once, without the network. %s", a.cacheUsage()), func() {
-			labels := make([]string, len(cacheLimits))
-			at := 2
-			for i, l := range cacheLimits {
-				labels[i] = l.label
-				if l.mb == s.CacheMB {
-					at = i
-				}
-			}
-			if i, ok := choice(c, "cache", T("Song Cache"), labels, at); ok {
-				s.CacheMB = cacheLimits[i].mb
+		location := s.CacheDirectory
+		if location == "" {
+			location = T("App Audio Folder")
+		}
+		row(T("Download Location"), location, func() {
+			ui.Button(c, T("Choose Folder…")).OnClick(a.chooseAudioDirectory)
+		})
+		row(T("Cache While Playing"), T("Keep audio for replay. Turning this off preserves existing cached songs."), func() {
+			if ui.Switch(c.Key("cache-while-playing"), &s.CacheEnabled).Label(T("Cache While Playing")).Changed() {
 				a.changed()
 				a.applyCacheLimit()
 			}
 		})
+		if s.CacheEnabled {
+			row(T("Cache Limit"), a.cacheUsage(), func() {
+				limits := cacheLimits[1:]
+				labels := make([]string, len(limits))
+				at := 0
+				for i, l := range limits {
+					labels[i] = l.label
+					if l.mb == s.CacheMB {
+						at = i
+					}
+				}
+				if i, ok := choice(c, "cache", T("Cache Limit"), labels, at); ok {
+					s.CacheMB = limits[i].mb
+					a.changed()
+					a.applyCacheLimit()
+				}
+			})
+		}
 		row(T("Clear the Cache"), T("Delete all the songs kept here"), func() {
 			if ui.Button(c.Key("clear-cache"), T("Clear")).Disabled(a.cacheUsed <= 0).Clicked() {
 				a.clearCache()

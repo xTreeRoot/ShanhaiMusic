@@ -312,8 +312,9 @@ type Stream struct {
 // VideoStream is the picture accompanying a track. The shared player keeps
 // responsibility for its sound and playback position.
 type VideoStream struct {
-	URL     string            `json:"url"`
-	Headers map[string]string `json:"headers,omitempty"`
+	URL        string            `json:"url"`
+	Headers    map[string]string `json:"headers,omitempty"`
+	BackupURLs []string          `json:"backupUrls,omitempty"`
 }
 
 // VideoSource optionally supplies a track's MV when Can("video") is true.

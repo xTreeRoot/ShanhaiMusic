@@ -22,9 +22,10 @@ func newSongCache(mb int) *player.Cache {
 func (a *app) applyCacheLimit() {
 	if cache := a.pl.Cache; cache != nil {
 		limit := int64(a.settings.CacheMB) << 20
+		enabled := a.settings.CacheEnabled
 		go func() {
-			cache.SetLimit(limit)
-			a.measureCache()
+			cache.Configure(limit, enabled)
+			a.post(a.measureCache)
 		}()
 	}
 }
@@ -36,10 +37,17 @@ func (a *app) measureCache() {
 	if cache == nil {
 		return
 	}
+	a.cacheRevision++
+	revision := a.cacheRevision
 	go func() {
 		n := cache.Size()
+		index := cache.Index()
 		a.post(func() {
+			if revision != a.cacheRevision {
+				return
+			}
 			a.cacheUsed = n
+			a.cacheIndex = index
 			if a.settingsWin != nil {
 				a.settingsWin.Invalidate()
 			}
@@ -52,7 +60,7 @@ func (a *app) clearCache() {
 		a.cacheUsed = 0
 		go func() {
 			cache.Clear()
-			a.measureCache()
+			a.post(a.measureCache)
 		}()
 	}
 }
@@ -67,4 +75,51 @@ func (a *app) cacheUsage() string {
 	default:
 		return Tf("%d MB used", n>>20)
 	}
+}
+
+func (a *app) chooseAudioDirectory() {
+	if a.cacheBatch.cancel != nil {
+		a.cacheBatch.cancel()
+	}
+	parent := a.settingsWin
+	if parent == nil {
+		parent = a.win
+	}
+	go func() {
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: parent, Title: T("Download Location"), Directory: true, CreateDirectories: true})
+		if err != nil || len(paths) == 0 {
+			return
+		}
+		a.post(func() { a.changeAudioDirectory(filepath.Join(paths[0], "Shanhai Audio")) })
+	}()
+}
+
+func (a *app) changeAudioDirectory(path string) {
+	cache := a.pl.Cache
+	if cache == nil {
+		return
+	}
+	previous := append([]string(nil), a.settings.CachePreviousDirectories...)
+	old := a.settings.CacheDirectory
+	if old == "" {
+		if root, err := mygo.App.Path(mygo.PathCache); err == nil {
+			old = filepath.Join(root, "songs")
+		}
+	}
+	if old != "" && old != path {
+		previous = append(previous, old)
+	}
+	go func() {
+		err := cache.SetDirectories(path, previous)
+		a.post(func() {
+			if err != nil {
+				a.toast = T("Download folder unavailable")
+				return
+			}
+			a.settings.CacheDirectory = path
+			a.settings.CachePreviousDirectories = previous
+			a.changed()
+			a.measureCache()
+		})
+	}()
 }

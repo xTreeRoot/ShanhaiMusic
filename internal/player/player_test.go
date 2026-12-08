@@ -190,8 +190,10 @@ func TestCache(t *testing.T) {
 	if _, _, ok := c.lookup("src", "1", "standard"); ok {
 		t.Error("kept the song played longest ago")
 	}
-	if _, _, ok := c.lookup("src", "2", "lossless"); ok {
-		t.Error("found a high quality song for lossless")
+	if dl, st, ok := c.lookup("src", "2", "lossless"); !ok || st.Quality != "high" {
+		t.Error("did not reuse the cached high quality song before requesting lossless")
+	} else {
+		dl.Close()
 	}
 	if dl, _, ok := c.lookup("src", "5", "standard"); !ok {
 		t.Error("dropped the song just kept")

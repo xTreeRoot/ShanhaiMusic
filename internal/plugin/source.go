@@ -414,6 +414,11 @@ func (p *Plugin) Video(id, quality string) (*music.VideoStream, error) {
 	if err := p.authorizeResourceStream(video.URL); err != nil {
 		return nil, err
 	}
+	for _, address := range video.BackupURLs {
+		if err := p.authorizeResourceStream(address); err != nil {
+			return nil, err
+		}
+	}
 	if u, err := url.Parse(video.URL); err == nil && isTorrentStream(u) {
 		video.Headers = nil
 	}

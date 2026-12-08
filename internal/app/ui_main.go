@@ -14,6 +14,7 @@ import (
 const sidebarWidth = 232
 
 func (a *app) view(c *ui.Context) {
+	defer a.batchTrackDialog(c)
 	t := *c.Theme()
 	a.pal = a.appPalette(&t)
 	p := a.pal

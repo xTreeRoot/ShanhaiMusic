@@ -127,6 +127,7 @@ func TestSongMenuGoesToPages(t *testing.T) {
 // folder: "AC/DC" made a folder of "AC" instead.
 func TestSongMenuDownloads(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/mpeg")
 		w.Write([]byte("the song"))
 	}))
 	defer srv.Close()

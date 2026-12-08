@@ -360,7 +360,7 @@ func (a *app) playlistHeader(c *ui.Context, pl *music.Playlist) {
 // playButtons are the buttons of a page that play what it lists, in order or
 // shuffled.
 func (a *app) playButtons(c *ui.Context, tracks []music.Track) {
-	if a.playbackAction(c.Key("play"), iconPlay, T("Play"), true).Clicked() {
+	if a.playbackAction(c.Key("play"), iconPlay, T("Play All"), true).Disabled(len(tracks) == 0).Clicked() {
 		if a.pl.Shuffle() {
 			a.pl.ToggleShuffle()
 		}
@@ -370,13 +370,24 @@ func (a *app) playButtons(c *ui.Context, tracks []music.Track) {
 			a.pl.PlayQueue(tracks, firstPlayable(tracks))
 		}
 	}
-	if a.playbackAction(c.Key("shuffle"), iconShuffle, T("Shuffle"), false).Clicked() {
-		if trackListResumeKey(a.library, a.route) != "" {
-			a.playCatalogTrack(tracks, -1)
-		} else {
-			a.pl.PlayShuffled(tracks)
+	a.playbackAction(c.Key("download-cache"), iconDownload, T("Download"), false).Disabled(len(tracks) == 0 || a.cacheBatch.cancel != nil).OnClick(func() { a.cacheTracks(tracks) })
+	a.playbackAction(c.Key("list-more"), iconMore, T("More"), false).Menu(func(m *ui.Menu) {
+		if m.Item(T("Batch Actions")).Chosen() {
+			a.cacheBatch.tracks = append([]music.Track(nil), tracks...)
+			a.cacheBatch.selected = map[string]bool{}
+			a.cacheBatch.dialog = true
 		}
-	}
+		if m.Item(T("Add All to Queue")).Chosen() {
+			a.pl.Enqueue(tracks)
+		}
+		if m.Item(T("Shuffle")).Chosen() {
+			if trackListResumeKey(a.library, a.route) != "" {
+				a.playCatalogTrack(tracks, -1)
+			} else {
+				a.pl.PlayShuffled(tracks)
+			}
+		}
+	})
 }
 
 func (a *app) playbackAction(c *ui.Context, icon *ui.SVG, label string, primary bool) ui.Element {
@@ -525,6 +536,10 @@ func (a *app) trackRows(c *ui.Context, tracks []music.Track, covers bool, header
 					})
 				}
 				header(c)
+				if a.route.page == pageSearch {
+					ui.Row(c).Gap(8).Padding(0, 0, 12, 0).Children(func() { a.playButtons(c, tracks) })
+				}
+				a.cacheProgress(c)
 			})
 			return
 		}
@@ -611,6 +626,9 @@ func (a *app) trackRow(c *ui.Context, tracks []music.Track, i int, covers bool, 
 			ui.Text(c, tr.Name).FontSize(14).FontWeight(500).TextColor(name).SingleLine()
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				a.artistLinks(c, tr, p.muted, p.text).FontSize(12.5).SingleLine().Shrink(1).MinWidth(0)
+				if a.cacheIndex.Has(tr.Source, tr.ID) {
+					ui.Text(c, T("Cached")).FontSize(11).TextColor(p.accent).Shrink(0)
+				}
 				if problem != "" && !wide {
 					ui.Text(c, problem).FontSize(12).TextColor(p.accent).SingleLine().Shrink(0)
 				}

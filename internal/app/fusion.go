@@ -90,9 +90,9 @@ func (b fusionBackend) platformPlaylist(ctx context.Context, ref fusion.Ref, inc
 		return fusion.Link{}, nil, fusion.ErrMissing
 	}
 	link := fusion.Link{Ref: ref, Title: strings.TrimSpace(page.Name), Artwork: fusion.PublicArtwork(page.ImageURL), Count: max(page.TrackCount, len(page.Tracks))}
-	if link.Title == "" {
+	if link.Title == "" || link.Artwork == "" {
 		lists, err := b.platformLists(ctx, ref.Source)
-		if err != nil {
+		if err != nil && link.Title == "" {
 			return fusion.Link{}, nil, err
 		}
 		for _, choice := range lists {
@@ -107,6 +107,14 @@ func (b fusionBackend) platformPlaylist(ctx context.Context, ref fusion.Ref, inc
 		}
 		if link.Title == "" {
 			return fusion.Link{}, nil, fusion.ErrMissing
+		}
+	}
+	if link.Artwork == "" {
+		for _, track := range page.Tracks {
+			if image := fusion.PublicArtwork(track.Album.ImageURL); image != "" {
+				link.Artwork = image
+				break
+			}
 		}
 	}
 	if !includeTracks {
@@ -214,14 +222,14 @@ func (b fusionBackend) run(ctx context.Context, req fusion.Request) (fusion.Resu
 		return result, err
 	}
 	if len(req.Lists) > 100 || len(req.Tracks) > 500 || (req.Operation == "merge" && len(req.Lists) < 2) ||
-		(req.Operation == "append" || req.Operation == "remove") && len(req.Tracks) == 0 {
+		(req.Operation == "append" && len(req.Tracks) == 0 && len(req.Lists) == 0 || req.Operation == "remove" && len(req.Tracks) == 0) {
 		return result, fusion.ErrInvalid
 	}
 	var links []fusion.Link
 	var tracks []fusion.Track
 	nowDevice := b.service.FusionDevice()
 	seenLists := map[fusion.Ref]bool{}
-	if req.Operation == "link" || req.Operation == "merge" || req.Operation == "unlink" {
+	if req.Operation == "link" || req.Operation == "merge" || req.Operation == "unlink" || req.Operation == "append" && len(req.Lists) > 0 {
 		for _, ref := range req.Lists {
 			if !ref.Valid() || ref.Source == "local" || seenLists[ref] {
 				return result, fusion.ErrInvalid
@@ -230,7 +238,7 @@ func (b fusionBackend) run(ctx context.Context, req fusion.Request) (fusion.Resu
 			if req.Operation == "unlink" {
 				continue
 			}
-			link, items, err := b.platformPlaylist(ctx, ref, req.Operation == "merge")
+			link, items, err := b.platformPlaylist(ctx, ref, req.Operation == "merge" || req.Operation == "append")
 			if err != nil {
 				return result, err
 			}

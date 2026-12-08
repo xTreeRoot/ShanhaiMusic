@@ -20,23 +20,81 @@ import (
 // beside it in the same name's .json. Once they take more than the limit,
 // those played longest ago go first.
 type Cache struct {
-	dir string
+	dir      string
+	previous []string
+	// Changed runs after persistent cache contents or the write limit change.
+	Changed func()
 
-	mu    sync.Mutex
-	limit int64 // in bytes; 0 keeps nothing
+	mu         sync.Mutex
+	limit      int64 // disk budget in bytes
+	enabled    bool
+	generation uint64
 }
 
 // NewCache returns a cache in dir of limit bytes.
 func NewCache(dir string, limit int64) *Cache {
-	return &Cache{dir: dir, limit: limit}
+	enabled := limit > 0
+	if limit <= 0 {
+		limit = 2 << 30
+	}
+	return &Cache{dir: dir, limit: limit, enabled: enabled}
 }
 
 // SetLimit changes how much the cache may take, and drops what is over.
 func (c *Cache) SetLimit(limit int64) {
+	if limit <= 0 {
+		c.mu.Lock()
+		c.enabled = false
+		c.mu.Unlock()
+		c.changed()
+		return
+	}
+	c.Configure(limit, true)
+}
+
+// Configure separates automatic caching from the disk budget for manual downloads.
+func (c *Cache) Configure(limit int64, enabled bool) {
 	c.mu.Lock()
 	c.limit = limit
+	c.enabled = enabled
 	c.mu.Unlock()
-	c.prune("")
+	if enabled {
+		c.prune("")
+	}
+	c.changed()
+}
+
+func (c *Cache) changed() {
+	if c.Changed != nil {
+		c.Changed()
+	}
+}
+
+// CacheIndex contains complete local audio, keyed without the quality suffix.
+type CacheIndex map[string]bool
+
+// Has reports whether a track has a complete cached rendition.
+func (index CacheIndex) Has(source, id string) bool {
+	return index[strings.TrimSuffix(cacheKey(source, id, ""), "-")]
+}
+
+// Index checks cache files off the UI thread before publishing their status.
+func (c *Cache) Index() CacheIndex {
+	index := CacheIndex{}
+	for _, file := range c.songs() {
+		key := strings.TrimSuffix(filepath.Base(file.path), filepath.Ext(file.path))
+		base, quality, ok := strings.Cut(key, "-")
+		if !ok || file.size <= 0 {
+			continue
+		}
+		data, err := os.ReadFile(strings.TrimSuffix(file.path, filepath.Ext(file.path)) + ".json")
+		var stream music.Stream
+		if err == nil && json.Unmarshal(data, &stream) == nil && stream.Size == file.size &&
+			keepable(quality, stream.Type) && filepath.Ext(file.path) == "."+stream.Type {
+			index[base] = true
+		}
+	}
+	return index
 }
 
 // cacheKey names a song's files, whatever the source's IDs look like: they
@@ -81,25 +139,31 @@ func (c *Cache) find(source, id, quality string) (*os.File, *music.Stream, bool)
 		return nil, nil, false
 	}
 	at := max(slices.Index(music.Qualities, quality), 0)
-	for _, q := range music.Qualities[at:] {
-		key := cacheKey(source, id, q)
-		meta, err := os.ReadFile(filepath.Join(c.dir, key+".json"))
-		if err != nil {
-			continue
+	qualities := slices.Clone(music.Qualities[at:])
+	for i := at - 1; i >= 0; i-- {
+		qualities = append(qualities, music.Qualities[i])
+	}
+	for _, directory := range c.directories() {
+		for _, q := range qualities {
+			key := cacheKey(source, id, q)
+			meta, err := os.ReadFile(filepath.Join(directory, key+".json"))
+			if err != nil {
+				continue
+			}
+			var st music.Stream
+			if json.Unmarshal(meta, &st) != nil || !keepable(q, st.Type) {
+				continue
+			}
+			f, err := os.Open(filepath.Join(directory, key+"."+st.Type))
+			if err != nil {
+				continue
+			}
+			if info, err := f.Stat(); err != nil || st.Size <= 0 || info.Size() != st.Size {
+				f.Close()
+				continue
+			}
+			return f, &st, true
 		}
-		var st music.Stream
-		if json.Unmarshal(meta, &st) != nil || !keepable(q, st.Type) {
-			continue
-		}
-		f, err := os.Open(filepath.Join(c.dir, key+"."+st.Type))
-		if err != nil {
-			continue
-		}
-		if info, err := f.Stat(); err != nil || info.Size() != st.Size {
-			f.Close()
-			continue
-		}
-		return f, &st, true
 	}
 	return nil, nil, false
 }
@@ -108,6 +172,12 @@ func (c *Cache) find(source, id, quality string) (*os.File, *music.Stream, bool)
 // file, to keep once it has all come in; or into memory, if the cache would
 // not keep it.
 func (c *Cache) download(source, id, quality string, st *music.Stream) *download {
+	var generation uint64
+	if c != nil {
+		c.mu.Lock()
+		generation = c.generation
+		c.mu.Unlock()
+	}
 	part := c.part(st)
 	indexed := st.Type == "m4a" || st.Type == "mp4" || st.Type == "flac"
 	if part == nil {
@@ -117,7 +187,7 @@ func (c *Cache) download(source, id, quality string, st *music.Stream) *download
 	budget := c.limit / 4
 	c.mu.Unlock()
 	return startMediaDownload(st.URL, st.Size, st.Headers, part, func(path string, n int64) (string, bool) {
-		return c.keep(source, id, quality, st, path, n)
+		return c.keepAudio(source, id, quality, st, path, n, false, generation)
 	}, indexed, budget)
 }
 
@@ -130,15 +200,17 @@ func (c *Cache) part(st *music.Stream) *os.File {
 	}
 	c.mu.Lock()
 	limit := c.limit
+	enabled := c.enabled
+	directory := c.dir
 	c.mu.Unlock()
 	// A song of more than a quarter of it would push out too many.
-	if limit <= 0 || st.Size > limit/4 {
+	if !enabled || limit <= 0 || st.Size > limit/4 {
 		return nil
 	}
-	if os.MkdirAll(c.dir, 0o700) != nil {
+	if os.MkdirAll(directory, 0o700) != nil {
 		return nil
 	}
-	f, err := os.CreateTemp(c.dir, "*.part")
+	f, err := os.CreateTemp(directory, "*.part")
 	if err != nil {
 		return nil
 	}
@@ -150,10 +222,23 @@ func (c *Cache) part(st *music.Stream) *os.File {
 // the source says it is, or else the one asked for. It returns where the song
 // is: kept, or still at part.
 func (c *Cache) keep(source, id, quality string, st *music.Stream, part string, n int64) (string, bool) {
+	return c.keepAudio(source, id, quality, st, part, n, false)
+}
+
+func (c *Cache) keepAudio(source, id, quality string, st *music.Stream, part string, n int64, manual bool, generation ...uint64) (savedPath string, saved bool) {
 	c.mu.Lock()
+	defer func() {
+		c.mu.Unlock()
+		if saved {
+			c.changed()
+		}
+	}()
 	limit := c.limit
-	c.mu.Unlock()
-	if n > limit/4 {
+	enabled := c.enabled
+	if len(generation) > 0 && generation[0] != c.generation {
+		return part, false
+	}
+	if !manual && (!enabled || n > limit/4) || n <= 0 || n > limit {
 		return part, false
 	}
 	kept := *st
@@ -176,8 +261,11 @@ func (c *Cache) keep(source, id, quality string, st *music.Stream, part string, 
 	if os.Rename(part, path) != nil {
 		return part, false
 	}
-	os.WriteFile(filepath.Join(c.dir, key+".json"), meta, 0o600)
-	c.prune(path)
+	if err := os.WriteFile(filepath.Join(c.dir, key+".json"), meta, 0o600); err != nil {
+		os.Remove(path)
+		return part, false
+	}
+	c.pruneLocked(path)
 	return path, true
 }
 
@@ -192,9 +280,13 @@ func (c *Cache) Size() int64 {
 
 // Clear drops every song kept.
 func (c *Cache) Clear() {
-	for _, f := range c.songs() {
+	c.mu.Lock()
+	c.generation++
+	for _, f := range cacheSongs(append([]string{c.dir}, c.previous...)) {
 		c.remove(f.path)
 	}
+	c.mu.Unlock()
+	c.changed()
 }
 
 type cachedSong struct {
@@ -204,18 +296,29 @@ type cachedSong struct {
 }
 
 func (c *Cache) songs() []cachedSong {
-	entries, _ := os.ReadDir(c.dir)
+	c.mu.Lock()
+	directories := append([]string{c.dir}, c.previous...)
+	c.mu.Unlock()
+	return cacheSongs(directories)
+}
+
+func cacheSongs(directories []string) []cachedSong {
 	var out []cachedSong
-	for _, e := range entries {
-		ext := filepath.Ext(e.Name())
-		if ext == "" || !slices.Contains(songTypes, ext[1:]) {
-			continue
+	for _, directory := range directories {
+		entries, _ := os.ReadDir(directory)
+		for _, e := range entries {
+			ext := filepath.Ext(e.Name())
+			base, quality, valid := strings.Cut(strings.TrimSuffix(e.Name(), ext), "-")
+			hash, err := hex.DecodeString(base)
+			if ext == "" || !valid || err != nil || len(hash) != 16 || !keepable(quality, ext[1:]) {
+				continue
+			}
+			info, err := e.Info()
+			if err != nil || !info.Mode().IsRegular() {
+				continue
+			}
+			out = append(out, cachedSong{filepath.Join(directory, e.Name()), info.Size(), info.ModTime()})
 		}
-		info, err := e.Info()
-		if err != nil {
-			continue
-		}
-		out = append(out, cachedSong{filepath.Join(c.dir, e.Name()), info.Size(), info.ModTime()})
 	}
 	return out
 }
@@ -230,8 +333,12 @@ func (c *Cache) remove(path string) {
 func (c *Cache) prune(keep string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.pruneLocked(keep)
+}
+
+func (c *Cache) pruneLocked(keep string) {
 	c.dropParts()
-	songs := c.songs()
+	songs := cacheSongs(append([]string{c.dir}, c.previous...))
 	slices.SortFunc(songs, func(a, b cachedSong) int { return a.used.Compare(b.used) })
 	var total int64
 	for _, f := range songs {

@@ -98,9 +98,11 @@ type settings struct {
 	MenuBarLyricsWidth float64 `json:"menuBarLyricsWidth"`
 	// MenuBarVideo shows a muted preview before the menu bar lyric viewport.
 	MenuBarVideo bool `json:"menuBarVideo"`
-	// CacheMB is how many megabytes the songs kept on disk may take; 0
-	// keeps none.
-	CacheMB int `json:"cacheMB"`
+	// CacheMB is the disk budget for automatic and manual audio caching.
+	CacheMB                  int      `json:"cacheMB"`
+	CacheDirectory           string   `json:"cacheDirectory,omitempty"`
+	CachePreviousDirectories []string `json:"cachePreviousDirectories,omitempty"`
+	CacheEnabled             bool     `json:"cacheEnabled"`
 	// SearchHistory keeps submitted keywords, most recent first.
 	SearchHistory []string `json:"searchHistory,omitempty"`
 
@@ -108,7 +110,7 @@ type settings struct {
 }
 
 func defaultSettings() settings {
-	s := settings{SystemProxyHosts: []string{"*.youtube.com", "*.googlevideo.com", "*.ytimg.com", "*.ggpht.com", "*.googleusercontent.com", "api.betterlyrics.org"}, Language: i18n.System, NotchActivity: true, Quality: "high", Appearance: "system", Volume: 0.8, Normalize: player.NormalizationStandard, AppIcon: "dock-and-menubar", MenuBarLyrics: true, MenuBarLyricsWidth: menuBarDefaultWidth, MenuBarVideo: true, CacheMB: 0}
+	s := settings{SystemProxyHosts: []string{"*.youtube.com", "*.googlevideo.com", "*.ytimg.com", "*.ggpht.com", "*.googleusercontent.com", "api.betterlyrics.org"}, Language: i18n.System, NotchActivity: true, Quality: "high", Appearance: "system", Volume: 0.8, Normalize: player.NormalizationStandard, AppIcon: "dock-and-menubar", MenuBarLyrics: true, MenuBarLyricsWidth: menuBarDefaultWidth, MenuBarVideo: true, CacheMB: 2048}
 	s.addGitHubProxyDefaults()
 	return s
 }
@@ -143,6 +145,13 @@ func loadSettings() settings {
 		if b, err := os.ReadFile(path); err == nil {
 			s.GitHubProxyDefaults = false
 			json.Unmarshal(b, &s)
+			var fields map[string]json.RawMessage
+			if json.Unmarshal(b, &fields) == nil && fields["cacheEnabled"] == nil && fields["cacheMB"] != nil {
+				s.CacheEnabled = s.CacheMB > 0
+			}
+			if s.CacheMB <= 0 {
+				s.CacheMB = 2048
+			}
 			s.addGitHubProxyDefaults()
 		}
 		s.path = path

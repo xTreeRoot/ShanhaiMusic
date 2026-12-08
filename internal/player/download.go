@@ -1,6 +1,7 @@
 package player
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -91,11 +92,15 @@ func (s *Song) SaveTo(path string) error {
 
 // copy writes all of the song to w.
 func (s *Song) copy(w io.Writer) error {
+	return s.copyContext(context.Background(), w)
+}
+
+func (s *Song) copyContext(ctx context.Context, w io.Writer) error {
 	if s.file != nil {
 		_, err := io.Copy(w, s.file)
 		return err
 	}
-	req, err := http.NewRequest("GET", s.st.URL, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", s.st.URL, nil)
 	if err != nil {
 		return err
 	}
@@ -110,6 +115,9 @@ func (s *Song) copy(w io.Writer) error {
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
 		return errors.New(res.Status)
+	}
+	if mime := strings.ToLower(res.Header.Get("Content-Type")); strings.HasPrefix(mime, "text/") || strings.Contains(mime, "application/json") {
+		return errors.New("response is not audio")
 	}
 	_, err = io.Copy(w, res.Body)
 	return err

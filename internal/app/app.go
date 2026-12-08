@@ -205,14 +205,17 @@ type app struct {
 	sig                   playerSig
 	quitting              bool
 
-	settings    settings
-	settingsWin *mygo.Window
-	mcpConfig   desktopmcp.Config
-	mcpEnabled  bool
-	mcpActive   bool
-	mcpFeedback string
-	cacheUsed   int64 // the bytes the song cache takes, -1 until measured
-	updates     bool  // the update plugin is used (useUpdater)
+	settings      settings
+	settingsWin   *mygo.Window
+	mcpConfig     desktopmcp.Config
+	mcpEnabled    bool
+	mcpActive     bool
+	mcpFeedback   string
+	cacheUsed     int64 // the bytes the song cache takes, -1 until measured
+	cacheIndex    player.CacheIndex
+	cacheRevision uint64
+	cacheBatch    cacheBatchState
+	updates       bool // the update plugin is used (useUpdater)
 
 	restored     bool   // playback picked up where it was left
 	savedSession string // the session as last kept
@@ -446,6 +449,15 @@ func Run(mcpConfig desktopmcp.Config, mcpActive bool) error {
 		a.pl.Quality = func() string { return a.settings.Quality }
 		a.pl.Normalize = func() player.NormalizationMode { return a.settings.Normalize }
 		a.pl.Cache = newSongCache(a.settings.CacheMB)
+		if a.pl.Cache != nil {
+			if a.settings.CacheDirectory != "" {
+				if err := a.pl.Cache.SetDirectories(a.settings.CacheDirectory, a.settings.CachePreviousDirectories); err != nil {
+					a.toast = T("Download folder unavailable")
+				}
+			}
+			a.pl.Cache.Configure(int64(a.settings.CacheMB)<<20, a.settings.CacheEnabled)
+			a.pl.Cache.Changed = func() { a.post(a.measureCache) }
+		}
 		a.pl.TrackLeaving = a.recordResourcePlayback
 		a.pl.Picked = a.playbackPicked
 		a.pl.Changed = func() {
@@ -474,6 +486,7 @@ func Run(mcpConfig desktopmcp.Config, mcpActive bool) error {
 			Content:              a.desktopView(a.view),
 		})
 		a.restoreSkin()
+		a.measureCache()
 		a.setMenu()
 		a.boot()
 		if mcpActive {
@@ -524,6 +537,9 @@ func Run(mcpConfig desktopmcp.Config, mcpActive bool) error {
 	})
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
 		a.quitting = true
+		if a.cacheBatch.cancel != nil {
+			a.cacheBatch.cancel()
+		}
 		a.settings.Volume = a.volume
 		a.settings.save()
 		a.saveSession()
