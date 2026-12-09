@@ -478,6 +478,7 @@ export async function signIn() {
   const { cookie } = await host.webSignIn(`+ask("https://accounts.example.com/login", "https://api.example.com")+`);
   return { id: cookie, name: "me" };
 }
+
 export async function search({ query }) {
   const asks = {
     elsewhere: `+ask("https://accounts.example.com/login", "https://other.example.net")+`,
@@ -502,6 +503,51 @@ export async function search({ query }) {
 	none := load(t, plain, `export async function signIn() { await host.webSignIn(`+ask("https://a.example.com", "https://a.example.com")+`); }`)
 	if _, err := none.SignIn(); err == nil {
 		t.Error("signed in without the network permission")
+	}
+}
+
+// HTML sign-in must reach the browser intact, only at the permitted cookie
+// origin. Invalid documents must fail before opening a browser window.
+func TestWebSignInHTML(t *testing.T) {
+	var asked WebSignIn
+	opened := 0
+	SetWebSignIn(func(o WebSignIn) (string, error) {
+		asked = o
+		opened++
+		return "SID=fixture", nil
+	})
+	defer SetWebSignIn(func(WebSignIn) (string, error) { return "", errors.New("no page") })
+	const document = "<!doctype html><meta charset=utf-8><p>登录</p>"
+	p := load(t, `{"id":"x","permissions":{"network":["api.example.com","other.example.com"]}}`, `
+export async function signIn() {
+  if (host.capabilities.webSignInHTML !== true) throw Error('missing HTML sign-in capability');
+  const { cookie } = await host.webSignIn({url:'https://api.example.com/passport/',cookiesOf:'https://api.example.com:443/',until:['SID'],html:`+fmt.Sprintf("%q", document)+`});
+  return {id:cookie,name:'fixture'};
+}
+export async function search({query}) {
+  const options = {url:'https://api.example.com/passport/',cookiesOf:'https://api.example.com/',until:['SID'],html:'<p>登录</p>'};
+  const invalid = {
+    empty:{html:''}, oversized:{html:'你'.repeat(87382)}, wrongType:{html:42},
+    otherHost:{url:'https://other.example.com/passport/'}, otherPort:{url:'https://api.example.com:8443/'},
+    pageCredentials:{url:'https://user:secret@api.example.com/'}, cookieCredentials:{cookiesOf:'https://user:secret@api.example.com/'},
+    insecure:{url:'http://api.example.com/'}, outside:{url:'https://outside.test/',cookiesOf:'https://outside.test/'}
+  };
+  await host.webSignIn({...options,...invalid[query]});
+  return {};
+}`)
+	account, err := p.SignIn()
+	if err != nil || account.ID != "SID=fixture" || asked.HTML == nil || *asked.HTML != document {
+		t.Fatalf("HTML sign-in: account=%+v, document passed=%v, err=%v", account, asked.HTML != nil, err)
+	}
+	for _, query := range []string{"empty", "oversized", "wrongType", "otherHost", "otherPort", "pageCredentials", "cookieCredentials", "insecure", "outside"} {
+		t.Run(query, func(t *testing.T) {
+			if _, err := p.Search(query, music.SearchTracks, 0); err == nil {
+				t.Fatal("invalid document reached the browser")
+			}
+		})
+	}
+	if opened != 1 {
+		t.Fatalf("opened %d browser windows; want only the valid document", opened)
 	}
 }
 

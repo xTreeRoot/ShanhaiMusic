@@ -138,6 +138,11 @@ func (a *app) promptSignIn(lib *library) {
 		a.toast = Tf("%s isn't available right now", lib.name())
 		return
 	}
+	// Background reads can still report signed-out while the listener is
+	// completing this source's login. Keep that attempt and its prompt.
+	if a.signIn.open && a.signIn.lib == lib {
+		return
+	}
 	a.showMain()
 	a.cancelSignIn()
 	a.signIn = signInDialog{open: true, lib: lib, gen: a.signIn.gen + 1}
@@ -146,6 +151,9 @@ func (a *app) promptSignIn(lib *library) {
 // promptSignInInSettings asks it in the settings window, where they asked,
 // instead of bringing up the main window behind it.
 func (a *app) promptSignInInSettings(lib *library) {
+	if a.signIn.open && a.signIn.lib == lib {
+		return
+	}
 	a.cancelSignIn()
 	a.signIn = signInDialog{open: true, lib: lib, here: true, gen: a.signIn.gen + 1}
 }
@@ -197,7 +205,7 @@ func (a *app) startSignIn() {
 	if p, ok := lib.src.(music.Prompter); ok {
 		p.OnSignInPrompt(func(prompt music.SignInPrompt) {
 			a.post(func() {
-				if a.signIn.gen == gen {
+				if a.signIn.gen == gen && a.signIn.waiting {
 					a.signInPrompted(prompt)
 				}
 			})

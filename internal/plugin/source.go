@@ -379,10 +379,14 @@ func (p *Plugin) Lyrics(id string) (*music.Lyrics, error) {
 }
 
 func (p *Plugin) Stream(id, quality string) (*music.Stream, error) {
-	var s music.Stream
-	if err := p.call("stream", map[string]string{"id": id, "quality": quality}, &s); err != nil {
+	var resource struct {
+		music.Stream
+		Encryption *audioEncryption `json:"encryption"`
+	}
+	if err := p.call("stream", map[string]string{"id": id, "quality": quality}, &resource); err != nil {
 		return nil, err
 	}
+	s := &resource.Stream
 	if err := p.authorizeResourceStream(s.URL); err != nil {
 		return nil, err
 	}
@@ -391,7 +395,10 @@ func (p *Plugin) Stream(id, quality string) (*music.Stream, error) {
 	if u, err := url.Parse(s.URL); err == nil {
 		if isTorrentStream(u) {
 			s.Headers = nil
-			return &s, nil
+			if resource.Encryption != nil {
+				return nil, errors.New("unsupported encrypted audio URL")
+			}
+			return s, nil
 		}
 		for k, v := range p.HeadersFor(u, KindAudio) {
 			if s.Headers == nil {
@@ -402,7 +409,12 @@ func (p *Plugin) Stream(id, quality string) (*music.Stream, error) {
 			}
 		}
 	}
-	return &s, nil
+	if resource.Encryption != nil {
+		if err := p.prepareCENCAudio(s, resource.Encryption); err != nil {
+			return nil, err
+		}
+	}
+	return s, nil
 }
 
 // Video asks an optional platform strategy for the picture of a track.

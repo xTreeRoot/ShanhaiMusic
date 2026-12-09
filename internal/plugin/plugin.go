@@ -178,6 +178,7 @@ type Plugin struct {
 	// level runs as it starts, and the host functions it calls take mu.
 	starting   sync.Mutex
 	retired    atomic.Bool
+	mediaMu    sync.Mutex // serializes bounded preparation of authorized audio
 	dataWrite  sync.Mutex // serializes retirement with writes to the private directory
 	likesRead  sync.Mutex
 	likesMu    sync.Mutex

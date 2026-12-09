@@ -42,6 +42,11 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	mygo.App.SetPath(mygo.PathUserData, dir)
+	if os.Getenv("MB_NATIVE_WEB_SIGNIN_TEST") == "1" {
+		code := runNativeWebSignInTest()
+		os.RemoveAll(dir)
+		os.Exit(code)
+	}
 	if os.Getenv("MB_NATIVE_RESOURCE_VIDEO_TEST") == "1" {
 		code := runNativeResourceVideoTest()
 		os.RemoveAll(dir)

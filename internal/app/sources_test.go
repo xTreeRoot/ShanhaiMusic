@@ -1088,6 +1088,11 @@ func TestSignInShowsPrompt(t *testing.T) {
 	if a.signIn.open {
 		t.Error("the dialog stayed")
 	}
+	src.show(music.SignInPrompt{Text: "Late initialization"})
+	runPost(t, ch)
+	if a.signIn.prompt.Text == "Late initialization" || a.signIn.open {
+		t.Error("a prompt arriving after completion changed the finished dialog")
+	}
 }
 
 // promptingSource is a fake source with something to show while signing in.

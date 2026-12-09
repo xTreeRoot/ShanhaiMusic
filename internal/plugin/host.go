@@ -55,6 +55,9 @@ type WebSignIn struct {
 	// UserAgent is what the page is told it's shown in, for a site that
 	// turns down what it doesn't know.
 	UserAgent string `json:"userAgent,omitempty"`
+	// HTML optionally supplies a login document at URL. Its origin must be
+	// the cookie origin and reachable by the plugin's network permission.
+	HTML *string `json:"html,omitempty"`
 }
 
 // webSignIn shows a sign-in page and answers its cookies as a Cookie header.
@@ -88,7 +91,7 @@ func (p *Plugin) installHost(v *vm) error {
 	return rt.SetGlobal("host", map[string]any{
 		"platform":     runtime.GOOS,
 		"arch":         runtime.GOARCH,
-		"capabilities": map[string]any{"torrent": true, "torrentStreaming": true},
+		"capabilities": map[string]any{"torrent": true, "torrentStreaming": true, "webSignInHTML": true, "cencAudio": true},
 		"torrent":      moejs.NativeFunc(p.torrentRequest(v)),
 		"dir":          p.dir,
 		"dataDir":      p.data,
@@ -296,11 +299,12 @@ func (p *Plugin) checkWebSignIn(o WebSignIn) error {
 	if len(network) == 0 {
 		return errors.New("webSignIn needs the network permission")
 	}
-	if u, err := url.Parse(o.URL); err != nil || u.Scheme != "https" || u.Host == "" {
+	page, err := url.Parse(o.URL)
+	if err != nil || page.Scheme != "https" || page.Host == "" || page.User != nil {
 		return fmt.Errorf("not a secure web address to sign in on: %s", o.URL)
 	}
 	u, err := url.Parse(o.CookiesOf)
-	if err != nil || u.Scheme != "https" || u.Host == "" {
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
 		return fmt.Errorf("cookiesOf isn't a secure web address: %s", o.CookiesOf)
 	}
 	if err := webapi.AllowHosts(network...)(&http.Request{URL: u}); err != nil {
@@ -308,6 +312,23 @@ func (p *Plugin) checkWebSignIn(o WebSignIn) error {
 	}
 	if len(o.Until) == 0 {
 		return errors.New("webSignIn needs the names of the cookies that say it's done, as until")
+	}
+	if o.HTML != nil {
+		if len(*o.HTML) == 0 || len(*o.HTML) > 256*1024 {
+			return errors.New("webSignIn html must be a nonempty document of at most 256 KiB")
+		}
+		port := func(target *url.URL) string {
+			if target.Port() == "" {
+				return "443"
+			}
+			return target.Port()
+		}
+		if !strings.EqualFold(page.Hostname(), u.Hostname()) || port(page) != port(u) {
+			return errors.New("webSignIn html and cookiesOf must have the same origin")
+		}
+		if err := webapi.AllowHosts(network...)(&http.Request{URL: page}); err != nil {
+			return errors.New("webSignIn html origin is outside the plugin's network permission")
+		}
 	}
 	return nil
 }

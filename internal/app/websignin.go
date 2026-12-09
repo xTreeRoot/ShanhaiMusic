@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"log"
+	"net/url"
 	"strings"
 	"time"
 
@@ -45,18 +46,43 @@ func (a *app) webSignIn(o plugin.WebSignIn) (string, error) {
 			over = w
 		}
 	}
+	address := o.URL
+	if o.HTML != nil {
+		address = "about:blank"
+	}
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Title:     Tf("Sign in to %s", o.Name),
-		URL:       o.URL,
+		URL:       address,
 		Width:     480,
 		Height:    680,
 		MinWidth:  360,
 		MinHeight: 480,
 		Parent:    over,
-		Page:      mygo.PageOptions{Session: session, UserAgent: o.UserAgent},
+		Page:      mygo.PageOptions{Session: session, UserAgent: o.UserAgent, Untrusted: o.HTML != nil},
 	})
 	closed := make(chan struct{})
 	win.OnClosed(func() { close(closed) })
+	failed := make(chan error, 1)
+	fail := func(message string) {
+		select {
+		case failed <- errors.New(message):
+		default:
+		}
+	}
+	win.Page().OnDidFailLoad(func(*mygo.LoadError) {
+		fail(T("The sign-in page could not be loaded. Check your connection and try again."))
+	})
+	win.Page().OnRenderProcessGone(func(string) { fail(T("The sign-in page stopped. Try signing in again.")) })
+	if o.HTML != nil {
+		origin, _ := url.Parse(o.URL) // validated by the plugin host
+		win.Page().OnWillNavigate(func(event *mygo.NavigateEvent) {
+			target, err := url.Parse(event.URL)
+			if err != nil || target.Scheme != origin.Scheme || !strings.EqualFold(target.Host, origin.Host) {
+				event.PreventDefault()
+			}
+		})
+		win.Page().LoadHTML(*o.HTML, o.URL)
+	}
 	a.post(func() {
 		if a.signInPages == nil {
 			a.signInPages = map[string]*mygo.Window{}
@@ -74,6 +100,9 @@ func (a *app) webSignIn(o plugin.WebSignIn) (string, error) {
 	defer timeout.Stop()
 	for {
 		select {
+		case err := <-failed:
+			win.Close()
+			return "", err
 		case <-closed:
 			return "", errors.New(T("The sign-in window was closed before you finished signing in"))
 		case <-timeout.C:
