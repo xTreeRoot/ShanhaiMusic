@@ -28,6 +28,9 @@ func main() {
 		log.Printf("MCP settings: %v", configErr)
 	}
 	if restarted, err := config.Start(); err != nil {
+		if restarted {
+			log.Fatal(err)
+		}
 		log.Printf("MCP startup: %v", err)
 	} else if restarted {
 		return

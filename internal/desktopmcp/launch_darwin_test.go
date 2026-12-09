@@ -76,3 +76,35 @@ func TestRestartKeepsMacOSProcessIdentity(t *testing.T) {
 		t.Fatalf("MCP socket, private environment or arguments lost: %+v", result)
 	}
 }
+
+func TestLaunchURLsAreConsumedOnce(t *testing.T) {
+	config := ForUserData(t.TempDir())
+	if err := config.SetEnabled(true); err != nil {
+		t.Fatal(err)
+	}
+	urls := []string{"mb://install-plugin?repo=owner/plugin", "mygo-music://install-plugin?repo=owner/other"}
+	raw, err := json.Marshal(urls)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(launchURLsEnv, string(raw))
+	if got := config.ConsumeLaunchURLs(); !slices.Equal(got, urls) {
+		t.Fatalf("startup URLs lost: %v", got)
+	}
+	if _, found := os.LookupEnv(launchURLsEnv); found || len(config.ConsumeLaunchURLs()) != 0 {
+		t.Fatal("startup URLs would replay on relaunch or leak into subprocesses")
+	}
+	for _, input := range []string{"not JSON", `{"urls":[]}`, `[42]`} {
+		t.Setenv(launchURLsEnv, input)
+		if got := config.ConsumeLaunchURLs(); len(got) != 0 {
+			t.Fatalf("accepted invalid handoff %q: %v", input, got)
+		}
+	}
+	if err := config.SetEnabled(false); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(launchURLsEnv, string(raw))
+	if got := config.ConsumeLaunchURLs(); len(got) != 0 {
+		t.Fatalf("disabled MCP accepted startup handoff: %v", got)
+	}
+}

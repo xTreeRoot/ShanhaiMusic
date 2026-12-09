@@ -12,6 +12,7 @@ import (
 )
 
 const automationEnv = "MYGO_AUTOMATION"
+const launchURLsEnv = "MB_MCP_LAUNCH_URLS"
 
 // Config keeps the enable switch and automation socket in the user's profile.
 type Config struct {
@@ -51,6 +52,18 @@ func (c Config) Consume() bool {
 	_ = os.Unsetenv(automationEnv)
 	info, err := os.Lstat(c.socket())
 	return err == nil && info.Mode().Type() == os.ModeSocket && privateMode(info)
+}
+
+// ConsumeLaunchURLs hands off the bootstrap's native launch events once, without
+// leaking those events into later relaunches or plugin subprocesses.
+func (c Config) ConsumeLaunchURLs() []string {
+	raw := os.Getenv(launchURLsEnv)
+	_ = os.Unsetenv(launchURLsEnv)
+	var urls []string
+	if !Available || !c.Enabled() || json.Unmarshal([]byte(raw), &urls) != nil {
+		return nil
+	}
+	return urls
 }
 
 func (c Config) Configurable() bool { return Available && c.dir != "" }
@@ -116,7 +129,9 @@ func (c Config) Start() (restarted bool, err error) {
 		return false, err
 	}
 	if err := restart(executable, c.socket()); err != nil {
-		return false, fmt.Errorf("start bundled desktop automation: %w", err)
+		// The macOS bootstrap may already have finished its application
+		// lifecycle; it cannot fall through and run the GUI a second time.
+		return true, fmt.Errorf("start bundled desktop automation: %w", err)
 	}
 	return true, nil
 }

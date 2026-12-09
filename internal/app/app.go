@@ -410,6 +410,7 @@ func Run(mcpConfig desktopmcp.Config, mcpActive bool) error {
 	}
 	http.DefaultTransport = network.Transport()
 	a := &app{
+		links:       mcpConfig.ConsumeLaunchURLs(),
 		mcpConfig:   mcpConfig,
 		mcpEnabled:  mcpConfig.Enabled(),
 		mcpActive:   mcpActive,
