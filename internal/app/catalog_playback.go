@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"maps"
 
 	"mygo-music/internal/music"
@@ -164,6 +165,22 @@ func trackListPages(lib *library, r route, tracks []music.Track) catalogNext {
 	case pagePlaylist:
 		if list := lib.playlists[r.id]; list != nil && sameList(list.Tracks, tracks) {
 			return playlistTrackPages(lib, r.id, list)
+		}
+	case pageArtist:
+		if data := lib.artists[r.id]; data != nil && data.page != nil && data.page.More && sameList(data.page.Tracks, tracks) {
+			if pager, ok := lib.src.(music.ArtistPager); ok {
+				offset := continuationOffset(0, data.page.NextOffset, len(tracks))
+				return offsetTrackPages(offset, func(offset int) ([]music.Track, bool, int, error) {
+					page, err := answered(pager.ArtistPage(r.id, offset))
+					if err != nil {
+						return nil, false, 0, err
+					}
+					if len(page.Tracks) == 0 && page.Empty != "" {
+						return nil, false, 0, errors.New(page.Empty)
+					}
+					return page.Tracks, page.More, page.NextOffset, nil
+				})
+			}
 		}
 	case pageSearch:
 		if data := lib.searches[r]; data != nil && data.page.more && sameList(data.res.Tracks, tracks) {

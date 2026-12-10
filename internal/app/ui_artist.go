@@ -72,11 +72,13 @@ func (a *app) openArtist(src, id string) { a.openPage(route{page: pageArtist, sr
 // artistData is what the app has of an artist: who they are, with their songs
 // and albums.
 type artistData struct {
-	page      *music.ArtistPage
-	loading   bool
-	err       string
-	following bool // a follow or unfollow is on its way
-	tab       int  // what their page lists: artistSongs or artistAlbums
+	page        *music.ArtistPage
+	loading     bool
+	err         string
+	following   bool // a follow or unfollow is on its way
+	tab         int  // what their page lists: artistSongs or artistAlbums
+	loadingMore bool
+	moreErr     string
 }
 
 // What an artist's page lists.
@@ -95,15 +97,61 @@ func (a *app) loadArtist(lib *library, id string) {
 		return
 	}
 	d.loading, d.err = true, ""
+	gen := lib.accountGen
 	go func() {
 		ar, err := answered(lib.src.Artist(id))
 		a.post(func() {
+			if lib.accountGen != gen || lib.artists[id] != d {
+				return
+			}
 			d.loading = false
 			if err != nil {
 				d.err = a.problem(lib, err, T("Couldn't load this artist"))
 				return
 			}
+			if _, ok := lib.src.(music.ArtistPager); !ok {
+				ar.More = false
+			}
 			d.page = ar
+		})
+	}()
+}
+
+func (a *app) loadArtistNext(lib *library, id string, d *artistData) {
+	pager, ok := lib.src.(music.ArtistPager)
+	if !ok || d.page == nil || !d.page.More || d.loadingMore || lib.artists[id] != d {
+		return
+	}
+	page := d.page
+	offset := continuationOffset(0, page.NextOffset, len(page.Tracks))
+	if offset == 0 {
+		return
+	}
+	d.loadingMore, d.moreErr = true, ""
+	gen := lib.accountGen
+	go func() {
+		next, err := answered(pager.ArtistPage(id, offset))
+		a.post(func() {
+			if lib.accountGen != gen || lib.artists[id] != d || d.page != page {
+				return
+			}
+			d.loadingMore = false
+			if err != nil {
+				d.moreErr = a.problem(lib, err, T("Couldn't load this artist"))
+				return
+			}
+			if len(next.Tracks) == 0 && next.Empty != "" {
+				d.moreErr = next.Empty
+				return
+			}
+			known := map[[2]string]bool{}
+			newCatalogTracks(known, page.Tracks)
+			fresh := newCatalogTracks(known, next.Tracks)
+			combined := *page
+			combined.Tracks = append(append([]music.Track(nil), page.Tracks...), fresh...)
+			combined.NextOffset = continuationOffset(offset, next.NextOffset, len(next.Tracks))
+			combined.More = next.More && combined.NextOffset > offset && (len(fresh) > 0 || len(next.Tracks) == 0 && next.NextOffset > offset)
+			d.page = &combined
 		})
 	}()
 }
@@ -160,7 +208,7 @@ func (a *app) artistPage(c *ui.Context) {
 	header := func(c *ui.Context) { a.artistHeader(c, d) }
 	tab := d.tab
 	switch {
-	case len(d.page.Tracks) == 0:
+	case len(d.page.Tracks) == 0 && len(d.page.Albums) > 0:
 		tab = artistAlbums
 	case len(d.page.Albums) == 0:
 		tab = artistSongs
@@ -175,7 +223,25 @@ func (a *app) artistPage(c *ui.Context) {
 		})
 		return
 	}
-	a.trackRows(c, d.page.Tracks, true, header)
+	if len(d.page.Tracks) == 0 && d.page.Empty != "" {
+		a.trackRows(c, nil, true, header, func(c *ui.Context) {
+			a.pageFoot(c, &paged{err: d.page.Empty}, func() {
+				d.page = nil
+				a.loadArtist(lib, id)
+			})
+		})
+		return
+	}
+	if !d.page.More {
+		a.trackRows(c, d.page.Tracks, true, header)
+		return
+	}
+	status := paged{more: true, loading: d.loadingMore, err: d.moreErr}
+	next := func() { a.loadArtistNext(lib, id, d) }
+	a.trackRows(c, d.page.Tracks, true, header, func(c *ui.Context) { a.pageFoot(c, &status, next) })
+	if status.err == "" && a.trackList.AtEnd() {
+		next()
+	}
 }
 
 // scrollPage scrolls a page of cards and rows, inset as one of tracks is:
@@ -236,7 +302,7 @@ func (a *app) artistHeader(c *ui.Context, d *artistData) {
 		})
 	})
 	title := T("Songs")
-	if d.tab == artistAlbums || len(songs) == 0 {
+	if d.tab == artistAlbums || len(songs) == 0 && len(d.page.Albums) > 0 {
 		title = T("Albums")
 	}
 	ui.Row(c).AlignItems(ui.Center).Margin(34, 0, 14, 0).Children(func() {
