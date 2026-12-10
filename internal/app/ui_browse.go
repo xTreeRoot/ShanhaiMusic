@@ -283,12 +283,15 @@ const (
 
 // browseLayout lays out page in rows. The first section of Home, if tracks, is
 // the card that leads it.
-func browseLayout(page *music.Browse, pageID string, cols, videoCols int) []browseRow {
+func browseLayout(page *music.Browse, pageID string, cols, videoCols, linkCols int) []browseRow {
 	var rows []browseRow
 	cards := func(kind rowKind, s, n int) {
 		step := cols
-		if kind == rowVideos {
+		switch kind {
+		case rowVideos:
 			step = videoCols
+		case rowLinks:
+			step = linkCols
 		}
 		for from := 0; from < n; from += step {
 			rows = append(rows, browseRow{kind, s, from, min(from+step, n)})
@@ -305,7 +308,7 @@ func browseLayout(page *music.Browse, pageID string, cols, videoCols int) []brow
 			if len(sec.Albums)+len(sec.Artists)+len(sec.Playlists)+len(sec.Shows)+len(sec.Stations)+len(sec.Links) == 0 {
 				continue
 			}
-		} else if sec.Title != "" || sec.MorePage != "" {
+		} else if browseSectionTitle(page, pageID, s) != "" || sec.MorePage != "" || sec.MoreBuiltin != "" {
 			rows = append(rows, browseRow{rowTitle, s, 0, 0})
 		}
 		if sec.TrackLayout == music.TrackLayoutVideos {
@@ -320,13 +323,7 @@ func browseLayout(page *music.Browse, pageID string, cols, videoCols int) []brow
 		cards(rowPlaylists, s, len(sec.Playlists))
 		cards(rowShows, s, len(sec.Shows))
 		cards(rowStations, s, len(sec.Stations))
-		if pageID != "" {
-			for i := range sec.Links {
-				rows = append(rows, browseRow{rowLinks, s, i, i + 1})
-			}
-		} else {
-			cards(rowLinks, s, len(sec.Links))
-		}
+		cards(rowLinks, s, len(sec.Links))
 		if sec.Empty != "" && len(sec.Tracks)+len(sec.Albums)+len(sec.Artists)+len(sec.Playlists)+len(sec.Shows)+len(sec.Stations)+len(sec.Links) == 0 {
 			rows = append(rows, browseRow{rowEmpty, s, 0, 0})
 		}
@@ -334,11 +331,23 @@ func browseLayout(page *music.Browse, pageID string, cols, videoCols int) []brow
 	return rows
 }
 
+func browseSectionTitle(page *music.Browse, pageID string, section int) string {
+	title := page.Sections[section].Title
+	if pageID != "" && section == 0 && strings.TrimSpace(title) == strings.TrimSpace(page.Title) {
+		return ""
+	}
+	return title
+}
+
 // browseRows shows a page under a header, which scrolls with it.
 func (a *app) browseRows(c *ui.Context, page *music.Browse, pageID string, header func(c *ui.Context), footer ...func(c *ui.Context)) {
 	cols := a.columns(c, 156)
 	videoCols := a.columns(c, 220)
-	layout := browseLayout(page, pageID, cols, videoCols)
+	linkCols := cols
+	if pageID != "" {
+		linkCols = a.columns(c, 220)
+	}
+	layout := browseLayout(page, pageID, cols, videoCols, linkCols)
 	top, bottom := a.insets(c)
 	a.underTop, a.underBottom = true, true
 	rows := len(layout) + 1 + len(footer)
@@ -370,7 +379,9 @@ func (a *app) browseRows(c *ui.Context, page *music.Browse, pageID string, heade
 			}
 			ui.Box(c).Padding(0, 12, below, 12).Children(func() { a.featureCard(c, sec, pageID, r.section, now) })
 		case rowTitle:
-			a.browseTitle(c, sec, r.section == 0, 12)
+			section := *sec
+			section.Title = browseSectionTitle(page, pageID, r.section)
+			a.browseTitle(c, &section, r.section == 0, 12)
 		case rowResume:
 			lib := a.library
 			key := homeTrackListKey(lib, *sec, r.section)
@@ -383,22 +394,9 @@ func (a *app) browseRows(c *ui.Context, page *music.Browse, pageID string, heade
 			a.videoTrackRow(c, sec, r, videoCols)
 		case rowLinks:
 			if pageID == "" {
-				a.cardRow(c, sec, r, cols)
-				break
-			}
-			link := sec.Links[r.from]
-			button := ui.ButtonBase(c.Key(link.Page)).Label(link.Title).Padding(12).FocusRing(false)
-			button.Row().Gap(12).AlignItems(ui.Start).Children(func() {
-				ui.Box(c).Size(52, 52).Radius(26).Children(func() { a.coverFill(c, link.ImageURL, 104, 26) })
-				ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(5).Children(func() {
-					ui.Text(c, link.Title).FontSize(15).FontWeight(600)
-					if link.Subtitle != "" {
-						ui.Text(c, link.Subtitle).FontSize(12).TextColor(a.pal.muted).LineHeight(1.45)
-					}
-				})
-			})
-			if button.Clicked() {
-				a.open(route{page: pageBrowse, id: link.Page})
+				a.cardRow(c, sec, r, linkCols)
+			} else {
+				a.browseLinkRow(c, sec.Links[r.from:r.to], linkCols)
 			}
 		case rowEmpty:
 			ui.Column(c).Margin(0, 12, cardRowGap, 12).Children(func() { a.empty(c, sec.Empty) })
@@ -406,6 +404,27 @@ func (a *app) browseRows(c *ui.Context, page *music.Browse, pageID string, heade
 			a.cardRow(c, sec, r, cols)
 		}
 	}).Grow(1).Padding(top+pageGap, pagePad-12, bottom+32, pagePad-12).ScrollbarInsets(top, 0, bottom, 0)
+}
+
+func (a *app) browseLinkRow(c *ui.Context, links []music.Link, cols int) {
+	ui.Grid(c).Columns(cols).GapX(20).Margin(0, 12, 14, 12).Children(func() {
+		for _, link := range links {
+			button := ui.ButtonBase(c.Key(link.Page)).Row().Gap(12).Padding(12).Radius(12).
+				AlignItems(ui.Center).MinWidth(0).Border(1, a.pal.hairline).Label(link.Title)
+			if button.Hovered() {
+				button.Background(a.pal.hover)
+			}
+			button.OnClick(func() { a.open(route{page: pageBrowse, id: link.Page}) }).Children(func() {
+				ui.Box(c).Size(48, 48).Shrink(0).Children(func() { a.coverFill(c, link.ImageURL, 96, 24) })
+				ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(4).Children(func() {
+					ui.Text(c, link.Title).FontSize(14).FontWeight(600)
+					if link.Subtitle != "" {
+						ui.Text(c, link.Subtitle).FontSize(12).TextColor(a.pal.muted).LineHeight(1.35)
+					}
+				})
+			})
+		}
+	})
 }
 
 // browseTitle is a section's title, with a way to all of it if there's more.

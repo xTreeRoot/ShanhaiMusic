@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,71 @@ import (
 	"github.com/egoist/mygo/ui"
 	"mygo-music/internal/music"
 )
+
+func TestBrowseLinkCardsWrapWhenWindowNarrows(t *testing.T) {
+	a := newTestApp()
+	ch := posts(a)
+	const title = "探索更多新模式"
+	topics := []string{"国风", "嗓子是租的", "抖音漫游", "车载", "说唱精选", "咖啡馆必听", "华语民谣"}
+	links := make([]music.Link, len(topics))
+	for i, topic := range topics {
+		url := fmt.Sprintf("cover:%d", i)
+		giveCover(a, url, coverImage(ui.RGB(45, 70, 155), ui.RGB(160, 95+uint8(i)*20, 150)))
+		links[i] = music.Link{Title: topic, Subtitle: "发现更多音乐", ImageURL: url, Page: fmt.Sprintf("topic:%d", i)}
+	}
+	fake(a).browse = func(page string) (*music.Browse, error) {
+		if page == "explore" {
+			return &music.Browse{Title: title, Sections: []music.Section{{Title: title, Links: links}}}, nil
+		}
+		return &music.Browse{Title: "主题详情"}, nil
+	}
+	a.route = route{page: pageBrowse, src: a.library.id, id: "explore"}
+	a.loadBrowse(a.library, a.route.id, false)
+	runPost(t, ch)
+	tt := ui.NewTester(a.view, 1200, 800)
+	settled(tt)
+	headings := 0
+	for _, text := range tt.Texts() {
+		if text == title {
+			headings++
+		}
+	}
+	if headings != 1 {
+		t.Fatalf("expected one page heading, got %d", headings)
+	}
+	card := func(topic string) ui.Rect {
+		t.Helper()
+		bounds, ok := tt.Find(topic)
+		if !ok {
+			t.Fatalf("missing card %q", topic)
+		}
+		return bounds
+	}
+	first, second, third, fourth := card(topics[0]), card(topics[1]), card(topics[2]), card(topics[3])
+	if second.X <= first.X || third.X <= second.X || third.Y != first.Y || fourth.X != first.X || fourth.Y <= first.Y {
+		t.Fatalf("expected three cards across before wrapping, got %v %v %v %v", first, second, third, fourth)
+	}
+	if dir := os.Getenv("MM_FRAMES"); dir != "" {
+		saveFrame(t, dir, "browse-cards-wide.png", tt.Image())
+	}
+	tt.SetSize(880, 800)
+	settled(tt)
+	first, second, third = card(topics[0]), card(topics[1]), card(topics[2])
+	if second.X <= first.X || second.Y != first.Y || third.X != first.X || third.Y <= first.Y {
+		t.Fatalf("expected two cards across after resize, got %v %v %v", first, second, third)
+	}
+	if dir := os.Getenv("MM_FRAMES"); dir != "" {
+		saveFrame(t, dir, "browse-cards-narrow.png", tt.Image())
+	}
+	if err := tt.Click(topics[2]); err != nil {
+		t.Fatal(err)
+	}
+	runPost(t, ch)
+	settled(tt)
+	if a.route.id != links[2].Page || !tt.HasText("主题详情") {
+		t.Fatalf("card opened the wrong page: %v", a.route)
+	}
+}
 
 func TestFollowingRowsLoadAtBottomRetryAndOpenCreator(t *testing.T) {
 	a := newTestApp()
