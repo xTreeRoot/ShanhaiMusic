@@ -102,6 +102,53 @@ func HeadersStay(client *http.Client, host string, headers map[string]string) *h
 	return &c
 }
 
+func sameMediaOrigin(a, b *url.URL) bool {
+	return a != nil && a.Scheme == b.Scheme && strings.EqualFold(a.Host, b.Host)
+}
+
+// MediaHeaders keeps the source's private request headers on its origin.
+// Media servers on other origins may need the explicit playback identity.
+func MediaHeaders(origin, target *url.URL, headers map[string]string) map[string]string {
+	if sameMediaOrigin(origin, target) {
+		return headers
+	}
+	public := make(map[string]string, 2)
+	for name, value := range headers {
+		switch {
+		case strings.EqualFold(name, "User-Agent"):
+			public[name] = value
+		case strings.EqualFold(name, "Referer") && (origin == nil || origin.Scheme != "https" || target.Scheme == "https"):
+			public[name] = value
+		}
+	}
+	return public
+}
+
+// MediaClient carries the same header policy through CDN redirects.
+func MediaClient(client *http.Client, origin *url.URL, headers map[string]string) *http.Client {
+	c := *client
+	c.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		if !sameMediaOrigin(origin, next.URL) {
+			// Go may supply the previous signed media URL as the referer.
+			next.Header.Del("Referer")
+			for name := range headers {
+				next.Header.Del(name)
+			}
+			for name, value := range MediaHeaders(origin, next.URL, headers) {
+				next.Header.Set(name, value)
+			}
+		}
+		if client.CheckRedirect != nil {
+			return client.CheckRedirect(next, via)
+		}
+		return nil
+	}
+	return &c
+}
+
 // FileURL is the file:// URL of a path.
 func FileURL(path string) string {
 	path = filepath.ToSlash(path)

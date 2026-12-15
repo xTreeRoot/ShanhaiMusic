@@ -9,12 +9,16 @@ import (
 	"math"
 	"math/cmplx"
 	"net/http"
+	"net/url"
 	"os"
+	"slices"
 	"sync"
 	"time"
 
 	"github.com/egoist/mygo/audio"
 	gomp3 "github.com/hajimehoshi/go-mp3"
+
+	"mygo-music/internal/music"
 )
 
 // A download fetches a song as it plays: readers wait for the bytes they
@@ -51,20 +55,20 @@ type download struct {
 // part, a file that keep keeps once it has all come in: or into memory,
 // without one.
 func startDownload(url string, size int64, headers map[string]string, part *os.File, keep func(string, int64) (string, bool)) *download {
-	return startMediaDownload(url, size, headers, part, keep, false, 0)
+	return startMediaDownload(&music.Stream{URL: url, Size: size, Headers: headers}, part, keep, false, 0)
 }
 
-func startMediaDownload(url string, size int64, headers map[string]string, part *os.File, keep func(string, int64) (string, bool), indexed bool, budget int64) *download {
+func startMediaDownload(info *music.Stream, part *os.File, keep func(string, int64) (string, bool), indexed bool, budget int64) *download {
 	ctx, cancel := context.WithCancel(context.Background())
-	d := &download{size: size, cancel: cancel, users: 2}
+	d := &download{size: info.Size, cancel: cancel, users: 2}
 	d.cond.L = &d.mu
 	switch {
 	case part != nil:
 		d.file, d.part, d.keep = part, part.Name(), keep
-	case size > 0:
-		d.data = make([]byte, 0, prealloc(size))
+	case info.Size > 0:
+		d.data = make([]byte, 0, prealloc(info.Size))
 	}
-	go d.run(ctx, url, headers, indexed, budget)
+	go d.run(ctx, info, indexed, budget)
 	return d
 }
 
@@ -90,28 +94,61 @@ func opened(f *os.File, size int64) *download {
 	return d
 }
 
-func (d *download) run(ctx context.Context, url string, headers map[string]string, indexed bool, budget int64) {
+func (d *download) run(ctx context.Context, info *music.Stream, indexed bool, budget int64) {
 	defer d.release()
-	if indexed && d.tryRanges(ctx, url, headers, budget) {
-		return
+	var err error
+	addresses := append([]string{info.URL}, info.BackupURLs...)
+	origin, _ := url.Parse(info.URL)
+	for i, address := range addresses {
+		if ctx.Err() != nil {
+			err = ctx.Err()
+			break
+		}
+		headers := info.Headers
+		if i > 0 {
+			if slices.Contains(addresses[:i], address) {
+				continue
+			}
+			target, parseErr := url.Parse(address)
+			if parseErr != nil || target.Hostname() == "" || target.User != nil ||
+				(target.Scheme != "https" && (target.Scheme != "http" || origin == nil || origin.Scheme != "http")) {
+				continue
+			}
+			headers = music.MediaHeaders(origin, target, headers)
+		}
+		if indexed && d.tryRanges(ctx, address, headers, budget) {
+			return
+		}
+		err = d.readMedia(ctx, address, headers)
+		if err == nil || d.n > 0 {
+			break
+		}
 	}
-	finish := func(err error) {
-		d.mu.Lock()
-		d.done, d.err = true, err
-		d.cond.Broadcast()
-		d.mu.Unlock()
-	}
-	res, err := mediaRequest(ctx, url, headers, "", "")
+	d.mu.Lock()
+	d.done, d.err = true, err
+	d.cond.Broadcast()
+	d.mu.Unlock()
+}
+
+// Commit to an address only after its first bytes arrive. A failure after
+// that point belongs to this download and must not splice in another CDN.
+func (d *download) readMedia(ctx context.Context, address string, headers map[string]string) error {
+	res, err := mediaRequest(ctx, address, headers, "", "")
 	if err != nil {
-		finish(err)
-		return
+		return err
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		finish(mediaHTTPError(res.StatusCode))
-		return
+		return mediaHTTPError(res.StatusCode)
+	}
+	if mediaIsHTML(res) {
+		return errMediaChanged
 	}
 	buf := make([]byte, 64<<10)
+	if _, err := io.ReadFull(res.Body, buf[:12]); err != nil {
+		return cmp.Or(ctx.Err(), errMediaInterrupted)
+	}
+	d.write(buf[:12])
 	for {
 		n, err := res.Body.Read(buf)
 		if n > 0 {
@@ -122,16 +159,10 @@ func (d *download) run(ctx context.Context, url string, headers map[string]strin
 			if d.part != "" && (d.size <= 0 || d.n == d.size) {
 				d.hand()
 			}
-			finish(nil)
-			return
+			return nil
 		}
 		if err != nil {
-			if ctx.Err() != nil {
-				finish(ctx.Err())
-			} else {
-				finish(errMediaInterrupted)
-			}
-			return
+			return cmp.Or(ctx.Err(), errMediaInterrupted)
 		}
 	}
 }

@@ -395,10 +395,21 @@ func (p *Plugin) Stream(id, quality string) (*music.Stream, error) {
 	if u, err := url.Parse(s.URL); err == nil {
 		if isTorrentStream(u) {
 			s.Headers = nil
+			s.BackupURLs = nil
 			if resource.Encryption != nil {
 				return nil, errors.New("unsupported encrypted audio URL")
 			}
 			return s, nil
+		}
+		if u.Scheme == "file" || resource.Encryption != nil {
+			s.BackupURLs = nil
+		}
+		for _, address := range s.BackupURLs {
+			backup, err := url.Parse(address)
+			if err != nil || backup.Hostname() == "" || backup.User != nil || isTorrentStream(backup) ||
+				(backup.Scheme != "https" && (backup.Scheme != "http" || u.Scheme != "http")) {
+				return nil, errors.New("invalid backup audio URL")
+			}
 		}
 		for k, v := range p.HeadersFor(u, KindAudio) {
 			if s.Headers == nil {

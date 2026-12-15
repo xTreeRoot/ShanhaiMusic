@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -72,6 +73,27 @@ export function stream() {
 	}
 	if st.Headers["Cookie"] != "a=1" || st.Headers["x-client"] != "own" || st.Headers["X-Client"] != "" {
 		t.Errorf("headers %v", st.Headers)
+	}
+}
+
+func TestStreamKeepsNetworkBackupsAndRejectsInsecureAddresses(t *testing.T) {
+	p := load(t, `{"id":"audio"}`, `
+export function stream({id}) {
+  return {url: "https://media.example/audio.m4a", backupUrls: id === "ok"
+    ? ["https://first.example/audio.m4a", "https://second.example/audio.m4a"] : [id]};
+}`)
+	st, err := p.Stream("ok", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"https://first.example/audio.m4a", "https://second.example/audio.m4a"}
+	if !slices.Equal(st.BackupURLs, want) {
+		t.Fatal("backup audio addresses were lost or reordered")
+	}
+	for _, address := range []string{"http://first.example/audio.m4a", "file:///audio.m4a", "https://user@first.example/audio.m4a"} {
+		if _, err := p.Stream(address, ""); err == nil {
+			t.Errorf("accepted invalid backup %q", address)
+		}
 	}
 }
 

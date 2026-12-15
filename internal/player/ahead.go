@@ -2,6 +2,7 @@ package player
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"mygo-music/internal/music"
@@ -68,7 +69,7 @@ func (p *Player) getAhead(quality string) {
 	go func() {
 		defer func() {
 			close(a.done)
-			if a.err != nil {
+			if a.err != nil && !refreshMedia(a.err) && !errors.Is(a.err, music.ErrNetwork) {
 				p.post(func() {
 					if p.ahead != a {
 						return

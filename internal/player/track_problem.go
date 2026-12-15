@@ -14,6 +14,7 @@ func classifyTrackProblem(err error) music.TrackProblem {
 	var network net.Error
 	var operation *net.OpError
 	var dns *net.DNSError
+	var status mediaHTTPError
 	switch {
 	case errors.Is(err, music.ErrVIP):
 		return music.TrackVIP
@@ -23,8 +24,12 @@ func classifyTrackProblem(err error) music.TrackProblem {
 		return music.TrackSignIn
 	case errors.Is(err, music.ErrUnavailable):
 		return music.TrackUnavailable
-	case errors.Is(err, music.ErrNetwork), errors.As(err, &operation), errors.As(err, &dns), errors.As(err, &network) && network.Timeout():
+	case errors.Is(err, music.ErrNetwork), retryMedia(err), errors.As(err, &operation), errors.As(err, &dns), errors.As(err, &network) && network.Timeout():
 		return music.TrackNetwork
+	case errors.As(err, &status) && status == 429:
+		return music.TrackNetwork
+	case errors.As(err, &status), errors.Is(err, errMediaChanged):
+		return music.TrackNoSource
 	default:
 		return music.TrackUnknown
 	}

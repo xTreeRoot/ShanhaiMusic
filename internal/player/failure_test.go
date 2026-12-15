@@ -6,10 +6,61 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"sync/atomic"
 	"testing"
 
 	"mygo-music/internal/music"
 )
+
+func TestForbiddenAudioPreloadResolvesAgainOnPlayback(t *testing.T) {
+	p, callbacks, src, tracks := servedQueue(t, "a", "b", "c")
+	expired := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer expired.Close()
+	var attempts atomic.Int32
+	p.Source = func(string) music.Source {
+		return problemSource{resolve: func(id string) (*music.Stream, error) {
+			if id == "b" && attempts.Add(1) == 1 {
+				return &music.Stream{URL: expired.URL, Type: "mp3"}, nil
+			}
+			return src.Stream(id, "")
+		}}
+	}
+	p.PlayTrack(tracks, 0)
+	settle(t, callbacks, p)
+	<-p.ahead.done
+	if !errors.Is(p.ahead.err, mediaHTTPError(403)) || p.TrackProblem(&tracks[1]) != "" {
+		t.Fatalf("preload error=%v track problem=%v", p.ahead.err, p.TrackProblem(&tracks[1]))
+	}
+	p.ended()
+	settle(t, callbacks, p)
+	if p.Current().ID != "b" || !p.Playing() || attempts.Load() != 2 {
+		t.Fatalf("next=%s playing=%v attempts=%d error=%s", p.Current().ID, p.Playing(), attempts.Load(), p.Err())
+	}
+}
+
+func TestForbiddenAudioResolvesAgainOnInitialPlayback(t *testing.T) {
+	p, callbacks, src, tracks := servedQueue(t, "a")
+	expired := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer expired.Close()
+	var attempts atomic.Int32
+	p.Source = func(string) music.Source {
+		return problemSource{resolve: func(id string) (*music.Stream, error) {
+			if attempts.Add(1) == 1 {
+				return &music.Stream{URL: expired.URL, Type: "mp3"}, nil
+			}
+			return src.Stream(id, "")
+		}}
+	}
+	p.PlayTrack(tracks, 0)
+	settle(t, callbacks, p)
+	if !p.Playing() || attempts.Load() != 2 {
+		t.Fatalf("playing=%v attempts=%d error=%s", p.Playing(), attempts.Load(), p.Err())
+	}
+}
 
 func TestRuntimeFailureAdvancesInShuffleOrderEvenWithRepeatOne(t *testing.T) {
 	p, callbacks, _, tracks := servedQueue(t, "a", "b", "c")

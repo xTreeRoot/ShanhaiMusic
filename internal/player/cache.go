@@ -181,12 +181,12 @@ func (c *Cache) download(source, id, quality string, st *music.Stream) *download
 	part := c.part(st)
 	indexed := st.Type == "m4a" || st.Type == "mp4" || st.Type == "flac"
 	if part == nil {
-		return startMediaDownload(st.URL, st.Size, st.Headers, nil, nil, indexed, 0)
+		return startMediaDownload(st, nil, nil, indexed, 0)
 	}
 	c.mu.Lock()
 	budget := c.limit / 4
 	c.mu.Unlock()
-	return startMediaDownload(st.URL, st.Size, st.Headers, part, func(path string, n int64) (string, bool) {
+	return startMediaDownload(st, part, func(path string, n int64) (string, bool) {
 		return c.keepAudio(source, id, quality, st, path, n, false, generation)
 	}, indexed, budget)
 }
@@ -246,9 +246,8 @@ func (c *Cache) keepAudio(source, id, quality string, st *music.Stream, part str
 		kept.Type = "mp3"
 	}
 	kept.Size = n
-	// The URL and its headers are of no use once it's here, and a source may
-	// sign them.
-	kept.URL, kept.Headers = "", nil
+	// URLs and headers may contain signed grants and are only needed in flight.
+	kept.URL, kept.Headers, kept.BackupURLs = "", nil, nil
 	if slices.Contains(music.Qualities, kept.Quality) {
 		quality = kept.Quality
 	}

@@ -299,14 +299,15 @@ type NavItem struct {
 // Stream is audio the app plays itself: what a source of PlaybackStream
 // answers for a track.
 type Stream struct {
-	URL     string            `json:"url"`
-	Type    string            `json:"type"` // mp3, flac, ogg, wav, m4a or aac
-	Quality string            `json:"quality,omitempty"`
-	BitRate int               `json:"bitRate,omitempty"`
-	Size    int64             `json:"size,omitempty"`
-	Peak    float64           `json:"peak,omitempty"`
-	Gain    float64           `json:"gain,omitempty"`
-	Headers map[string]string `json:"headers,omitempty"`
+	URL        string            `json:"url"`
+	BackupURLs []string          `json:"backupUrls,omitempty"`
+	Type       string            `json:"type"` // mp3, flac, ogg, wav, m4a or aac
+	Quality    string            `json:"quality,omitempty"`
+	BitRate    int               `json:"bitRate,omitempty"`
+	Size       int64             `json:"size,omitempty"`
+	Peak       float64           `json:"peak,omitempty"`
+	Gain       float64           `json:"gain,omitempty"`
+	Headers    map[string]string `json:"headers,omitempty"`
 }
 
 // VideoStream is the picture accompanying a track. The shared player keeps

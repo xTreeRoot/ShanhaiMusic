@@ -112,12 +112,9 @@ func newMVProxy(stream *music.VideoStream) (*mvProxy, error) {
 				break
 			}
 			req.Header.Set("User-Agent", music.Agent)
-			headers := map[string]string{}
-			for key, value := range stream.Headers {
-				if req.URL.Host == u.Host || strings.EqualFold(key, "User-Agent") || strings.EqualFold(key, "Referer") {
-					headers[key] = value
-					req.Header.Set(key, value)
-				}
+			headers := music.MediaHeaders(u, req.URL, stream.Headers)
+			for key, value := range headers {
+				req.Header.Set(key, value)
 			}
 			req.Header.Set("Accept-Encoding", "identity")
 			for _, key := range []string{"Range", "If-Range"} {
@@ -125,7 +122,7 @@ func newMVProxy(stream *music.VideoStream) (*mvProxy, error) {
 					req.Header.Set(key, value)
 				}
 			}
-			res, err = music.HeadersStay(http.DefaultClient, req.URL.Hostname(), headers).Do(req)
+			res, err = music.MediaClient(http.DefaultClient, req.URL, headers).Do(req)
 			failed := err != nil
 			if res != nil {
 				failed = res.StatusCode == 401 || res.StatusCode == 403 || res.StatusCode == 404 || res.StatusCode == 410 || res.StatusCode >= 500 ||

@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -76,6 +77,50 @@ func TestMVNormalizesMatchingPartialOKResponse(t *testing.T) {
 	defer response.Body.Close()
 	if response.StatusCode != 206 {
 		t.Fatalf("status=%d", response.StatusCode)
+	}
+}
+
+func TestMVRangeRedirectKeepsPlaybackHeaders(t *testing.T) {
+	body := []byte("0123456789")
+	cdn := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Cookie") != "" || r.Header.Get("Authorization") != "" || r.Header.Get("X-Token") != "" {
+			t.Error("private headers followed the CDN redirect")
+		}
+		if r.Header.Get("Referer") != "https://source.example/" || r.Header.Get("User-Agent") != "Video fixture" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		http.ServeContent(w, r, "video.mp4", time.Time{}, bytes.NewReader(body))
+	}))
+	defer cdn.Close()
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Range") == "bytes=0-1" {
+			http.ServeContent(w, r, "video.mp4", time.Time{}, bytes.NewReader(body))
+			return
+		}
+		http.Redirect(w, r, cdn.URL+"/video.mp4", http.StatusFound)
+	}))
+	defer origin.Close()
+	proxy, err := newMVProxy(&music.VideoStream{URL: origin.URL + "?signed=fixture", Headers: map[string]string{
+		"Cookie": "private", "Authorization": "private", "X-Token": "private",
+		"Referer": "https://source.example/", "User-Agent": "Video fixture",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer proxy.Close()
+	for _, n := range []int{2, len(body)} {
+		request, _ := http.NewRequest(http.MethodGet, proxy.url, nil)
+		request.Header.Set("Range", "bytes=0-"+strconv.Itoa(n-1))
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := io.ReadAll(response.Body)
+		response.Body.Close()
+		if err != nil || response.StatusCode != http.StatusPartialContent || !bytes.Equal(got, body[:n]) {
+			t.Fatalf("range failed: %d %q %v", response.StatusCode, got, err)
+		}
 	}
 }
 

@@ -34,7 +34,12 @@ func retryMedia(err error) bool {
 
 func refreshMedia(err error) bool {
 	var status mediaHTTPError
-	return retryMedia(err) || errors.Is(err, errMediaChanged) || errors.As(err, &status) && (status == 401 || status == 410)
+	return retryMedia(err) || errors.Is(err, errMediaChanged) || errors.As(err, &status) && (status == 401 || status == 403 || status == 410 || status == 429)
+}
+
+func mediaIsHTML(response *http.Response) bool {
+	contentType, _, _ := strings.Cut(response.Header.Get("Content-Type"), ";")
+	return strings.EqualFold(strings.TrimSpace(contentType), "text/html")
 }
 
 type byteRanges struct {
@@ -70,7 +75,7 @@ func mediaRequest(ctx context.Context, address string, headers map[string]string
 	if tag != "" {
 		request.Header.Set("If-Range", tag)
 	}
-	response, err := music.HeadersStay(http.DefaultClient, request.URL.Hostname(), headers).Do(request)
+	response, err := music.MediaClient(http.DefaultClient, request.URL, headers).Do(request)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
@@ -140,6 +145,9 @@ func (r *byteRanges) fetchOnce(first, last int64) ([]byte, int64, string, error)
 			return nil, 0, "", errMediaChanged
 		}
 		return nil, 0, "", mediaHTTPError(response.StatusCode)
+	}
+	if mediaIsHTML(response) {
+		return nil, 0, "", errMediaChanged
 	}
 	start, end, size, ok := parseByteRange(response.Header.Get("Content-Range"))
 	tag := response.Header.Get("ETag")
@@ -224,7 +232,7 @@ func (d *download) tryRanges(ctx context.Context, address string, headers map[st
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if ctx.Err() != nil {
-		return true
+		return false
 	}
 	ranges.size, ranges.tag = size, tag
 	if size <= budget {
