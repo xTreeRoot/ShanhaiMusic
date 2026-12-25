@@ -39,8 +39,7 @@ jobs:
           git rev-parse HEAD > website/dist/client/build-revision.txt
       - name: Publish to the static web server
         env:
-          DEPLOY_KEY: ${{ secrets.SHANHAI_WEBSITE_DEPLOY_KEY }}
-          DEPLOY_HOST: ${{ secrets.SHANHAI_WEBSITE_DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.SHANHAI_WEBSITE_PUBLISH_KEY }}
           HOST_KEY: ${{ vars.SHANHAI_WEBSITE_SSH_HOST_KEY }}
         run: |
           set -euo pipefail
@@ -49,9 +48,7 @@ jobs:
           trap 'rm -r "$ssh_dir"' EXIT
           printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
           printf '%s\n' "$HOST_KEY" > "$ssh_dir/known_hosts"
-          # 公网入口可经代理转发，SSH 直连部署主机并继续按原域名核验固定公钥。
           tar -czf - -C website/dist/client . | ssh -T -o BatchMode=yes -o IdentitiesOnly=yes \
-            -o "HostName=${DEPLOY_HOST:-shanhai.treeroot.top}" -o HostKeyAlias=shanhai.treeroot.top \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
             -o ConnectTimeout=15 -i "$ssh_dir/key" shanhai-web@shanhai.treeroot.top publish
       - name: Check the public deployment
@@ -59,7 +56,8 @@ jobs:
           set -euo pipefail
           base=https://shanhai.treeroot.top
           curl -fsS --retry 3 --max-time 15 "$base/build-revision.txt" | cmp website/dist/client/build-revision.txt -
-          for page in download zh zh/download zh/plugins; do
+          curl -fsS --retry 3 --max-time 15 "$base/" | cmp website/dist/client/index.html -
+          for page in download plugins zh zh/download zh/plugins; do
             curl -fsS --retry 3 --max-time 15 "$base/$page/" | cmp "website/dist/client/$page/index.html" -
           done
           for image in website/dist/client/screenshots/{ios,android}*.webp; do
