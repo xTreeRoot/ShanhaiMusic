@@ -12,6 +12,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.shadow
+import com.xtreeroot.mb.ui.components.MBDropdownMenu
+import com.xtreeroot.mb.ui.components.MBMenuItem
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -65,7 +68,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
@@ -111,7 +113,7 @@ private fun PlaybackState.failureMessage(): String? =
     if (audioFocusBlocked) mb("系统暂未允许播放音频", "System audio focus is unavailable") else error
 
 @Composable
-internal fun ColumnScope.MiniPlayer(state: PlaybackState, open: () -> Unit, toggle: () -> Unit, queue: () -> Unit,
+internal fun ColumnScope.MiniPlayer(state: PlaybackState, open: () -> Unit, toggle: () -> Unit, next: () -> Unit, queue: () -> Unit,
                                     dismiss: () -> Unit, coverBounds: (Rect) -> Unit) {
     val track = state.current ?: return
     val failure = state.failureMessage()
@@ -139,7 +141,7 @@ internal fun ColumnScope.MiniPlayer(state: PlaybackState, open: () -> Unit, togg
             translationX = dragOffset
             alpha = (1f + dragOffset / 240.dp.toPx()).coerceAtLeast(.35f)
         },
-        shape = RoundedCornerShape(14.dp), color = skinSurface(colors.surfaceContainer),
+        shape = RoundedCornerShape(24.dp), color = skinSurface(colors.surface),
         shadowElevation = 2.dp, border = BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.65f))) {
         Column {
             Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -159,6 +161,9 @@ internal fun ColumnScope.MiniPlayer(state: PlaybackState, open: () -> Unit, togg
                     }
                 }
                 PlayButton(state, toggle)
+                if (state.tracks.size > 1 && LocalDensity.current.fontScale < 1.4f) {
+                    IconButton(onClick = next) { Icon(painterResource(R.drawable.ic_media_next), mb("下一首", "Next"), Modifier.size(20.dp)) }
+                }
                 IconButton(onClick = queue) { Icon(Icons.AutoMirrored.Filled.List, mb("播放队列", "Queue"), Modifier.size(20.dp)) }
             }
             if (state.durationMs > 0) {
@@ -240,7 +245,6 @@ internal fun NowPlaying(model: PlaybackModel, state: PlaybackState, preferences:
     val comment = if (showHotComments && !captions.loading && captions.error == null) {
         quietCommentAt(state.positionMs, captions.value, state.durationMs, hotComments)
     } else null
-    val colors = MaterialTheme.colorScheme
     Box((if (origin == null) Modifier else Modifier.onGloballyPositioned { frame = it.boundsInWindow() }.graphicsLayer {
             val destination = frame
             val progress = entrance.value
@@ -254,7 +258,7 @@ internal fun NowPlaying(model: PlaybackModel, state: PlaybackState, preferences:
                 alpha = progress.coerceAtLeast(0.02f)
                 clip = true
             }
-        }).fillMaxSize().then(if (LocalSkinEnabled.current) Modifier else Modifier.background(Brush.verticalGradient(listOf(colors.surfaceContainerLow, colors.background))))) {
+        }).fillMaxSize()) {
         if (preferences.fog) {
             val bass by app.bassLevel.collectAsStateWithLifecycle()
             PlaybackFog(track, if (state.playing) bass else 0f, animate, Modifier.matchParentSize())
@@ -264,11 +268,22 @@ internal fun NowPlaying(model: PlaybackModel, state: PlaybackState, preferences:
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(title = {
-                if (showToolbarTitle) Text(mb("正在播放", "Now Playing"), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (showToolbarTitle) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(mb("正在播放", "Now Playing"), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    LocalSourceNames.current[track.sourceId]?.let { name ->
+                        Text(name, maxLines = 1, style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             },
                 expandedHeight = 48.dp, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent), navigationIcon = {
-                IconButton(onClick = close) { Icon(Icons.Default.KeyboardArrowDown, mb("关闭播放器", "Close Player")) }
+                Row {
+                    IconButton(onClick = close) { Icon(Icons.Default.KeyboardArrowDown, mb("关闭播放器", "Close Player")) }
+                    if (rotate != null) IconButton(onClick = { rotate(if (landscape) PlaybackDirection.Portrait else PlaybackDirection.Landscape) }) {
+                        Icon(painterResource(R.drawable.ic_screen_rotate), if (landscape) mb("竖屏播放", "Portrait Player") else mb("横屏播放", "Landscape Player"))
+                    }
+                }
             }, actions = {
                 if (supportsVideo) IconButton(onClick = model::watchCurrentVideo) {
                     Icon(painterResource(R.drawable.ic_watch_video), mb("观看当前视频", "Watch Current Video"))
@@ -282,14 +297,7 @@ internal fun NowPlaying(model: PlaybackModel, state: PlaybackState, preferences:
                     android.widget.Toast.makeText(context, lyricsNotice, android.widget.Toast.LENGTH_SHORT).show()
                     if (wide) widePage = WidePlayerPage.Lyrics
                 })
-                if (rotate != null) IconButton(onClick = { rotate(if (landscape) PlaybackDirection.Portrait else PlaybackDirection.Landscape) }) {
-                    Icon(painterResource(R.drawable.ic_screen_rotate), if (landscape) mb("竖屏播放", "Portrait Player") else mb("横屏播放", "Landscape Player"))
-                }
                 AudioOutputButton(state.connected) { android.widget.Toast.makeText(context, outputNotice, android.widget.Toast.LENGTH_SHORT).show() }
-                IconButton(onClick = {
-                    android.widget.Toast.makeText(context, queueNotice, android.widget.Toast.LENGTH_SHORT).show()
-                    showQueue()
-                }) { Icon(Icons.AutoMirrored.Filled.List, mb("播放队列", "Queue")) }
             })
         },
     ) { padding ->
@@ -297,6 +305,18 @@ internal fun NowPlaying(model: PlaybackModel, state: PlaybackState, preferences:
             val seekCurrent: (Long) -> Unit = { model.seekCurrent(state, it) }
             val showLyrics: @Composable (Boolean, Boolean) -> Unit = { rhythm, compact ->
                 when {
+                    compact && (captions.loading || captions.value.isEmpty() || captions.error != null) -> {
+                        val label = when {
+                            captions.loading -> mb("正在加载…", "Loading…")
+                            captions.error != null -> mb("重试", "Retry")
+                            else -> mb("暂无歌词", "No Lyrics")
+                        }
+                        Box(Modifier.fillMaxSize().clickable {
+                            if (captions.error != null) model.loadCaptions(track) else showingCaptions = true
+                        }, contentAlignment = Alignment.CenterStart) {
+                            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     captions.loading -> Loading()
                     captions.error != null -> Retry(checkNotNull(captions.error)) { model.loadCaptions(track) }
                     captions.value.isEmpty() -> EmptyMessage(mb("暂无歌词", "No Lyrics"))
@@ -341,7 +361,7 @@ internal fun NowPlaying(model: PlaybackModel, state: PlaybackState, preferences:
                     }
                     if (failure != null) Retry(failure, model::retry)
                     else if (state.loading) Text(mb("正在加载…", "Loading…"), style = MaterialTheme.typography.labelMedium)
-                    PlayerProgress(state, preferences.smoke && animate, seekCurrent)
+                    PlayerProgress(state, preferences.smoke && animate, seekCurrent, waveform = true)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
                         PlayerModeControl(if (state.shuffle) mb("随机", "Shuffle") else mb("顺序", "In Order"),
@@ -365,6 +385,12 @@ internal fun NowPlaying(model: PlaybackModel, state: PlaybackState, preferences:
                                 model.repeat()?.let { modeNotice = PlayerModeNotice.Repeat(it) }
                             }, Modifier.weight(1f))
                     }
+                    PlayerShortcuts(app, showingCaptions, toggleLyrics = {
+                        showingCaptions = !showingCaptions
+                    }, queue = {
+                        android.widget.Toast.makeText(context, queueNotice, android.widget.Toast.LENGTH_SHORT).show()
+                        showQueue()
+                    }, wide = wide)
                 }
             }
             BoxWithConstraints(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -384,10 +410,10 @@ internal fun NowPlaying(model: PlaybackModel, state: PlaybackState, preferences:
                         controls(Modifier.weight(1f).verticalScroll(rememberScrollState()))
                     }
                 } else {
-                    val scrollPage = enlargedText || maxHeight < 520.dp || maxWidth >= 720.dp
+                    val scrollPage = enlargedText || maxHeight < 534.dp || maxWidth >= 720.dp || failure != null
                     val lyricsStageHeight = minOf(540.dp, maxHeight * 0.62f)
-                    val coverHeight = minOf(320.dp, maxOf(120.dp, (maxHeight - 280.dp) * 0.55f))
-                    val coverTopSpacing = if (maxHeight < 600.dp) 12.dp else 32.dp
+                    val coverHeight = minOf(440.dp, maxWidth - 48.dp)
+                    val coverTopSpacing = if (maxHeight < 600.dp) 4.dp else 14.dp
                     val pageModifier = Modifier.widthIn(max = if (maxWidth >= 720.dp) 580.dp else 480.dp).fillMaxSize()
                     Column(if (scrollPage) pageModifier.verticalScroll(rememberScrollState()) else pageModifier,
                         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -395,15 +421,15 @@ internal fun NowPlaying(model: PlaybackModel, state: PlaybackState, preferences:
                         if (!showingCaptions) Spacer(Modifier.height(coverTopSpacing))
                         val stageModifier = if (showingCaptions) {
                             if (scrollPage) Modifier.height(lyricsStageHeight) else Modifier.weight(1f)
-                        } else Modifier.height(coverHeight)
+                        } else if (scrollPage) Modifier.height(coverHeight) else Modifier.weight(1f)
                         stage(stageModifier.fillMaxWidth())
                         if (!showingCaptions) {
                             Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                                 MusicTrackMetadata(track, interaction, openCreator) { trackActions = true }
                             }
-                            Box(Modifier.height(96.dp).fillMaxWidth().padding(horizontal = 24.dp)
+                            val lyricHeight = if (preferences.playerStyle == com.xtreeroot.mb.preferences.PlayerStyle.Cover) 48.dp else 96.dp
+                            Box(Modifier.height(lyricHeight).fillMaxWidth().padding(horizontal = 24.dp)
                                 .semantics { testTag = "player-inline-lyrics" }) { showLyrics(false, true) }
-                            if (!scrollPage) Spacer(Modifier.weight(1f))
                         }
                         controls(Modifier.fillMaxWidth())
                     }
@@ -416,6 +442,46 @@ internal fun NowPlaying(model: PlaybackModel, state: PlaybackState, preferences:
     }
     }
     if (openComments && interaction != null) CommentsSheet(interaction, track, signedIn) { openComments = false }
+}
+
+@Composable
+private fun PlayerShortcuts(app: MBApplication, captions: Boolean, toggleLyrics: () -> Unit, queue: () -> Unit, wide: Boolean) {
+    var expanded by remember { mutableStateOf(false) }
+    val deadline by app.sleepTimer.deadline.collectAsStateWithLifecycle()
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val time = remember(context, deadline) {
+        deadline?.let { android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(it)) }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            val sleep = mb("定时停播", "Sleep timer")
+            TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = sleep }) {
+                val color = if (deadline == null) colors.onSurfaceVariant else colors.primary
+                Icon(painterResource(R.drawable.ic_sleep_timer), null, Modifier.size(18.dp), tint = color)
+                Text(time ?: mb("定时", "Timer"),
+                    Modifier.padding(start = 5.dp), color = color, style = MaterialTheme.typography.bodySmall)
+            }
+            MBDropdownMenu(expanded, { expanded = false }) {
+                listOf(15, 30, 45, 60, 90).forEach { minutes ->
+                    MBMenuItem(text = { Text(mb("$minutes 分钟", "$minutes min")) },
+                        onClick = { app.sleepTimer.set(minutes); expanded = false })
+                }
+                if (deadline != null) MBMenuItem(text = { Text(mb("取消定时", "Cancel timer")) },
+                    onClick = { app.sleepTimer.set(null); expanded = false })
+            }
+        }
+        if (!wide) TextButton(onClick = toggleLyrics, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            val color = if (captions) colors.primary else colors.onSurfaceVariant
+            Icon(painterResource(R.drawable.ic_lyric_line), null, Modifier.size(18.dp), tint = color)
+            Text(if (captions) mb("封面", "Cover") else mb("歌词", "Lyrics"),
+                Modifier.padding(start = 5.dp), color = color, style = MaterialTheme.typography.bodySmall)
+        }
+        TextButton(onClick = queue, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            Icon(Icons.AutoMirrored.Filled.List, mb("播放队列", "Queue"), Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+            Text(mb("队列", "Queue"), Modifier.padding(start = 5.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }
 
 private sealed interface PlayerModeNotice {
@@ -465,7 +531,8 @@ private fun PlayerModeControl(label: String, icon: Int, active: Boolean, enabled
 internal fun PlayButton(state: PlaybackState, toggle: () -> Unit, prominent: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val size = if (prominent) 32.dp else 24.dp
-    val modifier = if (prominent) Modifier.size(60.dp).background(colors.primary, CircleShape) else Modifier
+    val modifier = if (prominent) Modifier.size(72.dp).shadow(16.dp, CircleShape,
+        ambientColor = colors.primary, spotColor = colors.primary) else Modifier
     val available = state.error == null && !state.audioFocusBlocked
     val pausing = state.playWhenReady && available
     val buffering = state.loading && pausing
@@ -474,10 +541,10 @@ internal fun PlayButton(state: PlaybackState, toggle: () -> Unit, prominent: Boo
         pausing -> mb("暂停", "Pause")
         else -> mb("播放", "Play")
     }
-    val tint = if (prominent) colors.onPrimary else colors.onSurface
+    val tint = colors.onPrimary
     IconButton(onClick = toggle, modifier = modifier.semantics {
         contentDescription = label
-    }, colors = IconButtonDefaults.iconButtonColors(contentColor = tint)) {
+    }, colors = IconButtonDefaults.iconButtonColors(containerColor = colors.primary, contentColor = tint)) {
         if (buffering) {
             val indicator = Modifier.size(size).clearAndSetSemantics { }
             if (ValueAnimator.areAnimatorsEnabled()) CircularProgressIndicator(indicator, color = tint, strokeWidth = 2.dp)
@@ -492,7 +559,7 @@ internal fun PlayButton(state: PlaybackState, toggle: () -> Unit, prominent: Boo
 internal fun QueueSheet(model: PlaybackModel, state: PlaybackState, close: () -> Unit) {
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = close, sheetState = sheet) {
+    ModalBottomSheet(onDismissRequest = close, sheetState = sheet, containerColor = MaterialTheme.colorScheme.background) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(mb("播放队列 · ${state.tracks.size}", "Queue · ${state.tracks.size}"), Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)

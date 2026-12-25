@@ -14,12 +14,15 @@ import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -158,8 +161,10 @@ class LocalLibrarySearchDeviceTest {
                 val model = FusionLibraryModel(app, null, fixture)
                 activity.setContent {
                     MBTheme(dark = false) {
-                        Surface(Modifier.fillMaxSize().safeDrawingPadding(), color = librarySurface()) {
-                            LocalLibraryView({ _, _ -> }, { _, _ -> }, saved, fusion = model)
+                        AppearanceBackdrop(image = null, dark = false) { surface ->
+                            Surface(Modifier.fillMaxSize().safeDrawingPadding(), color = surface) {
+                                LocalLibraryView({ _, _ -> }, { _, _ -> }, saved, fusion = model)
+                            }
                         }
                     }
                 }
@@ -228,6 +233,7 @@ class LocalLibrarySearchDeviceTest {
                 while (app.playlists.playlists.value.single { it.id == id }.trackIds != listOf(track.id)) delay(50)
             }
             node("还没播放过", "No playback history")
+            capture("libraryHomeScreenshot", "inside-playlist.png")
             tap(track.title)
             val player = withContext(Dispatchers.IO) { future.get(10, TimeUnit.SECONDS) }
             withTimeout(8_000) {
@@ -305,7 +311,9 @@ class LocalLibrarySearchDeviceTest {
             activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             tap("资料库", "Library")
-            openLocalContent()
+            node("浏览本机", "Browse Device")
+            capture("recentAdditionsScreenshot", "android-library-shortcuts.png")
+            tap("浏览本机", "Browse Device")
             tap("播放 ${downloaded.title}", "Play ${downloaded.title}")
             withTimeout(8_000) {
                 while (!withContext(Dispatchers.Main) {
@@ -316,7 +324,32 @@ class LocalLibrarySearchDeviceTest {
                 assertEquals(listOf(newest.id, downloaded.id, oldest.id),
                     (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
             }
+            // 截图与检查队列期间暂停，避免短音频自然结束导致误判手动切歌。
+            withContext(Dispatchers.Main) { player.pause() }
+            node("关闭播放器", "Close Player")
             capture("recentAdditionsScreenshot", "android-library-recent-additions.png")
+            tap("定时停播", "Sleep timer")
+            tap("30 分钟", "30 min")
+            withTimeout(5_000) { while (app.sleepTimer.deadline.value == null) delay(50) }
+            tap("定时停播", "Sleep timer")
+            tap("取消定时", "Cancel timer")
+            withTimeout(5_000) { while (app.sleepTimer.deadline.value != null) delay(50) }
+            tap("关闭播放器", "Close Player")
+            node("下一首", "Next")
+            capture("recentAdditionsScreenshot", "android-mini-controls.png")
+            tap("播放队列", "Queue")
+            node("关闭队列", "Close Queue")
+            node("编辑 ${oldest.title}", "Edit ${oldest.title}")
+            capture("recentAdditionsScreenshot", "inside-queue.png")
+            tap("关闭队列", "Close Queue")
+            withContext(Dispatchers.Main) {
+                assertEquals(downloaded.id, player.currentMediaItem?.mediaId)
+                player.play()
+            }
+            tap("下一首", "Next")
+            withTimeout(8_000) {
+                while (!withContext(Dispatchers.Main) { player.currentMediaItem?.mediaId == oldest.id && player.isPlaying }) delay(50)
+            }
         } finally {
             withContext(Dispatchers.Main) {
                 if (future.isDone) runCatching { future.get() }.getOrNull()?.let { player ->
@@ -415,6 +448,17 @@ class LocalLibrarySearchDeviceTest {
             node("Harbor Overture")
             node("Harbor Sessions")
             node("Harbor Quartet")
+            // 键盘打开时也能滚到歌单，收起键盘后保留搜索结果。
+            node("Harbor Mix")
+            val decor = activity.window.decorView
+            suspend fun keyboardVisible() = withContext(Dispatchers.Main) {
+                ViewCompat.getRootWindowInsets(decor)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+            if (keyboardVisible()) {
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+                withTimeout(5_000) { while (keyboardVisible()) delay(50) }
+            }
+            expectQuery("Harbor")
             node("Harbor Mix")
             assertNull(find { it.text?.toString() == "Summit Chorus" })
             capture("librarySearchScreenshot", "android-library-global-search.png")
@@ -489,6 +533,7 @@ class LocalLibrarySearchDeviceTest {
             withContext(Dispatchers.Main) {
                 assertEquals(listOf(first.id, second.id), (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
             }
+            tap("关闭播放器", "Close Player")
             tap("随机播放", "Shuffle Play")
             withTimeout(5_000) {
                 while (!withContext(Dispatchers.Main) { player.shuffleModeEnabled }) delay(50)
@@ -496,6 +541,7 @@ class LocalLibrarySearchDeviceTest {
             withContext(Dispatchers.Main) {
                 assertEquals(listOf(first.id, second.id), (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
             }
+            tap("关闭播放器", "Close Player")
             setQuery("No matching song")
             node("没有匹配的歌曲", "No Matching Songs")
             for (control in listOf(arrayOf("播放全部", "Play All"), arrayOf("随机播放", "Shuffle Play"))) {
@@ -536,6 +582,7 @@ class LocalLibrarySearchDeviceTest {
             tap("专辑", "Albums")
             tap(album)
             tap(first.title)
+            tap("关闭播放器", "Close Player")
             suspend fun expectMarker(vararg states: String) {
                 await("${first.title}: ${states.joinToString()}") { node ->
                     node.matchesLabel(arrayOf(first.title)) && generateSequence(node) { it.parent }.any {

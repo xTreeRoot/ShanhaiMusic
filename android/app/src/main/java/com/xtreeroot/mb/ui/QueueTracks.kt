@@ -42,13 +42,13 @@ internal fun QueueTracks(model: PlaybackModel, state: PlaybackState, modifier: M
     val tracks = state.tracks
     if (tracks.isEmpty()) return EmptyMessage(mb("队列为空", "Your queue is empty"))
     ReorderList(tracks, Track::id, state.connected, { from, to -> model.move(from, to, tracks) },
-        modifier.padding(horizontal = 8.dp), footer = if (state.queuePages.more) {
+        modifier.padding(horizontal = 12.dp), revealTrackID = state.current?.id, footer = if (state.queuePages.more) {
             { QueuePageFooter(model, state) }
         } else null) { index, placement, lifted, dragging ->
         val track = tracks[index]
         val current = index == state.index
         var menu by remember { mutableStateOf(false) }
-        QueueTrackRow(track, current, lifted, placement,
+        QueueTrackRow(track, index + 1, current, lifted, placement,
             contentModifier = Modifier.selectable(current, enabled = state.connected && !dragging, role = Role.Button,
                 onClick = { model.select(index); onSelect() })) {
             if (lifted) Box(Modifier.size(trackReorderHandleSize), contentAlignment = Alignment.Center) { TrackReorderHandle(null) }
@@ -82,19 +82,21 @@ internal fun QueuePageFooter(model: PlaybackModel, state: PlaybackState) {
 }
 
 @Composable
-private fun QueueTrackRow(track: Track, current: Boolean, lifted: Boolean, modifier: Modifier,
+private fun QueueTrackRow(track: Track, number: Int, current: Boolean, lifted: Boolean, modifier: Modifier,
                           contentModifier: Modifier = Modifier, handle: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val background = when {
         lifted -> colors.surfaceContainerHighest
-        current -> colors.primary.copy(alpha = 0.11f)
+        current -> colors.primary.copy(alpha = 0.16f)
         else -> Color.Transparent
     }
     Row(modifier.fillMaxWidth().padding(vertical = 1.dp)
         .clip(rowShape).background(background), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).then(contentModifier).padding(horizontal = 8.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(track, Modifier.size(40.dp))
+            Text(number.toString(), color = if (current) colors.primary else colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium)
+            TrackRowArtwork(track, if (current) LocalMarkedTrack.current?.playback else null, Modifier.size(44.dp))
             Column {
                 Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium, fontWeight = if (current) FontWeight.SemiBold else FontWeight.Medium,

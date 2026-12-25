@@ -63,7 +63,7 @@ internal fun MBBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier = Mo
 internal fun MBTopAppBar(title: @Composable () -> Unit, modifier: Modifier = Modifier,
                          navigationIcon: @Composable () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {},
                          expandedHeight: Dp = 64.dp, colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(
-                             containerColor = MaterialTheme.colorScheme.background), largeTitle: Boolean = false) {
+                             containerColor = Color.Transparent), largeTitle: Boolean = false) {
     val resolved = if (com.xtreeroot.mb.ui.LocalSkinEnabled.current) TopAppBarDefaults.topAppBarColors(
         containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent) else colors
     if (largeTitle) {
@@ -90,14 +90,14 @@ internal fun MBTab(selected: Boolean, onClick: () -> Unit, modifier: Modifier = 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MBTabRow(selectedTabIndex: Int, tabs: @Composable () -> Unit) {
-    PrimaryTabRow(selectedTabIndex, containerColor = if (com.xtreeroot.mb.ui.LocalSkinEnabled.current) Color.Transparent else MaterialTheme.colorScheme.background,
+    PrimaryTabRow(selectedTabIndex, containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface, divider = {}, tabs = tabs)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MBScrollableTabRow(selectedTabIndex: Int, edgePadding: Dp = 12.dp, tabs: @Composable () -> Unit) {
-    PrimaryScrollableTabRow(selectedTabIndex, containerColor = if (com.xtreeroot.mb.ui.LocalSkinEnabled.current) Color.Transparent else MaterialTheme.colorScheme.background,
+    PrimaryScrollableTabRow(selectedTabIndex, containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface, edgePadding = edgePadding, divider = {}, tabs = tabs)
 }
 

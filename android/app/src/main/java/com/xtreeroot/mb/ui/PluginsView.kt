@@ -75,7 +75,7 @@ internal fun PluginsView(model: PluginManagerModel, state: PluginManagerState, r
             model.prepareGitHub(repo)
         }
     }
-    Scaffold(containerColor = if (LocalSkinEnabled.current) Color.Transparent else MaterialTheme.colorScheme.background, topBar = {
+    Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground, topBar = {
         TopAppBar(title = { Text(state.installed.firstOrNull { it.id == selected }?.displayName ?: mb("插件", "Plugins")) }, navigationIcon = {
             TextButton(onClick = { if (selected != null) selected = null else close() }) { Text(mb("返回", "Back")) }
         }, actions = {

@@ -61,6 +61,7 @@ import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 
 internal class MBApplication : Application(), ImageLoaderFactory {
+    val sleepTimer = com.xtreeroot.mb.playback.PlaybackSleepTimer(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
     val bassLevel = MutableStateFlow(0f)
     val trackPlaybackIssues = TrackPlaybackIssues()
     val skippedPlaybackTracks = MutableStateFlow<Set<String>>(emptySet())

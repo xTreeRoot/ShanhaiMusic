@@ -4,6 +4,7 @@ import android.content.Intent
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -155,6 +156,13 @@ class UnifiedSearchDeviceTest {
             screenshot("android-discovery-more-aligned.png")
             tap("See More Daily")
             await("First detail")
+            screenshot("inside-source.png")
+            tap("More List Actions")
+            tap("Batch Actions")
+            await("Select All")
+            screenshot("inside-batch.png")
+            instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            await("First detail")
             tap("Back")
             tap("Me")
             await("My Music")
@@ -177,10 +185,17 @@ class UnifiedSearchDeviceTest {
         return roots.flatMap(::visit)
     }
     private fun nodes(text: String) = allNodes().filter { it.isVisibleToUser && (it.text?.toString() == text || it.contentDescription?.toString() == text) }
-    private suspend fun await(text: String) = withTimeout(8_000) { while (nodes(text).isEmpty()) delay(25) }
+    // 重命名和排序会改变工具栏文案及可用性，等待时丢弃系统保存的过期节点。
+    private suspend fun awaitUiUpdate() {
+        delay(50)
+        if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+    }
+    private suspend fun await(text: String) = withTimeout(8_000) {
+        while (nodes(text).isEmpty()) awaitUiUpdate()
+    }
     private fun click(node: AccessibilityNodeInfo) = generateSequence(node) { it.parent }.firstOrNull { it.isClickable }?.takeIf { it.isEnabled }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
     private suspend fun tap(text: String) {
-        try { withTimeout(5_000) { while (nodes(text).none(::click)) delay(25) } }
+        try { withTimeout(5_000) { while (nodes(text).none(::click)) awaitUiUpdate() } }
         catch (error: TimeoutCancellationException) { throw AssertionError("Could not click: $text", error) }
     }
     private suspend fun awaitState(message: String, condition: suspend () -> Boolean) {

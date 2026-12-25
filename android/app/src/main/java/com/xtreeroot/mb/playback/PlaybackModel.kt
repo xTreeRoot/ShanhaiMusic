@@ -375,6 +375,7 @@ internal class PlaybackModel(application: Application) : AndroidViewModel(applic
         }
     }
     fun clear() {
+        app.sleepTimer.set(null)
         pendingRequest = null
         contentSelection = null
         controller?.run {

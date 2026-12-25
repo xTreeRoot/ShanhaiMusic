@@ -180,6 +180,7 @@ internal class PlaybackService : MediaLibraryService() {
                 snapshot?.let { applySnapshot(this, it) }
             }
         this.player = player
+        app.sleepTimer.bind(scope) { if (player.playWhenReady) player.pause() }
         var loudnessInput: LoudnessInput? = null
         var loudnessRevision = 0L
         fun refreshLoudness(reset: Boolean = false) {

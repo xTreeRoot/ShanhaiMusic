@@ -90,7 +90,7 @@ internal fun PlayerInteractionBar(track: Track, signedIn: Boolean, showCommentsB
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CommentsSheet(source: InteractionSource, track: Track, signedIn: Boolean, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose) {
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = MaterialTheme.colorScheme.background) {
         TrackComments(source, track, signedIn, maxHeight = 360.dp)
     }
 }
@@ -127,8 +127,9 @@ internal fun TrackComments(source: InteractionSource, track: Track, signedIn: Bo
         RefreshableList(refreshing = refreshing, refresh = { request(pages::refresh) }, modifier = listModifier.fillMaxWidth()) {
             state.error?.takeUnless { state.appending }?.let { item { Retry(it) { request(pages::retry) } } }
             items(page.comments, key = { it.id }) { comment ->
-                ListItem(headlineContent = { Text(comment.author, style = MaterialTheme.typography.labelLarge) },
-                    supportingContent = { Text(comment.text) }, trailingContent = {
+                ListItem(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).oceanPanel(16.dp),
+                    headlineContent = { Text(comment.author, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) },
+                    supportingContent = { Text(comment.text, style = MaterialTheme.typography.bodyMedium) }, trailingContent = {
                         if (signedIn && capabilities?.commentLikes == true) {
                             TextButton(enabled = !state.loading && !sending && comment.id !in pendingLikes, onClick = {
                                 if (pages.state.value.loading || sending || comment.id in pendingLikes) return@TextButton

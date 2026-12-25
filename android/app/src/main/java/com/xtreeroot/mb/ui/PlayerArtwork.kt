@@ -59,7 +59,7 @@ internal fun PlayerArtwork(track: Track, state: PlaybackState, style: PlayerStyl
         val side = minOf(maxWidth, maxHeight, 440.dp)
         val surface = modifier.semantics { testTag = "player-artwork-${style.name.lowercase()}" }
         when (style) {
-            PlayerStyle.Cover -> Artwork(track, surface.size(side).shadow(12.dp, RoundedCornerShape(8.dp)))
+            PlayerStyle.Cover -> Artwork(track, surface.size(side).shadow(18.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)))
             PlayerStyle.Vinyl -> Box(surface.size(side).shadow(12.dp, RoundedCornerShape(18.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF583D32), Color(0xFF201814))), RoundedCornerShape(18.dp))) {
                 val accent = if (state.playing) Color(0xFFFFA548) else Color.Gray

@@ -200,20 +200,56 @@ private fun PluginCatalogContent(source: PluginSource, destination: CatalogDesti
         { _, track -> playPages(tracks, track, continuation) }
     } else play
     val videoMode = LocalVideoBrowse.current
+    val landscapeTitle = if (page != null && request != PluginCatalogRequest.Home && tracks.isNotEmpty() &&
+        !videoMode && page.sections.none { it.videos } && tracks.none { it.resourceUrl != null }) {
+        page.title.ifBlank {
+            entity?.title ?: page.sections.singleOrNull()?.title?.takeIf { it.isNotBlank() } ?: catalogTitle(destination, source)
+        }
+    } else null
     val saveMethod = entity?.saveMethod
+    val canSave = entity != null && saveMethod in capabilities
+    val canAdd = "addToPlaylist" in capabilities
+    val catalogActions = @Composable {
+        if (canSave || canAdd) {
+            Row(Modifier.padding(horizontal = 16.dp)) {
+                if (entity != null && canSave) TextButton(enabled = !changing, onClick = {
+                    change { catalog.setSaved(entity, !saved); destination.savedOverride = !saved }
+                }) { Text(entity.kind.saveLabel(saved)) }
+                if (canAdd) TextButton(enabled = !changing, onClick = { edit = PlaylistDialog.Add }) {
+                    Text(mb("添加平台歌曲", "Add Songs"))
+                }
+            }
+        }
+    }
     val content: LazyGridScope.() -> Unit = {
         if (page != null) {
-            if (tracks.isNotEmpty() && destination.request != PluginCatalogRequest.Home) item(span = { GridItemSpan(maxLineSpan) }, key = "song-actions") {
-                SongListActions(tracks, play = { select(tracks, tracks.first()) }, pages = continuation, collectionID = playlistKey)
+            // 操作区保持一个网格单元，避免改变分页歌单的自动定位偏移。
+            if (destination.request != PluginCatalogRequest.Home && (tracks.isNotEmpty() || canAdd || canSave)) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "song-actions") {
+                    Column {
+                        if (landscapeTitle != null) {
+                            CollectionSummary(tracks, title = landscapeTitle, subtitle = page.subtitle.ifBlank { entity?.subtitle.orEmpty() },
+                                artwork = entity?.image?.url ?: tracks.first().artworkUrl,
+                                headers = entity?.image?.headers ?: tracks.first().artworkHeaders,
+                                more = page.nextOffset != null || page.nextPage != null)
+                        }
+                        catalogActions()
+                        if (tracks.isNotEmpty()) SongListActions(tracks, play = { select(tracks, tracks.first()) },
+                            pages = continuation, collectionID = playlistKey)
+                    }
+                }
             }
             if (playlistKey != null && playPlaylist != null && tracks.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "playlist-resume") {
-                PlaylistResumeRow(playlistKey) { saved ->
+                PlaylistResumeRow(playlistKey, hideWhenEmpty = true) { saved ->
                     resumeFromTrackList(tracks, continuation, saved) { queue, track, next, position ->
                         playPlaylist(playlistKey, queue, track, next, position, false)
                     }
                 }
             }
             var trackIndex = 0
+            val featureIndex = if (videoMode) -1 else page.sections.indexOfFirst { section ->
+                !section.videos && section.tracks.any { !it.isUnavailable && it.resourceUrl == null }
+            }
             page.sections.forEachIndexed { sectionIndex, section ->
                 if (destination.request == PluginCatalogRequest.Home) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -223,12 +259,15 @@ private fun PluginCatalogContent(source: PluginSource, destination: CatalogDesti
                             is PluginCatalogRequest.Collection -> source.id + "//collection/" + target.collection.method
                             else -> source.id + "//discovery/" + sectionIndex + "/" + section.title
                         }
-                        PluginDiscoverySection(section.copy(more = more), navigator::open, select, key)
+                        PluginDiscoverySection(section.copy(more = more), navigator::open, select, key, featured = sectionIndex == featureIndex)
                     }
                     return@forEachIndexed
                 }
                 if (section.title.isNotBlank()) item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(section.title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
+                    // 保留定位所需的网格索引，单分区与大图同名时省去重复标题。
+                    if (page.sections.size > 1 || section.title != landscapeTitle) {
+                        Text(section.title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
+                    }
                 }
                 section.tracks.forEachIndexed { position, track ->
                     val index = trackIndex++
@@ -250,7 +289,7 @@ private fun PluginCatalogContent(source: PluginSource, destination: CatalogDesti
                     }
                 }
                 section.entities.forEach { item -> item(span = { GridItemSpan(maxLineSpan) }) {
-                    ListItem(modifier = Modifier.clickable { navigator.open(PluginCatalogRequest.Entity(item)) },
+                    ListItem(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).oceanPanel(16.dp).clickable { navigator.open(PluginCatalogRequest.Entity(item)) },
                         headlineContent = { Text(item.title) }, supportingContent = item.subtitle.takeIf(String::isNotBlank)?.let { subtitle ->
                             { Text(subtitle) }
                         }, leadingContent = { Artwork(item.image?.url, item.image?.headers.orEmpty(), Modifier.size(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(if (item.kind == PluginEntityKind.Artist) 26.dp else 10.dp))) })
@@ -262,19 +301,11 @@ private fun PluginCatalogContent(source: PluginSource, destination: CatalogDesti
                 }
             }
         }
-        if (entity != null && saveMethod in capabilities) item(span = { GridItemSpan(maxLineSpan) }) {
-            TextButton(enabled = !changing, onClick = { change { catalog.setSaved(entity, !saved); destination.savedOverride = !saved } }) {
-                Text(entity.kind.saveLabel(saved))
-            }
-        }
-        if ("createPlaylist" in capabilities || "renamePlaylist" in capabilities || "deletePlaylist" in capabilities || "addToPlaylist" in capabilities) {
+        if ("createPlaylist" in capabilities || "renamePlaylist" in capabilities || "deletePlaylist" in capabilities) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(horizontal = 12.dp)) {
                     if ("createPlaylist" in capabilities) TextButton(enabled = !changing, onClick = { edit = PlaylistDialog.Name }) {
                         Text(mb("新建平台歌单", "Create Source Playlist"))
-                    }
-                    if ("addToPlaylist" in capabilities) TextButton(enabled = !changing, onClick = { edit = PlaylistDialog.Add }) {
-                        Text(mb("添加平台歌曲", "Add Songs"))
                     }
                     if ("renamePlaylist" in capabilities) TextButton(enabled = !changing, onClick = { edit = PlaylistDialog.Name }) {
                         Text(mb("重命名歌单", "Rename Playlist"))
@@ -513,7 +544,7 @@ private enum class PlaylistDialog { Name, Delete, Add }
 @Composable
 private fun CatalogLinkRow(link: PluginCatalogLink, open: (PluginCatalogRequest) -> Unit) {
     val title = link.title.ifBlank { (link.destination as? PluginCatalogRequest.Collection)?.collection?.label() ?: mb("查看更多", "See More") }
-    ListItem(modifier = Modifier.clickable { open(link.destination) }, headlineContent = { Text(title) },
+    ListItem(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).oceanPanel(16.dp).clickable { open(link.destination) }, headlineContent = { Text(title) },
         leadingContent = link.image?.let { image -> { Artwork(image.url, image.headers, Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape)) } },
         supportingContent = link.subtitle.takeIf(String::isNotBlank)?.let { subtitle -> { Text(subtitle) } })
 }

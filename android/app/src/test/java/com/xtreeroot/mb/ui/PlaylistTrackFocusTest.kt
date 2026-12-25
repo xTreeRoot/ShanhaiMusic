@@ -32,7 +32,7 @@ class PlaylistTrackFocusTest {
         val page = PluginCatalogPage("", "", "", listOf(
             PluginCatalogSection("First", listOf(other), emptyList(), emptyList(), null, "", false),
             PluginCatalogSection("Second", listOf(target), emptyList(), emptyList(), null, "", false)))
-        assertEquals(4, playlistGridTrackIndex(page, target.id, resumeHeader = true))
-        assertEquals(3, playlistGridTrackIndex(page, target.id, resumeHeader = false))
+        assertEquals(5, playlistGridTrackIndex(page, target.id, resumeHeader = true))
+        assertEquals(4, playlistGridTrackIndex(page, target.id, resumeHeader = false))
     }
 }

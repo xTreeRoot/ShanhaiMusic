@@ -131,11 +131,15 @@ class ResourceLibraryDeviceTest {
                 delay(250)
             }
             capture("android-resource-download-controls.png")
-            tapOnScreen("在文件中显示"); await("storage-check.txt", 30_000); capture("android-resource-system-files.png")
+            tapOnScreen("在文件中显示")
+            val filesApp = await("storage-check.txt", 30_000).packageName
+            capture("android-resource-system-files.png")
+            // 仅在文件窗口仍有焦点时返回，避免山海恢复界面前重复返回到桌面。
+            val automation = instrumentation.uiAutomation
             repeat(6) {
-                if (nodes("继续").isEmpty()) {
-                    instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
-                    delay(250)
+                if (automation.rootInActiveWindow?.packageName == filesApp && filesApp != app.packageName) {
+                    automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                    automation.waitForIdle(350, 5_000)
                 }
             }
             await("继续")
@@ -151,7 +155,15 @@ class ResourceLibraryDeviceTest {
             assertTrue(File(storage, "storage-check.txt").isFile)
             capture("android-resource-task-removed.png")
             tapResourceTab("发现")
-            val input = allNodes().first { it.isEditable }
+            await("搜索资源")
+            val input = withTimeout(10_000) {
+                var field = allNodes().firstOrNull { it.isEditable && it.isVisibleToUser }
+                while (field == null) {
+                    delay(50)
+                    field = allNodes().firstOrNull { it.isEditable && it.isVisibleToUser }
+                }
+                field
+            }
             val text = android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "magnet:?xt=urn:btih:" + "1".repeat(40)) }
             assertTrue(input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text))
             tapOnScreen("搜索资源"); await("重新解析")

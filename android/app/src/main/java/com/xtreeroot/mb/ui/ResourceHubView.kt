@@ -43,18 +43,6 @@ import java.util.Date
 /** 资源插件的通用原生工作区，业务存储与搜索请求都留在插件。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun ResourceHubView(source: PluginSource, initialQuery: String = "", play: (List<Track>, Track) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val dark = colors.surface.luminance() < .5f
-    MaterialTheme(colorScheme = colors.copy(primary = if (dark) Color(0xFFFF7D89) else Color(0xFFD92F43),
-        onPrimary = if (dark) Color(0xFF3B0710) else Color.White,
-        primaryContainer = if (dark) Color(0xFF4B1924) else Color(0xFFFCE7EB),
-        onPrimaryContainer = if (dark) Color(0xFFFFD9DE) else Color(0xFF8B1427))) {
-        ResourceHubContent(source, initialQuery, play)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun ResourceHubContent(source: PluginSource, initialQuery: String, play: (List<Track>, Track) -> Unit) {
     var library by remember(source) { mutableStateOf(ResourceLibrarySnapshot()) }
     var tab by remember(source) { mutableIntStateOf(0) }
     var query by remember(source) { mutableStateOf(initialQuery) }
@@ -404,7 +392,7 @@ import java.util.Date
         }
     }
     fun closeDetail() { selected = null; initialPreviewIndex = null }
-    selected?.let { track -> ModalBottomSheet(onDismissRequest = ::closeDetail) {
+    selected?.let { track -> ModalBottomSheet(onDismissRequest = ::closeDetail, containerColor = MaterialTheme.colorScheme.background) {
         ResourceHubDetail(track, source, busy, { index -> playFile(track.sourceTrackId, index, 0) }, library.favorites.any { it.id == track.id }, library.folders,
             library.supportsFileSelection, initialPreviewIndex, close = ::closeDetail, favorite = { scope.launch { try { source.resourceFavorite(track.sourceTrackId, library.favorites.none { it.id == track.id }); perform() } catch (error: Exception) { failure = error.message } } },
             add = { value -> change("addToFolder", JSONObject().put("id", value.id).put("resourceId", track.sourceTrackId)) },

@@ -1,5 +1,6 @@
 package com.xtreeroot.mb.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -111,6 +112,12 @@ internal fun Discover(
     RefreshableDiscoveryGrid(wideCovers, refreshing = home.loading && home.value.isNotEmpty(), refresh = { if (!home.loading) model.refresh() }) {
         if (home.loading && home.value.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Loading() }
         home.error?.let { message -> item(span = { GridItemSpan(maxLineSpan) }) { Retry(message, model::refresh) } }
+        if (!wideCovers) home.value.firstOrNull { section -> section.tracks.any { !it.isUnavailable } }?.let { section ->
+            item(key = "featured", span = { GridItemSpan(maxLineSpan) }) {
+                val track = section.tracks.first { !it.isUnavailable }
+                DiscoveryFeature(section.category.title(), track, section.tracks.size) { play(section.tracks, track) }
+            }
+        }
         home.value.forEach { section ->
             item(key = "header-${section.category}", span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.padding(top = 14.dp, bottom = 3.dp)) {
@@ -161,6 +168,7 @@ internal fun CategoryView(model: BrowseModel, category: DiscoveryCategory,
         }
         val first = tracks.firstOrNull { !it.isUnavailable }
         if (first != null) item(span = { GridItemSpan(maxLineSpan) }) {
+            if (!video) CollectionSummary(tracks, title = category.title())
             SongListActions(tracks, play = { if (playList == null) play(tracks, first) else playList(resumeKey, tracks, first, null, 0, false) })
         }
         gridItems(tracks, key = Track::id) { track ->
@@ -176,6 +184,7 @@ internal fun Search(model: BrowseModel, activeSource: String, plugin: PluginSour
                     openCatalog: (() -> Unit)?, openCategory: ((DiscoveryCategory) -> Unit)?, play: (List<Track>, Track) -> Unit,
                     platforms: Map<String, String> = emptyMap(), target: String = activeSource,
                     chooseTarget: (String) -> Unit = {}, saved: SavedLibraryModel? = null, resourceSearch: PluginSource? = null,
+                    openPlugins: (() -> Unit)? = null,
                     playPages: ((List<Track>, Track, com.xtreeroot.mb.playback.PlaybackPages) -> Unit)? = null) {
     val pages = model.searchPages(SearchScope.Music)
     val result by pages.state.collectAsStateWithLifecycle()
@@ -188,19 +197,23 @@ internal fun Search(model: BrowseModel, activeSource: String, plugin: PluginSour
     var expanded by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val submit = { term: String -> query = term; expanded = false; model.submitSearch(SearchScope.Music, term); focus.clearFocus() }
+    BackHandler(expanded) { expanded = false }
     val allLabel = mb("全平台搜索", "All Platforms")
     val targetName = when (target) {
         "all" -> mb("全平台搜索", "All Platforms")
         else -> platforms[target] ?: target
     }
     val platformPicker: @Composable () -> Unit = {
-        TextButton(onClick = { focus.clearFocus(); expanded = !expanded }, modifier = Modifier.widthIn(max = 130.dp)) {
+        TextButton(onClick = { focus.clearFocus(); expanded = !expanded }, modifier = Modifier.widthIn(max = if (focused) 96.dp else 130.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
             Text("$targetName ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     Column(Modifier.fillMaxSize()) {
         if (resourceSearch == null) {
-            SearchField(query, { query = it }, focused, { focused = it }, { focus.clearFocus() }, submit, platform = platformPicker)
+            SearchField(query, { query = it }, focused, {
+                focused = it
+                if (it) expanded = false
+            }, { focus.clearFocus() }, submit, platform = platformPicker)
         } else {
             Box(Modifier.padding(start = 16.dp)) { platformPicker() }
         }
@@ -211,12 +224,24 @@ internal fun Search(model: BrowseModel, activeSource: String, plugin: PluginSour
                 LazyColumn(Modifier.fillMaxSize().pointerInput(focus) {
                     awaitEachGesture { awaitFirstDown(requireUnconsumed = false); waitForUpOrCancellation(PointerEventPass.Final); focus.clearFocus() }
                 }) {
-                    if (result.value.query.isEmpty()) {
+                    if (result.value.query.isEmpty() || result.value.query != query.trim()) {
                         if (history.isNotEmpty()) item("recent-searches") { RecentSearches(history, model::clearHistory, model::removeHistory, submit) }
+                        if (history.isEmpty() && openCategory == null && !focused && !expanded && query.isBlank()) {
+                            item("search-artwork") {
+                                Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                                    OceanOrb(132.dp)
+                                    if (platforms.isEmpty() && openPlugins != null) {
+                                        androidx.compose.material3.Button(onClick = openPlugins) { Text(mb("管理插件", "Manage plugins")) }
+                                    }
+                                }
+                            }
+                        }
                         if (openCategory != null) item("browse-music") { BrowseMusicCategories(openCategory) }
+                        return@LazyColumn
                     }
                     if (playList != null && queue.isNotEmpty()) item("playlist-resume") {
-                        PlaylistResumeRow(resumeKey) { savedTrack ->
+                        PlaylistResumeRow(resumeKey, hideWhenEmpty = true) { savedTrack ->
                             resumeFromTrackList(queue, model.searchPlaybackPages(result.value), savedTrack) { tracks, track, next, position ->
                                 playList(resumeKey, tracks, track, next, position, false)
                             }
@@ -249,9 +274,9 @@ internal fun Search(model: BrowseModel, activeSource: String, plugin: PluginSour
                     LazyColumn(Modifier.heightIn(max = 340.dp).padding(vertical = 4.dp)) {
                         val choices = listOf("all" to allLabel) + platforms.toList()
                         items(choices, key = { it.first }) { (id, name) ->
-                            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { selected = id == target }
                                 .background(if (id == target) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f) else Color.Transparent)
-                                .clickable { expanded = false; chooseTarget(id) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                .clickable { expanded = false; if (target != id) chooseTarget(id) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                                     color = if (id == target) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                                 if (id == target) Text("✓", color = MaterialTheme.colorScheme.primary)
@@ -287,12 +312,24 @@ internal fun TrackRow(track: Track, enabled: Boolean = true, rank: Int? = null,
     val colors = MaterialTheme.colorScheme
     val mark = if (picker) null else LocalMarkedTrack.current?.takeIf { it.id == track.id }?.playback
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp)
+        .padding(horizontal = 10.dp, vertical = 2.dp)
+        .clip(RoundedCornerShape(16.dp))
+        .background(if (mark != null) colors.primary.copy(alpha = .14f) else androidx.compose.ui.graphics.Color.Transparent)
         .trackRowInput(track, enabled, mark, mark != null, picker, play)
-        .padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        .padding(start = 10.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        rank?.let { Text(it.toString(), Modifier.width(28.dp), style = MaterialTheme.typography.titleMedium,
-            color = if (it == 1) colors.primary else colors.onSurfaceVariant, fontWeight = FontWeight.Bold) }
-        TrackRowArtwork(track, mark, Modifier.size(44.dp))
+        if (rank != null) {
+            if (mark == TrackPlaybackMark.Playing) {
+                Row(Modifier.widthIn(min = 28.dp), horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    listOf(8, 16, 12, 6).forEach { height ->
+                        Box(Modifier.size(2.dp, height.dp).background(colors.primary, CircleShape))
+                    }
+                }
+            } else Text(rank.toString().padStart(2, '0'), Modifier.widthIn(min = 28.dp).padding(end = 4.dp),
+                style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        }
+        TrackRowArtwork(track, mark.takeUnless { rank != null && it == TrackPlaybackMark.Playing }, Modifier.size(48.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
@@ -343,16 +380,20 @@ internal fun TrackRowArtwork(track: Track, mark: TrackPlaybackMark?, modifier: M
 
 @Composable
 internal fun Artwork(track: Track, modifier: Modifier = Modifier) {
-    Artwork(track.artworkUrl, track.artworkHeaders, modifier)
+    Artwork(track.artworkUrl, track.artworkHeaders, modifier, fallbackKey = track.id)
 }
 
 @Composable
-internal fun Artwork(address: String?, headers: Map<String, String>, modifier: Modifier = Modifier, shape: RoundedCornerShape = RoundedCornerShape(8.dp)) {
+internal fun Artwork(address: String?, headers: Map<String, String>, modifier: Modifier = Modifier, shape: RoundedCornerShape = RoundedCornerShape(12.dp), fallbackKey: String = "") {
     val context = LocalContext.current
     Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_music_note), null, Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (address.isNullOrBlank()) {
+            OceanCover(Modifier.matchParentSize(), fallbackKey)
+        } else {
+            Icon(painterResource(R.drawable.ic_music_note), null, Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (address != null) {
             val request = remember(context, address, headers) {
                 ImageRequest.Builder(context).cachedArtwork(address, headers).build()

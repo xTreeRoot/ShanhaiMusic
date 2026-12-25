@@ -265,8 +265,11 @@ internal fun PlaylistsPage(saved: SavedLibraryModel, library: LocalMusicIndex,
                         LibraryPlaylistBanner(current.name, libraryItemCount(tracks.size) + " · " + mb("本机文件", "On this device"),
                             artwork?.artworkUrl, artwork?.artworkHeaders.orEmpty()) {
                             if (matching.isNotEmpty()) {
-                                LibraryActionIcon(mb("播放全部", "Play All"), rememberVectorPainter(Icons.Default.PlayArrow),
-                                    LibraryActionTone.PrimaryCover, enabled = first != null) { playPlaylist(false) }
+                                androidx.compose.material3.Button(onClick = { playPlaylist(false) }, enabled = first != null,
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                                    Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
+                                    Text(mb("播放全部", "Play All"))
+                                }
                                 LibraryActionIcon(mb("随机播放", "Shuffle Play"), painterResource(R.drawable.ic_shuffle),
                                     LibraryActionTone.Cover, enabled = first != null) { playPlaylist(true) }
                             }
@@ -300,7 +303,7 @@ internal fun PlaylistsPage(saved: SavedLibraryModel, library: LocalMusicIndex,
             val surface = if (lifted) Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 else Modifier
             Box(placement.then(surface)) {
-                TrackRow(track, enabled = !editing && !dragging, actions = {
+                TrackRow(track, rank = visibleIndex + 1, enabled = !editing && !dragging, actions = {
                     if (lifted) Box(Modifier.size(trackReorderHandleSize), contentAlignment = Alignment.Center) { TrackReorderHandle(null) }
                     else SavedTrackMenu(track, more = { actions(track) }, reorder = editing, enabled = !dragging) { close ->
                         DropdownMenuItem(text = { Text(mb("上移", "Move Up")) }, enabled = trackQuery.isBlank() && index > 0, onClick = {

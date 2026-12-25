@@ -1,6 +1,7 @@
 package com.xtreeroot.mb.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.xtreeroot.mb.R
@@ -80,8 +81,10 @@ internal fun resourceStateLabel(state: String) = when (state) {
     val ready = file.optString("path").let { it.isNotBlank() && it != "null" } || file.optString("url").let { it.isNotBlank() && it != "null" }
     val av = kind in listOf("music", "video")
     val streaming = file.optBoolean("streamable")
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(resourceMediaIcon(kind), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    val selection = if (checked == true) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)) else Modifier
+    Row(Modifier.fillMaxWidth().oceanPanel(16.dp).then(selection).padding(start = 10.dp, end = 4.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(resourceMediaIcon(kind), null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(file.optString("name"), maxLines = 3, style = MaterialTheme.typography.bodyMedium)
             val status = if (ready) "已下载" else if (file.optBoolean("selected")) "已加入下载" else if (av && streaming) "可边下边播" else "未下载"
@@ -98,7 +101,6 @@ internal fun resourceStateLabel(state: String) = when (state) {
             IconButton(onClick = download, enabled = !busy) { Icon(painterResource(R.drawable.ic_download), "下载") }
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
 }
 @Composable internal fun ResourceFolderFiles(source: PluginSource, track: Track, libraryBusy: Boolean, open: () -> Unit, play: (Int) -> Unit,
     preview: (Int) -> Unit, remove: () -> Unit) {

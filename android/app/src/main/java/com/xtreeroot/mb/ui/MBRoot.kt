@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -368,6 +370,7 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
             }
         }
         val switchTab: (Tab) -> Unit = { item ->
+            focus.clearFocus()
             tab = item
             browseCreators = emptyList()
             category = null
@@ -434,40 +437,53 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
             val atRoot = page == null && category == null && accountRoute == null && creatorRoute == null
             val discoverRoot = atRoot && tab == Tab.Discover
             Scaffold(
-                containerColor = if (atRoot && tab == Tab.Library && surface != Color.Transparent) librarySurface() else surface,
+                containerColor = surface,
                 contentColor = MaterialTheme.colorScheme.onBackground,
                 topBar = {
                     if (!atRoot || tab != Tab.Library) {
                         val title = if (creatorRoute != null) creatorPage.value.title ?: creatorRoute.title()
-                            else if (page != null && pluginSource != null) catalogTitle(page, pluginSource)
+                            else if (page != null && pluginSource != null) {
+                                val detail = (page as? CatalogDestination.Content)?.pager?.state?.collectAsStateWithLifecycle()?.value?.page
+                                val hasLandscape = preferences.playbackMode == PlaybackMode.Music &&
+                                    detail?.sections?.any { it.tracks.isNotEmpty() } == true &&
+                                    detail.sections.none { section -> section.videos || section.tracks.any { it.resourceUrl != null } }
+                                if (hasLandscape) sourceNames[pluginSource.id] ?: pluginSource.manifest.name
+                                else catalogTitle(page, pluginSource)
+                            }
                             else category?.title() ?: accountRoute?.let { libraryPage.value.title ?: it.title() } ?: mb(tab.chinese, tab.english)
-                        TopAppBar(title = {
-                            if (!atRoot) Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            else if (discoverRoot && sourceId != null) MusicTabs(sourceNames, sourceId, discoveryPagePosition, switchSource)
-                        },
-                            largeTitle = false, expandedHeight = if (atRoot) 48.dp else 64.dp,
-                            colors = TopAppBarDefaults.topAppBarColors(containerColor = surface),
-                            navigationIcon = {
-                            if (!atRoot) IconButton(onClick = back) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, mb("返回", "Back"))
-                            }
-                        }, actions = {
-                            if (atRoot && tab == Tab.Account && sourceId != null) {
-                                SourceSwitcher(sourceNames, sourceId, switchSource)
-                            }
-                            if (creatorRoute == null && tab == Tab.Discover) {
-                                BrowsingModeSwitcher(preferences.playbackMode, compact = discoverRoot, choose = { mode ->
-                                    choosePlaybackMode(mode)
-                                    modeNotice = if (mode == PlaybackMode.Music) (if (english) "Music Mode" else "听歌模式") else (if (english) "Video Mode" else "视频模式")
-                                })
-                            }
-                            if (discoverRoot) {
-                                if (playback.current == null) DiscoverMore(refresh.takeIf { sourceId != null }, settings = { showSettings = true })
-                            } else if (creatorRoute == null) {
-                                if (page is CatalogDestination.Content) TextButton(onClick = refresh) { Text(mb("刷新", "Refresh")) }
-                                IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, mb("设置", "Settings")) }
-                            }
-                        })
+                        Column {
+                            TopAppBar(title = {
+                                if (!atRoot) Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                else if (discoverRoot) Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                            },
+                                largeTitle = false, expandedHeight = if (atRoot) 48.dp else 64.dp,
+                                colors = TopAppBarDefaults.topAppBarColors(containerColor = surface),
+                                navigationIcon = {
+                                if (!atRoot) IconButton(onClick = back) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, mb("返回", "Back"))
+                                }
+                            }, actions = {
+                                if (atRoot && tab == Tab.Account && sourceId != null) {
+                                    SourceSwitcher(sourceNames, sourceId, switchSource)
+                                }
+                                if (discoverRoot) IconButton(onClick = { switchTab(Tab.Search) }) {
+                                    Icon(Icons.Default.Search, mb("打开搜索", "Open Search"))
+                                }
+                                if (creatorRoute == null && tab == Tab.Discover) {
+                                    BrowsingModeSwitcher(preferences.playbackMode, compact = discoverRoot, choose = { mode ->
+                                        choosePlaybackMode(mode)
+                                        modeNotice = if (mode == PlaybackMode.Music) (if (english) "Music Mode" else "听歌模式") else (if (english) "Video Mode" else "视频模式")
+                                    })
+                                }
+                                if (discoverRoot) {
+                                    DiscoverMore(refresh.takeIf { sourceId != null }, settings = { showSettings = true })
+                                } else if (creatorRoute == null) {
+                                    if (page is CatalogDestination.Content) TextButton(onClick = refresh) { Text(mb("刷新", "Refresh")) }
+                                    IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, mb("设置", "Settings")) }
+                                }
+                            })
+                            if (discoverRoot && sourceId != null) MusicTabs(sourceNames, sourceId, discoveryPagePosition, switchSource)
+                        }
                     }
                 },
                 bottomBar = {
@@ -476,7 +492,7 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
                     else if (!isWide || playback.current != null || playback.connectionIssue != null) MusicBottomDock {
                         playback.connectionIssue?.let { PlaybackConnectionNotice(it, player::retry) }
                         if (playback.current != null) {
-                            MiniPlayer(playback, open = { showPlayer = true }, toggle = player::toggle,
+                            MiniPlayer(playback, open = { showPlayer = true }, toggle = player::toggle, next = player::next,
                                 queue = { showQueue = true }, dismiss = {
                                     showPlayer = false
                                     showQueue = false
@@ -494,7 +510,8 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
                     }
                 },
             ) { padding ->
-                Row(Modifier.fillMaxSize().padding(padding)) {
+                // 底栏已占用的高度不重复扣除，键盘弹出时仍能滚到最后一行。
+                Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
                     if (isWide) NavigationRail(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), containerColor = surface,
                         windowInsets = WindowInsets(0, 0, 0, 0)) {
                         Tab.entries.forEach { item ->
@@ -512,7 +529,7 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
                                         when {
                                             page != null && pluginSource != null -> PluginCatalogBrowser(pluginSource,
                                                 page, catalog, select, player::play)
-                                            tab == Tab.Discover && sourceId == null -> EmptyMessage(mb("没有可用音源", "No available sources"))
+                                            tab == Tab.Discover && sourceId == null -> NoSources { showPlugins = true }
                                             category != null -> CategoryView(browser, checkNotNull(category), select)
                                             else -> when (tab) {
                                                 Tab.Discover -> DiscoveryPlatforms(sourceNames.keys.toList(), sourceId.orEmpty(), switchSource,
@@ -522,7 +539,7 @@ internal fun MBRoot(browser: BrowseModel = viewModel(), player: PlaybackModel = 
                                                         choosePlaybackMode(if (track.resourceType == "video") PlaybackMode.Video else PlaybackMode.Music)
                                                         select(tracks, track)
                                                     }, sourceNames, target, { searchTarget = it }, saved,
-                                                    resourceSearch = resourceSearch, playPages = { tracks, track, pages ->
+                                                    resourceSearch = resourceSearch, openPlugins = { showPlugins = true }, playPages = { tracks, track, pages ->
                                                         choosePlaybackMode(if (track.resourceType == "video") PlaybackMode.Video else PlaybackMode.Music)
                                                         player.play(tracks, track, pages = pages)
                                                     })

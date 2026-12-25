@@ -34,6 +34,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.xtreeroot.mb.ui.components.MBTextButton as TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,13 +59,14 @@ import com.xtreeroot.mb.music.DiscoveryCategory
 internal fun SearchField(query: String, edit: (String) -> Unit, focused: Boolean, focusChanged: (Boolean) -> Unit,
                          dismiss: () -> Unit, submit: (String) -> Unit, platform: (@Composable () -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
+    val input = remember { FocusRequester() }
     val hint = mb("搜索歌曲或视频", "Search songs or videos")
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-        .background(colors.surfaceContainer, RoundedCornerShape(14.dp)).padding(start = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        .oceanPanel(24.dp).padding(start = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         if (platform != null) platform() else Icon(Icons.Default.Search, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
         BasicTextField(query, onValueChange = edit, singleLine = true,
-            modifier = Modifier.weight(1f).onFocusChanged { focusChanged(it.isFocused) }
+            modifier = Modifier.weight(1f).focusRequester(input).onFocusChanged { focusChanged(it.isFocused) }
                 .semantics { contentDescription = hint },
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface), cursorBrush = SolidColor(colors.primary),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
@@ -74,10 +78,12 @@ internal fun SearchField(query: String, edit: (String) -> Unit, focused: Boolean
                     field()
                 }
             })
-        if (query.isNotEmpty()) IconButton(onClick = { submit("") }) {
+        if (query.isNotEmpty()) IconButton(onClick = { submit(""); input.requestFocus() }) {
             Icon(Icons.Default.Close, mb("清空搜索", "Clear Search"), Modifier.size(18.dp), tint = colors.onSurfaceVariant)
         }
-        TextButton(onClick = { submit(query) }, enabled = query.isNotBlank()) { Text(mb("搜索", "Search")) }
+        IconButton(onClick = { submit(query) }, enabled = query.isNotBlank()) {
+            Icon(Icons.Default.Search, mb("搜索", "Search"), Modifier.size(22.dp))
+        }
         if (focused) IconButton(onClick = dismiss) { Icon(Icons.Default.Check, mb("完成", "Done")) }
     }
 }
@@ -127,14 +133,13 @@ internal fun RecentSearches(history: List<String>, clear: () -> Unit, remove: (S
 @Composable
 internal fun BrowseMusicCategories(open: (DiscoveryCategory) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val tile = colors.primary.copy(alpha = 0.08f).compositeOver(colors.surfaceContainerLow)
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(mb("浏览音乐", "Browse Music"), Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         DiscoveryCategory.entries.chunked(2).forEach { categories ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 categories.forEach { category ->
-                    Column(Modifier.weight(1f).heightIn(min = 112.dp).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(tile)
+                    Column(Modifier.weight(1f).heightIn(min = 112.dp).fillMaxHeight().oceanPanel()
                         .clickable(role = Role.Button) { open(category) }.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
                         when (category) {
                             DiscoveryCategory.Recommended -> Icon(painterResource(R.drawable.ic_music_note), null, tint = colors.primary)

@@ -14,27 +14,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// 参考公开 APK 的灰白分组、蓝色操作和圆角层级；交互仍使用 Compose 原生语义。
+// 冰蓝、深海两套底色配合根画布的光晕，主操作在两种模式下分别使用深青和亮青。
 internal val mbLight = lightColorScheme(
-    primary = Color(0xFF1B68E6), onPrimary = Color.White, primaryContainer = Color(0xFFDCE9FF), onPrimaryContainer = Color(0xFF154CA2),
-    secondary = Color(0xFF62666D), onSecondary = Color.White, secondaryContainer = Color(0xFFEDEEF0), onSecondaryContainer = Color(0xFF25272B),
-    tertiary = Color(0xFF3480FF), onTertiary = Color.White,
-    background = Color(0xFFF7F7F7), onBackground = Color(0xFF17181A), surface = Color.White, onSurface = Color(0xFF17181A),
-    surfaceVariant = Color(0xFFF0F0F0), onSurfaceVariant = Color(0xFF686A70),
-    surfaceContainerLow = Color(0xFFFAFAFA), surfaceContainer = Color(0xFFF0F0F0),
-    surfaceContainerHigh = Color(0xFFEAEAEA), surfaceContainerHighest = Color(0xFFE5E5E5),
-    outline = Color(0xFF989BA2), outlineVariant = Color(0xFFE2E3E6),
+    primary = Color(0xFF007684), onPrimary = Color.White, primaryContainer = Color(0xFFD0F3FF), onPrimaryContainer = Color(0xFF00455C),
+    secondary = Color(0xFF476573), onSecondary = Color.White, secondaryContainer = Color(0xFFE0F0F5), onSecondaryContainer = Color(0xFF113649),
+    tertiary = Color(0xFF11608A), onTertiary = Color.White,
+    background = Color(0xFFEDF7FB), onBackground = Color(0xFF0B2339), surface = Color.White, onSurface = Color(0xFF0B2339),
+    surfaceVariant = Color(0xFFE1EFF4), onSurfaceVariant = Color(0xFF465F6F),
+    surfaceContainerLow = Color(0xFFF4FBFD), surfaceContainer = Color(0xFFE1EFF4),
+    surfaceContainerHigh = Color(0xFFD9EBF1), surfaceContainerHighest = Color(0xFFCEE5EC),
+    outline = Color(0xFF70919D), outlineVariant = Color(0xFFC9DFE6),
     error = Color(0xFFCC3030), errorContainer = Color(0xFFFBE4E4), onErrorContainer = Color(0xFF851919),
 )
 internal val mbDark = darkColorScheme(
-    primary = Color(0xFF91BAFF), onPrimary = Color(0xFF102E5C), primaryContainer = Color(0xFF153D77), onPrimaryContainer = Color(0xFFDCE9FF),
-    secondary = Color(0xFFBFC2C9), onSecondary = Color(0xFF292B30), secondaryContainer = Color(0xFF303136), onSecondaryContainer = Color(0xFFF1F2F4),
-    tertiary = Color(0xFF91BAFF), onTertiary = Color(0xFF102E5C),
-    background = Color(0xFF111113), onBackground = Color(0xFFF1F1F3), surface = Color(0xFF1D1D20), onSurface = Color(0xFFF1F1F3),
-    surfaceVariant = Color(0xFF29292D), onSurfaceVariant = Color(0xFFB1B1B9),
-    surfaceContainerLow = Color(0xFF19191C), surfaceContainer = Color(0xFF252528),
-    surfaceContainerHigh = Color(0xFF303034), surfaceContainerHighest = Color(0xFF39393E),
-    outline = Color(0xFF84848D), outlineVariant = Color(0xFF36363C),
+    primary = Color(0xFF61E7F2), onPrimary = Color(0xFF052234), primaryContainer = Color(0xFF104D65), onPrimaryContainer = Color(0xFFD0F3FF),
+    secondary = Color(0xFFC2D8E5), onSecondary = Color(0xFF142E42), secondaryContainer = Color(0xFF233F54), onSecondaryContainer = Color(0xFFE4F3FB),
+    tertiary = Color(0xFF61E7F2), onTertiary = Color(0xFF052234),
+    background = Color(0xFF071322), onBackground = Color(0xFFEFFAFF), surface = Color(0xFF16283A), onSurface = Color(0xFFEFFAFF),
+    surfaceVariant = Color(0xFF1C3246), onSurfaceVariant = Color(0xFFB9CFDE),
+    surfaceContainerLow = Color(0xFF101F32), surfaceContainer = Color(0xFF172B40),
+    surfaceContainerHigh = Color(0xFF203950), surfaceContainerHighest = Color(0xFF2B445A),
+    outline = Color(0xFF89A7BC), outlineVariant = Color(0xFF2E495E),
     error = Color(0xFFFFB4B4), errorContainer = Color(0xFF482424), onErrorContainer = Color(0xFFFFDADA),
 )
 private val mbTypography = Typography(
@@ -51,7 +51,7 @@ private val mbTypography = Typography(
 internal fun MBTheme(dark: Boolean, accent: Color? = null, content: @Composable () -> Unit) {
     val base = if (dark) mbDark else mbLight
     val colors = if (accent == null) base else base.copy(primary = accent,
-        onPrimary = if (accent.luminance() > 0.5f) Color(0xFF17181A) else Color.White)
+        onPrimary = if (accent.luminance() > 0.18f) Color.Black else Color.White)
     MaterialTheme(colorScheme = colors, typography = mbTypography,
         shapes = Shapes(extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
             medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)),

@@ -167,10 +167,13 @@ import org.json.JSONObject
                 Text(resolvedTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 IconButton(onClick = close) { Icon(Icons.Outlined.Close, "关闭详情") }
             }
-            Row {
-                TextButton(onClick = favorite, enabled = !libraryBusy) { Icon(if (saved) painterResource(R.drawable.ic_bookmark) else painterResource(R.drawable.ic_bookmark), null); Text(if (saved) "已收藏" else "收藏") }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton(onClick = favorite, enabled = !libraryBusy) {
+                    Icon(painterResource(R.drawable.ic_bookmark), null, Modifier.size(18.dp))
+                    Text(if (saved) "已收藏" else "收藏", Modifier.padding(start = 6.dp))
+                }
                 Box {
-                    TextButton(onClick = { organize = true }) { Text("整理到目录") }
+                    OutlinedButton(onClick = { organize = true }) { Text("整理到目录") }
                     DropdownMenu(expanded = organize, onDismissRequest = { organize = false }) {
                         folders.forEach { folder -> DropdownMenuItem(text = { Text(folder.name) }, onClick = { organize = false; add(folder) }) }
                         DropdownMenuItem(text = { Text("保存为新目录") }, onClick = { organize = false; create(resolvedTitle) })

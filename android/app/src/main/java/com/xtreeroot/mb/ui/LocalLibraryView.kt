@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -55,6 +56,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
@@ -158,6 +161,7 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
     var category by rememberSaveable { mutableStateOf<Category?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var showSearch by rememberSaveable { mutableStateOf(false) }
+    var requestSearchFocus by remember { mutableStateOf(false) }
     var showLocalContent by rememberSaveable { mutableStateOf(false) }
     var collectionId by rememberSaveable { mutableStateOf<String?>(null) }
     var collectionCategory by rememberSaveable { mutableStateOf<Category?>(null) }
@@ -247,7 +251,11 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
                         LibraryActionIcon(
                             if (showSearch) mb("关闭资料库搜索", "Close Library Search") else mb("搜索资料库", "Search Library"),
                             rememberVectorPainter(if (showSearch) Icons.Default.Close else Icons.Default.Search),
-                        ) { showSearch = !showSearch; if (!showSearch) query = "" }
+                        ) {
+                            showSearch = !showSearch
+                            requestSearchFocus = showSearch
+                            if (!showSearch) query = ""
+                        }
                         Box {
                             LibraryActionIcon(mb("添加到资料库", "Add to Library"), rememberVectorPainter(Icons.Default.Add)) { addMenu = true }
                             DropdownMenu(addMenu, { addMenu = false }) {
@@ -266,16 +274,34 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
                             }
                         }
                     }
-                    if (showSearch) LocalMusicSearch(query, { query = it },
-                        mb("搜索本地歌曲、专辑、作者、歌单", "Search Songs, Albums, Artists, Playlists"))
+                    if (showSearch) {
+                        val input = remember { FocusRequester() }
+                        LocalMusicSearch(query, { query = it },
+                            mb("搜索本地歌曲、专辑、作者、歌单", "Search Songs, Albums, Artists, Playlists"),
+                            Modifier.focusRequester(input))
+                        LaunchedEffect(requestSearchFocus) {
+                            if (requestSearchFocus) {
+                                input.requestFocus()
+                                requestSearchFocus = false
+                            }
+                        }
+                    }
                 }
             }
         }
         if (home && !showLocalContent && !searching) {
             item(key = "playlist-section") {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Row(Modifier.fillMaxWidth().oceanPanel().clickable(role = Role.Button) { showLocalContent = true }
+                        .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(painterResource(R.drawable.ic_music_note), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text(mb("浏览本机", "Browse Device"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        LibraryShelfHeading(mb("本机歌单", "Local Playlists"))
+                        LibraryShelfHeading(mb("本机歌单", "Local Playlists"), mb("新建歌单", "New Playlist"),
+                            rememberVectorPainter(Icons.Default.Add)) { createPlaylist = true }
                         LibraryCards(playlists.map { playlist ->
                             val tracks = playlist.trackIds.mapNotNull(songsById::get)
                             LibraryCard(playlist.name, libraryItemCount(tracks.size), tracks.firstOrNull()?.artworkUrl) {
@@ -321,7 +347,7 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
             }
         } else if (!home || searching) {
             if (playList != null && matching.isNotEmpty()) item("playlist-resume") {
-                PlaylistResumeRow(resumeKey) { savedTrack ->
+                PlaylistResumeRow(resumeKey, hideWhenEmpty = searching) { savedTrack ->
                     resumeFromTrackList(matching, null, savedTrack) { queue, track, next, position ->
                         playList(resumeKey, queue, track, next, position, false)
                     }
@@ -337,11 +363,11 @@ internal fun LocalLibraryView(play: (List<Track>, Track) -> Unit, playGroup: (Li
             if (!searching && !state.loading && matching.isEmpty()) item {
                 EmptyMessage(if (entries.isNotEmpty()) mb("没有匹配的歌曲", "No Matching Songs") else mb("暂无本地曲目", "No Local Tracks"))
             }
-            items(matching, key = Track::id) { track ->
+            itemsIndexed(matching, key = { _, track -> track.id }) { position, track ->
                 var menu by remember { mutableStateOf(false) }
                 val trackActions = LocalTrackActions.current
                 val favorite = (activity[track.id]?.likedAt ?: 0) > 0
-                TrackRow(track, actions = {
+                TrackRow(track, rank = position + 1, actions = {
                     Box {
                         IconButton(enabled = !state.loading, onClick = { menu = true }) {
                             Icon(Icons.Default.MoreVert, mb("操作 ${track.title}", "Actions for ${track.title}"))
@@ -492,18 +518,7 @@ internal fun LocalGroupRow(title: String, subtitle: String, tracks: List<Track>,
 @Composable
 internal fun LocalCollectionHero(title: String, artist: String, tracks: List<Track>,
                                 artwork: Track? = tracks.firstOrNull { it.artworkUrl != null }) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-        .clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Artwork(artwork?.artworkUrl, artwork?.artworkHeaders.orEmpty(), Modifier.size(88.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (artist.isNotBlank()) Text(artist, style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(localSongCount(tracks.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    CollectionSummary(tracks, title, artist, artwork?.artworkUrl, artwork?.artworkHeaders.orEmpty())
 }
 
 @Composable
@@ -512,4 +527,4 @@ internal fun LocalPlaybackButtons(tracks: List<Track>, play: (List<Track>, Boole
 }
 
 @Composable
-private fun localSongCount(count: Int): String = mb("$count 首", if (count == 1) "1 song" else "$count songs")
+internal fun localSongCount(count: Int): String = mb("$count 首", if (count == 1) "1 song" else "$count songs")

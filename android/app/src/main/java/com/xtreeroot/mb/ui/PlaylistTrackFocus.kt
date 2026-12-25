@@ -19,9 +19,9 @@ internal class PlaylistTrackFocus(val target: String?) {
     fun stop() { finished = true }
 }
 
-/** Grid 的分区标题和续播栏也占条目，不能直接把曲目下标当作 Grid 下标。 */
+/** 歌单有曲目时，封面与播放工具栏占一个网格单元，之后才是续播和各分区。 */
 internal fun playlistGridTrackIndex(page: PluginCatalogPage, target: String, resumeHeader: Boolean): Int? {
-    var row = if (resumeHeader) 1 else 0
+    var row = 1 + if (resumeHeader) 1 else 0
     page.sections.forEach { section ->
         if (section.title.isNotBlank()) row++
         section.tracks.forEach { track ->

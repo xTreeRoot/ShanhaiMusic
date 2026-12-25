@@ -89,10 +89,11 @@ internal fun AccountLibraryView(model: LibraryPages, open: (LibraryRoute) -> Uni
             ListItem(headlineContent = { Text(link.title) }, supportingContent = { Text(link.subtitle) },
                 leadingContent = {
                     Artwork(link.imageUrl, emptyMap(), Modifier.size(44.dp))
-                }, modifier = Modifier.clickable { open(link.route) })
+                }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).oceanPanel(16.dp).clickable { open(link.route) })
         }
         val first = page.tracks.firstOrNull { !it.isUnavailable }
         if (first != null) item {
+            CollectionSummary(page.tracks, title = page.title.orEmpty(), more = page.nextCursor != null)
             SongListActions(page.tracks, play = { play(page.tracks, first) }, pages = model.playbackPages())
         }
         items(page.tracks, key = Track::id) { track -> TrackRow(track) { play(page.tracks, track) } }

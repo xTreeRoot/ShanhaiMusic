@@ -21,6 +21,7 @@ internal class UniversalPlaybackService : MediaLibraryService() {
         super.onCreate()
         val player = UniversalSessionPlayer(application as MBApplication, scope)
         engine = player
+        (application as MBApplication).sleepTimer.bind(scope) { if (player.playWhenReady) player.pause() }
         session = MediaLibrarySession.Builder(this, player, object : MediaLibrarySession.Callback {
             override fun onAddMediaItems(mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: List<MediaItem>): ListenableFuture<List<MediaItem>> {
                 if (controller.uid != applicationInfo.uid) return Futures.immediateFailedFuture(SecurityException())

@@ -277,11 +277,14 @@ class AccountPageDeviceTest {
             withPage(source, dark = false, content = {
                 PluginCatalogBrowser(source, playlist, PluginCatalogNavigator(), { queue, track -> selection = queue to track }, { _, _, _ -> })
             }) {
-                awaitNode("Playlist First"); assertNull(node("Play All"))
+                awaitNode("Playlist First")
+                tap("Play All")
+                assertEquals(listOf("Playlist First", "Playlist Second"), selection?.first?.map { it.title })
+                assertEquals("Playlist First", selection?.second?.title)
                 tap("Playlist Second")
                 assertEquals(listOf("Playlist First", "Playlist Second"), selection?.first?.map { it.title })
                 assertEquals("Playlist Second", selection?.second?.title)
-                capture("android-plugin-playlist-without-play-all")
+                capture("android-plugin-playlist-actions")
             }
         } finally { app.plugins.remove(plugin); app.refreshPlugins(); plugin.dataDirectory.deleteRecursively() }
     }

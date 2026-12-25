@@ -173,12 +173,12 @@ internal fun LibraryCards(cards: List<LibraryCard>, modifier: Modifier = Modifie
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { card ->
                         OutlinedCard(onClick = card.open, modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = CardDefaults.outlinedCardColors(containerColor = librarySurface()),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.outlinedCardColors(containerColor = skinSurface()),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))) {
                             Box(Modifier.fillMaxWidth().aspectRatio(2.06f), contentAlignment = Alignment.Center) {
                                 if (card.artwork == null) {
-                                    val accent = libraryAccent()
+                                    val accent = MaterialTheme.colorScheme.primary
                                     Box(Modifier.fillMaxSize().background(accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
                                         Icon(painterResource(R.drawable.ic_music_note), null, Modifier.size(24.dp), tint = accent)
                                     }
@@ -415,21 +415,10 @@ internal fun LibraryItemsHeading(kind: LibraryItemKind, select: (LibraryItemKind
 @Composable
 internal fun LibraryPlaylistBanner(title: String, subtitle: String, artwork: String?, artworkHeaders: Map<String, String> = emptyMap(),
                                    actions: @Composable RowScope.() -> Unit) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 218.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFF35212E))) {
-        if (artwork != null) {
-            Artwork(artwork, artworkHeaders, Modifier.matchParentSize(), shape = RoundedCornerShape(0.dp))
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                0f to Color(0x163B2934), 0.62f to Color(0xAD3B2934), 1f to Color(0xFF2A202A))))
-        } else {
-            Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0xFF894F55), Color(0xFF35212E)))))
-        }
-        Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, color = Color(0xFFFFF8F1), fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.ExtraBold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, color = Color(0xFFEFE4DD), style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically, content = actions)
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CollectionLandscape(title, subtitle, artwork, artworkHeaders)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }
 
@@ -441,8 +430,8 @@ internal fun LibraryActionIcon(label: String, icon: Painter, tone: LibraryAction
     val scheme = MaterialTheme.colorScheme
     val (fill, ink) = when (tone) {
         LibraryActionTone.Surface -> scheme.onSurface.copy(alpha = 0.055f) to scheme.onSurface
-        LibraryActionTone.Cover -> Color.White.copy(alpha = 0.16f) to Color.White
-        LibraryActionTone.PrimaryCover -> Color(0xFFFFF8EF) to Color(0xFF342329)
+        LibraryActionTone.Cover -> scheme.onSurface.copy(alpha = 0.08f) to scheme.onSurface
+        LibraryActionTone.PrimaryCover -> scheme.primary to scheme.onPrimary
         LibraryActionTone.Plain -> Color.Transparent to scheme.onSurfaceVariant
     }
     MBIconButton(onClick = click, modifier = Modifier.size(44.dp), enabled = enabled,
@@ -485,18 +474,8 @@ internal fun LibraryMoreMenu(label: String, banner: Boolean = false, content: @C
 }
 
 @Composable
-internal fun librarySurface(): Color {
-    val surface = MaterialTheme.colorScheme.surface
-    return if (surface.luminance() > 0.5f) Color(0xFFFFFDFA) else surface
-}
-
-@Composable
-private fun libraryAccent(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFF9F2237) else Color(0xFFF3A8B0)
-
-@Composable
 private fun LibraryFilterPill(label: String, selected: Boolean, click: () -> Unit) {
-    val accent = libraryAccent()
+    val accent = MaterialTheme.colorScheme.primary
     Text(label, Modifier.clip(CircleShape).background(if (selected) accent.copy(alpha = 0.12f) else Color.Transparent)
         .selectable(selected, onClick = click).padding(horizontal = 8.dp, vertical = 6.dp),
         style = MaterialTheme.typography.labelMedium,

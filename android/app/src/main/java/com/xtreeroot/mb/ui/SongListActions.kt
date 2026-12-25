@@ -50,19 +50,25 @@ internal fun SongListActions(tracks: List<Track>, play: () -> Unit, shuffle: (()
     }
     val pending = tracks.filter { it.id in active }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(onClick = play, enabled = tracks.isNotEmpty()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = play, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp), enabled = tracks.isNotEmpty()) {
                 Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Text(mb("播放全部", "Play All"))
             }
-            OutlinedButton(onClick = { app.offline.cacheAll(tracks, pages, collectionID) }, enabled = tracks.isNotEmpty()) {
-                Icon(painterResource(R.drawable.ic_download), null, Modifier.size(18.dp)); Text(mb("下载", "Download"))
+            val download = { app.offline.cacheAll(tracks, pages, collectionID) }
+            if (shuffle != null) {
+                FilledTonalIconButton(onClick = shuffle, enabled = tracks.isNotEmpty()) {
+                    Icon(painterResource(R.drawable.ic_shuffle), mb("随机播放", "Shuffle Play"), Modifier.size(20.dp))
+                }
+            }
+            FilledTonalIconButton(onClick = { download() }, enabled = tracks.isNotEmpty()) {
+                Icon(painterResource(R.drawable.ic_download), mb("下载", "Download"), Modifier.size(20.dp))
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, mb("更多列表操作", "More List Actions")) }
+                FilledTonalIconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, mb("更多列表操作", "More List Actions")) }
                 MBDropdownMenu(menu, { menu = false }) {
                     MBMenuItem(text = { Text(mb("批量操作", "Batch Actions")) }, onClick = { menu = false; selected = emptySet(); batchTracks = tracks; selecting = true })
                     MBMenuItem(text = { Text(mb("添加全部到播放列表", "Add All to Queue")) }, onClick = { menu = false; enqueue(tracks) })
-                    if (shuffle != null) MBMenuItem(text = { Text(mb("随机播放", "Shuffle Play")) }, onClick = { menu = false; shuffle() })
                 }
             }
         }
@@ -81,8 +87,11 @@ internal fun SongListActions(tracks: List<Track>, play: () -> Unit, shuffle: (()
             }
             LazyColumn(Modifier.heightIn(max = 320.dp)) {
                 items(batchTracks.distinctBy { it.id }, key = { it.id }) { track ->
-                    Row(Modifier.fillMaxWidth().clickable { selected = if (track.id in selected) selected - track.id else selected + track.id }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable {
+                        selected = if (track.id in selected) selected - track.id else selected + track.id
+                    }, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(track.id in selected, null)
+                        Artwork(track, Modifier.size(40.dp))
                         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                             Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             TrackSubtitle(track)

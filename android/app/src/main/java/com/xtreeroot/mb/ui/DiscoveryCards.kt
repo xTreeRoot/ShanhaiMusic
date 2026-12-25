@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,13 +23,13 @@ import com.xtreeroot.mb.plugin.PluginImage
 @Composable
 internal fun MusicCoverCard(track: Track, play: () -> Unit) {
     val mark = LocalMarkedTrack.current?.takeIf { it.id == track.id }?.playback
-    Column(Modifier.width(156.dp).trackRowInput(track, enabled = true, mark, highlighted = mark != null, play = play),
+    Column(Modifier.fillMaxWidth().trackRowInput(track, enabled = true, mark, highlighted = mark != null, play = play),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box {
             TrackRowArtwork(track, mark, Modifier.fillMaxWidth().aspectRatio(1f))
             TrackActionsButton(track, Modifier.align(Alignment.TopEnd), onArtwork = true)
         }
-        Text(track.title, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -38,12 +38,19 @@ internal fun MusicCoverCard(track: Track, play: () -> Unit) {
 
 @Composable
 internal fun PluginDiscoverySection(section: PluginCatalogSection, open: (PluginCatalogRequest) -> Unit,
-                                    play: (List<Track>, Track) -> Unit, resumeKey: String? = null) {
+                                    play: (List<Track>, Track) -> Unit, resumeKey: String? = null, featured: Boolean = false) {
     val playList = LocalPlaylistPlayback.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val first = if (featured) section.tracks.firstOrNull { !it.isUnavailable && it.resourceUrl == null } else null
+        if (first != null) {
+            DiscoveryFeature(section.title, first, section.tracks.size) {
+                if (resumeKey == null || playList == null) play(section.tracks, first)
+                else playList(resumeKey, section.tracks, first, null, 0, false)
+            }
+        }
         DiscoverySectionHeading(section.title, open = section.more?.let { more -> { open(more.destination) } })
         if (resumeKey != null && playList != null && section.tracks.isNotEmpty()) {
-            PlaylistResumeRow(resumeKey) { saved ->
+            PlaylistResumeRow(resumeKey, hideWhenEmpty = true) { saved ->
                 resumeFromTrackList(section.tracks, null, saved) { queue, track, next, position ->
                     playList(resumeKey, queue, track, next, position, false)
                 }
@@ -81,9 +88,9 @@ internal fun PluginDiscoverySection(section: PluginCatalogSection, open: (Plugin
 
 @Composable
 private fun CatalogCoverCard(title: String, subtitle: String, image: PluginImage?, open: () -> Unit) {
-    Column(Modifier.width(156.dp).clickable(onClick = open), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Artwork(image?.url, image?.headers.orEmpty(), Modifier.fillMaxWidth().aspectRatio(1f))
-        Text(title, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+    Column(Modifier.fillMaxWidth().clickable(onClick = open), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Artwork(image?.url, image?.headers.orEmpty(), Modifier.fillMaxWidth().aspectRatio(1f), fallbackKey = title)
+        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold)
         if (subtitle.isNotBlank()) Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

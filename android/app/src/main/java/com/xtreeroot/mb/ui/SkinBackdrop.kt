@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -36,7 +39,7 @@ internal fun BackgroundAccent.color(fallback: Color): Color = when (this) {
 
 @Composable
 internal fun skinSurface(base: Color = MaterialTheme.colorScheme.surface): Color =
-    if (LocalSkinEnabled.current) base.copy(alpha = 0.14f) else base
+    if (LocalSkinEnabled.current) base.copy(alpha = 0.14f) else base.copy(alpha = base.alpha * 0.82f)
 
 /** 根画布覆盖系统栏，所有内容和导航共享一张背景，避免各自裁切或不透明底色遮挡。 */
 @Composable
@@ -45,7 +48,20 @@ internal fun AppearanceBackdrop(image: Bitmap?, dark: Boolean, opacity: Float? =
     val base = MaterialTheme.colorScheme.background
     Box(Modifier.fillMaxSize().background(base)) {
         if (image != null) SkinImage(image, style, opacity ?: if (dark) 0.24f else 0.20f, Modifier.matchParentSize())
-        CompositionLocalProvider(LocalSkinEnabled provides (image != null)) { content(if (image == null) base else Color.Transparent) }
+        else Spacer(Modifier.matchParentSize().drawWithCache {
+            val radius = size.minDimension * 0.95f
+            fun glow(center: Offset, tint: Color, extent: Float = radius) =
+                Brush.radialGradient(listOf(tint, tint.copy(alpha = 0f)), center, extent)
+            val blue = glow(Offset.Zero, Color(0xFF087FFF).copy(alpha = if (dark) 0.32f else 0.11f))
+            val cyan = glow(Offset(size.width, 0f), Color(0xFF20C6EA).copy(alpha = if (dark) 0.43f else 0.24f))
+            val teal = glow(Offset(size.width, size.height), Color(0xFF20B7BE).copy(alpha = if (dark) 0.24f else 0.14f), radius * 0.84f)
+            onDrawBehind {
+                drawRect(blue)
+                drawRect(cyan)
+                drawRect(teal)
+            }
+        })
+        CompositionLocalProvider(LocalSkinEnabled provides (image != null)) { content(Color.Transparent) }
     }
 }
 

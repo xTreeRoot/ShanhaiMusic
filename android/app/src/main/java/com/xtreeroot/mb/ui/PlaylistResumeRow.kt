@@ -3,11 +3,12 @@ package com.xtreeroot.mb.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
+import com.xtreeroot.mb.ui.components.MBListItem as ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,10 +56,11 @@ internal suspend fun resumeFromTrackList(
 }
 
 @Composable
-internal fun PlaylistResumeRow(key: String, resume: suspend (PlaylistResume) -> Boolean) {
+internal fun PlaylistResumeRow(key: String, hideWhenEmpty: Boolean = false, resume: suspend (PlaylistResume) -> Boolean) {
     val app = LocalContext.current.applicationContext as MBApplication
     val records by app.playlistHistory.values.collectAsStateWithLifecycle()
     val item = records[key]
+    if (hideWhenEmpty && item == null) return
     var working by remember(key) { mutableStateOf(false) }
     var failed by remember(key, item?.trackID) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -75,7 +77,7 @@ internal fun PlaylistResumeRow(key: String, resume: suspend (PlaylistResume) -> 
         supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingContent = { Icon(Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         trailingContent = if (working) ({ CircularProgressIndicator(Modifier.heightIn(max = 24.dp)) }) else null,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("playlist-resume")
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).oceanPanel(16.dp).heightIn(min = 52.dp).testTag("playlist-resume")
             .clickable(enabled = item != null && !working, role = Role.Button) {
                 if (item == null) return@clickable
                 working = true

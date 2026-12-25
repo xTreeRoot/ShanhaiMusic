@@ -1,5 +1,11 @@
 package com.xtreeroot.mb.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -34,7 +40,7 @@ import kotlin.math.roundToLong
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlayerProgress(state: PlaybackState, smoke: Boolean, seek: (Long) -> Unit,
-                            interactions: MutableInteractionSource = remember { MutableInteractionSource() }) {
+                            interactions: MutableInteractionSource = remember { MutableInteractionSource() }, waveform: Boolean = false) {
     key(state.selectionRevision, state.current?.id, state.index) {
         var draft by remember { mutableStateOf<Float?>(null) }
         val duration = state.durationMs.coerceAtLeast(0)
@@ -62,10 +68,23 @@ internal fun PlayerProgress(state: PlaybackState, smoke: Boolean, seek: (Long) -
                 },
                 thumb = {
                     Box(Modifier.width(12.dp).height(48.dp), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(if (dragging || focused) 12.dp else 8.dp).background(accent, CircleShape))
+                        if (waveform) Box(Modifier.size(if (dragging || focused) 5.dp else 3.dp, 38.dp)
+                            .background(colors.onSurface, CircleShape))
+                        else Box(Modifier.size(if (dragging || focused) 12.dp else 8.dp).background(accent, CircleShape))
                     }
                 }, track = { slider ->
-                    Box(Modifier.fillMaxWidth().height(if (dragging) 4.dp else 3.dp)
+                    if (waveform) Canvas(Modifier.fillMaxWidth().height(40.dp)) {
+                        // 刻度高度仅作装饰，当前播放进度由原生滑块提供。
+                        val count = (size.width / 4.dp.toPx()).toInt().coerceAtLeast(1)
+                        repeat(count) { i ->
+                            val t = i.toFloat() / count
+                            val envelope = abs(sin(t * 10) * cos(t * 3)) * 15
+                            val h = (5 + envelope + abs(sin(i * 4.31f)) * 11).dp.toPx()
+                            val x = size.width * t
+                            drawLine(if (t < slider.value) accent else colors.onSurface.copy(alpha = .24f),
+                                Offset(x, center.y - h / 2), Offset(x, center.y + h / 2), 2.25.dp.toPx(), StrokeCap.Round)
+                        }
+                    } else Box(Modifier.fillMaxWidth().height(if (dragging) 4.dp else 3.dp)
                         .background(colors.onSurfaceVariant.copy(alpha = 0.26f), CircleShape)) {
                         Box(Modifier.fillMaxWidth(slider.value.coerceIn(0f, 1f)).height(if (dragging) 4.dp else 3.dp)
                             .background(accent, CircleShape))
