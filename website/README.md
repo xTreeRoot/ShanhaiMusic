@@ -1,6 +1,6 @@
 # 山海网站
 
-山海 · 万端归一。官网以 iPhone、iPad 和 Android 为主，桌面为补充。使用 TanStack Start 与 Solid，在构建时预渲染为静态文件，由 [shanhai.treeroot.top](https://shanhai.treeroot.top/) 提供服务。
+官网以 iPhone、iPad 和 Android 为主，桌面为补充。使用 TanStack Start 与 Solid，在构建时预渲染为静态文件，由 [shanhai.treeroot.top](https://shanhai.treeroot.top/) 提供服务。
 
 ```sh
 # 在仓库根目录安装依赖
@@ -9,6 +9,8 @@ bun install --frozen-lockfile
 bun run dev
 bun run build
 ```
+
+首页使用晨雾和星夜两幅山海背景，跟随网站外观切换。选择设备和页面可查看对应的原生截图。点击手机放大后可横滑、点箭头或使用键盘左右键翻页，按 Esc 返回。
 
 下载页在构建时读取 GitHub Latest 下的 `release-manifest.json`，核对清单及四个安装包的附件元数据后展示三端客户端和自托管 Server。同一页面上的四个包来自同一条 Release。可通过环境变量 `GH_TOKEN` 或 `GITHUB_TOKEN` 提高 API 限额。官网插件页只收录自家仓库并链接 xTreeRoot 的维护列表。[GitHub Latest](https://github.com/xTreeRoot/ShanhaiMusic/releases/latest)
 

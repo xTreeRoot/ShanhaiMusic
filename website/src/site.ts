@@ -6,8 +6,8 @@ export const repo = 'https://github.com/xTreeRoot/ShanhaiMusic'
 export const site = {
   name: '山海',
   title: {
-    en: 'Shanhai · Every platform, one place',
-    zh: '山海 · 万端归一',
+    en: 'Shanhai · Music and video player',
+    zh: '听见山海 · 音乐与视频播放器',
   } satisfies Record<Lang, string>,
   description: {
     en: 'Search, play and organize music and video across plugins. Built for iPhone, iPad and Android, with a macOS companion.',

@@ -12,8 +12,8 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-      { name: 'theme-color', content: '#f7f7f0', media: '(prefers-color-scheme: light)' },
-      { name: 'theme-color', content: '#101b17', media: '(prefers-color-scheme: dark)' },
+      { name: 'theme-color', content: '#e4f3fe', media: '(prefers-color-scheme: light)' },
+      { name: 'theme-color', content: '#030e21', media: '(prefers-color-scheme: dark)' },
       { property: 'og:type', content: 'website' },
       { property: 'og:image', content: '/icon.png' },
       { name: 'twitter:card', content: 'summary' },

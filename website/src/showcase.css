@@ -1,0 +1,127 @@
+/* 首屏的山海全景和双端播放器预览。 */
+.hero {
+  isolation: isolate;
+  position: relative;
+  margin-top: calc(-1 * var(--head));
+  padding-top: var(--head);
+  overflow: clip;
+  background: var(--hero-art) center / 100% 100% no-repeat;
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(0deg, var(--paper), transparent 19%);
+}
+.hero-inner {
+  display: grid; grid-template-columns: 46% 53%; gap: 1%; align-items: center;
+  min-height: clamp(660px, 100svh - var(--head), 945px); padding-block: 32px 48px;
+}
+.hero-copy { padding-bottom: 9%; position: relative; z-index: 1; }
+.hero-copy .eyebrow { letter-spacing: .28em; }
+.hero h1 { font-size: clamp(66px, 7.2vw, 108px); font-weight: 730; letter-spacing: -.027em; line-height: 1.16; margin: 24px 0; }
+.hero h1 span { color: var(--accent); background-image: linear-gradient(145deg, light-dark(#026889, #c4fcff), light-dark(#058293,#5de3f2)); background-clip: text; -webkit-text-fill-color: transparent; }
+.hero .lede { max-width: min(21em, 90%); text-wrap: balance; font-weight: 450; color: light-dark(#21435a,#d4e8f3); }
+:lang(en) .hero .lede { max-width: min(24em, 90%); }
+.hero .actions { margin-top: clamp(24px, 3vw, 40px); }
+.hero .btn { min-height: 54px; padding-inline: 28px; }
+.availability { color: light-dark(#32576c,#b7d3e4); font-size: 14px; font-weight: 500; margin-top: 23px; gap: 12px; }
+.availability i { width: 3px; height: 3px; background: currentColor; opacity: .67; border-radius: 50%; }
+.showcase { width: min(100%, 65svh, 590px); min-width: 0; justify-self: end; }
+.stage { position: relative; isolation: isolate; width: 100%; aspect-ratio: 1 / 1.08; container-type: inline-size; }
+.vinyl { position: absolute; width: 73%; aspect-ratio: 1; top: 16%; right: -2.8%; border-radius: 50%;
+  background: #081629 url('/vinyl.webp') center/cover;
+  transform: perspective(1400px) rotateY(-13deg) rotateZ(var(--turn));
+  box-shadow: 1px 2px 0 #365060, 2px 4px 0 #000911, 0 24px 46px #00061775; transition: transform .72s cubic-bezier(.18,.77,.25,1); }
+.handset {
+  position: absolute; width: 48.7%; top: 1.2%; left: 9.4%; padding: 1.55%; aspect-ratio: 1/2.095;
+  border-radius: 7.2cqw; cursor: zoom-in; touch-action: pan-y pinch-zoom;
+  transform: perspective(1650px) rotateY(-12deg) rotateZ(-7deg);
+  background: linear-gradient(130deg, #bddbeb, #263449 9%, #738499 22%, #111d30 42%, #abc4d6 54%, #233340 70%, #8ba2b8 96%);
+  box-shadow: inset 0 0 0 1px #cdedff8a, inset 0 0 2px 2px #000b17, -1px 0 0 #6a8197, -4px 1px 0 #283745, -6px 2px 0 #1a2837, -7px 2px 1px #6b7e8c, -9px 5px 14px #00102357, -4px 22px 32px #02132957, 20px 18px 44px #0108128c;
+  transition: transform .4s cubic-bezier(.2,.77,.36,1);
+}
+.handset::before { content: ''; position: absolute; inset: .45cqw; border-radius: 6.85cqw; background: #02060c; }
+.handset::after { content: ''; position: absolute; width: .7cqw; top: 27%; left: -1.75cqw; height: 7%; background: linear-gradient(90deg, #40586c, #0e1823); border-radius: 1cqw; box-shadow: 0 9cqw 0 #324050; }
+.glass { position: relative; background: #081c2d; display: flex; flex-direction: column; height: 100%; border-radius: 5.92cqw; overflow: hidden; }
+.glass img { width: 100%; min-height: 0; flex: 1 1 auto; object-fit: cover; object-position: top; animation: reveal .32s ease-out; }
+.camera, .chin { display: block; position: relative; width: 100%; flex: none; }
+.camera { background: linear-gradient(90deg, #062039,#12485b); height: 5.1cqw; }
+.camera::after { content: ''; position: absolute; width: 27%; left: 36.5%; height: 66%; top: 20%; border-radius: 5cqw; background: radial-gradient(circle at 88% 50%, #173255 0%, #07111e 4%, #020307 7%); }
+.chin { position: absolute; bottom: 1.4cqw; height: .58cqw; width: 34%; left: 33%; border-radius: 1cqw; background-color: #fff9; }
+.handset.android { aspect-ratio: 1 / 2.14; }
+.android .camera { background: linear-gradient(90deg, #073056,#155269); }
+.android .camera::after { width: 6.5%; left: 46.75%; }
+.android .chin { display: none; }
+@keyframes reveal { from { opacity: .35; } to { opacity: 1; } }
+@media (hover: hover) {
+  .handset:hover { transform: perspective(1650px) rotateY(-7deg) rotateZ(-4deg) translateY(-1%); }
+}
+.showcase-controls, .platform-picker, .preview-picker, .zoom-nav { display: flex; align-items: center; justify-content: center; }
+.showcase-controls { margin-top: clamp(14px, 2.1vw, 34px); gap: 10px; }
+.showcase-controls > div { padding: 3px; border-radius: 40px; border: 1px solid light-dark(#fcffff96, #d5f5ff30);
+  background: light-dark(#f6ffffa3, #04162494); box-shadow: 0 8px 26px #05172813; backdrop-filter: blur(14px); }
+.showcase-controls button { min-height: 44px; padding-inline: clamp(12px, 1.1vw, 18px); font-size: 14px; font-weight: 560; border-radius: 40px; }
+.showcase-controls button[aria-pressed='true'] { background: light-dark(#fff, #d3f8ff20); color: var(--accent); }
+.showcase-controls button:hover { color: var(--accent); }
+dialog { color: var(--ink); border: 1px solid var(--line); background: var(--card); border-radius: 26px; max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); padding: 0; }
+dialog::backdrop { background: #011321bc; backdrop-filter: blur(12px); }
+.lightbox { padding: 6px 12px 12px; text-align: center; }
+.lightbox img { border-radius: 16px; margin-inline: auto; width: auto; max-height: calc(100dvh - 134px); touch-action: pan-y pinch-zoom; }
+.lightbox small { display: block; margin-top: 8px; color: var(--muted); }
+.zoom-nav { margin-bottom: 6px; }
+.zoom-nav button { display: grid; place-items: center; }
+.zoom-nav span { flex: 1; min-width: 9em; font-size: 15px; }
+.zoom-nav button:hover { background: var(--tint); }
+
+@media (max-width: 1100px) {
+  .hero .btn { padding-inline: 21px; min-height: 50px; font-size: 15px; }
+  .showcase-controls { gap: 7px; }
+  .showcase-controls button { font-size: 13px; padding-inline: 10px; min-width: 44px; }
+  .hero .lede { max-width: 94%; }
+  .hero-copy { padding-bottom: 0; }
+}
+@media (min-width: 791px) and (max-width: 950px) {
+  .hero h1 { font-size: 6.8vw; }
+  .hero .actions { gap: 8px; }
+  .hero .btn { gap: 6px; padding-inline: 14px; font-size: 14px; }
+  .hero-inner { min-height: 610px; }
+  .showcase-controls button { padding-inline: 8px; }
+}
+@media (max-width: 790px) {
+  .hero { background-size: auto 100%; background-position: 41% 50%; }
+  .hero::before { background: linear-gradient(0deg, var(--paper), transparent 16%), linear-gradient(180deg, light-dark(#eaf7ffba,#03152878), transparent 55%); }
+  .hero-inner { grid-template-columns: minmax(0,1fr); gap: clamp(26px, 5vw, 40px); padding-block: clamp(25px,6vw,55px) 35px; }
+  .hero-copy { text-align: center; }
+  .hero-copy .eyebrow, .hero-copy .actions, .availability { justify-content: center; }
+  .hero-copy .eyebrow { font-size: 10.5px; }
+  .hero-copy .eyebrow::after { content: ''; width: 32px; height: 1px; background: currentColor; }
+  .hero h1 { font-size: clamp(54px, 14.2vw, 84px); margin: 14px 0 16px; line-height: 1.1; }
+  .hero .lede, :lang(en) .hero .lede { font-size: 16px; max-width: min(93%, 26em); margin-inline: auto; text-wrap: balance; line-height: 1.72; }
+  .hero .actions { margin-top: 21px; gap: 12px; }
+  .hero .btn { padding-inline: clamp(17px, 5vw, 25px); }
+  .availability { margin-top: 16px; font-size: 13px; }
+  .showcase { width: min(98%, 440px); justify-self: center; }
+  .showcase-controls { margin-top: 18px; }
+  .handset::after { left: -2.05cqw; }
+}
+@media (max-width: 459px) {
+  .showcase-controls button { font-size: 13px; padding-inline: 9px; min-width: 44px; }
+  .showcase { width: min(98%, max(270px, (100svh - 470px) / 1.08)); }
+  .showcase-controls { width: calc(100vw - 2 * var(--gutter)); margin-inline: calc((100% - 100vw + 2 * var(--gutter)) / 2); }
+  .hero .btn { font-size: 14px; gap: 7px; padding-inline: 14px; }
+  :lang(en) .showcase { width: min(98%, max(249px, (100svh - 512px) / 1.08)); }
+  :lang(en) .showcase-controls button { padding-inline: 7px; }
+  .showcase-controls > div { padding: 2px; }
+  .lightbox { padding-inline: 8px; }
+}
+@media (max-width: 374px) {
+  .showcase-controls { flex-wrap: wrap; }
+  .hero-copy .actions { margin-top: 18px; }
+  .hero-inner { padding-top: 20px; }
+  .hero h1 { margin-block: 12px; }
+  :lang(en) .showcase-controls button { padding-inline: 5px; }
+  :lang(en) .hero .btn { padding-inline: 10px; }
+  :lang(en) .hero .btn-ghost svg { display: none; }
+  .hero .btn { padding-inline: 14px; gap: 5px; }
+  .hero .actions { gap: 7px; }
+  .zoom-nav span { min-width: 7em; font-size: 13px; }
+}

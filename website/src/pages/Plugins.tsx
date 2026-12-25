@@ -22,15 +22,14 @@ export function Plugins() {
     <Layout>
       <section class="wrap page-section">
         <div class="page-intro">
-          <p class="eyebrow">{t('SHANHAI PLUGINS', '山海维护')}</p>
           <h1 class="display">{t('Plugin library', '山海插件库')}</h1>
-          <p class="lede">{t('Install from a repository or download its plugin ZIP and import it in Shanhai.', '可以跳转山海安装，也可以下载插件发布页的 ZIP，从山海内导入。')}</p>
-          <a class="btn btn-ghost" href={catalog}><GitHubMark size={17} />{t('View our GitHub Stars list', '打开我们的 GitHub 星标列表')}</a>
+          <p class="lede">{t('Install from a repository or download its plugin ZIP and import it in Shanhai.', '用山海直接安装，或从发布页下载 ZIP 后在应用内导入。')}</p>
+          <a class="btn btn-ghost" href={catalog}><GitHubMark size={17} />{t('View our GitHub Stars list', 'GitHub 插件列表')}</a>
         </div>
         <div class="plugin-grid">
           <For each={plugins}>
             {(plugin) => (
-              <article class="card plugin-card">
+              <article class="plugin-card">
                 <h2>{t(plugin.name[0], plugin.name[1])}</h2>
                 <p>{t(plugin.detail[0], plugin.detail[1])}</p>
                 <div class="download-actions">
