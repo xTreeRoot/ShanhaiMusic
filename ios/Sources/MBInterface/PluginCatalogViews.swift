@@ -92,8 +92,16 @@ struct PluginCatalogPage: View {
             }
             }
         }
-        .modifier(SkinSurface(defaultColor: MBTheme.background))
-        .navigationTitle(title)
+        .modifier(SkinSurface(defaultColor: MBTheme.background, inheritsCanvas: request.isHome))
+        .navigationTitle(request.isHome ? "" : title)
+        .toolbar {
+            if !request.isHome, let content, content.sections.contains(where: { !$0.tracks.isEmpty }),
+               !content.sections.contains(where: { $0.trackLayout == "videos" }) {
+                ToolbarItem(placement: .principal) {
+                    Text(sourceNames[source.manifest.id] ?? source.displayName).font(.subheadline.weight(.medium)).lineLimit(1)
+                }
+            }
+        }
         .onChange(of: discoveryModel?.discoveryPreferences) { _, _ in
             guard request.isHome else { return }; initialLoad?.cancel(); artworkPrefetch?.cancel(); content = nil
             initialLoad = Task { await load(refresh: true) }
@@ -122,27 +130,33 @@ struct PluginCatalogPage: View {
             Group {
                 if let content {
                     let tracks = content.sections.flatMap(\.tracks)
+                    if !tracks.isEmpty && !content.sections.contains(where: { $0.trackLayout == "videos" }) {
+                        TrackCollectionSummary(tracks: tracks, title: title, artwork: entityArtwork,
+                                               subtitle: content.subtitle.isEmpty ? entitySubtitle : content.subtitle, more: more)
+                    }
+                    if let action = saveAction, capabilities.contains(action.method) {
+                        Button(LocalizedStringKey(enabled ? action.off : action.on), systemImage: enabled ? "checkmark.circle.fill" : "plus.circle") {
+                            guard case .entity(let item) = request else { return }
+                            Task { await change { try await source.change(action.method, entity: item, on: !enabled); enabled.toggle() } }
+                        }.buttonStyle(.bordered).disabled(changing)
+                    }
+                    if case .entity(let item) = request, item.kind == .playlist && item.value["mine"] == .bool(true) && item.value["fixed"] != .bool(true) {
+                        if capabilities.contains("addToPlaylist") { Button(source.manifest.playlistKind == "folder" ? "添加内容" : "添加平台歌曲") { adding = true } }
+                    }
                     if !tracks.isEmpty { SongListActions(tracks: tracks, pages: playbackPages(), collectionID: source.manifest.id + ":" + String(describing: request)) { play(tracks, index: 0) } }
                     if let playlistKey, let playback, content.sections.contains(where: { !$0.tracks.isEmpty }) {
                         PlaylistResumeRow(resume: playback.playlistResume(playlistKey), action: resumePlaylist).id(playlistKey)
                     }
                     ForEach(content.sections) { section in
-                        if section.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        if section.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || section.title == title && content.sections.count == 1 {
                             sectionContents(section)
                         } else {
                             Section { sectionContents(section) } header: { Text(section.title) }
                         }
                     }
                 }
-                if let action = saveAction, capabilities.contains(action.method) {
-                    Button(LocalizedStringKey(enabled ? action.off : action.on), systemImage: enabled ? "checkmark.circle.fill" : "plus.circle") {
-                        guard case .entity(let item) = request else { return }
-                        Task { await change { try await source.change(action.method, entity: item, on: !enabled); enabled.toggle() } }
-                    }.disabled(changing)
-                }
                 if case .collection("playlists", _) = request, capabilities.contains("createPlaylist") { Button("新建平台歌单") { name = ""; create = true } }
                 if case .entity(let item) = request, item.kind == .playlist && item.value["mine"] == .bool(true) && item.value["fixed"] != .bool(true) {
-                    if capabilities.contains("addToPlaylist") { Button(source.manifest.playlistKind == "folder" ? "添加内容" : "添加平台歌曲") { adding = true } }
                     if capabilities.contains("renamePlaylist") { Button("重命名歌单") { name = content?.title ?? item.title; rename = true } }
                     if capabilities.contains("deletePlaylist") { Button("删除平台歌单", role: .destructive) { delete = true } }
                 }
@@ -157,7 +171,7 @@ struct PluginCatalogPage: View {
                     }.accessibilityIdentifier("catalog-empty")
                 }
 
-            }.modifier(SkinRow())
+            }.modifier(OceanDetailRows())
         }
         .listStyle(.plain)
         .refreshable { await load(refresh: true) }
@@ -180,6 +194,15 @@ struct PluginCatalogPage: View {
         }
     }
     }
+    private var entityArtwork: Track? {
+        guard case .entity(let item) = request else { return nil }
+        let track = item.artworkTrack(sourceID: source.manifest.id)
+        return track.artworkURL == nil ? nil : track
+    }
+    private var entitySubtitle: String {
+        guard case .entity(let item) = request else { return "" }
+        return item.subtitle
+    }
     private var revealCurrentPlaylist: Bool {
         guard case .entity(let item) = request, item.kind == .playlist else { return false }
         return playback?.queue.current?.sourceID == source.manifest.id
@@ -192,7 +215,7 @@ struct PluginCatalogPage: View {
         } else {
             ForEach(Array(section.tracks.enumerated()), id: \.offset) { index, track in
                 HStack {
-                    Button { play(section.tracks, index: index) } label: { TrackRow(track: track, position: index + 1) }
+                    Button { play(section.tracks, index: index) } label: { TrackRow(track: track, selected: playback?.queue.current?.id == track.id, position: index + 1) }
                         .buttonStyle(.plain).accessibilityLabel("播放 \(track.title)")
                         .accessibilityIdentifier("catalog-track-\(section.id)-\(index + 1)")
                         .modifier(TrackProblemAccessibility(track: track))

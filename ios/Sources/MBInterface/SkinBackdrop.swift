@@ -67,25 +67,55 @@ struct SkinCanvas: ViewModifier {
     }
 }
 
+/// 以窗口为参照，让分页、搜索栏和资料库背景的光晕在接缝处连续。
+private struct OceanBackdrop: View {
+    let base: Color
+    @Environment(\.backgroundSkinCanvas) private var canvas
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        GeometryReader { proxy in
+            let frame = proxy.frame(in: .global)
+            let area = canvas.isEmpty ? frame : canvas
+            let radius = min(area.width, area.height) * 0.95
+            let dark = scheme == .dark
+            base
+                .overlay(RadialGradient(colors: [.blue.opacity(dark ? 0.14 : 0.09), .clear],
+                                        center: .topLeading, startRadius: 0, endRadius: radius))
+                .overlay(RadialGradient(colors: [.cyan.opacity(dark ? 0.30 : 0.18), .clear],
+                                        center: .topTrailing, startRadius: 0, endRadius: radius))
+                .overlay(RadialGradient(colors: [.teal.opacity(dark ? 0.06 : 0.07), .clear],
+                                        center: .bottomTrailing, startRadius: 0, endRadius: radius * 0.84))
+                .frame(width: area.width, height: area.height)
+                .position(x: area.midX - frame.minX, y: area.midY - frame.minY)
+        }.clipped().allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
 struct SkinSurface: ViewModifier {
     var defaultColor: Color? = nil
     var list = false
     var enabled = true
+    var inheritsCanvas = false
     @Environment(\.backgroundSkinImage) private var image
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.backgroundSkinOpacity) private var opacity
     @Environment(\.backgroundSkinStyle) private var style
     func body(content: Content) -> some View {
         content
-            .scrollContentBackground(list && enabled && image != nil ? .hidden : .automatic)
+            .scrollContentBackground(list ? .hidden : .automatic)
             #if os(iOS)
             .toolbarBackground(enabled && image != nil ? .hidden : .automatic, for: .navigationBar, .tabBar)
             #endif
             .background {
-                if enabled, let image {
+                if inheritsCanvas {
+                    Color.clear
+                } else if enabled, let image {
                     SkinBackdrop(image: image, opacity: opacity ?? (colorScheme == .dark ? 0.35 : 0.22), style: style)
                         .ignoresSafeArea()
-                } else if let defaultColor { defaultColor }
+                } else {
+                    OceanBackdrop(base: defaultColor ?? MBTheme.background).ignoresSafeArea()
+                }
             }
     }
 }
@@ -94,6 +124,6 @@ struct SkinSurface: ViewModifier {
 struct SkinRow: ViewModifier {
     @Environment(\.backgroundSkinImage) private var image
     func body(content: Content) -> some View {
-        content.listRowBackground(image == nil ? nil : Color.primary.opacity(0.035))
+        content.listRowBackground(image == nil ? MBTheme.surface.opacity(0.82) : Color.primary.opacity(0.035))
     }
 }

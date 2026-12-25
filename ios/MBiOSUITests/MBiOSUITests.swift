@@ -1389,8 +1389,8 @@ final class MBiOSUITests: XCTestCase {
         else { app.navigationBars.buttons.element(boundBy: 0).tap() }
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
-            // 手机浏览页按现有策略保持竖屏；平板跟随设备旋转。
-            let landscape = UIDevice.current.userInterfaceIdiom == .pad && orientation == .landscapeLeft
+            // MobileOrientation 允许手机和平板浏览页跟随设备旋转。
+            let landscape = orientation == .landscapeLeft
             let rotated = expectation(for: NSPredicate { _, _ in
                 let frame = app.windows.firstMatch.frame
                 return landscape ? frame.width > frame.height : frame.height > frame.width
@@ -1410,7 +1410,7 @@ final class MBiOSUITests: XCTestCase {
                     XCTAssertFalse(mini.frame.intersects(app.tabBars.firstMatch.frame), "迷你播放器不应覆盖导航栏")
                 }
                 XCTAssertTrue(app.buttons["打开播放页，晚风里的片刻"].isHittable)
-                let layout = orientation == .portrait ? "竖屏" : landscape ? "横屏" : "设备横置保持竖屏"
+                let layout = landscape ? "横屏" : "竖屏"
                 capture("迷你播放器-\(layout)-\(title)-演示数据", app: app)
             }
             app.buttons["打开播放页，晚风里的片刻"].tap()
@@ -1699,12 +1699,25 @@ final class MBiOSUITests: XCTestCase {
         selectTab("资料库", app: app)
         XCTAssertTrue(app.buttons["添加到资料库"].waitForExistence(timeout: 5))
         capture("紧凑首页-资料库", app: app)
+        app.buttons["open-local-content"].tap()
+        XCTAssertTrue(app.staticTexts["专辑"].waitForExistence(timeout: 5))
+        app.buttons["返回资料库"].tap()
+        XCTAssertTrue(app.buttons["搜索资料库"].waitForExistence(timeout: 5))
+        app.buttons["搜索资料库"].tap()
+        let localSearch = app.textFields["搜索本地歌曲、专辑、作者、歌单"]
+        XCTAssertTrue(localSearch.waitForExistence(timeout: 5))
+        localSearch.tap()
+        localSearch.typeText("demo")
+        app.buttons["清空搜索"].tap()
+        XCTAssertTrue(app.buttons["open-local-content"].waitForExistence(timeout: 5))
+        XCTAssertTrue(localSearch.exists)
+        app.buttons["关闭资料库搜索"].tap()
         selectTab("我的", app: app)
         XCTAssertTrue(app.buttons["open-settings"].waitForExistence(timeout: 5))
         capture("紧凑首页-我的", app: app)
     }
 
-    @MainActor func testDiscoveryShelfFillsRowsAndFollowingKeepsAvatarsAndLoadsAtBottom() {
+    @MainActor func testDiscoveryShelfScrollsHorizontallyAndFollowingKeepsAvatarsAndLoadsAtBottom() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--demo", "--plugin-demo", "--shelf-layout-fixture", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
@@ -1728,11 +1741,11 @@ final class MBiOSUITests: XCTestCase {
                 XCTAssertEqual(cards[0].frame.minY, cards[1].frame.minY, accuracy: 2)
             }
             if count > 2 {
-                let columns = max(1, Int((app.frame.width - 40 + 16) / 172))
-                if count > columns {
-                    XCTAssertTrue(cards[columns].exists)
-                    capture("发现卡片-第二行边界-\(count)项", app: app)
-                    XCTAssertGreaterThan(cards[columns].frame.minY - cards[0].frame.minY, 246, "第二行须位于完整卡片高度之后")
+                XCTAssertTrue(cards[2].waitForExistence(timeout: 3))
+                XCTAssertEqual(cards[2].frame.minY, cards[0].frame.minY, accuracy: 2)
+                if cards[2].frame.maxX > app.frame.maxX {
+                    cards[1].swipeLeft()
+                    XCTAssertTrue(cards[2].isHittable)
                 }
             }
             capture("发现卡片-\(count)项", app: app)
@@ -1951,6 +1964,7 @@ final class MBiOSUITests: XCTestCase {
         let row = app.buttons["播放 晚风里的片刻"]
         XCTAssertTrue(resume.waitForExistence(timeout: 5))
         XCTAssertTrue(row.waitForExistence(timeout: 5))
+        capture("内页-本机歌单", app: app)
         row.tap()
         XCTAssertTrue(resume.isEnabled)
         resume.tap()
@@ -2180,8 +2194,10 @@ final class MBiOSUITests: XCTestCase {
         XCTAssertTrue(app.buttons["播放 music · 插件结果"].waitForExistence(timeout: 5))
         capture("插件-歌单内容-演示数据", app: app)
         app.buttons["曲目操作 music · 插件结果"].tap()
+        let removeFromPlaylist = app.buttons["从当前歌单移除"]
+        XCTAssertTrue(removeFromPlaylist.waitForExistence(timeout: 5))
         capture("插件-歌单曲目菜单-演示数据", app: app)
-        app.buttons["从歌单移除"].tap()
+        removeFromPlaylist.tap()
         XCTAssertTrue(app.buttons["播放 music · 插件结果"].waitForNonExistence(timeout: 5))
         app.buttons["重命名歌单"].tap(); capture("插件-重命名歌单-演示数据", app: app); app.buttons["取消"].tap()
         app.buttons["删除平台歌单"].tap(); capture("插件-删除歌单确认-演示数据", app: app); app.buttons["取消"].tap()
@@ -2331,7 +2347,17 @@ final class MBiOSUITests: XCTestCase {
         capture("当前播放-左滑收起", app: app)
         selectTrack()
         capture("当前播放-重新选曲", app: app)
-        open.tap()
+        mini.buttons["播放队列"].tap()
+        let queued = app.buttons["队列选择 城市慢下来"]
+        XCTAssertTrue(queued.waitForExistence(timeout: 5))
+        capture("内页-播放队列", app: app)
+        app.buttons["完成"].tap()
+        XCTAssertTrue(queued.waitForNonExistence(timeout: 5))
+        mini.buttons["下一首"].tap()
+        let next = app.buttons["打开播放页，城市慢下来"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(close.exists)
+        next.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 5))
     }
 
@@ -2968,7 +2994,12 @@ extension MBiOSUITests {
         XCTAssertTrue(app.buttons["player-lyrics-cover"].waitForExistence(timeout: 5))
         app.buttons["字幕"].tap()
         XCTAssertTrue(app.staticTexts["已切换到封面"].waitForExistence(timeout: 3))
-        capture("播放-仅图标与轻提示", app: app)
+        app.buttons["定时停播"].tap()
+        app.buttons["30 分钟"].tap()
+        app.buttons["定时停播"].tap()
+        XCTAssertTrue(app.buttons["取消定时"].waitForExistence(timeout: 3))
+        app.buttons["取消定时"].tap()
+        capture("播放-波形与操作", app: app)
         app.buttons["队列"].tap()
         XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH %@", "播放队列")).firstMatch.waitForExistence(timeout: 5))
         app.buttons["完成"].tap()
@@ -2991,6 +3022,7 @@ extension MBiOSUITests {
         XCTAssertTrue(more.waitForExistence(timeout: 8)); more.tap()
         XCTAssertTrue(app.staticTexts["分页作品"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["catalog-track-0-1"].exists)
+        capture("内页-分页曲目", app: app)
         let numberTwentyOne = app.buttons["catalog-track-0-21"]
         for _ in 0..<8 {
             if numberTwentyOne.exists && numberTwentyOne.isHittable { break }
@@ -3064,5 +3096,47 @@ extension MBiOSUITests {
         XCTAssertTrue(app.images["登录二维码"].waitForExistence(timeout: 5))
         capture("账号-清理后重新扫码", app: app)
         app.buttons["取消"].tap()
+    }
+}
+
+extension MBiOSUITests {
+    @MainActor func testFeaturedTrackOpensPlayerAndKeepsQueueOnReturn() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let feature = app.buttons["播放精选 晚风里的片刻"]
+        XCTAssertTrue(feature.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["打开搜索"].isHittable)
+        feature.tap()
+        let slider = app.sliders["字幕时间轴预览"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 8))
+        let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5))
+        let end = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5))
+        start.tap()
+        func displayedSeconds() throws -> Double {
+            let label = try XCTUnwrap(slider.value as? String)
+            let fields = label.split(separator: ":").compactMap { Double($0) }
+            XCTAssertEqual(fields.count, 2, label)
+            return fields.reduce(0) { $0 * 60 + $1 }
+        }
+        XCTAssertEqual(try displayedSeconds(), 21.6, accuracy: 2)
+        start.press(forDuration: 0.15, thenDragTo: end)
+        XCTAssertEqual(try displayedSeconds(), 63, accuracy: 2)
+        capture("原生播放页", app: app)
+        app.buttons["收起"].tap()
+        let mini = app.buttons["打开播放页，晚风里的片刻"]
+        XCTAssertTrue(mini.waitForExistence(timeout: 5))
+        capture("原生发现页", app: app)
+        app.buttons["查看更多为你推荐"].tap()
+        let back = app.navigationBars.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["播放全部"].isHittable)
+        capture("原生分区详情", app: app)
+        back.tap()
+        app.buttons["打开搜索"].tap()
+        XCTAssertTrue(app.textFields["搜索视频、音乐、UP 主"].waitForExistence(timeout: 5))
+        XCTAssertTrue(mini.exists)
     }
 }

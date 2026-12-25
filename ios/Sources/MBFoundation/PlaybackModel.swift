@@ -291,6 +291,7 @@ public final class PlaybackModel {
     public func moveQueue(_ offsets: IndexSet, to destination: Int) { preloader.cancel(); queue.move(offsets, to: destination); persistSoon(); stateDidChange?() }
     /// 清除播放会话并取消所有旧请求，切换音源后迟到的恢复与加载不能重新选中旧曲目。
     public func clear() {
+        setSleepTimer(seconds: nil)
         savePlaylistResume(force: true)
         activePlaylist = nil
         restored = true
@@ -454,6 +455,25 @@ public final class PlaybackModel {
         removeFile()
         play()
         return true
+    }
+
+    public private(set) var sleepDeadline: Date?
+    @ObservationIgnored private var sleepTask: Task<Void, Never>?
+
+    /// 使用连续时钟计时，关闭播放页、锁屏或切歌均不会重设定时器。
+    public func setSleepTimer(seconds: Int?) {
+        sleepTask?.cancel()
+        sleepTask = nil
+        sleepDeadline = nil
+        guard let seconds, seconds > 0 else { return }
+        sleepDeadline = Date().addingTimeInterval(TimeInterval(seconds))
+        sleepTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.sleepDeadline = nil
+            self.sleepTask = nil
+            if self.wantsPlay || self.state == .playing { self.pause() }
+        }
     }
 
     public func pause() {

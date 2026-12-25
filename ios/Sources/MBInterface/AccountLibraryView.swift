@@ -33,7 +33,7 @@ struct AccountLibraryView: View {
                         }.padding(.vertical, 18)
                         if account.account == nil, account.available {
                             Button("登录\(platformName)", systemImage: "qrcode.viewfinder") { showingSignIn = true; account.signIn() }
-                                .buttonStyle(.borderedProminent).frame(minHeight: 44)
+                                .modifier(AccentButton()).frame(minHeight: 44)
                         }
                         if let user = account.account, source != nil { NavigationLink("我的投稿", value: LibraryRoute.creator(user.id)) }
                         if let message = account.errorMessage { Text(LocalizedStringKey(message)).font(.caption).foregroundStyle(.red) }
@@ -99,7 +99,7 @@ private struct SignInView: View {
                 if model.choosingSignInMethod {
                     ForEach(model.signInMethods) { method in
                         Button(method.label) { model.chooseSignInMethod(method.id) }
-                            .buttonStyle(.borderedProminent).frame(minHeight: 44)
+                            .modifier(AccentButton()).frame(minHeight: 44)
                             .accessibilityIdentifier("sign-in-method-" + method.id)
                     }
                 } else if let prompt = model.prompt {
@@ -118,7 +118,7 @@ private struct SignInView: View {
                 } else if model.isSigningIn { ProgressView("正在准备登录") }
                 if let error = model.errorMessage {
                     Text(LocalizedStringKey(error)).foregroundStyle(.red)
-                    Button("重新登录") { model.signIn() }.buttonStyle(.borderedProminent)
+                    Button("重新登录") { model.signIn() }.modifier(AccentButton())
                 }
             }
             .padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -169,11 +169,12 @@ struct LibraryPageView: View {
                     }
                 }
                 if !model.tracks.isEmpty {
+                    TrackCollectionSummary(tracks: model.tracks, title: model.title, more: model.nextCursor != nil)
                     SongListActions(tracks: model.tracks, pages: model.playbackPages(), collectionID: model.sourceID + ":" + String(describing: route)) { play(0) }
                 }
                 ForEach(Array(model.tracks.enumerated()), id: \.element.id) { index, track in
                     HStack(spacing: 4) {
-                        Button { play(index) } label: { TrackRow(track: track) }.buttonStyle(.plain).accessibilityLabel("播放 \(track.title)")
+                        Button { play(index) } label: { TrackRow(track: track, position: index + 1) }.buttonStyle(.plain).accessibilityLabel("播放 \(track.title)")
                             .modifier(TrackProblemAccessibility(track: track))
                         Menu { menu(track) } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }.accessibilityLabel("曲目操作 \(track.title)")
                     }.contextMenu { menu(track) }
@@ -192,7 +193,7 @@ struct LibraryPageView: View {
                     }
                 }
 
-            }.modifier(SkinRow())
+            }.modifier(OceanDetailRows())
         }
         .listStyle(.plain).modifier(SkinSurface(defaultColor: MBTheme.background, list: true))
         .modifier(PaginationViewport())

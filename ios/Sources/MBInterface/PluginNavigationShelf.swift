@@ -11,7 +11,6 @@ struct PluginNavigationShelf: View {
     @State private var content: PluginBrowse?
     @State private var error: String?
     @Environment(\.stationPlayback) private var playback
-    @ScaledMetric(relativeTo: .subheadline) private var cardHeight = 246.0
     private var title: String { item.title ?? item.page ?? item.builtin ?? "" }
     private var request: PluginPageRequest { item.page.map(PluginPageRequest.browse) ?? .collection(item.builtin ?? "", title) }
     private var resumeKey: String {
@@ -29,8 +28,8 @@ struct PluginNavigationShelf: View {
                 let tracks = Array(content.sections.flatMap(\.tracks).prefix(6))
                 let entities = Array(content.sections.flatMap(\.entities).prefix(6))
                 let links = Array(content.sections.flatMap(\.links).prefix(6))
-                if let playback, !tracks.isEmpty {
-                    PlaylistResumeRow(resume: playback.playlistResume(resumeKey)) {
+                if let playback, !tracks.isEmpty, let resume = playback.playlistResume(resumeKey) {
+                    PlaylistResumeRow(resume: resume) {
                         guard let saved = playback.playlistResume(resumeKey),
                               let index = tracks.firstIndex(where: { $0.id == saved.trackID }) else { return false }
                         select(tracks, index)
@@ -42,7 +41,7 @@ struct PluginNavigationShelf: View {
                     Text(content.sections.first.map { $0.empty.isEmpty ? "暂无内容" : $0.empty } ?? "暂无内容")
                         .font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 20)
                 } else {
-                    DiscoveryShelf(count: tracks.count + entities.count + links.count, rowHeight: cardHeight) { index in
+                    DiscoveryShelf(count: tracks.count + entities.count + links.count) { index in
                         if index < tracks.count {
                             let track = tracks[index]
                             Button {

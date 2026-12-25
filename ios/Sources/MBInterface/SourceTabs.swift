@@ -22,15 +22,13 @@ struct SourceTabs: View {
                         Button { select(source.id) } label: {
                             Text(source.name)
                                 .font(.subheadline.weight(active ? .semibold : .medium))
-                                .foregroundStyle(active ? skinAccent : Color.primary.opacity(0.85))
+                                .foregroundStyle(active ? Color.primary : Color.secondary)
                                 .lineLimit(1)
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 34)
                                 .overlay(alignment: .bottom) {
-                                    if active {
-                                        Capsule().fill(skinAccent).frame(height: 3).offset(y: 7)
-                                            .accessibilityHidden(true)
-                                    }
+                                    if active { Capsule().fill(skinAccent).frame(width: 20, height: 3) }
                                 }
-                                .padding(.horizontal, 7)
                                 .frame(minHeight: 44)
                                 .fixedSize(horizontal: true, vertical: false)
                                 .contentShape(Rectangle())
@@ -53,7 +51,7 @@ struct SourceTabs: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 48)
+        .frame(height: 44)
     }
 }
 

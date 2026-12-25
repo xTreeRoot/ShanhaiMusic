@@ -471,3 +471,16 @@
 "已在下载队列中" = "Already Queued";
 
 "读取完整歌单失败：%@" = "Could not read the complete playlist: %@";
+
+"浏览本机" = "Browse Device";
+"本机歌单" = "Local Playlists";
+"本机内容" = "Local Content";
+"关闭资料库搜索" = "Close Library Search";
+"已加载 %lld 首" = "%lld songs loaded";
+"定时" = "Timer";
+"取消定时" = "Cancel Timer";
+"定时停播" = "Sleep Timer";
+"%lld 分钟" = "%lld min";
+"歌词" = "Lyrics";
+"打开搜索" = "Open Search";
+"播放精选 %@" = "Play Featured %@";

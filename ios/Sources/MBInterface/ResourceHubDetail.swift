@@ -30,8 +30,8 @@ struct ResourceHubDetail: View {
     private var resolvedTrack: Track { state?.resolvedTrack(track) ?? track }
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text(resolvedTrack.title).font(.title3.bold())
+            VStack(alignment: .leading, spacing: 12) {
+                Text(resolvedTrack.title).font(.title3.bold()).textSelection(.enabled)
                 HStack {
                     Button((favorite ?? saved) ? "已收藏" : "收藏", systemImage: (favorite ?? saved) ? "bookmark.fill" : "bookmark") {
                         Task {
@@ -46,7 +46,7 @@ struct ResourceHubDetail: View {
                         } } }
                         Button("保存为新目录") { saveFolder(resolvedTrack) }
                     }
-                }.buttonStyle(.plain).font(.subheadline)
+                }.buttonStyle(.bordered).buttonBorderShape(.capsule).font(.subheadline)
                 transferControls
                 HStack {
                     Text("文件列表").font(.headline)
@@ -98,7 +98,7 @@ struct ResourceHubDetail: View {
                     Button("刷新") { Task { await update("status") } }.disabled(busy)
                 }.font(.caption)
             }.padding(20)
-        }.resourceDownloadToast($downloadToast).navigationTitle("资源详情")
+        }.modifier(SkinSurface()).resourceDownloadToast($downloadToast).navigationTitle("资源详情")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -154,7 +154,7 @@ struct ResourceHubDetail: View {
     @ViewBuilder private var transferControls: some View {
         if track.resourceTransport == "stream" {
             Button("在山海播放", systemImage: "play.fill") { play(track.sourceTrackID, 0, 0) }
-                .buttonStyle(.borderedProminent)
+                .modifier(AccentButton())
         } else if let state {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
@@ -164,14 +164,14 @@ struct ResourceHubDetail: View {
                         Button(downloadLabel, systemImage: state.canPauseTransfer ? "pause.fill" : "arrow.down.to.line") {
                             Task { await update(downloadAction) }
                         }
-                        .buttonStyle(.bordered).font(.subheadline).tint(.red).disabled(busy || savingFiles)
+                        .buttonStyle(.bordered).font(.subheadline).disabled(busy || savingFiles)
                         .accessibilityIdentifier("resource-inline-transfer")
                     }
                 }
                 if state.state == "checking" {
-                    ProgressView(value: min(1, max(0, state.checkProgress ?? 0))).tint(.red)
+                    ProgressView(value: min(1, max(0, state.checkProgress ?? 0)))
                 } else if state.transferRequested != false && !state.isPreparing && state.state != "complete" {
-                    ProgressView(value: min(1, max(0, state.progress ?? 0))).tint(.red)
+                    ProgressView(value: min(1, max(0, state.progress ?? 0)))
                 }
                 if let message = state.message, !message.isEmpty {
                     Text(message).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("resource-transfer-message")
@@ -250,6 +250,7 @@ extension View {
 }
 
 struct ResourceHubFileRow: View {
+    @Environment(\.skinAccent) private var accent
     let file: ResourceDownload.File
     let busy: Bool
     let play: () -> Void
@@ -262,8 +263,9 @@ struct ResourceHubFileRow: View {
         let ready = !(file.path ?? "").isEmpty || !(file.url ?? "").isEmpty
         let streaming = file.streamable == true
         let playable = file.mediaType == "music" || file.mediaType == "video"
-        HStack(spacing: 12) {
-            Image(systemName: resourceSymbol(file.mediaType)).foregroundStyle(.secondary)
+        HStack(spacing: 6) {
+            Image(systemName: resourceSymbol(file.mediaType)).foregroundStyle(accent)
+                .frame(width: 32, height: 36).background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 5) {
                 Text(file.name).font(.subheadline).lineLimit(3)
                 Text("\(resourceTypeName(file.mediaType)) · \(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file)) · \(ready ? "已下载" : transferState.map(resourceStateName) ?? (streaming ? "可边下边播" : "未下载"))").font(.caption2).foregroundStyle(.secondary)
@@ -272,23 +274,28 @@ struct ResourceHubFileRow: View {
             if let select {
                 Button(action: select) {
                     Image(systemName: selected ? "checkmark.square.fill" : "square").frame(width: 40, height: 44)
-                }.buttonStyle(.plain).foregroundStyle(selected ? Color.red : .secondary)
+                }.buttonStyle(.plain).foregroundStyle(selected ? accent : .secondary)
                     .accessibilityLabel(selected ? "取消选择 \(file.name)" : "选择 \(file.name)")
                     .accessibilityAddTraits(selected ? .isSelected : []).disabled(busy)
             } else if playable {
-                Button(ready ? "播放" : streaming ? "边下边播" : "下载完成后可播放", systemImage: "play.fill", action: play)
-                    .labelStyle(.iconOnly).disabled((!ready && !streaming) || busy)
+                Button(action: play) {
+                    Image(systemName: "play.fill").frame(width: 44, height: 44).contentShape(Rectangle())
+                }.accessibilityLabel(Text(ready ? "播放" : streaming ? "边下边播" : "下载完成后可播放"))
+                    .disabled((!ready && !streaming) || busy)
             } else if let preview {
                 Button(ready ? "打开" : "预览", systemImage: "doc.text.magnifyingglass", action: preview)
                     .font(.caption).disabled(busy)
             }
             if select == nil && !ready {
-                Button(action: download) { Image(systemName: "arrow.down.to.line").frame(width: 32, height: 44) }
+                Button(action: download) { Image(systemName: "arrow.down.to.line").frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .accessibilityLabel("下载").accessibilityIdentifier("resource-download-file-\(file.index)")
                     .disabled(busy || transferState != nil && transferState != "paused" && transferState != "error")
             }
-        }.padding(.vertical, 8)
-        Divider()
+        }.padding(.leading, 10).padding(.trailing, 4).padding(.vertical, 9)
+            .modifier(OceanPanel(radius: 16))
+            .overlay {
+                if selected { RoundedRectangle(cornerRadius: 16).strokeBorder(accent, lineWidth: 2).allowsHitTesting(false) }
+            }
     }
 }
 

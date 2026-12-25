@@ -9,6 +9,7 @@ struct CommentsView: View {
     var body: some View {
         NavigationStack {
             TrackCommentsList(model: model, track: track)
+                .modifier(SkinSurface(list: true))
                 .navigationTitle("评论与点赞")
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -48,7 +49,7 @@ struct TrackCommentsList: View {
                     Section {
                         TrackRow(track: track)
                         TrackLikeButton(model: model)
-                    }.listRowBackground(blendsWithPlayer ? Color.clear : nil)
+                    }.listRowBackground(blendsWithPlayer ? Color.clear : MBTheme.surface.opacity(0.50))
                 }
                 if model.capabilities.comments {
                     Section {
@@ -70,20 +71,20 @@ struct TrackCommentsList: View {
                                     }
                                     Text(comment.text).font(.body).lineSpacing(4).textSelection(.enabled)
                                 }
-                            }.padding(.vertical, 10).listRowSeparator(.hidden).listRowBackground(blendsWithPlayer ? Color.clear : nil)
+                            }.padding(.vertical, 10).listRowSeparator(.hidden).listRowBackground(blendsWithPlayer ? Color.clear : MBTheme.surface.opacity(0.50))
                         }
-                        if model.isLoading { ProgressView().frame(maxWidth: .infinity).padding().listRowBackground(blendsWithPlayer ? Color.clear : nil) }
-                        else if model.comments.isEmpty && model.errorMessage == nil { ContentUnavailableView("暂无评论", systemImage: "bubble.left.and.bubble.right").listRowBackground(blendsWithPlayer ? Color.clear : nil) }
-                        if model.hasMore { PaginationFooter(page: "\(model.paginationGeneration):\(model.nextPage)", loading: model.isLoading, blocked: model.errorMessage != nil || model.isPosting) { await model.loadMore() }.listRowBackground(blendsWithPlayer ? Color.clear : nil) }
+                        if model.isLoading { ProgressView().frame(maxWidth: .infinity).padding().listRowBackground(blendsWithPlayer ? Color.clear : MBTheme.surface.opacity(0.50)) }
+                        else if model.comments.isEmpty && model.errorMessage == nil { ContentUnavailableView("暂无评论", systemImage: "bubble.left.and.bubble.right").listRowBackground(blendsWithPlayer ? Color.clear : MBTheme.surface.opacity(0.50)) }
+                        if model.hasMore { PaginationFooter(page: "\(model.paginationGeneration):\(model.nextPage)", loading: model.isLoading, blocked: model.errorMessage != nil || model.isPosting) { await model.loadMore() }.listRowBackground(blendsWithPlayer ? Color.clear : MBTheme.surface.opacity(0.50)) }
                     } header: {
                         if track != nil { Text("评论 · \(model.total)") }
-                    }.listRowBackground(blendsWithPlayer ? Color.clear : nil)
+                    }.listRowBackground(blendsWithPlayer ? Color.clear : MBTheme.surface.opacity(0.50))
                 }
                 if let message = model.errorMessage {
-                    Text(LocalizedStringKey(message)).font(.subheadline).foregroundStyle(.red).listRowBackground(blendsWithPlayer ? Color.clear : nil)
-                    Button("重试加载评论") { Task { if model.hasMore { await model.loadMore() } else { await model.refresh() } } }.frame(minHeight: 44).listRowBackground(blendsWithPlayer ? Color.clear : nil)
+                    Text(LocalizedStringKey(message)).font(.subheadline).foregroundStyle(.red).listRowBackground(blendsWithPlayer ? Color.clear : MBTheme.surface.opacity(0.50))
+                    Button("重试加载评论") { Task { if model.hasMore { await model.loadMore() } else { await model.refresh() } } }.frame(minHeight: 44).listRowBackground(blendsWithPlayer ? Color.clear : MBTheme.surface.opacity(0.50))
                 }
-            }.scrollContentBackground(blendsWithPlayer ? .hidden : .automatic).listStyle(.plain).modifier(PaginationViewport()).scrollDismissesKeyboard(.interactively)
+            }.scrollContentBackground(.hidden).listStyle(.plain).modifier(PaginationViewport()).scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if model.capabilities.posting {
                     HStack(alignment: .bottom, spacing: 12) {
@@ -94,7 +95,7 @@ struct TrackCommentsList: View {
                             Task { if await model.post(text) { draft = ""; writing = false } }
                         } label: {
                             Group { if model.isPosting { ProgressView() } else { Image(systemName: "arrow.up").font(.headline) } }.frame(width: 44, height: 44)
-                        }.buttonStyle(.borderedProminent).clipShape(Circle()).accessibilityLabel("发送")
+                        }.modifier(AccentButton()).clipShape(Circle()).accessibilityLabel("发送")
                             .disabled(model.isPosting || model.isLoading || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }.padding(.horizontal, 16).padding(.vertical, 10).background(.bar)
                 }

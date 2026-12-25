@@ -25,6 +25,6 @@ struct PluginCatalogRow: View {
                 if !subtitle.isEmpty { Text(subtitle).font(.caption).foregroundStyle(.secondary) }
             }.lineLimit(nil).frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-        }.padding(.vertical, 4)
+        }.padding(10).modifier(OceanPanel(radius: 16))
     }
 }

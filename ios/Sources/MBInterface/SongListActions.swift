@@ -14,6 +14,7 @@ struct SongListActions: View {
     let tracks: [Track]
     var pages: PlaybackPageLoader? = nil
     var collectionID: String? = nil
+    var shuffle: (() -> Void)? = nil
     let play: () -> Void
     @Environment(\.stationPlayback) private var playback
     @Environment(\.cacheDownloads) private var downloads
@@ -25,15 +26,20 @@ struct SongListActions: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Button(action: play) { Label("播放全部", systemImage: "play.fill") }.buttonStyle(.borderedProminent)
-                Button { downloads?.download(tracks, pages: pages, collectionID: collectionID) } label: { Label("下载", systemImage: "arrow.down.to.line") }
-                    .buttonStyle(.bordered).disabled(downloads == nil)
+            HStack(spacing: 8) {
+                Button(action: play) { LibraryPlayLabel() }.buttonStyle(.plain)
+                if let shuffle {
+                    Button(action: shuffle) { Image(systemName: "shuffle").frame(width: 44, height: 44).background(.tint.opacity(0.12), in: Circle()) }
+                        .buttonStyle(.plain).accessibilityLabel("随机播放")
+                }
+                Button { downloads?.download(tracks, pages: pages, collectionID: collectionID) } label: {
+                    Image(systemName: "arrow.down.to.line").frame(width: 44, height: 44).background(.tint.opacity(0.12), in: Circle())
+                }.buttonStyle(.plain).accessibilityLabel("下载").disabled(downloads == nil)
                 Menu {
                     Button("批量操作", systemImage: "checklist") { selected = []; batchTracks = tracks; selecting = true }
                     Button("添加全部到播放列表", systemImage: "text.badge.plus") { for track in tracks { playback?.enqueue(track, next: false) } }
-                } label: { Image(systemName: "ellipsis").frame(width: 28, height: 28) }
-                    .buttonStyle(.bordered).accessibilityLabel("更多列表操作")
+                } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44).background(.tint.opacity(0.12), in: Circle()) }
+                    .buttonStyle(.plain).accessibilityLabel("更多列表操作")
             }.labelStyle(.titleAndIcon).disabled(tracks.isEmpty)
             if let downloads, downloads.active {
                 HStack {
@@ -58,6 +64,7 @@ struct SongListActions: View {
                         }.buttonStyle(.plain)
                     }
                 }
+                .modifier(MusicGroupedList())
                 .navigationTitle("批量操作")
                 .task { await loadSelection() }
                 .toolbar {
@@ -66,11 +73,11 @@ struct SongListActions: View {
                 .safeAreaInset(edge: .bottom) {
                     HStack {
                         Button("下载 \(selected.count) 首") { downloads?.download(chosen); selecting = false }
-                            .buttonStyle(.borderedProminent).disabled(selected.isEmpty || downloads == nil || readingSelection)
+                            .modifier(AccentButton()).disabled(selected.isEmpty || downloads == nil || readingSelection)
                         Spacer()
                         Button("添加到播放列表") { for track in chosen { playback?.enqueue(track, next: false) }; selecting = false }
                             .buttonStyle(.bordered).disabled(selected.isEmpty)
-                    }.padding().background(.bar)
+                    }.padding().modifier(OceanPanel()).padding(.horizontal)
                 }
             }
         }

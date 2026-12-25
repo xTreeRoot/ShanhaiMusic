@@ -18,6 +18,7 @@ struct NowPlayingView: View {
     @Environment(\.backgroundSkinImage) private var skinImage
     @Environment(\.backgroundSkinStyle) private var skinStyle
     @Environment(\.skinAccent) private var skinAccent
+    @Environment(\.sourceNames) private var sourceNames
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var hotComments: [TrackComment] = []
@@ -52,7 +53,6 @@ struct NowPlayingView: View {
         .background {
             // 同一个背景覆盖安全区和内容区，雾气不再只给中间区域叠色。
             ZStack {
-                if skinImage == nil || !skinStyle.appliesToPlayer { MBTheme.background }
                 if let track = playback.queue.current, preferences?.values.fog == true {
                     PlaybackFog(track: track, bass: playback.bassLevel)
                 }
@@ -123,9 +123,9 @@ struct NowPlayingView: View {
     }
 
     private func player(track: Track, viewportHeight: CGFloat) -> some View {
-        VStack(spacing: 10) {
+        let lyricHeight: CGFloat = (preferences?.values.playerStyle ?? .cover) == .cover ? 48 : 96
+        return VStack(spacing: viewportHeight < 660 ? 4 : 10) {
             header(track: track)
-            if !showingCaptions { Color.clear.frame(height: viewportHeight < 650 ? 12 : 32).accessibilityHidden(true) }
             if showingCaptions {
                 HStack(alignment: .center, spacing: 12) {
                     Button { withAnimation(.easeInOut(duration: 0.2)) { showingCaptions = false } } label: {
@@ -170,17 +170,16 @@ struct NowPlayingView: View {
                         previousTrack: playback.neighboringTrack(forward: false), nextTrack: playback.neighboringTrack(forward: true), previous: playback.previous, next: playback.next))
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("music-player-swipe-stage")
-            }.frame(height: showingCaptions ? nil : max(120, min(320, (viewportHeight - 330) * 0.55)))
-                .frame(minHeight: showingCaptions ? 130 : nil)
+            }.frame(minHeight: 100, maxHeight: showingCaptions ? .infinity : 440)
+                .padding(.vertical, !showingCaptions && viewportHeight >= 700 ? 8 : 0)
             if !showingCaptions {
                 metadata(track: track)
                 CaptionView(timeline: demo ? DemoCatalog.timeline : playback.timeline,
                                 positionMilliseconds: demo ? Int64(previewMilliseconds) : playback.positionMilliseconds,
-                                message: playback.captionMessage, viewportHeight: 96, compact: true, seek: {
+                                message: playback.captionMessage, viewportHeight: lyricHeight, compact: true, seek: {
                                     if demo { previewMilliseconds = Double($0) } else { playback.seek(to: $0) }
                                 }).id(track.id)
-                    .frame(height: 96).accessibilityIdentifier("player-inline-lyrics")
-                Spacer(minLength: 0)
+                    .frame(height: lyricHeight).accessibilityIdentifier("player-inline-lyrics")
             }
             VStack(spacing: 10) {
                 if let message = playback.errorMessage, !demo { Text(LocalizedStringKey(message)).font(.caption).foregroundStyle(.red).lineLimit(2) }
@@ -214,8 +213,17 @@ struct NowPlayingView: View {
         HStack(spacing: 8) {
             Button { dismiss() } label: { Image(systemName: "chevron.down").frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .buttonStyle(.plain).accessibilityLabel("收起")
+            #if os(iOS)
+            AudioRoutePicker(onPresent: { announceMode("音频输出") }).frame(width: 44, height: 44)
+                .accessibilityLabel("音频输出").accessibilityIdentifier("player-audio-output")
+            #endif
             Spacer(minLength: 0)
-            Text(LocalizedStringKey(demo ? "界面演示" : "正在播放")).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            VStack(spacing: 2) {
+                Text(LocalizedStringKey(demo ? "界面演示" : "正在播放")).font(.subheadline.weight(.semibold))
+                if let name = sourceNames[track.sourceID] ?? pluginSource?.displayName {
+                    Text(name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }.layoutPriority(1)
             Spacer(minLength: 0)
             if track.localFileID == nil, let watchVideo {
                 Button("观看当前视频", systemImage: "play.rectangle", action: watchVideo)
@@ -250,23 +258,32 @@ struct NowPlayingView: View {
                             more: { showingTrackActions = true }).id("\(track.id):\(accountRevision):\(interactionSource != nil)")
     }
     private func playerActions(track: Track) -> some View {
-        HStack {
+        HStack(spacing: 0) {
+            Menu {
+                ForEach([15, 30, 45, 60, 90], id: \.self) { minutes in
+                    Button("\(minutes) 分钟") { playback.setSleepTimer(seconds: minutes * 60) }
+                }
+                if playback.sleepDeadline != nil {
+                    Button("取消定时", role: .destructive) { playback.setSleepTimer(seconds: nil) }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "moon")
+                    if let deadline = playback.sleepDeadline { Text(deadline, style: .time).monospacedDigit() }
+                    else { Text("定时") }
+                }.foregroundStyle(playback.sleepDeadline == nil ? Color.secondary : skinAccent)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }.accessibilityLabel("定时停播")
             Button { showingCaptions.toggle(); announceMode(showingCaptions ? "已切换到歌词" : "已切换到封面") } label: {
-                actionLabel(icon: "quote.bubble", active: showingCaptions)
+                Label(showingCaptions ? "封面" : "歌词", systemImage: "quote.bubble")
+                    .foregroundStyle(showingCaptions ? skinAccent : Color.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 48)
             }.accessibilityLabel("字幕").accessibilityValue(Text(showingCaptions ? "开启" : "关闭"))
-            Spacer(minLength: 0)
-            #if os(iOS)
-            AudioRoutePicker(onPresent: { announceMode("音频输出") }).frame(width: 60, height: 48)
-                .accessibilityLabel("音频输出").accessibilityIdentifier("player-audio-output")
-            Spacer(minLength: 0)
-            #endif
-            Button { showingQueue = true } label: { actionLabel(icon: "list.bullet") }.accessibilityLabel("队列").accessibilityValue("\(playback.queue.tracks.count)")
-        }.foregroundStyle(.primary)
-    }
-    private func actionLabel(icon: String, active: Bool = false) -> some View {
-        Image(systemName: icon).font(.title3)
-            .frame(minWidth: 60, minHeight: 48)
-            .background(active ? skinAccent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 12))
+            Button { showingQueue = true } label: {
+                Label("队列", systemImage: "text.line.first.and.arrowtriangle.forward")
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }.accessibilityLabel("队列").accessibilityValue("\(playback.queue.tracks.count)")
+        }.font(.subheadline).foregroundStyle(.secondary).buttonStyle(.plain)
     }
     private func widePlayer(track: Track) -> some View {
         VStack(spacing: 4) {
@@ -353,14 +370,15 @@ struct NowPlayingView: View {
     }
     private var progress: some View {
         VStack(spacing: 0) {
-            PlaybackSeekBar(value: Binding(get: { min(max(0, previewMilliseconds), Double(max(1, playback.durationMilliseconds))) }, set: { previewMilliseconds = $0 }), in: 0...Double(max(1, playback.durationMilliseconds))) { editing in
+            WaveformSeekBar(value: $previewMilliseconds, duration: Double(max(1, playback.durationMilliseconds))) { editing in
                 scrubbing = editing
                 if editing { scrubbingSelection = playback.selectionRevision }
                 else {
                     if !demo, scrubbingSelection == playback.selectionRevision { playback.seek(to: Int64(previewMilliseconds)) }
                     scrubbingSelection = nil
                 }
-            }.overlay { if preferences?.values.smoke == true { ProgressSmoke(progress: previewMilliseconds / Double(max(1, playback.durationMilliseconds)), position: Int64(previewMilliseconds), playing: playback.state == .playing) } }
+            }.id(playback.selectionRevision)
+                .overlay { if preferences?.values.smoke == true { ProgressSmoke(progress: previewMilliseconds / Double(max(1, playback.durationMilliseconds)), position: Int64(previewMilliseconds), playing: playback.state == .playing) } }
                 .accessibilityLabel(Text(demo ? "字幕时间轴预览" : "播放进度"))
             HStack { Text(TimeLabel.string(milliseconds: Int64(previewMilliseconds))); Spacer(); Text(TimeLabel.string(milliseconds: playback.durationMilliseconds)) }.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
@@ -368,26 +386,28 @@ struct NowPlayingView: View {
     private var controls: some View {
         HStack {
             Button { playback.toggleShuffle(); announceMode(playback.queue.shuffled ? "已切换为随机播放" : "已切换为" + playback.queue.repeatMode.title) } label: {
-                Image(systemName: "shuffle").frame(minWidth: 56, minHeight: 48)
+                Image(systemName: "shuffle").frame(minWidth: 44, minHeight: 48)
             }.accessibilityLabel("随机播放")
                 .tint(playback.queue.shuffled ? skinAccent : .secondary).accessibilityValue(Text(playback.queue.shuffled ? "开启" : "关闭"))
             Spacer(minLength: 4)
             Button("上一首", systemImage: "backward.end.fill") { playback.previous() }.labelStyle(.iconOnly).font(.title2).frame(width: 44, height: 52)
             Spacer(minLength: 4)
             Button { playback.toggle() } label: {
-                Group { if playback.state == .loading { ProgressView() } else { Image(systemName: playback.state == .playing ? "pause.fill" : "play.fill").font(.system(size: 34, weight: .semibold)) } }.frame(width: 64, height: 64)
+                Group { if playback.state == .loading { ProgressView() } else { Image(systemName: playback.state == .playing ? "pause.fill" : "play.fill").font(.system(size: 27, weight: .semibold)) } }
+                    .frame(width: 72, height: 72).modifier(OceanPlayButton())
             }.buttonStyle(.plain).disabled(demo).accessibilityLabel(Text(playback.state == .playing ? "暂停" : "播放"))
             Spacer(minLength: 4)
             Button("下一首", systemImage: "forward.end.fill") { playback.next() }.labelStyle(.iconOnly).font(.title2).frame(width: 44, height: 52)
             Spacer(minLength: 4)
             Button { playback.cycleRepeat(); announceMode("已切换为" + playback.queue.repeatMode.title) } label: {
-                Image(systemName: playback.queue.repeatMode == .one ? "repeat.1" : "repeat").frame(minWidth: 56, minHeight: 48)
+                Image(systemName: playback.queue.repeatMode == .one ? "repeat.1" : "repeat").frame(minWidth: 44, minHeight: 48)
             }.accessibilityLabel(LocalizedStringKey(playback.queue.repeatMode.title)).tint(playback.queue.repeatMode == .off ? .secondary : skinAccent)
         }.foregroundStyle(.primary)
     }
 }
 
 struct QueueView: View {
+    @Environment(\.skinAccent) private var accent
     let playback: PlaybackModel
     var hint: String? = nil
     @State private var showingHint = true
@@ -395,15 +415,24 @@ struct QueueView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(Array(playback.queue.tracks.enumerated()), id: \.offset) { index, track in
-                    Button { playback.jump(to: index, intent: .transport); dismiss() } label: {
-                        TrackRow(track: track, selected: index == playback.queue.index)
-                    }.buttonStyle(.plain).accessibilityLabel("队列选择 \(track.title)")
-                }
-                .onDelete { playback.removeQueue($0) }
-                .onMove { playback.moveQueue($0, to: $1) }
-                QueuePageFooter(playback: playback)
+            ScrollViewReader { proxy in
+                List {
+                    ForEach(Array(playback.queue.tracks.enumerated()), id: \.offset) { index, track in
+                        let current = index == playback.queue.index
+                        Button { playback.jump(to: index, intent: .transport); dismiss() } label: {
+                            TrackRow(track: track, selected: current, position: index + 1)
+                                .padding(.horizontal, 12).padding(.vertical, 4)
+                                .background(current ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 16))
+                        }.buttonStyle(.plain).accessibilityLabel("队列选择 \(track.title)").id(index)
+                    }
+                    .onDelete { playback.removeQueue($0) }
+                    .onMove { playback.moveQueue($0, to: $1) }
+                    .modifier(OceanDetailRows())
+                    QueuePageFooter(playback: playback)
+                }.listStyle(.plain).modifier(SkinSurface(list: true))
+                    .onAppear {
+                        if let index = playback.queue.index { proxy.scrollTo(index, anchor: .center) }
+                    }
             }
             .modifier(PaginationViewport())
             .overlay {
@@ -420,6 +449,7 @@ struct QueueView: View {
             .navigationTitle("播放队列 · \(playback.queue.tracks.count)")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
             #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .primaryAction) { EditButton() } }
             #endif
         }

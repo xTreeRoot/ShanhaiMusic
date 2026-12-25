@@ -22,7 +22,7 @@ struct PluginPreparationPresentation: ViewModifier {
                             case .failed(let message):
                                 Text("插件检查失败").font(.headline)
                                 Text(message).font(.subheadline).foregroundStyle(.secondary)
-                                Button("确定") { model.dismissPreparationError() }.buttonStyle(.borderedProminent)
+                                Button("确定") { model.dismissPreparationError() }.modifier(AccentButton())
                                     .accessibilityIdentifier("dismiss-plugin-check-error")
                             }
                         }

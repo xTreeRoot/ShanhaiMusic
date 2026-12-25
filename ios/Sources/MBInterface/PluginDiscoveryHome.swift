@@ -1,7 +1,7 @@
 import MBFoundation
 import SwiftUI
 
-/// 插件首页复用目录实体和路由，首页摘要按可见宽度排列，最多两行横滑封面。
+/// 插件首页复用目录实体和路由，首页摘要按可见宽度排列，单行横滑封面。
 struct PluginDiscoveryHome: View {
     let source: PluginSource
     let capabilities: Set<String>
@@ -16,14 +16,26 @@ struct PluginDiscoveryHome: View {
     var showNavigation = true
     var nextOffset: Int? = nil
     var loadMore: () async -> Void = {}
-    @ScaledMetric(relativeTo: .subheadline) private var cardHeight = 246.0
     @Environment(\.stationPlayback) private var playback
+
+    nonisolated private func canFeature(_ track: Track) -> Bool {
+        track.unavailable != true && track.unavailableReason == nil && track.resourceType != "video"
+    }
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 28) {
+            LazyVStack(alignment: .leading, spacing: 20) {
                 if let error { MusicErrorRow(message: error, retry: retry).padding(.horizontal, 20) }
                 if let content {
+                    if let feature = content.sections.first(where: { section in
+                        section.trackLayout != "videos" && section.tracks.contains(where: canFeature)
+                    }), let index = feature.tracks.firstIndex(where: canFeature) {
+                        let track = feature.tracks[index]
+                        DiscoveryFeature(section: feature.title, track: track, count: feature.tracks.count) {
+                            select(feature.tracks, index)
+                            playback?.rememberPlaylist(key(for: feature))
+                        }.contextMenu { menu(track) }
+                    }
                     ForEach(content.sections) { section in
                         let resumeKey = key(for: section)
                         VStack(alignment: .leading, spacing: 14) {
@@ -43,8 +55,8 @@ struct PluginDiscoveryHome: View {
                                     .accessibilityLabel("查看更多\(section.title)")
                                 }
                             }.padding(.horizontal, 20)
-                            if let playback, !section.tracks.isEmpty {
-                                PlaylistResumeRow(resume: playback.playlistResume(resumeKey)) {
+                            if let playback, !section.tracks.isEmpty, let resume = playback.playlistResume(resumeKey) {
+                                PlaylistResumeRow(resume: resume) {
                                     guard let saved = playback.playlistResume(resumeKey),
                                           let index = section.tracks.firstIndex(where: { $0.id == saved.trackID }) else { return false }
                                     select(section.tracks, index)
@@ -56,7 +68,7 @@ struct PluginDiscoveryHome: View {
                             if count == 0 {
                                 if !section.empty.isEmpty { Text(section.empty).font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 20) }
                             } else {
-                                DiscoveryShelf(count: count, rowHeight: cardHeight) { index in
+                                DiscoveryShelf(count: count) { index in
                                     if index < section.tracks.count {
                                         let track = section.tracks[index]
                                         Button {
@@ -104,7 +116,7 @@ struct PluginDiscoveryHome: View {
                         Button("重新加载", action: retry).buttonStyle(.bordered)
                     }
                 }
-            }.padding(.top, 12).padding(.bottom, 24)
+            }.padding(.top, 6).padding(.bottom, 24)
                 .background(ScrollRefreshControl(action: refresh))
         }.accessibilityIdentifier("plugin-discovery-scroll")
     }
@@ -131,11 +143,11 @@ struct PluginDiscoveryTile: View {
     let subtitle: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            RemoteArtwork(track: track).frame(width: 156, height: 156).accessibilityHidden(true).clipShape(RoundedRectangle(cornerRadius: 14))
-            Text(track.title).font(.subheadline.weight(.semibold)).lineLimit(2)
-                .frame(minHeight: 38, alignment: .topLeading).multilineTextAlignment(.leading)
-            Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-        }.frame(width: 156, alignment: .topLeading).contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 6) {
+            RemoteArtwork(track: track).aspectRatio(1, contentMode: .fit).accessibilityHidden(true).clipShape(RoundedRectangle(cornerRadius: 14))
+            Text(track.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+            if !subtitle.isEmpty { Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+        }.frame(maxWidth: .infinity, alignment: .topLeading).contentShape(Rectangle())
     }
 }

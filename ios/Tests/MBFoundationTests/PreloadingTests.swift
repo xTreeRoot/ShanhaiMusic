@@ -142,3 +142,24 @@ private let preloadTracks = ["one", "two", "three"].map { Track(sourceID: "prelo
 }
 
 @MainActor private final class PreloadClock { var instant = ContinuousClock.now }
+
+@Test @MainActor func sleepTimerCanBeReplacedAndStopsPlaybackAfterTrackChange() async throws {
+    let model = PlaybackModel(source: PreloadSource(), engine: PreloadEngine())
+    model.select(preloadTracks, index: 0)
+    await model.waitUntilLoaded()
+    model.setSleepTimer(seconds: 1)
+    model.setSleepTimer(seconds: 60)
+    try await Task.sleep(for: .milliseconds(1100))
+    #expect(model.state == .playing)
+    model.setSleepTimer(seconds: 1)
+    model.next()
+    await model.waitUntilLoaded()
+    #expect(model.state == .playing)
+    for _ in 0..<30 where model.sleepDeadline != nil { try await Task.sleep(for: .milliseconds(100)) }
+    #expect(model.state == .paused)
+    #expect(model.sleepDeadline == nil)
+    #expect(model.queue.current == preloadTracks[1])
+    model.setSleepTimer(seconds: 60)
+    model.clear()
+    #expect(model.sleepDeadline == nil)
+}

@@ -53,8 +53,8 @@ struct PlayerTrackMetadata: View {
                         .accessibilityLabel("评论").accessibilityValue(interaction?.summary.comments.map(String.init) ?? "")
                         .accessibilityIdentifier("player-track-comments")
                     Button(action: more) {
-                        Image(systemName: "ellipsis").rotationEffect(.degrees(90)).font(.title3)
-                            .frame(width: 36, height: 48).contentShape(Rectangle())
+                        Image(systemName: "ellipsis").font(.title3)
+                            .frame(width: 44, height: 48).contentShape(Rectangle())
                     }.accessibilityLabel("歌曲更多操作").accessibilityIdentifier("player-track-more")
                 }.buttonStyle(.plain).fixedSize(horizontal: true, vertical: false)
             }

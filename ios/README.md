@@ -1,5 +1,13 @@
 # 山海 iPhone / iPad
 
+## 0.1.0 build 95 · 2026-12-25
+
+发现页、歌单、专辑和播放器统一使用深海蓝和冰蓝主题，保留自定义背景。点按推荐横幅可打开播放页。横滑封面切歌，点按或拖动波形调整进度。点「定时」可选 15、30、45、60 或 90 分钟，收起播放页或切歌不重置计时。波形用于标记进度，未解析音频振幅。
+
+[查看移动端截图](https://github.com/xTreeRoot/ShanhaiMusic/tree/main#移动端预览) · [下载正式版](https://github.com/xTreeRoot/ShanhaiMusic/releases/latest)
+
+## 版本记录
+
 build 67 为插件管理增加「已安装 / 社区」切换、山海维护 Stars 列表内搜索和分页安装、包内图标及作者头像；安装完成返回已安装并自动定位高亮。去掉一键导入/覆盖入口，名称、排序、栏目设置、手动安装、节点目录和账号数据继续保留。验收与截图见 [插件中心](Review/PluginCenter/README.md)。
 
 SwiftUI 原生客户端，最低 iOS / iPadOS 17，Swift 6。源码在 `ios` 分支维护，工程入口为 `ios/MBiOS.xcodeproj`。产品版本与构建号以工程设置为准，功能对照基准见 [PARITY.md](PARITY.md)。

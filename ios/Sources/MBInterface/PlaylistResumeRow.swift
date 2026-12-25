@@ -37,6 +37,7 @@ struct PlaylistResumeRow: View {
                 if working { ProgressView().controlSize(.small) }
             }
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .padding(.horizontal, 12).padding(.vertical, 3).modifier(OceanPanel(radius: 16))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

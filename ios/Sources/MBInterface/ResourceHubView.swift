@@ -55,9 +55,7 @@ struct ResourceHubView: View {
     @State private var busy = false
     @State private var error: String?
     private let tabs = ["发现", "目录", "收藏", "下载", "观看历史"]
-    private var searchAccent: Color {
-        colorScheme == .dark ? Color(red: 1, green: 0.49, blue: 0.54) : Color(red: 0.85, green: 0.18, blue: 0.26)
-    }
+    @Environment(\.skinAccent) private var searchAccent
     var body: some View {
         VStack(spacing: 0) {
             navigation
@@ -138,13 +136,13 @@ struct ResourceHubView: View {
                 Button { switchTab(index) } label: {
                     Text(tabs[index]).font(.system(size: 14, weight: tab == index ? .semibold : .regular))
                         .frame(maxWidth: .infinity).frame(height: 44)
-                        .overlay(alignment: .bottom) { if tab == index { Rectangle().fill(Color.red).frame(height: 2) } }
-                }.buttonStyle(.plain).foregroundStyle(tab == index ? Color.red : .secondary)
+                        .overlay(alignment: .bottom) { if tab == index { Rectangle().fill(searchAccent).frame(height: 2) } }
+                }.buttonStyle(.plain).foregroundStyle(tab == index ? searchAccent : .secondary)
                     .accessibilityIdentifier("resource-tab-\(index)")
                     .accessibilityAddTraits(tab == index ? .isSelected : [])
             }
             Button { switchTab(4) } label: { Image(systemName: "clock.arrow.circlepath").frame(width: 38, height: 44) }
-                .foregroundStyle(tab == 4 ? Color.red : .primary)
+                .foregroundStyle(tab == 4 ? searchAccent : .primary)
                 .accessibilityLabel("观看历史").accessibilityIdentifier("resource-tab-4")
             Button { prepareFolder() } label: { Image(systemName: "folder.badge.plus").frame(width: 38, height: 44) }.accessibilityLabel("新建目录")
         }.padding(.horizontal, 16).tint(.primary)
@@ -159,7 +157,7 @@ struct ResourceHubView: View {
                     .textInputAutocapitalization(.never)
                     #endif
                 if !query.isEmpty { clearButton }
-                Button("搜索") { search() }.buttonStyle(.borderedProminent)
+                Button("搜索") { search() }.modifier(AccentButton())
                     .buttonBorderShape(.roundedRectangle(radius: 8)).tint(searchAccent)
                     .disabled(busy || query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityLabel("搜索资源")
@@ -269,7 +267,7 @@ struct ResourceHubView: View {
         }.accessibilityIdentifier("resource-search-sort")
     }
     private func sectionHeading(_ title: String, action: String, click: @escaping () -> Void) -> some View {
-        HStack { Text(title).font(.system(size: 15,weight: .semibold)); Spacer(); Button(action, action: click).font(.caption).foregroundStyle(.red) }.padding(.top, 4)
+        HStack { Text(title).font(.system(size: 15,weight: .semibold)); Spacer(); Button(action, action: click).font(.caption).foregroundStyle(searchAccent) }.padding(.top, 4)
     }
     private var typeFilters: some View {
         ScrollView(.horizontal) {
@@ -277,8 +275,8 @@ struct ResourceHubView: View {
                 ForEach(tab == 4 ? ["", "music", "video"] : tab == 1 ? ["", "music", "video", "image", "other"] : ["", "music", "video", "mixed", "other"], id: \.self) { value in
                     Button(value.isEmpty ? "全部" : resourceTypeName(value)) { mediaType = value }
                         .font(.caption.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 9)
-                        .overlay(Capsule().stroke(mediaType == value ? Color.red : Color.primary.opacity(0.12)))
-                        .foregroundStyle(mediaType == value ? Color.red : .secondary)
+                        .overlay(Capsule().stroke(mediaType == value ? searchAccent : Color.primary.opacity(0.12)))
+                        .foregroundStyle(mediaType == value ? searchAccent : .secondary)
                 }
             }
         }.scrollIndicators(.hidden)
@@ -288,7 +286,7 @@ struct ResourceHubView: View {
             ForEach(values) { value in
                 Button { folder = value.id; filter = ""; tab = 1 } label: {
                     VStack(alignment: .leading, spacing: 12) {
-                        Image(systemName: "folder").font(.title2).foregroundStyle(.red)
+                        Image(systemName: "folder").font(.title2).foregroundStyle(searchAccent)
                         Text(value.name).font(.system(size: 13,weight: .semibold)).lineLimit(1)
                         Text(folderCount(value)).font(.caption).foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(13)
@@ -351,8 +349,8 @@ struct ResourceHubView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
                     Button(entry.resource.title) { selected = entry.resource }.buttonStyle(.plain).font(.subheadline.weight(.semibold)).lineLimit(2)
-                    if entry.state.state == "checking" { ProgressView(value: min(1, max(0, entry.state.checkProgress ?? 0))).tint(.red) }
-                    else if !entry.state.isPreparing { ProgressView(value: min(1, max(0, entry.state.progress ?? 0))).tint(.red) }
+                    if entry.state.state == "checking" { ProgressView(value: min(1, max(0, entry.state.checkProgress ?? 0))).tint(searchAccent) }
+                    else if !entry.state.isPreparing { ProgressView(value: min(1, max(0, entry.state.progress ?? 0))).tint(searchAccent) }
                     Text(downloadStatus(entry.state)).font(.caption).foregroundStyle(.secondary)
                     if let message = entry.state.message, !message.isEmpty { Text(message).font(.caption).foregroundStyle(.secondary) }
                     if entry.state.savePath != nil { ResourceStorageButton(source: source, state: entry.state).font(.caption) }
@@ -412,7 +410,7 @@ struct ResourceHubView: View {
             VStack(alignment: .leading, spacing: 7) {
                 Text(entry.track.title).font(.system(size: 14,weight: .semibold)).lineLimit(2)
                 Text("\(clock(entry.position)) / \(clock(entry.duration))").font(.caption).foregroundStyle(.secondary)
-                if entry.duration > 0 { ProgressView(value: min(1, Double(entry.position) / Double(entry.duration))).tint(.red) }
+                if entry.duration > 0 { ProgressView(value: min(1, Double(entry.position) / Double(entry.duration))).tint(searchAccent) }
             }
             Spacer(minLength: 0)
             Button { play(entry.resourceID, entry.fileIndex, entry.resumePosition) } label: { Label(entry.resumePosition > 0 ? "继续观看" : "再次播放", systemImage: "play").font(.caption) }.buttonStyle(.plain).tint(.secondary).accessibilityLabel(entry.resumePosition > 0 ? "继续播放" : "再次播放").disabled(busy)

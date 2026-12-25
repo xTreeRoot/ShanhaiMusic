@@ -12,16 +12,11 @@ extension EnvironmentValues {
     }
 }
 
-private func libraryBackground(_ scheme: ColorScheme) -> Color {
-    scheme == .dark ? MBTheme.background : Color(red: 1, green: 0.992, blue: 0.980)
-}
-
 struct LibrarySurface: ViewModifier {
     var list = false
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        content.modifier(SkinSurface(defaultColor: libraryBackground(scheme), list: list))
+        content.modifier(SkinSurface(defaultColor: MBTheme.background, list: list))
             .scrollContentBackground(list ? .hidden : .automatic)
     }
 }
@@ -31,7 +26,6 @@ struct LibraryPlaylistCard: View {
     let subtitle: String
     var artwork: Track?
     @Environment(\.skinAccent) private var accent
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -50,10 +44,8 @@ struct LibraryPlaylistCard: View {
                 Text(subtitle).font(.caption).lineLimit(1).foregroundStyle(.secondary)
             }.frame(maxWidth: .infinity, alignment: .leading).padding(8)
         }
-        .background(scheme == .dark ? MBTheme.surface : Color(red: 1, green: 0.993, blue: 0.982),
-                    in: RoundedRectangle(cornerRadius: 10))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.10)) }
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .modifier(OceanPanel(radius: 18))
         .contentShape(Rectangle())
     }
 }
@@ -192,32 +184,20 @@ struct LibraryPlaylistBanner<Actions: View>: View {
     @ViewBuilder var actions: () -> Actions
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(title).font(.largeTitle.weight(.heavy)).lineLimit(2)
-            Text(subtitle).font(.subheadline).foregroundStyle(.white.opacity(0.85))
-            actions().padding(.top, 5)
+        VStack(alignment: .leading, spacing: 12) {
+            CollectionLandscape(title: title, artwork: artwork) { Text(subtitle).lineLimit(2) }
+            actions()
         }
-        .foregroundStyle(.white)
-        .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 218, alignment: .bottomLeading)
-        .background {
-            if let artwork, artwork.artworkURL != nil {
-                RemoteArtwork(track: artwork)
-                    .overlay {
-                        LinearGradient(stops: [.init(color: Color(red: 0.16, green: 0.12, blue: 0.16), location: 0),
-                                               .init(color: .black.opacity(0.55), location: 0.38),
-                                               .init(color: .black.opacity(0.06), location: 1)],
-                                       startPoint: .bottom, endPoint: .top)
-                    }
-            } else {
-                Color(red: 0.22, green: 0.13, blue: 0.18)
-                    .overlay {
-                        LinearGradient(colors: [Color(red: 0.67, green: 0.40, blue: 0.39), .clear],
-                                       startPoint: .topTrailing, endPoint: .bottomLeading)
-                    }
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 13))
+    }
+}
+
+struct LibraryPlayLabel: View {
+    @Environment(\.skinAccent) private var accent
+    @Environment(\.self) private var environment
+    var body: some View {
+        Label("播放全部", systemImage: "play.fill").font(.subheadline.bold())
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .foregroundStyle(accent.legibleInk(in: environment)).background(accent, in: Capsule())
     }
 }
 
@@ -230,13 +210,13 @@ struct LibraryActionGlyph: View {
     var body: some View {
         let ink: Color = switch tone {
         case .standard: Color.primary
-        case .cover: Color.white
-        case .primaryCover: Color(red: 0.21, green: 0.14, blue: 0.16)
+        case .cover: Color.primary
+        case .primaryCover: Color(red: 0.02, green: 0.14, blue: 0.20)
         }
         let fill: Color = switch tone {
         case .standard: Color.primary.opacity(0.055)
-        case .cover: Color.white.opacity(0.16)
-        case .primaryCover: Color(red: 1, green: 0.97, blue: 0.94)
+        case .cover: Color.primary.opacity(0.08)
+        case .primaryCover: Color(red: 0.83, green: 0.97, blue: 1)
         }
         Image(systemName: icon)
             .font(.system(size: 16, weight: .semibold))
@@ -252,7 +232,6 @@ struct LibraryTopBar<Actions: View>: View {
     let title: String
     var back: (() -> Void)?
     @ViewBuilder var actions: () -> Actions
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(spacing: 8) {
@@ -267,8 +246,7 @@ struct LibraryTopBar<Actions: View>: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 48)
-        .background(libraryBackground(scheme))
-        .overlay(alignment: .bottom) { Divider().opacity(0.50) }
+        .modifier(SkinSurface(defaultColor: MBTheme.background))
     }
 }
 

@@ -61,7 +61,7 @@ struct AutomaticAppUpdate: ViewModifier {
                                     Button("更新") {
                                         details = true
                                         operation = Task { await model.download() }
-                                    }.buttonStyle(.borderedProminent)
+                                    }.modifier(AccentButton())
                                 }
                             }.padding(24)
                         }.navigationTitle("发现新版本")

@@ -185,7 +185,8 @@ public struct MBRootView: View {
             tabletTab("我的", tab: .account)
             tabletTab("设置", tab: .settings)
             Button(action: togglePlaybackMode) {
-                Label(LocalizedStringKey(video.mode == .music ? "听歌模式" : "视频模式"), systemImage: video.mode == .music ? "music.note" : "play.rectangle")
+                Image(systemName: video.mode == .music ? "music.note" : "play.rectangle")
+                    .frame(width: 40, height: 40).background(.primary.opacity(0.075), in: Circle())
                     .font(.subheadline.weight(.medium)).padding(.horizontal, 12).frame(minHeight: 44)
                     .contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityIdentifier("tablet-playback-mode")
@@ -631,21 +632,32 @@ public struct MBRootView: View {
     }
 
     private var navigation: some View {
-        GeometryReader { geometry in
         NavigationStack(path: $path) {
-            DiscoveryPager(sources: sourceTabs, providers: discoveryProviders, selected: selectedSourceID,
-                           switchSource: switchSource, videoMode: video.mode == .video, select: select, menu: trackMenu, openPlugins: { showingPlugins = true })
-                // 分页容器会隔开子页面的 toolbar preference，导航栏皮肤需设置在实际导航根内容上。
-                .modifier(SkinSurface(defaultColor: MBTheme.background))
-                .navigationTitle("")
-                .modifier(CompactRootNavigation())
-                .toolbar {
-                    ToolbarItem(placement: .principal) { SourceTabs(sources: sourceTabs, selected: selectedSourceID, select: switchSource).frame(width: max(100, geometry.size.width - 110)) }.discoveryBackground
-                    toolbar
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Text("发现").font(.title.bold()).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button { selectedTab = .search } label: {
+                        Image(systemName: "magnifyingglass").frame(width: 40, height: 40)
+                            .background(.primary.opacity(0.075), in: Circle()).frame(width: 44, height: 44)
+                    }.buttonStyle(.plain).accessibilityLabel("打开搜索")
+                    if !isTablet { modeButton }
+                }.padding(.horizontal, 20).padding(.top, 4)
+                if !sourceTabs.isEmpty {
+                    SourceTabs(sources: sourceTabs, selected: selectedSourceID, select: switchSource)
                 }
-                .navigationDestination(for: MBPage.self) { destination($0) }
+                DiscoveryPager(sources: sourceTabs, providers: discoveryProviders, selected: selectedSourceID,
+                               switchSource: switchSource, videoMode: video.mode == .video, select: select, menu: trackMenu,
+                               openPlugins: { showingPlugins = true })
+            }
+            .modifier(SkinSurface(defaultColor: MBTheme.background))
+            #if os(iOS)
+            .toolbar(.hidden, for: .navigationBar)
+            #endif
+            .navigationTitle("")
+            .modifier(CompactRootNavigation())
+            .navigationDestination(for: MBPage.self) { destination($0) }
         }.modifier(SkinSurface(defaultColor: MBTheme.background))
-        }
     }
 
     private var searchNavigation: some View {
@@ -665,7 +677,7 @@ public struct MBRootView: View {
                                 }
                             }
                             Group {
-                                if search.query.isEmpty { searchLanding }
+                                if search.query.isEmpty || search.query != input.trimmingCharacters(in: .whitespacesAndNewlines) { searchLanding }
                                 else { searchResults }
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -711,8 +723,16 @@ public struct MBRootView: View {
                             HStack(spacing: 0) {
                                 Button { input = term; submit() } label: { Text(term).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 12) }
                                 Button { preferences.values.searchHistory.removeAll { $0 == term } } label: { Image(systemName: "xmark").font(.caption).frame(width: 44, height: 44) }.accessibilityLabel("删除搜索记录 \(term)")
-                            }.buttonStyle(.plain).background(.quaternary, in: Capsule())
+                            }.buttonStyle(.plain).modifier(OceanPanel(radius: 24))
                         }
+                    }
+                }
+                if preferences.values.searchHistory.isEmpty && !(source is any DiscoverySource) && !inputFocused && input.isEmpty && !showingSearchPlatforms {
+                    OceanOrb().frame(height: 132).frame(maxWidth: .infinity).padding(.top, 48)
+                    if sourceTabs.isEmpty {
+                        Button("管理插件") { showingPlugins = true }
+                            .modifier(AccentButton()).buttonBorderShape(.capsule)
+                            .frame(maxWidth: .infinity)
                     }
                 }
                 if source is any DiscoverySource {
@@ -724,14 +744,14 @@ public struct MBRootView: View {
                                     Image(systemName: category == .chart ? "chart.bar.fill" : category == .fresh ? "sparkles" : category == .trending ? "flame.fill" : "headphones").font(.title2)
                                     Text(LocalizedStringKey(category.title)).font(.headline)
                                 }.frame(maxWidth: .infinity, minHeight: 110, alignment: .leading).padding(16)
-                                    .background(skinAccent.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                                    .modifier(OceanPanel())
                             }.buttonStyle(.plain)
                         }
                     }
                 }
 
             }.padding(20)
-        }.modifier(SkinSurface(defaultColor: MBTheme.background))
+        }
             .scrollDismissesKeyboard(.immediately)
             .accessibilityIdentifier("search-landing")
     }
@@ -765,15 +785,18 @@ public struct MBRootView: View {
         }
     }
 
+    private var modeButton: some View {
+        Button(action: togglePlaybackMode) {
+            Image(systemName: video.mode == .music ? "music.note" : "play.rectangle")
+                .frame(width: 40, height: 40).background(.primary.opacity(0.075), in: Circle())
+                .frame(width: 44, height: 44)
+        }.buttonStyle(.plain).accessibilityLabel("切换播放模式")
+            .accessibilityValue(LocalizedStringKey(video.mode == .music ? "听歌模式" : "视频模式"))
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if selectedTab != .search && !isTablet {
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                togglePlaybackMode()
-            } label: {
-                Label(LocalizedStringKey(video.mode == .music ? "听歌模式" : "视频模式"), systemImage: video.mode == .music ? "music.note" : "play.rectangle")
-            }.buttonStyle(.plain).accessibilityLabel("切换播放模式").accessibilityValue(LocalizedStringKey(video.mode == .music ? "听歌模式" : "视频模式"))
-        }.discoveryBackground
+            ToolbarItem(placement: .primaryAction) { modeButton }.discoveryBackground
         }
     }
 
@@ -789,14 +812,14 @@ public struct MBRootView: View {
         } else if let message = search.errorMessage, search.tracks.isEmpty {
             ContentUnavailableView {
                 Label("搜索失败", systemImage: "wifi.exclamationmark")
-            } description: { Text(LocalizedStringKey(message)) } actions: { Button("重试") { submit() }.buttonStyle(.borderedProminent) }
+            } description: { Text(LocalizedStringKey(message)) } actions: { Button("重试") { submit() }.modifier(AccentButton()) }
         } else if search.tracks.isEmpty && !search.hasMore { ContentUnavailableView.search(text: search.query) }
         else {
             List {
                 Group {
                     SongListActions(tracks: search.tracks, pages: search.playbackPages(), collectionID: searchResumeKey) { selectSearch(search.tracks, 0, pages: search.playbackPages()) }
-                    if search.tracks.contains(where: { $0.resourceURL == nil }) {
-                        PlaylistResumeRow(resume: playback.playlistResume(searchResumeKey), action: resumeSearch).id(searchResumeKey)
+                    if let resume = playback.playlistResume(searchResumeKey), search.tracks.contains(where: { $0.resourceURL == nil }) {
+                        PlaylistResumeRow(resume: resume, action: resumeSearch).id(searchResumeKey)
                     }
                     ForEach(search.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
                     ForEach(Array(search.tracks.enumerated()), id: \.element.id) { index, track in
@@ -837,29 +860,43 @@ public struct MBRootView: View {
 
     private var searchPlatformPicker: some View {
         Button { inputFocused = false; showingSearchPlatforms.toggle() } label: {
-            HStack(spacing: 3) { Text(searchTargetName).lineLimit(1); Image(systemName: "chevron.down").font(.caption2) }
-                .font(.subheadline).frame(maxWidth: 115)
+            HStack(spacing: 3) {
+                Text(searchTargetName).lineLimit(1).truncationMode(.tail)
+                Image(systemName: showingSearchPlatforms ? "chevron.up" : "chevron.down").font(.caption2)
+            }
+            .font(.subheadline.weight(.medium)).frame(width: inputFocused ? 68 : 96, height: 44)
+            .contentShape(Rectangle())
         }.accessibilityIdentifier("search-platform-picker")
     }
 
     private var searchBar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 2) {
             searchPlatformPicker
+            Divider().frame(height: 18).padding(.horizontal, 4)
             TextField("搜索视频、音乐、UP 主", text: Binding(get: { input }, set: { input = $0 }))
                 .accessibilityLabel("搜索视频、音乐、UP 主")
                 .autocorrectionDisabled().focused($inputFocused)
                 .submitLabel(.search)
                 .onSubmit { submit() }
-            if !input.isEmpty { Button("清空搜索", systemImage: "xmark.circle.fill") { input = "" }.labelStyle(.iconOnly).foregroundStyle(.secondary) }
-            Button("搜索") { submit() }
+                .frame(minWidth: 48, minHeight: 44)
+            if !input.isEmpty {
+                Button { input = ""; inputFocused = true } label: {
+                    Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                }.foregroundStyle(.secondary).accessibilityLabel("清空搜索")
+            }
+            Button(action: submit) {
+                Image(systemName: "magnifyingglass").font(.headline).frame(width: 44, height: 44)
+            }.accessibilityLabel("搜索")
                 .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("submit-search")
             if inputFocused {
-                Button("完成") { inputFocused = false }
+                Button { inputFocused = false } label: {
+                    Image(systemName: "keyboard.chevron.compact.down").frame(width: 44, height: 44)
+                }.accessibilityLabel("完成")
                     .accessibilityIdentifier("dismiss-search-keyboard")
             }
         }
-        .padding(12).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 6).padding(.vertical, 2).modifier(OceanPanel(radius: 24))
         .padding(.horizontal, 16).padding(.vertical, 8)
     }
 
@@ -958,6 +995,7 @@ public struct MBRootView: View {
     }
     private func chooseSearchTarget(_ id: String) {
         showingSearchPlatforms = false
+        guard id != (searchTarget ?? selectedSourceID) else { return }
         search.cancel(); request = nil; searchTarget = id
         Task { await rebuildSearch(); if searchTarget == id, resourceSearchSource == nil, !input.isEmpty { submit() } }
     }
@@ -1015,6 +1053,7 @@ public struct MBRootView: View {
         }
     }
     private func submit() {
+        showingSearchPlatforms = false
         inputFocused = false; video.browse(); searchPath = []
         if demo {
             let term = input.trimmingCharacters(in: .whitespacesAndNewlines)

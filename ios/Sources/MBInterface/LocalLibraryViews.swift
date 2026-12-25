@@ -25,22 +25,18 @@ struct LocalLibraryPage: View {
                     if collections.isEmpty { ContentUnavailableView(LocalizedStringKey(page == .albums ? "暂无专辑" : "暂无作者"), systemImage: page == .albums ? "square.stack" : "person", description: Text("导入带标签的音频后会自动整理")) }
                 } else {
                     if playlistID != nil {
-                        LibraryPlaylistBanner(title: title, subtitle: libraryCount(tracks.count) + " · 本机文件", artwork: tracks.first { $0.artworkURL != nil }) {
+                        LibraryPlaylistBanner(title: title, subtitle: libraryCount(tracks.count) + " · 本机文件", artwork: tracks.first { $0.artworkURL != nil } ?? tracks.first) {
                             HStack(spacing: 8) {
                                 if !filtered.isEmpty {
-                                    Button { playPlaylist() } label: { LibraryActionGlyph(icon: "play.fill", tone: .primaryCover) }
+                                    Button { playPlaylist() } label: { LibraryPlayLabel() }
                                         .buttonStyle(.plain).accessibilityLabel("播放全部")
+                                    Button(action: shufflePlaylist) { LibraryActionGlyph(icon: "shuffle", tone: .cover) }
+                                        .buttonStyle(.plain).accessibilityLabel("随机播放")
                                 }
                                 Button { adding = true } label: {
                                     LibraryActionGlyph(icon: "plus", tone: filtered.isEmpty ? .primaryCover : .cover)
                                 }.buttonStyle(.plain).accessibilityLabel("添加歌曲")
                                 Menu {
-                                    if !filtered.isEmpty {
-                                        Button("随机播放", systemImage: "shuffle") {
-                                            playPlaylist()
-                                            if !playback.queue.shuffled { playback.toggleShuffle() }
-                                        }
-                                    }
                                     Button("重命名", systemImage: "pencil") { playlistName = title; renaming = true }
                                     Button("删除歌单", systemImage: "trash", role: .destructive) { deleting = true }
                                 } label: {
@@ -61,16 +57,8 @@ struct LocalLibraryPage: View {
                     }
                     if playlistID == nil && !tracks.isEmpty {
                         Section {
-                            if let track = tracks.first {
-                                HStack(spacing: 16) {
-                                    ArtworkView(track: track, size: 88)
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text(title).font(.title2.bold())
-                                        Text("\(tracks.count) 首").font(.subheadline).foregroundStyle(.secondary)
-                                    }
-                                }.padding(.vertical, 12)
-                            }
-                            SongListActions(tracks: filtered) { playPlaylist() }.disabled(filtered.isEmpty)
+                            TrackCollectionSummary(tracks: tracks, title: title)
+                            SongListActions(tracks: filtered, shuffle: shufflePlaylist) { playPlaylist() }.disabled(filtered.isEmpty)
                         }.listRowSeparator(.hidden)
                     }
                     Section {
@@ -96,7 +84,7 @@ struct LocalLibraryPage: View {
                 }
                 if let error = library.errorMessage { Text(LocalizedStringKey(error)).font(.caption).foregroundStyle(.red) }
 
-            }.modifier(SkinRow())
+            }.modifier(OceanDetailRows())
         }
         .listStyle(.plain).modifier(SkinSurface(defaultColor: MBTheme.background, list: true))
         .modifier(LocalLibraryNavigation(title: title, isPlaylist: playlistID != nil))
@@ -122,6 +110,11 @@ struct LocalLibraryPage: View {
         } message: { Text("音频文件会保留在资料库里。") }
     }
     }
+    private func shufflePlaylist() {
+        playPlaylist()
+        if !playback.queue.shuffled { playback.toggleShuffle() }
+    }
+
     private func playPlaylist() {
         playback.select(filtered, index: 0)
         if let resumeKey { playback.rememberPlaylist(resumeKey) }
@@ -200,7 +193,7 @@ struct LocalTrackRows: DynamicViewContent {
                 Button {
                     playback.select(tracks, index: index)
                     if let resumeKey { playback.rememberPlaylist(resumeKey) }
-                } label: { TrackRow(track: track, selected: playback.queue.current?.id == track.id) }
+                } label: { TrackRow(track: track, selected: playback.queue.current?.id == track.id, position: index + 1) }
                     .buttonStyle(.plain).accessibilityLabel("播放 \(track.title)")
                     .contextMenu { actions(track) }
                 Menu { actions(track) } label: { Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44) }

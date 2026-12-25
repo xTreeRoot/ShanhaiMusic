@@ -9,15 +9,19 @@ struct DiscoveryHomeView: View {
     let select: ([Track], Int) -> Void
     var menu: (Track) -> AnyView = { _ in AnyView(EmptyView()) }
 
-    @ScaledMetric(relativeTo: .subheadline) private var cardHeight = 246.0
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 30) {
+            LazyVStack(alignment: .leading, spacing: 20) {
                 if let message = model.errorMessage { MusicErrorRow(message: message) { Task { await model.refresh() } }.padding(.horizontal, 20) }
                 if model.sections.isEmpty && model.isLoading { ProgressView("正在加载首页").frame(maxWidth: .infinity).padding(.vertical, 100) }
+                if !videoMode, let feature = model.sections.first(where: { !$0.tracks.isEmpty }), let track = feature.tracks.first {
+                    DiscoveryFeature(section: feature.category.title, track: track, count: feature.tracks.count) {
+                        select(feature.tracks, 0)
+                    }.contextMenu { menu(track) }
+                }
                 ForEach(model.sections) { section in
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 6) {
                         NavigationLink(value: MBPage.discovery(section.category)) {
                             HStack(alignment: .center) {
                                 MusicSectionHeading(title: section.category.title)
@@ -43,7 +47,7 @@ struct DiscoveryHomeView: View {
                                 }
                             }.padding(.horizontal, 20)
                         } else {
-                            DiscoveryShelf(count: section.tracks.count, rowHeight: cardHeight) { index in
+                            DiscoveryShelf(count: section.tracks.count) { index in
                                 let track = section.tracks[index]
                                 DiscoveryCoverCard(track: track, prominent: section.category == .recommended,
                                                    play: { select(section.tracks, index) }, menu: { menu(track) })
@@ -54,10 +58,10 @@ struct DiscoveryHomeView: View {
                 if model.sections.isEmpty && !model.isLoading {
                     ContentUnavailableView {
                         Label("从喜欢的声音开始", systemImage: "music.note")
-                    } actions: { Button("重新加载") { Task { await model.refresh() } }.buttonStyle(.borderedProminent) }
+                    } actions: { Button("重新加载") { Task { await model.refresh() } }.modifier(AccentButton()) }
                 }
-            }.padding(.top, 12).padding(.bottom, 24)
-        }.modifier(SkinSurface(defaultColor: MBTheme.background)).refreshable { await model.refresh() }
+            }.padding(.top, 6).padding(.bottom, 24)
+        }.refreshable { await model.refresh() }
     }
 }
 
@@ -70,10 +74,7 @@ private struct DiscoveryCoverCard<MenuContent: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             Button(action: play) {
                 RemoteArtwork(track: track).aspectRatio(1, contentMode: .fit)
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: "play.fill").font(.subheadline).foregroundStyle(.white)
-                            .frame(width: 36, height: 36).background(.black.opacity(0.3), in: Circle()).padding(12)
-                    }.clipShape(RoundedRectangle(cornerRadius: prominent ? 18 : 12))
+                    .clipShape(RoundedRectangle(cornerRadius: prominent ? 18 : 12))
             }.buttonStyle(.plain).accessibilityLabel("播放 \(track.title)，\(track.artist)")
             HStack(alignment: .top, spacing: 0) {
                 Button(action: play) {
@@ -84,18 +85,20 @@ private struct DiscoveryCoverCard<MenuContent: View>: View {
                 }.buttonStyle(.plain).accessibilityLabel("播放 \(track.title)，\(track.artist)")
                 Menu(content: menu) { Image(systemName: "ellipsis").frame(width: 44, height: 44) }.accessibilityLabel("曲目操作 \(track.title)")
             }
-        }.frame(width: 156).contextMenu(menuItems: menu)
+        }.frame(maxWidth: .infinity).contextMenu(menuItems: menu)
     }
 }
 
 struct DiscoveryPageView: View {
     @State private var model: DiscoveryPageModel
+    private let sourceName: String
     let videoMode: Bool
     let select: ([Track], Int) -> Void
     let menu: (Track) -> AnyView
     init(source: any DiscoverySource, category: DiscoveryCategory, videoMode: Bool = false, select: @escaping ([Track], Int) -> Void, menu: @escaping (Track) -> AnyView = { _ in AnyView(EmptyView()) }) {
         _model = State(initialValue: DiscoveryPageModel(source: source, category: category)); self.select = select; self.menu = menu
         self.videoMode = videoMode
+        self.sourceName = source.displayName
     }
     var body: some View {
         List {
@@ -106,20 +109,13 @@ struct DiscoveryPageView: View {
                         VideoTrackGrid(tracks: section.tracks, select: select, menu: menu).listRowSeparator(.hidden)
                     } else {
                         Section {
-                            HStack(spacing: 12) {
-                                if let track = section.tracks.first { ArtworkView(track: track, size: 76) }
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(LocalizedStringKey(model.category.title)).font(.title2.bold())
-                                    if let subtitle = section.subtitle { Text(subtitle).font(.subheadline).foregroundStyle(.secondary) }
-                                    Text("\(section.tracks.count) 首").font(.caption).foregroundStyle(.secondary)
-                                }
-                            }.padding(.vertical, 8)
+                            TrackCollectionSummary(tracks: section.tracks, title: section.category.title, subtitle: section.subtitle ?? "")
                             SongListActions(tracks: section.tracks) { select(section.tracks, 0) }
                         }.listRowSeparator(.hidden)
                         Section {
                             ForEach(Array(section.tracks.enumerated()), id: \.element.id) { index, track in
                                 HStack(spacing: 4) {
-                                    Button { select(section.tracks, index) } label: { TrackRow(track: track) }.buttonStyle(.plain).accessibilityLabel("播放 \(track.title)，\(track.artist)")
+                                    Button { select(section.tracks, index) } label: { TrackRow(track: track, position: index + 1) }.buttonStyle(.plain).accessibilityLabel("播放 \(track.title)，\(track.artist)")
                                     Menu { menu(track) } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }.accessibilityLabel("曲目操作 \(track.title)")
                                 }.contextMenu { menu(track) }
                             }
@@ -130,11 +126,16 @@ struct DiscoveryPageView: View {
                 if model.isLoading && model.section == nil { ProgressView().frame(maxWidth: .infinity) }
                 else if model.section?.tracks.isEmpty == true { ContentUnavailableView("暂无视频", systemImage: "music.note") }
 
-            }.modifier(SkinRow())
+            }.modifier(OceanDetailRows())
         }.listStyle(.plain).modifier(SkinSurface(defaultColor: MBTheme.background, list: true))
         .navigationTitle(Text(LocalizedStringKey(model.category.title)))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !videoMode, model.section?.tracks.isEmpty == false {
+                ToolbarItem(placement: .principal) { Text(sourceName).font(.subheadline.weight(.medium)).lineLimit(1) }
+            }
+        }
         #endif
         .task { if model.section == nil { await model.refresh() } }.refreshable { await model.refresh() }
     }

@@ -76,7 +76,7 @@ struct ShanhaiServiceView: View {
                                 Text(model.busy ? "正在接入…" : model.linked ? "重新接入" : "接入节点")
                                 Spacer()
                             }.frame(minHeight: 28)
-                        }.buttonStyle(.borderedProminent)
+                        }.modifier(AccentButton())
                             .listRowInsets(EdgeInsets())
                             .disabled(model.busy || model.address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.password.isEmpty)
                             .accessibilityIdentifier("node-connect")

@@ -14,11 +14,17 @@ struct DiscoveryPager: View {
     var openPlugins: () -> Void = {}
     var body: some View {
         if sources.isEmpty {
-            ContentUnavailableView {
-                Label("暂无可用音源", systemImage: "puzzlepiece.extension")
-            } actions: {
-                Button("管理插件", action: openPlugins).buttonStyle(.borderedProminent)
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            ScrollView {
+                VStack(spacing: 24) {
+                    OceanOrb().frame(width: 178, height: 178)
+                    Text("暂无可用音源").font(.title2.bold())
+                    Button("管理插件", action: openPlugins)
+                        .font(.headline).modifier(AccentButton())
+                        .buttonBorderShape(.capsule).controlSize(.large)
+                }.padding(.vertical, 32)
+                    .frame(maxWidth: .infinity)
+                    .containerRelativeFrame(.vertical) { height, _ in max(390, height) }
+            }.scrollBounceBehavior(.basedOnSize)
         } else {
         #if os(iOS)
             ScrollView(.horizontal) {

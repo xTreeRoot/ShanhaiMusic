@@ -35,16 +35,37 @@ struct DownloadsView: View {
                 if showingSearch {
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                        TextField("搜索本地歌曲、专辑、作者、歌单", text: $query).focused($focusingSearch)
+                        TextField("搜索本地歌曲、专辑、作者、歌单", text: $query)
+                            .autocorrectionDisabled().focused($focusingSearch)
+                            .submitLabel(.search).onSubmit { focusingSearch = false }
+                        if !query.isEmpty {
+                            Button { query = ""; focusingSearch = true } label: {
+                                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                    .frame(width: 44, height: 44)
+                            }.buttonStyle(.plain).accessibilityLabel("清空搜索")
+                        }
                         Button {
                             query = ""; showingSearch = false
                         } label: {
                             LibraryActionGlyph(icon: "xmark")
                         }.buttonStyle(.plain).accessibilityLabel("关闭资料库搜索")
-                    }
+                    }.padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 2)
+                        .modifier(OceanPanel(radius: 24))
+                        .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
                 }
                 if query.isEmpty {
                     VStack(alignment: .leading, spacing: 18) {
+                        Button { path.append(LocalContentRoute.overview) } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "music.note.house.fill").font(.title3)
+                                    .frame(width: 40, height: 40).background(skinAccent.opacity(0.12), in: Circle())
+                                    .foregroundStyle(skinAccent)
+                                Text("浏览本机").font(.headline)
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.subheadline).foregroundStyle(.secondary)
+                            }.padding(.horizontal, 14).padding(.vertical, 10)
+                                .modifier(OceanPanel()).contentShape(Rectangle())
+                        }.buttonStyle(.plain).accessibilityIdentifier("open-local-content")
                         playlists
                         FusionLibrarySections(model: fusion, plugins: plugins, create: {
                             if node.authorized { fusionName = ""; namingFusion = true } else { connect() }
@@ -65,6 +86,7 @@ struct DownloadsView: View {
                 }
             }
             .listStyle(.plain)
+            .scrollDismissesKeyboard(.interactively)
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .contentMargins(.top, 12, for: .scrollContent)
             .modifier(LibrarySurface(list: true))
@@ -136,7 +158,7 @@ struct DownloadsView: View {
 
     private var playlists: some View {
         VStack(alignment: .leading, spacing: 6) {
-            LibraryShelfHeader(title: "本机歌单")
+            LibraryShelfHeader(title: "本机歌单", actionTitle: "新建歌单") { name = ""; creating = true }
             LazyVGrid(columns: libraryPlaylistColumns, alignment: .leading, spacing: 8) {
                 ForEach(library.snapshot.playlists) { item in
                     let tracks = library.resolve(item.trackIDs)

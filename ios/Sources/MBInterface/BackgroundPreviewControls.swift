@@ -46,7 +46,7 @@ struct BackgroundPreviewControls: View {
                 Spacer()
                 if skin.busy { ProgressView() }
                 Button("使用背景") { Task { await confirm() } }
-                    .buttonStyle(.borderedProminent).accessibilityIdentifier("apply-background-image")
+                    .modifier(AccentButton()).accessibilityIdentifier("apply-background-image")
             }
         }.disabled(skin.busy).padding(.horizontal, 20).padding(.vertical, 12)
             .background(.regularMaterial)
