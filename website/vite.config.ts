@@ -108,7 +108,7 @@ export default defineConfig(async () => ({
         concurrency: 4,
         retryCount: 3,
         retryDelay: 1000,
-        filter: ({ path }) => !path.includes('#'),
+        filter: ({ path }) => !path.includes('#') && !path.startsWith('/screenshots/'),
       },
       pages: [{ path: '/404', prerender: { autoSubfolderIndex: false } }],
     }),

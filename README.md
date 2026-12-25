@@ -6,6 +6,20 @@
 
 [山海官网](https://shanhai.treeroot.top/) · [下载最新版本](https://github.com/xTreeRoot/ShanhaiMusic/releases/latest) · [山海插件库](https://shanhai.treeroot.top/zh/plugins/) · [插件开发](plugins/README.md) · [打包与发布](RELEASING.md)
 
+## 移动端预览
+
+在发现页点推荐封面开始播放，横滑切换歌曲。进度条支持点按和拖动，底部可以设置定时停播、查看歌词或管理队列。收起播放器后，迷你播放器会保留当前曲目和播放进度。
+
+| iPhone · 发现 | iPhone · 曲目 | iPhone · 播放 |
+| --- | --- | --- |
+| ![iPhone 发现页](website/public/screenshots/ios-discover.webp) | ![iPhone 曲目详情](website/public/screenshots/ios-detail.webp) | ![iPhone 播放器](website/public/screenshots/ios.webp) |
+
+| Android · 发现 | Android · 曲目 | Android · 播放 |
+| --- | --- | --- |
+| ![Android 发现页](website/public/screenshots/android-discover.webp) | ![Android 曲目详情](website/public/screenshots/android-detail.webp) | ![Android 播放器](website/public/screenshots/android.webp) |
+
+截图来自 iOS 0.1.0 build 95 和 Android 0.1.76 的模拟器演示。信息源由独立插件提供，首次使用可在「设置 → 插件」中安装。
+
 ## 源码分支
 
 `main` 维护桌面客户端和共享官网。移动端与自托管服务端分别在独立分支和工作树开发、验证和发布。

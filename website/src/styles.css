@@ -54,18 +54,23 @@ button { font: inherit; color: inherit; border: 0; background: transparent; curs
 .btn-ghost { background: var(--card); border-color: var(--line); }
 .text-link { gap: 6px; color: var(--accent); overflow-wrap: anywhere; }
 .mobile-preview {
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: clamp(10px, 2.8vw, 34px);
+  gap: 16px;
   border-radius: clamp(18px, 3.4vw, 42px);
-  background: radial-gradient(ellipse at 80% 2%, #3f725e, transparent 64%), linear-gradient(137deg, #234739, #112820);
-  padding: clamp(13px, 3vw, 34px);
-  color: #edf8f1;
+  background: radial-gradient(ellipse at 85% 0, #155363, transparent 67%), linear-gradient(137deg, #102e44, #071322);
+  padding: clamp(13px, 3vw, 30px);
+  color: #edf8ff;
 }
+.mobile-preview small { color: #bbd2df; text-align: center; font-size: .78rem; }
+.preview-pair:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: clamp(10px, 2.8vw, 34px); }
+.preview-picker { justify-self: center; display: flex; gap: 3px; padding: 3px; border-radius: 26px; background: #0616259c; }
+.preview-picker button { font-size: .85rem; border: 0; background: transparent; border-radius: 24px; min-height: 44px; padding: 0 clamp(10px, 1.8vw, 22px); font-weight: 650; color: #e3f2fc; }
+.preview-picker button[aria-pressed="true"] { background: #61e7f2; color: #071322; }
+.phone-preview a { display: block; cursor: zoom-in; }
 .phone-preview { min-width: 0; text-align: center; }
 .phone-preview:nth-child(2) { margin-top: clamp(16px, 3vw, 35px); }
-.phone-preview img { width: 100%; border: 3px solid #e4eee8; border-radius: clamp(14px, 2.2vw, 25px); box-shadow: 0 12px 25px #07181085; }
+.phone-preview img { width: 100%; border: 2px solid #ffffff45; border-radius: clamp(14px, 2.2vw, 25px); box-shadow: 0 12px 25px #03122185; }
 .phone-preview figcaption { margin-top: 9px; font-size: 0.85rem; font-weight: 650; }
 .desktop-preview { display: grid; grid-template-columns: 0.85fr 1fr; align-items: center; gap: clamp(24px, 5vw, 64px); padding: clamp(20px, 4vw, 54px); margin-bottom: 68px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); }
 .desktop-preview h2, .card h2 { font-size: clamp(23px, 3vw, 38px); letter-spacing: -0.035em; line-height: 1.2; margin-block: 6px 10px; }

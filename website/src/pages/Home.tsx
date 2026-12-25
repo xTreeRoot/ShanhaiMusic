@@ -1,10 +1,17 @@
 /** 展示山海的移动端体验与桌面补充入口。 */
+import { createSignal, For } from 'solid-js'
 import { Layout } from '../components/Layout'
 import { Icon } from '../components/Icon'
 import { LangLink, useT } from '../i18n'
 
 export function Home() {
   const t = useT()
+  const [screen, setScreen] = createSignal('player')
+  const views = [
+    { id: 'discover', en: 'Discover', zh: '发现' },
+    { id: 'detail', en: 'Tracks', zh: '曲目' },
+    { id: 'player', en: 'Player', zh: '播放' },
+  ] as const
   return (
     <Layout>
       <section class="hero wrap">
@@ -25,14 +32,32 @@ export function Home() {
           </div>
         </div>
         <div class="mobile-preview">
-          <figure class="phone-preview">
-            <img src="/screenshots/ios.webp" width="540" height="1115" alt={t('Shanhai music player on iPhone', '山海 iPhone 客户端的音乐播放页')} />
-            <figcaption>iPhone</figcaption>
-          </figure>
-          <figure class="phone-preview">
-            <img src="/screenshots/android.webp" width="540" height="1140" alt={t('Shanhai search on Android', '山海 Android 客户端的跨插件搜索页')} />
-            <figcaption>Android</figcaption>
-          </figure>
+          <div class="preview-picker" role="group" aria-label={t('App screenshots', '移动端截图')}>
+            <For each={views}>{view => (
+              <button type="button" aria-pressed={view.id === screen()} onClick={() => setScreen(view.id)}>
+                {t(view.en, view.zh)}
+              </button>
+            )}</For>
+          </div>
+          <For each={views}>{view => (
+            <div class="preview-pair" hidden={screen() !== view.id}>
+              <For each={['ios', 'android']}>{platform => {
+                const name = platform === 'ios' ? 'iPhone' : 'Android'
+                const path = '/screenshots/' + platform + (view.id === 'player' ? '' : '-' + view.id) + '.webp'
+                return (
+                  <figure class="phone-preview">
+                    <a href={path} target="_blank" rel="noopener">
+                      <img src={path} width="540" height={platform === 'ios' ? 1115 : 1140}
+                        loading={view.id === 'player' ? 'eager' : 'lazy'}
+                        alt={t(name + ' · ' + view.en + ' in Shanhai', '山海 ' + name + ' · ' + view.zh + '页')} />
+                    </a>
+                    <figcaption>{name}</figcaption>
+                  </figure>
+                )
+              }}</For>
+            </div>
+          )}</For>
+          <small>{t('Simulator screenshots with sample media', '模拟器截图，使用演示内容')}</small>
         </div>
       </section>
       <section class="desktop-preview wrap" aria-labelledby="desktop-title">
